@@ -86,18 +86,25 @@
 
     .leer { color: var(--leise); padding: 20px 0; }
     /* Startseite: kompakter Kopf, Schnellzugriff, Bereichskacheln nach Themenfeldern */
-    .start-held { padding-bottom: 0; }
-    .start-held h1 { font-size: clamp(1.9rem, 5.2vw, 3.1rem); }
-    .start-held > p:not(.kennzahlen) { margin-top: 10px; }
-    .kennzahlen { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; font-family: var(--technik); font-size: .95rem; color: var(--leise); }
+    /* Einstieg: links Titel und Zahlen, rechts der Schnellzugriff als ruhige Liste */
+    .start-held { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr); gap: 28px 56px; align-items: end; padding: 40px 0 8px; }
+    .start-held h1 { font-size: clamp(2rem, 4.6vw, 3.4rem); max-width: 15ch; }
+    .start-held .einstieg-text > p:not(.kennzahlen) { margin-top: 14px; }
+    .kennzahlen { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 22px 0 0; font-size: .9rem; color: var(--leise); }
     .kennzahlen:empty { display: none; }
-    .kennzahlen b { color: var(--text); font-weight: 700; }
-    .schnell { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 18px 0 0; }
-    .schnell a { display: flex; flex-direction: column; gap: 2px; padding: 11px 14px; border: 1px solid var(--linie); border-radius: var(--rund-klein, 10px); background: var(--flaeche); color: var(--text); text-decoration: none; min-width: 0; transition: border-color .15s, transform .15s; }
-    .schnell a:hover { border-color: var(--leise); transform: translateY(-1px); }
-    .schnell b { font-family: var(--technik); font-size: 1.02rem; }
-    .schnell small { color: var(--leise); font-size: .84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    @media (max-width: 700px) { .schnell { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .schnell a { padding: 9px 12px; } }
+    .kennzahlen span { display: inline-flex; align-items: baseline; gap: 6px; }
+    .kennzahlen b { color: var(--text); font-family: var(--zahl); font-weight: 600; font-size: 1.05rem; }
+    .schnell { display: flex; flex-direction: column; border: 1px solid var(--linie); border-radius: var(--rund-gross, 16px); background: var(--flaeche); box-shadow: var(--schatten); overflow: hidden; }
+    .schnell a { display: grid; grid-template-columns: 30px minmax(0, 1fr) 18px; align-items: center; gap: 2px 12px; padding: 13px 16px; color: var(--text); text-decoration: none; min-width: 0; border-top: 1px solid var(--linie); transition: background-color .25s var(--weich); }
+    .schnell a:first-child { border-top: 0; }
+    .schnell a::before { content: attr(data-nr); grid-row: span 2; font-family: var(--zahl); font-size: .78rem; color: var(--leise); }
+    .schnell a::after { content: ''; grid-row: 1 / span 2; grid-column: 3; width: 8px; height: 8px; border-top: 1.5px solid var(--leise); border-right: 1.5px solid var(--leise); transform: rotate(45deg); transition: transform .3s var(--weich), border-color .3s var(--weich); }
+    .schnell a:hover { background: var(--flaeche2); }
+    .schnell a:hover::after { transform: translateX(3px) rotate(45deg); border-color: var(--akzent); }
+    .schnell b { font-family: var(--technik); font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
+    .schnell small { grid-column: 2; color: var(--leise); font-size: .84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    @media (max-width: 860px) { .start-held { grid-template-columns: minmax(0, 1fr); padding-top: 26px; } }
+    @media (max-width: 560px) { .schnell { display: grid; grid-template-columns: 1fr 1fr; } .schnell a { grid-template-columns: minmax(0, 1fr) 12px; padding: 11px 12px; border-top: 1px solid var(--linie); } .schnell a:nth-child(-n+2) { border-top: 0; } .schnell a:nth-child(odd) { border-right: 1px solid var(--linie); } .schnell a::before { display: none; } .schnell a::after { grid-column: 2; } .schnell small { grid-column: 1; } }
     .feld-b { margin: 28px 0 0; }
     .feld-titel { margin: 0 0 12px; display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; padding-left: 12px; border-left: 4px solid var(--farbe); }
     .feld-titel h2 { margin: 0; font-size: 1.4rem; }
@@ -106,8 +113,8 @@
     .feld-titel h2 button:focus-visible { outline: 2px solid var(--farbe); outline-offset: 3px; border-radius: 4px; }
     .feld-titel span { color: var(--leise); font-size: .92rem; }
     .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 12px; }
-    .kachel-b { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--linie); border-radius: var(--rund, 12px); background: var(--flaeche); background: linear-gradient(180deg, color-mix(in srgb, var(--farbe) 7%, var(--flaeche)) 0, var(--flaeche) 64px); min-width: 0; box-shadow: inset 0 3px 0 var(--farbe); transition: border-color .15s, transform .15s; }
-    .kachel-b:hover { border-color: color-mix(in srgb, var(--farbe) 45%, var(--linie)); transform: translateY(-1px); }
+    .kachel-b { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--linie); border-radius: var(--rund, 12px); background: var(--flaeche); min-width: 0; box-shadow: inset 0 2px 0 var(--farbe), var(--schatten); transition: border-color .25s var(--weich), transform .35s var(--weich), box-shadow .35s var(--weich); }
+    .kachel-b:hover { border-color: color-mix(in srgb, var(--farbe) 40%, var(--linie)); transform: translateY(-2px); box-shadow: inset 0 2px 0 var(--farbe), var(--schatten-hoch); }
     .kachel-b > button { all: unset; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; }
     .kachel-b > button:focus-visible { outline: 2px solid var(--farbe); outline-offset: 4px; border-radius: 6px; }
     .kachel-b > button:hover h3 { color: var(--farbe); }
@@ -173,14 +180,16 @@
 
   <main class="seite">
     <section class="held start-held">
-      <h1><span class="unterstrichen">Formeln, Rechner und Simulationen</span></h1>
-      <p>Wert eintragen, zusehen, was passiert, und den Rechenweg Schritt für Schritt nachlesen. Alles läuft im Browser, auch ohne Internet.</p>
-      <p class="kennzahlen" id="kennzahlen"></p>
+      <div class="einstieg-text">
+        <h1><span class="unterstrichen">Formeln, Rechner und Simulationen</span></h1>
+        <p>Wert eintragen, zusehen, was passiert, und den Rechenweg Schritt für Schritt nachlesen. Alles läuft im Browser, auch ohne Internet.</p>
+        <p class="kennzahlen" id="kennzahlen"></p>
+      </div>
       <nav class="schnell" aria-label="Schnellzugriff">
-        <a href="lernen.html#aufgaben"><b>Üben</b><small>Aufgaben aus allen Rechnern</small></a>
-        <a href="lernen.html#kopfrechnen"><b>Kopfrechnen</b><small>Tricks mit Training</small></a>
-        <a href="lernen.html#klassenarbeit"><b>Klassenarbeit</b><small>Prüfung mit Note</small></a>
-        <a href="projektmappe.html"><b>Projekte</b><small>Eigene Berechnungen sammeln</small></a>
+        <a href="lernen.html#aufgaben" data-nr="01"><b>Üben</b><small>Aufgaben aus allen Rechnern</small></a>
+        <a href="lernen.html#kopfrechnen" data-nr="02"><b>Kopfrechnen</b><small>Tricks mit Training</small></a>
+        <a href="lernen.html#klassenarbeit" data-nr="03"><b>Klassenarbeit</b><small>Prüfung mit Note</small></a>
+        <a href="projektmappe.html" data-nr="04"><b>Projekte</b><small>Eigene Berechnungen sammeln</small></a>
       </nav>
     </section>
 
@@ -227,7 +236,7 @@
     ];
 
     // Reihenfolge und Farben der Bereiche
-    const BEREICHE = { 'Elektrotechnik': '#2B7BB9', 'Gebäudeautomation': '#9333EA', 'Steuerungstechnik': '#0E7C86', 'IT und Netzwerk': '#3B5BDB', 'Heizungstechnik': '#C2410C', 'Sanitärtechnik': '#0E6B6A', 'Dach und Klempnerei': '#A0785A', 'Mathematik': '#5C940D', 'Physik': '#C2255C', 'Mechanik': '#6E6FA6', 'Brandschutz': '#E4572E', 'Arbeitsschutz': '#2F9E44', 'Geld und Kalkulation': '#A16207', 'Werkzeuge': '#6B7785' };
+    const BEREICHE = { 'Elektrotechnik': '#2B7BB9', 'Gebäudeautomation': '#0B8AA8', 'Steuerungstechnik': '#0E7C86', 'IT und Netzwerk': '#3B5BDB', 'Heizungstechnik': '#C2410C', 'Sanitärtechnik': '#0E6B6A', 'Dach und Klempnerei': '#A0785A', 'Mathematik': '#5C940D', 'Physik': '#C2255C', 'Mechanik': '#5E6B80', 'Brandschutz': '#D9542C', 'Arbeitsschutz': '#2F9E44', 'Geld und Kalkulation': '#A16207', 'Werkzeuge': '#6F6A62' };
     // Gliederung: Überthema (Themenfeld) → Bereich → Unterthema (Feld „gruppe“ der Seite)
     const FELDER = [
       ['Elektro und Automation', 'Installation, Schutz, Energie, Netzwerk', ['Elektrotechnik', 'Gebäudeautomation', 'Steuerungstechnik', 'IT und Netzwerk'], '#2B7BB9'],

@@ -61,7 +61,7 @@ h3.zwischen { margin: 22px 0 6px; font-size: 1.15rem; }
 .tabelle { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .tabelle th, .tabelle td { padding: 6px; border-bottom: 1px solid var(--linie); text-align: left; vertical-align: top; }
 .tabelle th { color: var(--leise); font-weight: 400; font-size: .84rem; }
-.tabelle .zahl { text-align: right; font-family: var(--technik); font-size: 1.02rem; white-space: nowrap; }
+.tabelle .zahl { text-align: right; font-family: var(--zahl, var(--technik)); font-size: .95rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tabelle tr.gewaehlt td { background: var(--ergebnis-flaeche); }
 .tabelle tr.schlecht td { color: var(--fehler); }
 .tabelle tr.leise td { color: var(--leise); }
