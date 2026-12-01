@@ -1,0 +1,18 @@
+{
+  "nr": 206,
+  "titel": "Verschaltungsplan: Hausanschluss, Verteiler, Wallbox, Wärmepumpe, Maschinen",
+  "gruppe": "Installation und Schutz",
+  "bereich": "Elektrotechnik",
+  "auchIn": ["Werkzeuge", "Planung"],
+  "themen": ["Verschaltungsplan", "Übersichtsschaltplan", "einpolige Darstellung", "Montageplan", "Hausanschluss", "Zählerschrank", "Unterverteilung", "Wallbox", "Wärmepumpe", "§ 14a EnWG", "Steuerbox", "Kabelliste", "Stückliste", "Spannungsfall", "Leitungsschutz", "Motorschutzschalter", "CEE-Steckdose", "Potentialausgleich"],
+  "text": "Verschaltungspläne in einpoliger Darstellung frei zeichnen: Hausanschluss, Zählerschrank, Unterverteilungen, Wallbox und Wärmepumpe mit Steuerbox nach § 14a, Motoren und Steckdosen in ihren Orten – mit Kabelliste, Prüfung von Absicherung, Querschnitt und Spannungsfall, Stückliste und Druck auf A3.",
+  "tex": "I_b \\le I_n \\le I_z",
+  "verwandt": ["elektro/pv-verschaltung.html", "elektro/elektroplanung.html", "steuerung/stromlaufplan.html", "elektro/leitungsdimensionierung.html", "elektro/spannungsfall.html"],
+  "projektmappe": {"nr": 156, "name": "Verschaltungsplan", "farbe": "#2B7BB9", "speicher": "verschaltungsplan-1"},
+  "fragen": [
+    ["Was zeigt eine Linie im Verschaltungsplan (einpolige Darstellung)?", "die ganze Leitung mit allen Adern", ["nur den Außenleiter L1", "nur den Schutzleiter", "eine einzelne Ader"], "Die Aderzahl steht in der Beschriftung, z. B. NYM-J 5x6 mm²."],
+    ["Welche Bedingung muss der Leitungsschutz erfüllen?", "Ib ≤ In ≤ Iz", ["In ≤ Ib ≤ Iz", "Iz ≤ In ≤ Ib", "Ib ≤ Iz ≤ In"], "Betriebsstrom ≤ Bemessungsstrom des Schutzgeräts ≤ Belastbarkeit der Leitung (DIN VDE 0100-430)."],
+    ["Was brauchen Steckdosen bis 32 A?", "eine Fehlerstrom-Schutzeinrichtung mit 30 mA", ["einen Überspannungsschutz Typ 1", "einen SLS-Schalter", "einen eigenen Zähler"], "Zusätzlicher Schutz nach DIN VDE 0100-410."],
+    ["Was verlangt § 14a EnWG für eine neue Wallbox mit 11 kW?", "eine Steuerung durch den Netzbetreiber, z. B. über eine Steuerbox", ["einen Erzeugungszähler", "einen Kombiableiter in der Wallbox", "eine Leitung mit 16 mm²"], "Steuerbare Verbrauchseinrichtungen über 4,2 kW müssen steuerbar sein."]
+  ]
+}

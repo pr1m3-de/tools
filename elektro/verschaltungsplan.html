@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verschaltungsplan: Hausanschluss, Verteiler, Wallbox, Wärmepumpe, Maschinen – Formeln &amp; Rechner</title>
+  <meta name="description" content="Verschaltungspläne (Übersichtsschaltpläne, einpolig) frei zeichnen: Hausanschluss, Zählerschrank, Unterverteilungen, Wallbox, Wärmepumpe, Steuerbox nach § 14a, Motoren und Steckdosen in ihren Orten. Mit Kabelliste, Prüfung von Absicherung, Querschnitt und Spannungsfall, Stückliste und Druck auf A3.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/verschaltungsplan.css">
+  <script src="../assets/basis.js"></script>
+  <script src="../assets/verschaltungsplan.js"></script>
+  <style>
+    .seite.vplan-seite { max-width: 1560px; }
+    .vp-datei { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+    .vp-datei input[type="file"] { display: none; }
+    .vp-formeln section { margin: 0 0 12px; }
+  </style>
+</head>
+
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite vplan-seite">
+    <section class="held">
+      <h1>Verschaltungsplan</h1>
+      <p>Übersichtsschaltplan in einpoliger Darstellung, wie er auf der Baustelle hängt: Hausanschluss und Zählerschrank, Unterverteilungen, Wallbox, Wärmepumpe mit Steuerbox, Motoren, Steckdosen und Licht – jeweils in ihrem Ort (Wohnhaus, Garage, Werkstatt). Jede Leitung bekommt Kabeltyp, Aufbau, Länge und Verlegeart; daraus entstehen Kabelliste, Prüfung von Absicherung, Querschnitt und Spannungsfall, Stückliste und der Druck auf A3 mit Schriftfeld.</p>
+    </section>
+
+    <section class="tafel" aria-labelledby="h-plan">
+      <div class="kopf-zeile"><h2 id="h-plan">Plan</h2></div>
+      <p class="hilfe">Eine Vorlage laden oder auf leerem Blatt beginnen. Bausteine links wählen und im Plan antippen, Leitungen Punkt für Punkt ziehen. Für PV-Anlagen mit Strings und Wechselrichtern gibt es den Verschaltungsplan auch direkt in der <a href="pv-verschaltung.html">PV-Verschaltung</a>, dort entsteht er automatisch aus der Anlage.</p>
+      <div id="vplan"></div>
+      <div class="vp-datei">
+        <button type="button" class="knopf-leise" id="teilen">Link kopieren</button>
+        <button type="button" class="knopf-leise" id="dateiSpeichern">Plan speichern (.json)</button>
+        <label class="knopf-leise" for="dateiOeffnen" tabindex="0" role="button">Plan öffnen (.json)</label>
+        <input type="file" id="dateiOeffnen" accept=".json,application/json">
+        <span class="teilen-meldung" id="teilenMeldung" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-regeln">
+      <h2 id="h-regeln">Was in einen Verschaltungsplan gehört</h2>
+      <ul class="tipps">
+        <li><b>Einpolige Darstellung:</b> Eine Linie steht für die ganze Leitung. Wie viele Adern sie hat, steht in der Beschriftung (z. B. NYM-J 5x6 mm²) oder als Schrägstriche mit Zahl am Schaltgerät (DIN EN 61082, DIN EN 60617).</li>
+        <li><b>Orte:</b> Strichpunktierte Rahmen zeigen, wo die Geräte sitzen (Zählerschrank, Garage, Werkstatt). Jede Leitung, die einen Rahmen verlässt, ist ein Kabel mit Länge und Verlegeart.</li>
+        <li><b>Kabelnummern:</b> W1, W2 … stehen im Plan und in der Kabelliste mit von, nach, Typ, Länge und Verlegeart. Kurze Verbindungen im Verteiler sind Verdrahtung und kein Kabel.</li>
+        <li><b>Schutz:</b> Ib ≤ In ≤ Iz (DIN VDE 0100-430). Steckdosen bis 32 A und Endstromkreise für Außenbereiche mit RCD 30 mA (DIN VDE 0100-410). Überspannungsschutz im Hauptstromversorgungssystem Typ 1+2 (DIN VDE 0100-443/-534, VDE-AR-N 4100).</li>
+        <li><b>Steuerbare Verbrauchseinrichtungen</b> (Wallbox, Wärmepumpe, Klimagerät ab 4,2 kW) brauchen nach § 14a EnWG eine Steuerung durch den Netzbetreiber: Steuerbox im Zählerschrank und Steuerleitung zum Gerät.</li>
+        <li><b>Potentialausgleich:</b> Haupterdungsschiene mit Fundamenterder, Schutzleiter der Verteiler und Überspannungsschutz (DIN VDE 0100-540, DIN 18014).</li>
+      </ul>
+    </section>
+
+    <section class="tafel abstand formelsammlung vp-formeln" aria-labelledby="h-formeln">
+      <h2 id="h-formeln">Formelsammlung</h2>
+      <p class="hilfe">Damit prüft der Plan jede Leitung.</p>
+      <section><h3>Betriebsstrom Drehstrom</h3><div data-tex="I_b = \frac{P}{\sqrt{3} \cdot U \cdot \cos\varphi \cdot \eta}"></div><p>U = 400 V; für Motoren cos φ ≈ 0,85 und η ≈ 0,88, für ohmsche Lasten beide 1.</p></section>
+      <section><h3>Betriebsstrom Wechselstrom</h3><div data-tex="I_b = \frac{P}{U \cdot \cos\varphi}"></div><p>U = 230 V.</p></section>
+      <section><h3>Schutz bei Überlast</h3><div data-tex="I_b \le I_n \le I_z"></div><p>I<sub>z</sub> nach DIN VDE 0298-4 für Cu und PVC bei 30 °C je nach Verlegeart (A1, B2, C, E, D).</p></section>
+      <section><h3>Spannungsfall Drehstrom</h3><div data-tex="\Delta u = \frac{\sqrt{3} \cdot l \cdot I \cdot \cos\varphi}{\kappa \cdot A \cdot U} \cdot 100\,\%"></div><p>κ = 56 m/(Ω·mm²) für Kupfer; empfohlen höchstens 3 % ab Zähler (DIN VDE 0100-520).</p></section>
+      <section><h3>Spannungsfall Wechselstrom</h3><div data-tex="\Delta u = \frac{2 \cdot l \cdot I \cdot \cos\varphi}{\kappa \cdot A \cdot U} \cdot 100\,\%"></div><p>Hin- und Rückleiter, U = 230 V.</p></section>
+      <p class="quellen">DIN EN 61082-1, DIN EN 60617, DIN VDE 0100-410, -430, -443, -520, -534, -540, DIN VDE 0298-4, VDE-AR-N 4100, § 14a EnWG. Der Plan ersetzt keine Ausführungsplanung; Vorgaben des Netzbetreibers und der Hersteller haben Vorrang.</p>
+    </section>
+
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div class="faq">
+        <details><summary>Was ist der Unterschied zum Stromlaufplan?</summary><p>Der Stromlaufplan zeigt jede Ader und jeden Kontakt (aufgelöste Darstellung) und dient zum Verdrahten eines Schaltschranks. Der Verschaltungsplan ist ein Übersichtsschaltplan: eine Linie je Leitung, dafür alle Orte, Kabel und Schutzgeräte einer Anlage auf einem Blatt. Für Schützschaltungen gibt es den <a href="../steuerung/stromlaufplan.html">Stromlaufplan-Editor</a>.</p></details>
+        <details><summary>Wie entstehen „von“ und „nach“ in der Kabelliste?</summary><p>Ein Kabel endet am Rand eines Bausteins oder an einem Schutzgerät. Endet es an der Verdrahtung im Verteiler, folgt die Liste der Verdrahtung bis zu den Geräten und nennt die Sammelschiene.</p></details>
+        <details><summary>Woher kommt der Betriebsstrom einer Leitung?</summary><p>Aus der Leistung des Geräts am Leitungsende (Motor, Steckdose, Wallbox, Wärmepumpe, Verteiler mit Höchstleistung). Ohne Leistung rechnet der Plan den Spannungsfall mit dem Bemessungsstrom des Schutzgeräts.</p></details>
+        <details><summary>Wie bekomme ich den Plan als PDF?</summary><p>„Drucken / PDF (A3)“ druckt das Blatt in A3 quer mit Schriftfeld. Im Druckdialog „Als PDF speichern“ wählen. Kabelliste als CSV und das Blatt als SVG gibt es unter dem Plan.</p></details>
+        <details><summary>Wird der Plan gespeichert?</summary><p>Ja, im Browser. „Link kopieren“ packt den ganzen Plan in den Link; er geht an keinen Server. Zum Archivieren „Plan speichern (.json)“.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+  <script src="../assets/katex/katex.min.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const SPEICHER = 'verschaltungsplan-1';
+    const $ = function (id) { return document.getElementById(id); };
+    const KOPF = { projekt: 'Projekt', bauteil: 'Verschaltungsplan' };
+    function laden() {
+      let p = null;
+      try { p = JSON.parse(localStorage.getItem(SPEICHER) || 'null'); } catch (e) { p = null; }
+      return p && Verschaltungsplan.pruefe(p) ? p : Verschaltungsplan.vorlage('garage');
+    }
+    let P = laden(), uhr = 0;
+    function sofort() { clearTimeout(uhr); try { localStorage.setItem(SPEICHER, JSON.stringify(P)); } catch (e) { /* ohne Speicher */ } }
+    function speichern() { clearTimeout(uhr); uhr = setTimeout(sofort, 300); }
+    window.addEventListener('pagehide', sofort);
+    const meldung = function (t) { $('teilenMeldung').textContent = t; setTimeout(function () { $('teilenMeldung').textContent = ''; }, 5000); };
+    const plan = Verschaltungsplan.einbinden($('vplan'), {
+      hole: function () { return JSON.parse(JSON.stringify(P)); },
+      setze: function (v) { P = v; speichern(); },
+      kopf: KOPF
+    });
+    function uebernehmen(q, text) {
+      if (!q || !Verschaltungsplan.pruefe(q)) return false;
+      const roh = JSON.stringify(q), gesichert = Teilen.sichern(SPEICHER, roh);
+      P = q; sofort(); plan.neuLaden(); vorherKnopf.zeigen();
+      meldung(text + (gesichert ? ' Dein vorheriger Plan ist gesichert.' : ''));
+      return true;
+    }
+    $('teilen').addEventListener('click', function () { Teilen.url('plan', P).then(function (url) { Teilen.kopieren(url, meldung); }); });
+    if (Teilen.druckLink) Teilen.druckLink(function () { return Teilen.url('plan', P); });
+    const vorherKnopf = Teilen.knopf($('teilen').parentNode, SPEICHER, function (roh) {
+      let q = null; try { q = JSON.parse(roh); } catch (e) { q = null; }
+      if (!q || !Verschaltungsplan.pruefe(q)) { meldung('Kein gültiger vorheriger Plan gefunden.'); return; }
+      P = q; sofort(); plan.neuLaden(); meldung('Vorheriger Plan wiederhergestellt.');
+    }, 'Planung');
+    $('dateiSpeichern').addEventListener('click', function () {
+      const b = new Blob([JSON.stringify(P, null, 1)], { type: 'application/json' }), a = document.createElement('a');
+      a.href = URL.createObjectURL(b); a.download = 'verschaltungsplan.json'; document.body.append(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    });
+    $('dateiOeffnen').parentNode.querySelector('label').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); $('dateiOeffnen').click(); } });
+    $('dateiOeffnen').addEventListener('change', function () {
+      const f = this.files && this.files[0]; this.value = '';
+      if (!f) return;
+      if (f.size > 2000000) { meldung('Die Datei ist zu groß.'); return; }
+      const r = new FileReader();
+      r.onload = function () { let q = null; try { q = JSON.parse(String(r.result)); } catch (e) { q = null; } if (!uebernehmen(q, 'Plan aus der Datei geöffnet.')) meldung('Die Datei enthält keinen gültigen Verschaltungsplan.'); };
+      r.readAsText(f);
+    });
+    Teilen.lesen('plan').then(function (q) {
+      if (!q) return;
+      if (!uebernehmen(q, 'Plan aus dem Link geladen und gespeichert.')) throw new Error('ungültig');
+    }).catch(function () { meldung('Der Link ist unvollständig oder beschädigt – es bleibt der gespeicherte Plan.'); });
+    Array.prototype.forEach.call(document.querySelectorAll('.vp-formeln [data-tex]'), function (el) { Formel.setze(el, el.getAttribute('data-tex'), true); });
+  })();
+  </script>
+</body>
+</html>
