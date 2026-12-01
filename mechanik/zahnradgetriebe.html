@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Zahnradübersetzung und Zahnradgetriebe – Formeln &amp; Rechner</title>
-  <meta name="description" content="Zahnradübersetzung berechnen und simulieren: vom Klemmbaustein- und Modellbaumotor bis zum Industriemotor oder per Handkurbel. Übersetzung aus Zähnezahlen, Drehzahl, Drehmoment, Kraft am Anfang und am Ende, welche Last ein Motor mit welcher Übersetzung hebt, mehrstufige Getriebe mit Zwischenrad, Modul, Teilkreis und Achsabstand – mit Löser in jede Richtung.">
+  <meta name="description" content="Zahnradgetriebe frei zusammenbauen und simulieren: beliebig viele Räder, auch mehrere an einem, mit allen Klemmbaustein-Zahnrädern oder eigenen Zähnezahlen. Motoren vom Klemmbaustein und Modellbau bis zum Industriemotor oder per Handkurbel: Übersetzung, Drehzahl, Drehmoment, Kraft am Anfang und am Ende, welche Last ein Motor hebt, Achsabstand im Noppenraster – mit Löser in jede Richtung.">
   <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="../manifest.webmanifest">
@@ -23,6 +23,8 @@
       <div class="faq">
         <details><summary>Wie berechnet man die Übersetzung eines Zahnradpaars?</summary><p>Zähnezahl des getriebenen Rads geteilt durch die Zähnezahl des treibenden: i = z₂ / z₁. Ein Ritzel mit 15 Zähnen, das ein Rad mit 45 Zähnen antreibt, ergibt i = 3. Das Rad dreht dreimal langsamer, liefert aber (bis auf die Verluste) das dreifache Drehmoment.</p></details>
         <details><summary>Wie rechnet man ein mehrstufiges Getriebe?</summary><p>Die Übersetzungen der Stufen werden multipliziert: i = i₁ · i₂ · i₃. Zwei Stufen mit je 4 ergeben 16. Der Wirkungsgrad wird ebenfalls multipliziert, bei 98 % je Stufe bleiben nach drei Stufen etwa 94 %.</p></details>
+        <details><summary>Wie baue ich ein eigenes Getriebe zusammen?</summary><p>Unter „Zahnräder“ Rad für Rad hinzufügen. Jedes Rad greift entweder in ein vorheriges Rad ein (die Richtung gibt an, auf welcher Seite es sitzt) oder sitzt auf derselben Welle wie ein vorheriges Rad – so entsteht die nächste Stufe. An ein Rad können mehrere Räder auf verschiedenen Seiten greifen. Unter „Last am Abtrieb“ wählt man, welches Rad der Abtrieb ist.</p></details>
+        <details><summary>Welche Zahnräder passen im Klemmbaustein-Raster?</summary><p>Die Räder haben Modul 1, der Achsabstand ist die halbe Summe der Zähne in Millimetern. Bei 8 mm Noppenabstand passen 8 + 24, 12 + 20 und 16 + 16 auf 2 Noppen, 8 + 40, 12 + 36 und 20 + 28 auf 3 Noppen, 24 + 40 auf 4 Noppen. 8 + 16 (12 mm) oder 16 + 24 (20 mm) brauchen eine halbe Noppe Versatz, 12 + 24 (18 mm) passt schräg über 2 × 1 Noppen.</p></details>
         <details><summary>Was macht ein Zwischenrad?</summary><p>Es kehrt nur die Drehrichtung um. Die Übersetzung bleibt gleich, weil sich seine Zähnezahl herauskürzt. Man setzt es ein, wenn Antrieb und Abtrieb gleich herum drehen sollen oder der Achsabstand überbrückt werden muss.</p></details>
         <details><summary>Welcher Motor hebt meine Last?</summary><p>Am Ende zählt das Moment an der Seiltrommel oder am Rad: M = m · g · r. Ein Motor schafft die Last, wenn sein Moment mal Übersetzung mal Wirkungsgrad mindestens so groß ist. Die Tabelle zeigt für jeden Motor die nötige Übersetzung. Ein kleiner Modellbaumotor mit 10 000 1/min braucht dafür ein großes i, ein langsamer Klemmbaustein-Motor ein kleines. Was man an Kraft gewinnt, verliert man an Geschwindigkeit.</p></details>
         <details><summary>Was ist der Modul?</summary><p>Der Modul m in Millimetern legt die Größe der Zähne fest: Teilkreisdurchmesser d = m · z, Teilung p = π · m. Nur Räder mit gleichem Modul (und gleichem Eingriffswinkel) passen zusammen. Genormte Werte nach DIN 780 sind zum Beispiel 0,5 – 1 – 1,5 – 2 – 2,5 – 3 – 4 – 5 – 6 mm.</p></details>
@@ -45,21 +47,66 @@
     const ggT = function (a, b) { a = Math.round(Math.abs(a)); b = Math.round(Math.abs(b)); while (b) { const t = b; b = a % b; a = t; } return a || 1; };
     const MODULE = [0.5, 0.6, 0.8, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 16, 20];
     const RADFARBE = ['#D9542C', '#2B6CB0', '#2F9E44', '#8E6C3A', '#0B8AA8', '#C2255C', '#5E6B80'];
-    const gStufe = function (k) { return function (e) { return e.stufen >= k; }; };
     const G0 = 9.81;
+    // Zahnräder des Klemmbaustein-Systems (Modul 1 mm): [id, Name, Zähne, Besonderheit]
+    const KATALOG = [
+      ['s8', '8 Zähne', 8], ['s12k', '12 Zähne, doppelt kegelig', 12, 'doppel'], ['s12e', '12 Zähne, Kegelrad', 12, 'kegel'], ['s14e', '14 Zähne, Kegelrad', 14, 'kegel'],
+      ['s16', '16 Zähne', 16], ['s20k', '20 Zähne, doppelt kegelig', 20, 'doppel'], ['s20e', '20 Zähne, Kegelrad', 20, 'kegel'],
+      ['s24', '24 Zähne', 24], ['s24kr', '24 Zähne, Kronenrad', 24, 'krone'], ['s24ku', '24 Zähne, Kupplungsrad (rutscht)', 24, 'kupplung'],
+      ['s28k', '28 Zähne, doppelt kegelig', 28, 'doppel'], ['s36k', '36 Zähne, doppelt kegelig', 36, 'doppel'], ['s40', '40 Zähne', 40],
+      ['sdk', 'Drehkranz klein, 28 Zähne', 28], ['sdg', 'Drehkranz groß, 56 Zähne', 56], ['sdg60', 'Drehkranz groß, neue Form, 60 Zähne', 60],
+      ['sdi28', 'Differenzial, 28 Zähne', 28], ['sdi24', 'Differenzial alt, 24 Zähne', 24], ['sdi16', 'Differenzial alt, 16 Zähne', 16],
+      ['skn', 'Knaufrad, 4 Zähne (Achsen 90°)', 4, 'knauf'], ['ssn', 'Schnecke, eingängig', 1, 'schnecke'],
+      ['frei', 'eigene Zähnezahl', 0]
+    ];
+    const RICHTUNGEN = [[0, 'rechts'], [45, 'rechts unten'], [90, 'unten'], [135, 'links unten'], [180, 'links'], [225, 'links oben'], [270, 'oben'], [315, 'rechts oben']];
+    const RICHTNAME = {}; RICHTUNGEN.forEach(function (x) { RICHTNAME[x[0]] = x[1]; });
+    // Achsabstand im Noppenraster (8 mm): ganz, halb oder schräg
+    function noppen(a) {
+      const n = a / 8;
+      if (Math.abs(n - Math.round(n)) < 0.04) return Math.round(n) + ' Noppen ✓';
+      if (Math.abs(n * 2 - Math.round(n * 2)) < 0.08) return z(Math.round(n * 2) / 2, 1) + ' Noppen ½';
+      for (let x = 0.5; x <= 8; x += 0.5) for (let y = 0.5; y <= x; y += 0.5) if (Math.abs(Math.sqrt(x * x + y * y) * 8 - a) < 0.35) return 'schräg ' + z(x, x % 1 ? 1 : 0) + ' × ' + z(y, y % 1 ? 1 : 0) + ' ✓';
+      return z(n, 2) + ' Noppen ✕';
+    }
     // Kleine Gleichstrommotoren: Leerlaufdrehzahl n0 und Blockiermoment Ms; Arbeitspunkt bei 65 % n0 und 35 % Ms (Dauerbetrieb, guter Wirkungsgrad)
+    // Klemmbaustein-Motoren aller Baureihen, ohne Markennamen; gemessen bei 9 V: Leerlaufdrehzahl n0 (1/min), Blockiermoment Ms (Nm)
     const KLEIN = [
-      ['km', 'Klemmbaustein-Motor M (9 V)', 405, 0.068, 'kleine Getriebe, Fahrzeuge'],
-      ['kl', 'Klemmbaustein-Motor L (9 V)', 390, 0.18, 'Fahrzeuge, Kräne'],
-      ['kxl', 'Klemmbaustein-Motor XL (9 V)', 220, 0.40, 'schwere Fahrzeuge, Winden'],
-      ['kmr', 'Klemmbaustein-Robotikmotor mittel (9 V)', 250, 0.12, 'Greifer, Lenkung'],
-      ['kgr', 'Klemmbaustein-Robotikmotor groß (9 V)', 170, 0.40, 'Antrieb, Arme'],
+      ['kme', 'Motor E, Einsteiger', 780, 0.034, 'leichte Modelle, Lüfter'],
+      ['km', 'Motor M', 405, 0.11, 'Lenkung, kleine Funktionen'],
+      ['kl', 'Motor L', 390, 0.18, 'Fahrantrieb, Kräne'],
+      ['kxl', 'Motor XL', 220, 0.40, 'schwere Fahrzeuge, Winden'],
+      ['kbm', 'Motor M, Bluetooth-System', 380, 0.11, 'Lernmodelle, Funktionen'],
+      ['kbl', 'Motor L, Bluetooth-System', 315, 0.26, 'Fahrantrieb, Kräne'],
+      ['kbxl', 'Motor XL, Bluetooth-System', 330, 0.22, 'Fahrantrieb, schnell'],
+      ['kr1', 'Robotikmotor groß, 1. Generation', 170, 0.50, 'Roboterantrieb'],
+      ['kr2g', 'Robotikmotor groß, 2. Generation', 175, 0.43, 'Roboterantrieb'],
+      ['kr2m', 'Robotikmotor mittel, 2. Generation', 260, 0.15, 'Greifer, Arme'],
+      ['kr3g', 'Robotikmotor groß mit Winkelsensor, 3. Generation', 213, 0.335, 'Roboterantrieb'],
+      ['kr3m', 'Robotikmotor mittel mit Winkelsensor, 3. Generation', 228, 0.135, 'Greifer, Lenkung'],
+      ['klre', 'Lernroboter-Motor, extern', 255, 0.095, 'Lernroboter, Funktionen'],
+      ['klri', 'Lernroboter-Doppelmotor im Steuerstein', 350, 0.158, 'Lernroboter, Fahrantrieb'],
+      ['k9s', '9-V-Motor ohne Getriebe (sehr schnell)', 4100, 0.0085, 'nur mit großer Untersetzung'],
+      ['k9g', '9-V-Getriebemotor, geschlossen', 460, 0.06, 'ältere Technikmodelle'],
+      ['kmi1', 'Minimotor 9 V, 1. Generation', 360, 0.06, 'kleine Funktionen'],
+      ['kmi2', 'Minimotor 9 V, 2. Generation', 340, 0.055, 'kleine Funktionen'],
+      ['kmik', 'Mikromotor 9 V', 35, 0.016, 'sehr kleine, langsame Funktionen'],
+      ['krc', 'Rennmotor für Funkfahrzeuge', 1240, 0.14, 'schnelle Fahrzeuge'],
+      ['kz9', 'Eisenbahnmotor 9 V', 2000, 0.028, 'Züge'],
+      ['kzf1', 'Eisenbahnmotor, ferngesteuert, 1. Generation', 2000, 0.017, 'Züge'],
+      ['kzf2', 'Eisenbahnmotor, ferngesteuert, 2. Generation', 1900, 0.036, 'Züge'],
+      ['kzb', 'Eisenbahnmotor, Bluetooth-System', 1760, 0.029, 'Züge']
+    ];
+    // Modellbau und Kleinmotoren
+    const MODELL = [
       ['tt', 'Getriebemotor gelb 1:48 (6 V)', 200, 0.08, 'kleine Roboterautos'],
       ['m130', 'Gleichstrommotor Baugröße 130 (3 V)', 6500, 0.0025, 'Lüfter, Spielzeug'],
+      ['m280', 'Gleichstrommotor Baugröße 280 (6 V)', 9000, 0.008, 'Modellbau, Pumpen'],
       ['m380', 'Modellbaumotor Baugröße 380 (7,2 V)', 16000, 0.03, 'Modellautos, Boote'],
       ['m540', 'Modellbaumotor Baugröße 540 (7,2 V)', 15000, 0.14, 'Modellautos 1:10'],
       ['m550', 'Akkuschraubermotor Baugröße 550 (18 V)', 21000, 0.25, 'Akkuwerkzeug'],
-      ['nema', 'Schrittmotor 42 mm (24 V)', 460, 0.45, '3D-Drucker, CNC (Haltemoment)']
+      ['nema', 'Schrittmotor 42 mm (24 V)', 460, 0.45, '3D-Drucker, CNC (Haltemoment)'],
+      ['wisch', 'Getriebemotor 12 V (Scheibenwischer)', 45, 25, 'Torantrieb, Drehteller']
     ];
     // Drehstrom-Asynchronmotoren 400 V, 4-polig, IE3: Nennleistung, Nenndrehzahl, Kippmoment / Nennmoment
     const GROSS = [
@@ -75,7 +122,7 @@
       ['g110', '110 kW', 110, 1488, 2.5, 'Walzwerk, Großpumpe']
     ];
     function motorDaten(e) {
-      if (e.klasse === 'klein') { const m = KLEIN.filter(function (x) { return x[0] === e.motorK; })[0] || KLEIN[1]; const n = 0.65 * m[2], M = 0.35 * m[3]; return { name: m[1], n: n, M: M, P: M * n / 9550, Mmax: m[3], n0: m[2], art: 'dc' }; }
+      if (e.klasse === 'klein' || e.klasse === 'modell') { const L = e.klasse === 'klein' ? KLEIN : MODELL, m = L.filter(function (x) { return x[0] === (e.klasse === 'klein' ? e.motorK : e.motorM); })[0] || L[2]; const n = 0.65 * m[2], M = 0.35 * m[3]; return { name: m[1], n: n, M: M, P: M * n / 9550, Mmax: m[3], n0: m[2], art: 'dc' }; }
       if (e.klasse === 'gross') { const m = GROSS.filter(function (x) { return x[0] === e.motorG; })[0] || GROSS[2]; const M = 9550 * m[2] / m[3]; return { name: 'Drehstrommotor ' + m[1], n: m[3], M: M, P: m[2], Mmax: M * m[4], art: 'ac' }; }
       if (e.klasse === 'hand') { const M = e.Fh * e.rk / 1000; return { name: 'Handkurbel', n: e.nh, M: M, P: M * e.nh / 9550, Mmax: M * 2, art: 'hand' }; }
       return { name: 'eigene Werte', n: e.n1, M: 9550 * e.P / e.n1, P: e.P, Mmax: NaN, art: 'eigen' };
@@ -83,12 +130,13 @@
 
     R.seite({
       titel: 'Zahnradübersetzung und Zahnradgetriebe',
-      einleitung: 'Wie schnell dreht der Abtrieb, wie viel Kraft kommt am Ende an, und welcher Motor hebt die Last? Motoren vom Klemmbaustein und Modellbau bis zum Industriemotor oder eine Handkurbel antreiben lassen, dazu die Übersetzung aus den Zähnezahlen, ein- bis dreistufig, mit Zwischenrad, Wirkungsgrad und Drehrichtung. Dazu die Geometrie der Verzahnung mit Modul, Teilkreis, Kopf- und Fußkreis und Achsabstand, die Zahnkraft und eine laufende Simulation.',
+      einleitung: 'Wie schnell dreht der Abtrieb, wie viel Kraft kommt am Ende an, und welcher Motor hebt die Last? Getriebe frei aus beliebig vielen Zahnrädern zusammenstecken – auch mehrere Räder an einem, auf verschiedenen Seiten – mit allen Zahnrädern des Klemmbaustein-Systems oder eigenen Zähnezahlen. Antreiben mit Klemmbaustein-, Modellbau- oder Industriemotoren oder einer Handkurbel. Dazu Drehrichtung, Achsabstand im Noppenraster, Modul, Teil-, Kopf- und Fußkreis, Zahnkraft und eine laufende Simulation.',
       hilfe: 'Treibendes Rad: das Rad auf der Antriebswelle (z₁). Getriebenes Rad: das Rad, das es antreibt (z₂). Ist z₂ größer als z₁, wird langsamer und kräftiger (Übersetzung ins Langsame).',
       gruppen: [
         { titel: 'Antrieb', farbe: RADFARBE[0], felder: [
-          { k: 'klasse', name: 'Motorgröße', wahl: [['klein', 'Klemmbaustein und Modellbau'], ['gross', 'Industriemotor 400 V'], ['hand', 'Handkurbel'], ['eigen', 'eigene Werte']] },
-          { k: 'motorK', name: 'Motor', wahl: KLEIN.map(function (m) { return [m[0], m[1]]; }), wenn: function (e) { return e.klasse === 'klein'; } },
+          { k: 'klasse', name: 'Motorgröße', wahl: [['klein', 'Klemmbaustein-Motoren'], ['modell', 'Modellbau und Kleinmotoren'], ['gross', 'Industriemotoren 400 V'], ['hand', 'Handkurbel'], ['eigen', 'eigene Werte']] },
+          { k: 'motorK', name: 'Klemmbaustein-Motor', wahl: KLEIN.map(function (m) { return [m[0], m[1] + ' (' + m[2] + ' 1/min)']; }), wenn: function (e) { return e.klasse === 'klein'; } },
+          { k: 'motorM', name: 'Motor', wahl: MODELL.map(function (m) { return [m[0], m[1]]; }), wenn: function (e) { return e.klasse === 'modell'; } },
           { k: 'motorG', name: 'Motor (4-polig, IE3)', wahl: GROSS.map(function (m) { return [m[0], 'Drehstrommotor ' + m[1] + ', ' + m[3] + ' 1/min']; }), wenn: function (e) { return e.klasse === 'gross'; } },
           { k: 'Fh', tex: 'F_\\text{H}', name: 'Handkraft an der Kurbel', e: 'N', min: 1, max: 2000, wenn: function (e) { return e.klasse === 'hand'; }, hilfe: 'Dauerhaft etwa 100–150 N, kurz bis 300 N.' },
           { k: 'rk', tex: 'r_\\text{K}', name: 'Kurbelradius', e: 'mm', min: 10, max: 2000, wenn: function (e) { return e.klasse === 'hand'; } },
@@ -96,116 +144,150 @@
           { k: 'n1', tex: 'n_1', name: 'Antriebsdrehzahl', e: '1/min', min: 0.1, max: 100000, wenn: function (e) { return e.klasse === 'eigen'; } },
           { k: 'P', tex: 'P', name: 'Antriebsleistung', e: 'kW', min: 0.00001, max: 100000, wenn: function (e) { return e.klasse === 'eigen'; }, hilfe: 'Leistung an der Antriebswelle, zum Beispiel die Bemessungsleistung des Motors.' }
         ] },
-        { titel: 'Zahnräder', farbe: BLAU, felder: [
-          { k: 'stufen', name: 'Stufen', wahl: [[1, '1 Stufe (ein Zahnradpaar)'], [2, '2 Stufen'], [3, '3 Stufen']] },
-          { k: 'z1', tex: 'z_1', name: 'Stufe 1: treibendes Rad (Ritzel)', e: 'Zähne', min: 6, max: 400, ganz: true },
-          { k: 'z2', tex: 'z_2', name: 'Stufe 1: getriebenes Rad', e: 'Zähne', min: 6, max: 400, ganz: true },
-          { k: 'z3', tex: 'z_3', name: 'Stufe 2: treibendes Rad', e: 'Zähne', min: 6, max: 400, ganz: true, wenn: gStufe(2) },
-          { k: 'z4', tex: 'z_4', name: 'Stufe 2: getriebenes Rad', e: 'Zähne', min: 6, max: 400, ganz: true, wenn: gStufe(2) },
-          { k: 'z5', tex: 'z_5', name: 'Stufe 3: treibendes Rad', e: 'Zähne', min: 6, max: 400, ganz: true, wenn: gStufe(3) },
-          { k: 'z6', tex: 'z_6', name: 'Stufe 3: getriebenes Rad', e: 'Zähne', min: 6, max: 400, ganz: true, wenn: gStufe(3) },
-          { k: 'zw', tex: 'z_\\text{Z}', name: 'Zwischenrad in Stufe 1 (0 = keins)', e: 'Zähne', min: 0, max: 400, ganz: true, hilfe: 'Ein Zwischenrad kehrt nur die Drehrichtung um, die Übersetzung bleibt gleich.' }
-        ] },
+        { titel: 'Zahnräder', farbe: BLAU, hilfe: 'Rad 1 sitzt am Motor. Jedes weitere Rad greift in ein vorheriges Rad ein (Richtung von dort aus gesehen) oder sitzt auf dessen Welle. So entstehen beliebig viele Stufen, und an ein Rad können mehrere Räder auf verschiedenen Seiten greifen.', liste: {
+          k: 'raeder', name: 'Räder', zeile: 'Rad', max: 40, min: 1,
+          spalten: [
+            { k: 'rad', name: 'Zahnrad', wahl: KATALOG.map(function (x) { return [x[0], x[1]]; }), breit: true },
+            { k: 'z', name: 'Zähne bei „eigene Zähnezahl“', e: '', min: 4, max: 400, ganz: true },
+            { k: 'art', name: 'Lage', wahl: [['kaemmt', 'greift in Rad'], ['welle', 'auf der Welle von Rad']] },
+            { k: 'an', name: 'Rad-Nr.', e: '', min: 1, max: 40, ganz: true },
+            { k: 'w', name: 'Richtung von dort', wahl: RICHTUNGEN }
+          ],
+          neu: function (i) { return { rad: 's24', z: 24, art: 'kaemmt', an: Math.max(1, i), w: 0 }; }
+        } },
         { titel: 'Verzahnung', farbe: '#2F9E44', felder: [
           { k: 'm', tex: 'm', name: 'Modul', e: 'mm', min: 0.1, max: 50, hilfe: 'Größe der Zähne; nur Räder mit gleichem Modul passen zusammen. Genormt nach DIN 780, z. B. 1 – 1,5 – 2 – 2,5 – 3 – 4 mm.' },
-          { k: 'eta', tex: '\\eta', name: 'Wirkungsgrad je Stufe', e: '%', min: 50, max: 100, hilfe: 'Stirnräder mit Wälzlagern 97–99 %, Kegelräder 95–98 %, Schneckengetriebe 40–90 %.' }
+          { k: 'eta', tex: '\\eta', name: 'Wirkungsgrad je Stufe', e: '%', min: 50, max: 100, hilfe: 'Stirnräder mit Wälzlagern 97–99 %, Kegelräder 95–98 %, Schneckengetriebe 40–90 %.' },
+          { k: 'etaS', tex: '\\eta_\\text{S}', name: 'Wirkungsgrad mit Schnecke', e: '%', min: 5, max: 95, hilfe: 'Eingängige Schnecke aus Kunststoff etwa 30–45 %, Stahl auf Bronze 50–90 %.' }
         ] },
         { titel: 'Last am Abtrieb', farbe: '#C2255C', felder: [
+          { k: 'ab', name: 'Abtrieb an Rad Nr. (0 = letztes Rad)', e: '', min: 0, max: 40, ganz: true },
           { k: 'rT', tex: 'r_\\text{T}', name: 'Radius von Seiltrommel, Rad oder Hebel', e: 'mm', min: 1, max: 5000, hilfe: 'Hebelarm, an dem die Kraft am Ende angreift: Seiltrommel einer Winde, Antriebsrad eines Fahrzeugs, Ritzel einer Zahnstange (d/2).' },
           { k: 'mL', tex: 'm', name: 'Last (0 = keine)', e: 'kg', min: 0, max: 1e6, hilfe: 'Masse, die senkrecht gehoben werden soll. Die Tabelle zeigt, welcher Motor sie mit welcher Übersetzung schafft.' }
         ] }
       ],
-      beispiel: { klasse: 'klein', motorK: 'kl', motorG: 'g15', Fh: 120, rk: 250, nh: 30, n1: 1450, P: 1.5, rT: 12, mL: 2, stufen: 2, z1: 8, z2: 40, z3: 12, z4: 36, z5: 12, z6: 36, zw: 0, m: 1, eta: 95 },
+      beispiel: { klasse: 'klein', motorK: 'kl', motorM: 'tt', motorG: 'g15', Fh: 120, rk: 250, nh: 30, n1: 1450, P: 1.5, rT: 12, mL: 2, ab: 4, m: 1, eta: 95, etaS: 40,
+        raeder: [{ rad: 's8', z: 8, art: 'kaemmt', an: 1, w: 0 }, { rad: 's40', z: 40, art: 'kaemmt', an: 1, w: 0 }, { rad: 's12k', z: 12, art: 'welle', an: 2, w: 0 }, { rad: 's36k', z: 36, art: 'kaemmt', an: 3, w: 315 }, { rad: 's24', z: 24, art: 'kaemmt', an: 2, w: 90 }] },
       rechne: function (e) {
-        const r = {}, paare = [[e.z1, e.z2], [e.z3, e.z4], [e.z5, e.z6]].slice(0, e.stufen);
-        r.stufen = paare.map(function (p, k) { return { k: k + 1, za: p[0], zb: p[1], i: p[1] / p[0] }; });
-        r.i = r.stufen.reduce(function (s, x) { return s * x.i; }, 1);
-        r.etaGes = Math.pow(e.eta / 100, e.stufen);
-        const mo = motorDaten(e); r.motor = mo; r.n1 = mo.n; r.P1 = mo.P;
-        r.M1 = mo.M;                                                // Nm
-        r.n2 = r.n1 / r.i; r.P2 = r.P1 * r.etaGes; r.M2 = r.M1 * r.i * r.etaGes; r.verlust = r.P1 - r.P2;
-        // Kraft am Ende (an Trommel, Rad oder Hebel) und Last
-        r.F2 = r.M2 * 1000 / e.rT; r.mHeb = r.F2 / G0; r.vT = 2 * Math.PI * e.rT / 1000 * r.n2 / 60;
-        r.FLast = e.mL * G0; r.Mnoetig = r.FLast * e.rT / 1000; r.iNoetig = r.Mnoetig > 0 ? r.Mnoetig / (r.M1 * r.etaGes) : 0;
-        r.schafft = e.mL <= 0 || r.M2 >= r.Mnoetig; r.reserve = r.Mnoetig > 0 ? r.M2 / r.Mnoetig : Infinity;
-        r.F1 = e.klasse === 'hand' ? e.Fh : 2000 * r.M1 / (e.m * e.z1);   // Kraft am Anfang: Handkraft oder Zahnkraft am Ritzel
-        r.r1 = e.klasse === 'hand' ? e.rk : e.m * e.z1 / 2;
-        r.kraftVerh = r.F2 / r.F1;
-        // je Welle: Drehzahl, Moment, Drehrichtung (+1 wie Antrieb)
-        let n = r.n1, M = r.M1, dir = 1;
-        r.wellen = [{ n: n, M: M, dir: dir }];
-        r.stufen.forEach(function (s, k) {
-          s.nEin = n; s.MEin = M;
-          s.d1 = e.m * s.za; s.d2 = e.m * s.zb; s.a = (s.d1 + s.d2) / 2;
-          s.Ft = 2000 * M / s.d1;                                   // N
-          s.v = Math.PI * s.d1 * n / 60000;                         // m/s
-          n = n / s.i; M = M * s.i * e.eta / 100; dir = -dir * (k === 0 && e.zw > 0 ? -1 : 1);
-          s.nAus = n; s.MAus = M; s.ggt = ggT(s.za, s.zb);
-          r.wellen.push({ n: n, M: M, dir: dir });
+        const r = {}, eta = e.eta / 100, etaS = e.etaS / 100;
+        r.fehler = []; r.hinweise = [];
+        // Räder aufbauen
+        const g = e.raeder.map(function (zl, k) {
+          const kat = KATALOG.filter(function (x) { return x[0] === zl.rad; })[0] || KATALOG[KATALOG.length - 1];
+          const z = kat[0] === 'frei' ? zl.z : kat[2];
+          let an = k === 0 ? -1 : Math.round(zl.an) - 1;
+          if (k > 0 && (an < 0 || an >= k)) { r.fehler.push('Rad ' + (k + 1) + ': Rad-Nr. ' + zl.an + ' gibt es davor nicht. Es hängt jetzt an Rad ' + k + '.'); an = k - 1; }
+          return { nr: k + 1, z: z, name: kat[0] === 'frei' ? z + ' Zähne' : kat[1], f: kat[3] || '', art: k === 0 ? 'antrieb' : zl.art, an: an, w: zl.w };
         });
-        r.dir = dir;
-        const s1 = r.stufen[0];
-        r.zw = e.zw > 0 ? { d: e.m * e.zw, a1: e.m * (s1.za + e.zw) / 2, a2: e.m * (e.zw + s1.zb) / 2 } : null;
-        r.d = e.m * e.z1; r.da = e.m * (e.z1 + 2); r.df = e.m * (e.z1 - 2.5); r.p = Math.PI * e.m; r.h = 2.25 * e.m;
-        r.zMin = Math.min.apply(null, r.stufen.map(function (s) { return Math.min(s.za, s.zb); }).concat(e.zw > 0 ? [e.zw] : []));
-        r.iMax = Math.max.apply(null, r.stufen.map(function (s) { return Math.max(s.i, 1 / s.i); }));
-        r.vMax = Math.max.apply(null, r.stufen.map(function (s) { return s.v; }));
+        const mo = motorDaten(e); r.motor = mo; r.n1 = mo.n; r.P1 = mo.P; r.M1 = mo.M;
+        // Drehzahl (mit Vorzeichen = Drehrichtung in der Ebene), Wirkungsgrad bis zum Rad
+        g.forEach(function (x, k) {
+          if (k === 0) { x.n = r.n1; x.dir = 1; x.eta = 1; x.gesperrt = false; x.quer = false; return; }
+          const p = g[x.an];
+          x.gesperrt = p.gesperrt;
+          if (x.art === 'welle') { x.n = p.n; x.dir = p.dir; x.eta = p.eta; x.quer = p.quer; return; }
+          const schnecke = x.f === 'schnecke' || p.f === 'schnecke', quer = schnecke || x.f === 'kegel' || p.f === 'kegel' || x.f === 'knauf' || p.f === 'knauf';
+          if (x.f === 'schnecke' && p.f !== 'schnecke') { x.gesperrt = true; r.fehler.push('Rad ' + x.nr + ' ist eine Schnecke, die von Rad ' + p.nr + ' angetrieben werden soll. Das geht nicht: Schneckengetriebe sind selbsthemmend, das Rad kann die Schnecke nicht drehen.'); }
+          x.n = p.n * p.z / x.z; x.quer = p.quer || quer;
+          x.dir = quer ? 0 : (p.dir === 0 ? 0 : -p.dir);
+          x.eta = p.eta * (schnecke ? etaS : eta);
+          x.a = schnecke ? e.m * (x.z === 1 ? p.z : x.z) / 2 + 4 * e.m : e.m * (p.z + x.z) / 2;
+          x.schnecke = schnecke; x.kegel = quer && !schnecke;
+        });
+        r.g = g;
+        const abK = Math.max(0, Math.min(g.length - 1, (e.ab || g.length) - 1));
+        r.ab = g[abK]; if (e.ab > g.length) r.fehler.push('Abtrieb Rad ' + e.ab + ' gibt es nicht – genommen wird das letzte Rad.');
+        // Weg vom Antrieb zum Abtrieb
+        r.pfad = []; for (let x = r.ab; x && x.nr > 1; x = g[x.an]) r.pfad.unshift(x);
+        r.eingriffe = r.pfad.filter(function (x) { return x.art === 'kaemmt'; }).map(function (x) { return { a: g[x.an], b: x }; });
+        r.i = r.n1 / Math.max(1e-12, Math.abs(r.ab.n)); r.etaGes = r.ab.eta; r.dir = r.ab.dir;
+        // eine angetriebene Schnecke blockiert das ganze verbundene Getriebe
+        r.gesperrt = g.some(function (x) { return x.gesperrt; });
+        if (r.gesperrt) g.forEach(function (x) { x.gesperrt = true; });
+        r.n2 = r.gesperrt ? 0 : r.ab.n; r.P2 = r.gesperrt ? 0 : r.P1 * r.etaGes; r.M2 = r.gesperrt ? 0 : r.M1 * r.i * r.etaGes; r.verlust = r.P1 - r.P2;
+        g.forEach(function (x) { x.M = r.M1 * (r.n1 / Math.max(1e-12, Math.abs(x.n))) * x.eta; x.aufPfad = x === g[0] || r.pfad.indexOf(x) >= 0; });
+        // Kupplungsrad rutscht
+        g.forEach(function (x) { if (x.f === 'kupplung' && x.aufPfad && x.M > 0.04) r.hinweise.push('Rad ' + x.nr + ' ist ein Kupplungszahnrad: Es rutscht ab etwa 2,5 bis 5 N·cm durch, hier wären ' + z(x.M * 100, 1) + ' N·cm nötig. Als Überlastschutz gedacht – für Kraft ein normales 24er nehmen.'); });
+        // Kraft am Ende und Last
+        r.F2 = r.M2 * 1000 / e.rT; r.mHeb = r.F2 / G0; r.vT = 2 * Math.PI * e.rT / 1000 * Math.abs(r.n2) / 60;
+        r.FLast = e.mL * G0; r.Mnoetig = r.FLast * e.rT / 1000; r.iNoetig = r.Mnoetig > 0 && r.etaGes > 0 ? r.Mnoetig / (r.M1 * r.etaGes) : 0;
+        r.schafft = !r.gesperrt && (e.mL <= 0 || r.M2 >= r.Mnoetig); r.reserve = r.Mnoetig > 0 ? r.M2 / r.Mnoetig : Infinity;
+        const z1 = g[0].z;
+        r.r1 = e.klasse === 'hand' ? e.rk : (z1 === 1 ? 4 * e.m : e.m * z1 / 2);
+        r.F1 = e.klasse === 'hand' ? e.Fh : r.M1 * 1000 / r.r1;
+        r.kraftVerh = r.F2 / r.F1;
+        // Kennwerte der Eingriffe
+        r.alleEingriffe = g.filter(function (x) { return x.art === 'kaemmt'; }).map(function (x) { return { a: g[x.an], b: x }; });
+        r.zMin = Math.min.apply(null, g.filter(function (x) { return x.z > 1 && x.f !== 'knauf'; }).map(function (x) { return x.z; }).concat([999]));
+        r.iMax = Math.max.apply(null, r.alleEingriffe.map(function (q) { return Math.max(q.b.z / q.a.z, q.a.z / q.b.z); }).concat([1]));
+        r.vMax = Math.max.apply(null, g.map(function (x) { return Math.PI * e.m * x.z * Math.abs(x.n) / 60000; }));
         r.modulGenormt = MODULE.some(function (x) { return Math.abs(x - e.m) < 1e-9; });
+        r.d = e.m * z1; r.p = Math.PI * e.m; r.h = 2.25 * e.m;
         return r;
       },
       ergebnis: function (r, e, H) {
+        r.fehler.forEach(function (t) { H.meldung(t, true); });
+        r.hinweise.forEach(function (t) { H.meldung(t); });
         const spiel = e.klasse === 'klein';
-        if (spiel && (r.zMin < 14 || r.stufen.some(function (x) { return x.ggt > 1; }))) H.meldung('Klemmbaustein-Zahnräder haben feste Zähnezahlen (8, 12, 16, 20, 24, 36, 40 …) und laufen mit viel Spiel; Unterschnitt und gleiche Zahnpaarungen spielen dort keine Rolle. Bei Kunststoff rechnet man mit 90–95 % je Stufe.');
+        if (spiel) H.meldung('Klemmbaustein-Zahnräder haben Modul 1 und passen im Noppenraster von 8 mm: 8 + 24 und 12 + 20 Zähne ergeben 2 Noppen Achsabstand, 8 + 40 und 12 + 36 ergeben 3, 24 + 40 ergeben 4. Kunststoff mit Spiel: 90–95 % je Eingriff, Schnecke etwa 40 %.');
         else {
-          if (r.zMin < 14) H.meldung('Ein Rad hat nur ' + r.zMin + ' Zähne: Bei 20° Eingriffswinkel entsteht ohne Profilverschiebung Unterschnitt (Grenzzähnezahl 17, praktisch 14). Der Zahnfuß wird geschwächt.', true);
+          if (r.zMin < 14) H.meldung('Ein Rad hat nur ' + r.zMin + ' Zähne: Bei 20° Eingriffswinkel entsteht ohne Profilverschiebung Unterschnitt (Grenzzähnezahl 17, praktisch 14).', true);
           else if (r.zMin < 17) H.meldung('Ein Rad hat ' + r.zMin + ' Zähne – unter der Grenzzähnezahl 17. Praktisch geht das bis 14 Zähne, besser mit leichter Profilverschiebung.');
-          if (r.iMax > 7) H.meldung('Eine Stufe hat die Übersetzung ' + z(r.iMax, 1) + '. Über etwa 6 bis 8 je Stufe werden die Räder sehr ungleich groß; besser auf mehrere Stufen verteilen.');
-          r.stufen.forEach(function (s) { if (s.ggt > 1) H.meldung('Stufe ' + s.k + ': ' + s.za + ' und ' + s.zb + ' haben den gemeinsamen Teiler ' + s.ggt + '. Dann treffen immer dieselben Zähne aufeinander und verschleißen gleichmäßig schlecht. Mit teilerfremden Zähnezahlen (z. B. ' + s.za + ' und ' + (s.zb + 1) + ') wandert der Eingriff über alle Zähne.'); });
+          r.alleEingriffe.forEach(function (q) { const t = ggT(q.a.z, q.b.z); if (t > 1 && !q.b.schnecke) H.meldung('Rad ' + q.a.nr + ' und ' + q.b.nr + ': ' + q.a.z + ' und ' + q.b.z + ' Zähne haben den gemeinsamen Teiler ' + t + ' – es treffen immer dieselben Zähne aufeinander. Teilerfremde Zähnezahlen verschleißen gleichmäßiger.'); });
+          if (r.iMax > 7) H.meldung('Ein Eingriff hat die Übersetzung ' + z(r.iMax, 1) + '. Über etwa 6 bis 8 je Stufe werden die Räder sehr ungleich groß; besser auf mehrere Stufen verteilen.');
           if (r.vMax > 20) H.meldung('Umfangsgeschwindigkeit ' + z(r.vMax, 1) + ' m/s: Über etwa 20 m/s sind geschliffene, schräg verzahnte Räder und Einspritzschmierung nötig.');
-          if (!r.modulGenormt) H.meldung('Modul ' + z(e.m, 2) + ' mm ist kein Normmodul nach DIN 780 (Reihe 1: ' + MODULE.filter(function (x) { return x >= 0.5 && x <= 10; }).map(function (x) { return z(x, x % 1 ? (x * 10 % 1 ? 2 : 1) : 0); }).join(' – ') + ' mm).');
+          if (!r.modulGenormt) H.meldung('Modul ' + z(e.m, 2) + ' mm ist kein Normmodul nach DIN 780.');
         }
-        if (e.mL > 0 && !r.schafft) H.meldung('Zu schwach: Für ' + z(e.mL, e.mL < 10 ? 2 : 0) + ' kg an ' + z(e.rT, 0) + ' mm Radius braucht der Abtrieb ' + rund(r.Mnoetig, 2) + ' Nm, das Getriebe liefert ' + rund(r.M2, 2) + ' Nm. Nötig wäre eine Übersetzung von mindestens ' + z(r.iNoetig, 1) + ' (statt ' + z(r.i, 1) + '), ein kleinerer Radius oder ein stärkerer Motor.', true);
+        if (r.eingriffe.some(function (q) { return q.b.schnecke; })) H.meldung('Mit Schnecke: Übersetzung = Zähne des Rads (eingängige Schnecke). Das Rad kann die Schnecke nicht zurückdrehen – die Last bleibt ohne Bremse stehen.');
+        if (e.mL > 0 && !r.schafft && !r.gesperrt) H.meldung('Zu schwach: Für ' + z(e.mL, e.mL < 10 ? 2 : 0) + ' kg an ' + z(e.rT, 0) + ' mm Radius braucht der Abtrieb ' + rund(r.Mnoetig, 3) + ' Nm, das Getriebe liefert ' + rund(r.M2, 3) + ' Nm. Nötig wäre eine Übersetzung von mindestens ' + z(r.iNoetig, 1) + ' (statt ' + z(r.i, 1) + '), ein kleinerer Radius oder ein stärkerer Motor.', true);
         if (e.mL > 0 && r.schafft && r.reserve < 1.3) H.meldung('Knapp: nur ' + z((r.reserve - 1) * 100, 0) + ' % Reserve. Zum Anfahren braucht ein Motor deutlich mehr als das Haltemoment.');
         if (r.motor.art === 'dc') H.meldung('Kleine Gleichstrommotoren: gerechnet im Arbeitspunkt bei 65 % der Leerlaufdrehzahl und 35 % des Blockiermoments (' + rund(r.motor.Mmax, 3) + ' Nm). Kurz geht mehr, dann wird der Motor heiß und langsamer.');
-        if (e.mL > 0) H.urteil(r.schafft, r.schafft ? 'schafft ' + z(e.mL, e.mL < 10 ? 2 : 0) + ' kg (bis ' + z(r.mHeb, r.mHeb < 10 ? 2 : 0) + ' kg)' : 'zu schwach für ' + z(e.mL, e.mL < 10 ? 2 : 0) + ' kg');
+        if (r.g.length > 2 && r.g.some(function (x) { return !x.aufPfad && x.nr > 1; })) H.meldung('Räder neben dem Weg zum Abtrieb (Rad ' + r.g.filter(function (x) { return !x.aufPfad && x.nr > 1; }).map(function (x) { return x.nr; }).join(', ') + ') drehen mit, das Moment am Abtrieb gilt, wenn dort keine weitere Last hängt.');
+        if (r.gesperrt) H.urteil(false, 'blockiert – Schnecke wird angetrieben');
+        else if (e.mL > 0) H.urteil(r.schafft, r.schafft ? 'schafft ' + z(e.mL, e.mL < 10 ? 2 : 0) + ' kg (bis ' + z(r.mHeb, r.mHeb < 10 ? 2 : 0) + ' kg)' : 'zu schwach für ' + z(e.mL, e.mL < 10 ? 2 : 0) + ' kg');
         else H.urteil(null, 'i = ' + z(r.i, r.i < 10 ? 3 : 2) + (r.i >= 1 ? ' (ins Langsame)' : ' (ins Schnelle)'));
+        const richt = function (x) { return x.dir > 0 ? 'wie der Antrieb' : x.dir < 0 ? 'gegen den Antrieb' : 'mit um 90° gedrehter Achse'; };
         H.kacheln([
-          [z(r.i, r.i < 10 ? 3 : 2), 'Gesamtübersetzung i' + (e.stufen > 1 ? ' = ' + r.stufen.map(function (s) { return z(s.i, 2); }).join(' · ') : ''), BLAU],
-          [z(r.n2, r.n2 < 10 ? 2 : r.n2 < 100 ? 1 : 0) + ' 1/min', 'Abtriebsdrehzahl, ' + (r.dir > 0 ? 'gleiche Drehrichtung wie der Antrieb' : 'Drehrichtung umgekehrt'), RADFARBE[1]],
+          [z(r.i, r.i < 10 ? 3 : 2), 'Übersetzung Rad 1 → Rad ' + r.ab.nr + (r.eingriffe.length > 1 ? ' = ' + r.eingriffe.map(function (q) { return z(q.b.z / q.a.z, 2); }).join(' · ') : ''), BLAU],
+          [r.gesperrt ? '0 1/min' : z(Math.abs(r.n2), Math.abs(r.n2) < 10 ? 2 : Math.abs(r.n2) < 100 ? 1 : 0) + ' 1/min', 'Abtrieb Rad ' + r.ab.nr + (r.gesperrt ? ', blockiert' : ', dreht ' + richt(r.ab)), RADFARBE[1]],
           [rund(r.M2, 3) + ' Nm', 'Abtriebsmoment (Antrieb ' + rund(r.M1, 3) + ' Nm)', '#2F9E44'],
-          [fLeist(r.P2), 'Abtriebsleistung, η = ' + z(r.etaGes * 100, 1) + ' %, Verlust ' + fLeist(r.verlust), r.etaGes > 0.9 ? GUT : WARN],
-          [rund(r.F1, 1) + ' N → ' + rund(r.F2, 1) + ' N', 'Kraft am Anfang (' + (e.klasse === 'hand' ? 'Hand an der Kurbel' : 'Zahnkraft am Ritzel') + ') → Kraft am Ende an ' + z(e.rT, 0) + ' mm, das ' + rund(r.kraftVerh, 1) + '-Fache', '#C2255C'],
-          [z(r.mHeb, r.mHeb < 10 ? 2 : r.mHeb < 100 ? 1 : 0) + ' kg', 'hebt höchstens, mit ' + z(r.vT * 100, r.vT < 0.1 ? 2 : 1) + ' cm/s', e.mL > 0 ? (r.schafft ? GUT : SCHLECHT) : '#8E6C3A'],
-          [z(r.stufen[0].a, 1) + ' mm', 'Achsabstand Stufe 1' + (r.zw ? ' (über Zwischenrad ' + z(r.zw.a1 + r.zw.a2, 1) + ' mm Weg)' : ''), GRAU]
+          [fLeist(r.P2), 'Abtriebsleistung, η = ' + z(r.etaGes * 100, 1) + ' %, Verlust ' + fLeist(r.verlust), r.etaGes > 0.85 ? GUT : WARN],
+          [rund(r.F1, 1) + ' N → ' + rund(r.F2, 1) + ' N', 'Kraft am Anfang (' + (e.klasse === 'hand' ? 'Hand an der Kurbel' : 'Zahnkraft an Rad 1') + ') → Kraft am Ende an ' + z(e.rT, 0) + ' mm, das ' + rund(r.kraftVerh, 1) + '-Fache', '#C2255C'],
+          [z(r.mHeb, r.mHeb < 10 ? 2 : r.mHeb < 100 ? 1 : 0) + ' kg', 'hebt höchstens, mit ' + z(r.vT * 100, r.vT < 0.1 ? 2 : 1) + ' cm/s', e.mL > 0 ? (r.schafft ? GUT : SCHLECHT) : '#8E6C3A']
         ]);
+        H.tabelle('Räder', ['Rad', 'Zahnrad', 'Lage', 'Drehzahl', 'Drehrichtung', 'Achsabstand', 'Moment'], r.g.map(function (x) {
+          const nr = Math.abs(x.n), lage = x.nr === 1 ? 'Antrieb' : x.art === 'welle' ? 'Welle von Rad ' + (x.an + 1) : 'greift in Rad ' + (x.an + 1) + ', ' + RICHTNAME[x.w];
+          return [x.nr + (x === r.ab ? ' ◄' : ''), x.name, lage, x.gesperrt ? 'blockiert' : z(nr, nr < 10 ? 2 : nr < 100 ? 1 : 0) + ' 1/min', x.dir > 0 ? '↻ wie Antrieb' : x.dir < 0 ? '↺ gegen' : '⟂ 90°', x.art === 'kaemmt' ? z(x.a, 1) + ' mm' + (e.m === 1 && !x.schnecke ? ' · ' + noppen(x.a) : '') : '–', x.aufPfad && !x.gesperrt ? rund(x.M, 3) + ' Nm' : '–'];
+        }), { zahl: [5, 6], breit: true, fuss: '◄ Abtrieb. Achsabstand im Noppenraster (8 mm), wenn der Modul 1 mm ist. Das Moment gilt auf dem Weg vom Antrieb zum Abtrieb.' });
         // Motortabelle der gewählten Klasse
-        const liste = e.klasse === 'gross' ? GROSS.map(function (m) { return { id: m[0], name: 'Drehstrom ' + m[1], n: m[3], M: 9550 * m[2] / m[3], wofuer: m[5] }; }) : KLEIN.map(function (m) { return { id: m[0], name: m[1], n: 0.65 * m[2], M: 0.35 * m[3], wofuer: m[4] }; });
-        const gewaehlt = e.klasse === 'gross' ? e.motorG : e.klasse === 'klein' ? e.motorK : '';
-        H.tabelle((e.klasse === 'gross' ? 'Industriemotoren 400 V' : 'Klemmbaustein- und Modellbaumotoren') + ' mit diesem Getriebe (i = ' + z(r.i, 2) + ')', ['Motor', 'n / M Motor', 'n / M Abtrieb', 'Kraft an ' + z(e.rT, 0) + ' mm', 'hebt', e.mL > 0 ? 'nötiges i für ' + z(e.mL, e.mL < 10 ? 1 : 0) + ' kg' : 'typisch für'], liste.map(function (m) {
-          const n2 = m.n / r.i, M2 = m.M * r.i * r.etaGes, F2 = M2 * 1000 / e.rT, mh = F2 / G0, inot = r.Mnoetig / (m.M * r.etaGes);
+        const kl = e.klasse === 'gross' || e.klasse === 'modell' ? e.klasse : 'klein';
+        const liste = kl === 'gross' ? GROSS.map(function (m) { return { id: m[0], name: 'Drehstrom ' + m[1], n: m[3], M: 9550 * m[2] / m[3], wofuer: m[5] }; }) : (kl === 'modell' ? MODELL : KLEIN).map(function (m) { return { id: m[0], name: m[1], n: 0.65 * m[2], M: 0.35 * m[3], wofuer: m[4] }; });
+        const gewaehlt = e.klasse === 'gross' ? e.motorG : e.klasse === 'klein' ? e.motorK : e.klasse === 'modell' ? e.motorM : '';
+        H.tabelle((kl === 'gross' ? 'Industriemotoren 400 V' : kl === 'modell' ? 'Modellbau und Kleinmotoren' : 'Klemmbaustein-Motoren') + ' mit diesem Getriebe (i = ' + z(r.i, 2) + ')', ['Motor', 'n / M Motor', 'n / M Abtrieb', 'Kraft an ' + z(e.rT, 0) + ' mm', 'hebt', e.mL > 0 ? 'nötiges i für ' + z(e.mL, e.mL < 10 ? 1 : 0) + ' kg' : 'typisch für'], liste.map(function (m) {
+          const n2 = m.n / r.i, M2 = r.gesperrt ? 0 : m.M * r.i * r.etaGes, F2 = M2 * 1000 / e.rT, mh = F2 / G0, inot = r.Mnoetig / (m.M * r.etaGes);
           const nf = function (x) { return z(x, x < 10 ? 1 : 0); }, mf = function (x) { return rund(x, x < 0.1 ? 3 : 2); };
           return [m.name + (m.id === gewaehlt ? ' ◄' : ''), nf(m.n) + ' 1/min · ' + mf(m.M) + ' Nm', nf(n2) + ' 1/min · ' + mf(M2) + ' Nm', rund(F2, 1) + ' N', z(mh, mh < 10 ? 2 : mh < 100 ? 1 : 0) + ' kg' + (e.mL > 0 ? (mh >= e.mL ? ' ✓' : ' ✕') : ''), e.mL > 0 ? '≥ ' + z(inot, inot < 10 ? 1 : 0) : m.wofuer];
-        }), { zahl: [3, 4], breit: true, fuss: e.klasse === 'gross' ? 'Vierpolige Normmotoren IE3, Nennwerte typischer Datenblätter. Beim Anlauf liefern sie das 2- bis 3-Fache des Nennmoments (Kippmoment).' : 'Arbeitspunkt bei 65 % Leerlaufdrehzahl und 35 % Blockiermoment. Werte typischer Motoren dieser Bauart, ohne Marke; die Daten eines bestimmten Motors können abweichen. Mit „Motorgröße“ oben zwischen klein und groß umschalten.' });
-        H.tabelle('Stufen', ['Stufe', 'Zähne', 'i', 'n ein → aus', 'M aus', 'd₁ / d₂', 'a'], r.stufen.map(function (s) {
-          return [String(s.k), s.za + ' : ' + s.zb, z(s.i, 3), z(s.nEin, s.nEin < 100 ? 1 : 0) + ' → ' + z(s.nAus, s.nAus < 100 ? 1 : 0) + ' 1/min', rund(s.MAus, 3) + ' Nm', z(s.d1, 1) + ' / ' + z(s.d2, 1) + ' mm', z(s.a, 1) + ' mm'];
-        }), { zahl: [2, 4, 6], fuss: 'Drehzahlen in 1/min, Durchmesser sind Teilkreise d = m · z. Momente einschließlich Wirkungsgrad je Stufe.' });
-        const geo = [['z₁ = ' + e.z1, z(r.d, 2), z(r.da, 2), z(r.df, 2)], ['z₂ = ' + e.z2, z(e.m * e.z2, 2), z(e.m * (e.z2 + 2), 2), z(e.m * (e.z2 - 2.5), 2)]];
-        if (r.zw) geo.push(['Zwischenrad z = ' + e.zw, z(r.zw.d, 2), z(e.m * (e.zw + 2), 2), z(e.m * (e.zw - 2.5), 2)]);
-        H.tabelle('Verzahnung Stufe 1 (Modul ' + z(e.m, 2) + ' mm)', ['Rad', 'Teilkreis d', 'Kopfkreis dₐ', 'Fußkreis d_f'], geo, { zahl: [1, 2, 3], fuss: 'Geradverzahnung, Eingriffswinkel 20°, ohne Profilverschiebung: dₐ = m (z + 2), d_f = m (z − 2,5). Teilung p = π m = ' + z(r.p, 2) + ' mm, Zahnhöhe h = 2,25 m = ' + z(r.h, 2) + ' mm.' });
+        }), { zahl: [3, 4], breit: true, fuss: kl === 'gross' ? 'Vierpolige Normmotoren IE3, Nennwerte typischer Datenblätter. Beim Anlauf liefern sie das 2- bis 3-Fache des Nennmoments (Kippmoment). Mit „Motorgröße“ oben umschalten.' : kl === 'klein' ? 'Alle Motoren der Baureihen dieses Klemmbaustein-Systems, gemessen bei 9 V Versorgung (Leerlaufdrehzahl, Blockiermoment). Gerechnet im Arbeitspunkt bei 65 % Drehzahl und 35 % Blockiermoment. Mit Akku (7,2–8 V) etwas langsamer. Mit „Motorgröße“ oben umschalten.' : 'Arbeitspunkt bei 65 % Leerlaufdrehzahl und 35 % Blockiermoment. Werte typischer Motoren dieser Bauart; die Daten eines bestimmten Motors können abweichen. Mit „Motorgröße“ oben umschalten.' });
+        if (spiel) H.tabelle('Zahnräder des Klemmbaustein-Systems', ['Zahnrad', 'Zähne', 'Teilkreis', 'mit 8er', 'mit 24er', 'mit 40er'], KATALOG.filter(function (k) { return k[0] !== 'frei'; }).map(function (k) {
+          const zz = k[2], mit = function (b) { return k[3] === 'schnecke' ? z(b, 0) + ' : 1' : z(b / zz, 2) + ' · ' + noppen((zz + b) / 2); };
+          return [k[1], k[3] === 'schnecke' ? '1 Gang' : String(zz), k[3] === 'schnecke' ? '–' : z(zz, 0) + ' mm', mit(8), mit(24), mit(40)];
+        }), { breit: true, fuss: 'Übersetzung (getrieben : treibend) und Achsabstand, wenn das Rad das 8er, 24er oder 40er antreibt. ✓ ganze Noppen, ½ halbe Noppe (mit Versatzteilen), schräg x × y passt diagonal.' });
+        else H.tabelle('Verzahnung Rad 1 und Abtrieb (Modul ' + z(e.m, 2) + ' mm)', ['Rad', 'Teilkreis d', 'Kopfkreis dₐ', 'Fußkreis d_f'], [r.g[0], r.ab].filter(function (x, i, a) { return a.indexOf(x) === i && x.z > 1; }).map(function (x) { return ['Rad ' + x.nr + ' (z = ' + x.z + ')', z(e.m * x.z, 2), z(e.m * (x.z + 2), 2), z(e.m * (x.z - 2.5), 2)]; }), { zahl: [1, 2, 3], fuss: 'Geradverzahnung, Eingriffswinkel 20°, ohne Profilverschiebung. Teilung p = π m = ' + z(r.p, 2) + ' mm, Zahnhöhe h = 2,25 m = ' + z(r.h, 2) + ' mm.' });
       },
       weg: function (r, e) {
         const w = [];
-        w.push(['Übersetzung', r.stufen.map(function (s) { return 'i_' + s.k + ' = \\frac{' + s.zb + '}{' + s.za + '} = ' + tz(s.i, 3); }).join(' \\qquad ') + (e.stufen > 1 ? ' \\qquad i = ' + r.stufen.map(function (s) { return tz(s.i, 3); }).join(' \\cdot ') + ' = ' + E(tz(r.i, 3)) : ' = ' + E(tz(r.i, 3)))]);
-        w.push(['Abtriebsdrehzahl', 'n_2 = \\frac{n_1}{i} = \\frac{' + tz(r.n1, r.n1 < 100 ? 1 : 0) + '}{' + tz(r.i, 3) + '} = ' + E(u(r.n2, r.n2 < 100 ? 1 : 0, '1/min'))]);
+        if (r.eingriffe.length) w.push(['Übersetzung', 'i = ' + r.eingriffe.map(function (q) { return '\\frac{' + q.b.z + '}{' + q.a.z + '}'; }).join(' \\cdot ') + ' = ' + E(tz(r.i, 3))]);
+        w.push(['Abtriebsdrehzahl', 'n_{' + r.ab.nr + '} = \\frac{n_1}{i} = \\frac{' + tz(r.n1, r.n1 < 100 ? 1 : 0) + '}{' + tz(r.i, 3) + '} = ' + E(u(Math.abs(r.n2), Math.abs(r.n2) < 100 ? 1 : 0, '1/min'))]);
         if (e.klasse === 'hand') w.push(['Antriebsmoment', 'M_1 = F_\\text{H} \\cdot r_\\text{K} = ' + tz(e.Fh, 0) + '\\,\\text{N} \\cdot ' + tz(e.rk / 1000, 3) + '\\,\\text{m} = ' + E(u(r.M1, 2, 'Nm'))]);
         else w.push(['Antriebsmoment', 'M_1 = \\frac{9550 \\cdot P}{n_1} = \\frac{9550 \\cdot ' + tz(r.P1, r.P1 < 0.01 ? 5 : 3) + '}{' + tz(r.n1, r.n1 < 100 ? 1 : 0) + '} = ' + E(u(r.M1, r.M1 < 1 ? 4 : 2, 'Nm'))]);
-        w.push(['Wirkungsgrad', '\\eta_\\text{ges} = \\eta^{' + e.stufen + '} = ' + tz(e.eta / 100, 3) + '^{' + e.stufen + '} = ' + E(tz(r.etaGes, 3))]);
-        w.push(['Abtriebsmoment', 'M_2 = M_1 \\cdot i \\cdot \\eta_\\text{ges} = ' + tz(r.M1, 2) + ' \\cdot ' + tz(r.i, 3) + ' \\cdot ' + tz(r.etaGes, 3) + ' = ' + E(u(r.M2, 1, 'Nm'))]);
-        w.push(['Achsabstand', 'a = \\frac{m\\,(z_1 + z_2)}{2} = \\frac{' + tz(e.m, 2) + ' \\cdot (' + e.z1 + ' + ' + e.z2 + ')}{2} = ' + E(u(r.stufen[0].a, 1, 'mm'))]);
-        w.push(['Kraft am Anfang', e.klasse === 'hand' ? 'F_1 = F_\\text{H} = ' + E(u(r.F1, 0, 'N')) : 'F_1 = \\frac{2\\,M_1}{d_1} = \\frac{2 \\cdot ' + tz(r.M1 * 1000, 1) + '\\,\\text{Nmm}}{' + tz(r.d, 1) + '\\,\\text{mm}} = ' + E(u(r.F1, 1, 'N'))]);
-        w.push(['Kraft am Ende', 'F_2 = \\frac{M_2}{r_\\text{T}} = \\frac{' + tz(r.M2 * 1000, 1) + '\\,\\text{Nmm}}{' + tz(e.rT, 0) + '\\,\\text{mm}} = ' + E(u(r.F2, 1, 'N')) + ' \\qquad \\frac{F_2}{F_1} = i \\cdot \\eta \\cdot \\frac{r_1}{r_\\text{T}} = ' + tz(r.kraftVerh, 2)]);
+        w.push(['Wirkungsgrad', '\\eta_\\text{ges} = ' + (r.eingriffe.length ? r.eingriffe.map(function (q) { return tz(q.b.schnecke ? e.etaS / 100 : e.eta / 100, 2); }).join(' \\cdot ') : '1') + ' = ' + E(tz(r.etaGes, 3))]);
+        w.push(['Abtriebsmoment', 'M_2 = M_1 \\cdot i \\cdot \\eta_\\text{ges} = ' + tz(r.M1, 4) + ' \\cdot ' + tz(r.i, 3) + ' \\cdot ' + tz(r.etaGes, 3) + ' = ' + E(u(r.M2, 3, 'Nm'))]);
+        w.push(['Kraft am Anfang', e.klasse === 'hand' ? 'F_1 = F_\\text{H} = ' + E(u(r.F1, 0, 'N')) : 'F_1 = \\frac{M_1}{r_1} = \\frac{' + tz(r.M1 * 1000, 1) + '\\,\\text{Nmm}}{' + tz(r.r1, 1) + '\\,\\text{mm}} = ' + E(u(r.F1, 1, 'N'))]);
+        w.push(['Kraft am Ende', 'F_2 = \\frac{M_2}{r_\\text{T}} = \\frac{' + tz(r.M2 * 1000, 1) + '\\,\\text{Nmm}}{' + tz(e.rT, 0) + '\\,\\text{mm}} = ' + E(u(r.F2, 1, 'N')) + ' \\qquad \\frac{F_2}{F_1} = ' + tz(r.kraftVerh, 2)]);
         w.push(['Hebbare Masse', 'm = \\frac{F_2}{g} = \\frac{' + tz(r.F2, 1) + '}{9{,}81} = ' + E(u(r.mHeb, r.mHeb < 10 ? 2 : 1, 'kg')) + ' \\qquad v = 2\\pi\\, r_\\text{T}\\, n_2 = ' + tz(r.vT, 3) + '\\,\\text{m/s}']);
         if (e.mL > 0) w.push(['Nötige Übersetzung', 'i_\\text{min} = \\frac{m\\, g\\, r_\\text{T}}{M_1\\, \\eta_\\text{ges}} = \\frac{' + tz(e.mL, 2) + ' \\cdot 9{,}81 \\cdot ' + tz(e.rT / 1000, 3) + '}{' + tz(r.M1, 4) + ' \\cdot ' + tz(r.etaGes, 3) + '} = ' + (r.schafft ? E : R.EF(false))(tz(r.iNoetig, 2))]);
+        const q0 = r.alleEingriffe[0];
+        if (q0 && !q0.b.schnecke) w.push(['Achsabstand Rad ' + q0.a.nr + '–' + q0.b.nr, 'a = \\frac{m\\,(z_' + q0.a.nr + ' + z_' + q0.b.nr + ')}{2} = \\frac{' + tz(e.m, 2) + ' \\cdot (' + q0.a.z + ' + ' + q0.b.z + ')}{2} = ' + E(u(q0.b.a, 1, 'mm'))]);
         return w;
       },
       loeser: {
@@ -272,80 +354,84 @@
         ['Hubgeschwindigkeit', 'v = \\frac{2\\pi \\cdot r_2 \\cdot n_2}{60\\,000}', 'v in m/s, r in mm, n in 1/min; doppelte Kraft heißt halbe Geschwindigkeit'],
         ['Drehrichtung', '\\text{Außenverzahnung: je Eingriff umgekehrt}', 'eine Stufe dreht um, zwei Stufen drehen gleich; Zwischenrad dreht nochmals um']
       ],
-      quellen: 'DIN 780 (Modulreihe), DIN 3960 (Begriffe und Bestimmungsgrößen für Stirnräder), DIN 867 (Bezugsprofil, Eingriffswinkel 20°), DIN 3990 bzw. ISO 6336 (Tragfähigkeit). Gerade außenverzahnte Stirnräder ohne Profilverschiebung; Festigkeit, Lager und Schmierung sind gesondert nachzuweisen.',
-      bild: { titel: 'Simulation', label: 'Laufendes Zahnradgetriebe: Räder mit echten Zähnezahlen greifen ineinander, Drehzahl und Drehrichtung je Welle', animiert: !bewegungAus, hoehe: function (B) { return B < 520 ? 330 : 370; },
-        hinweis: function (r, e) { return 'Die Antriebswelle dreht im Bild verlangsamt; alle anderen Räder drehen im richtigen Verhältnis. Räder auf derselben Welle haben dieselbe Farbe und drehen gemeinsam.'; },
+      quellen: 'Motorwerte der Klemmbaustein-Motoren: Messreihe von Philippe Hurbain (philohome.com, Motorvergleich bei 9 V). DIN 780 (Modulreihe), DIN 3960 (Begriffe und Bestimmungsgrößen für Stirnräder), DIN 867 (Bezugsprofil, Eingriffswinkel 20°), DIN 3990 bzw. ISO 6336 (Tragfähigkeit). Gerade außenverzahnte Stirnräder ohne Profilverschiebung; Festigkeit, Lager und Schmierung sind gesondert nachzuweisen.',
+      bild: { titel: 'Simulation', label: 'Laufendes Zahnradgetriebe: Räder mit echten Zähnezahlen greifen ineinander, Drehzahl und Drehrichtung, Seiltrommel am Abtrieb', animiert: !bewegungAus, hoehe: function (B) { return B < 520 ? 360 : 400; },
+        hinweis: function (r, e) { return 'Rad-Nummern in den Rädern. Räder auf derselben Welle haben dieselbe Farbe und drehen gemeinsam. Gestrichelte Räder stehen um 90° gedreht (Kegelrad, Knaufrad, Schnecke). Die Antriebswelle dreht im Bild verlangsamt.'; },
         zeichne: function (cx, B, H, t, r, e) {
-          // Räder: Kette treibend/getrieben, getriebenes und nächstes treibendes Rad sitzen auf einer Welle
-          const raeder = [];
-          const s1 = r.stufen[0];
-          raeder.push({ z: s1.za, welle: 0 });
-          if (e.zw > 0) raeder.push({ z: e.zw, welle: 'zw', zwischen: true });
-          raeder.push({ z: s1.zb, welle: 1 });
-          r.stufen.slice(1).forEach(function (s, k) { raeder.push({ z: s.za, welle: k + 1, koax: true }); raeder.push({ z: s.zb, welle: k + 2 }); });
-          // Lage: Mittelpunkte entlang einer Zickzacklinie, damit Koax-Räder sichtbar bleiben
-          const xs = [], ys = [];
-          raeder.forEach(function (rd, k) {
-            if (k === 0) { xs.push(0); ys.push(0); return; }
-            if (rd.koax) { xs.push(xs[k - 1]); ys.push(ys[k - 1]); return; }
-            const vor = raeder[k - 1], a = (vor.z + rd.z) / 2, w = rd.zwischen || raeder[k - 1].zwischen ? -0.5 : (k % 4 === 1 ? 0.35 : -0.35);
-            xs.push(xs[k - 1] + a * Math.cos(w)); ys.push(ys[k - 1] + a * Math.sin(w));
+          const g = r.g, xs = [], ys = [], farbeK = [];
+          let wid = 0;
+          g.forEach(function (x, k) {
+            if (k === 0) { xs.push(0); ys.push(0); farbeK.push(wid); return; }
+            const p = x.an;
+            if (x.art === 'welle') { xs.push(xs[p]); ys.push(ys[p]); farbeK.push(farbeK[p]); return; }
+            const a = x.a / e.m, wr = x.w * Math.PI / 180;
+            xs.push(xs[p] + a * Math.cos(wr)); ys.push(ys[p] + a * Math.sin(wr)); farbeK.push(++wid);
           });
+          const rad = function (x) { return x.z === 1 ? 4 : x.z / 2; };
           let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-          raeder.forEach(function (rd, k) { const ra = rd.z / 2 + 1; x0 = Math.min(x0, xs[k] - ra); x1 = Math.max(x1, xs[k] + ra); y0 = Math.min(y0, ys[k] - ra); y1 = Math.max(y1, ys[k] + ra); });
-          const s = Math.min((B - 24) / (x1 - x0), (H - 96) / (y1 - y0));   // Pixel je Modul
+          g.forEach(function (x, k) { const ra = rad(x) + 1.5; x0 = Math.min(x0, xs[k] - ra); x1 = Math.max(x1, xs[k] + ra); y0 = Math.min(y0, ys[k] - ra); y1 = Math.max(y1, ys[k] + ra); });
+          const s = Math.min((B - 24) / (x1 - x0), (H - 96) / (y1 - y0));
           const ox = (B - (x1 - x0) * s) / 2 - x0 * s, oy = 36 + (H - 96 - (y1 - y0) * s) / 2 - y0 * s;
-          // Winkel: Antrieb dreht langsam sichtbar, Rest über die Übersetzung mit korrekter Eingriffsphase
-          const steht = e.mL > 0 && !r.schafft, w0 = steht ? 0.3 : (t / 1000) * 2 * Math.PI * 0.12;   // Antrieb im Uhrzeigersinn; zu schwach: steht
-          raeder.forEach(function (rd, k) {
-            if (k === 0) { rd.a = w0; return; }
-            if (rd.koax) { rd.a = raeder[k - 1].a; return; }
-            const vor = raeder[k - 1], th = Math.atan2(ys[k] - ys[k - 1], xs[k] - xs[k - 1]);
-            rd.a = -(vor.a - th) * vor.z / rd.z + th + Math.PI + Math.PI / rd.z;
+          // Winkel: Antrieb dreht sichtbar langsam, alle Räder höchstens etwa 1 Umdrehung je Sekunde
+          const maxF = Math.max.apply(null, g.map(function (x) { return Math.abs(x.n) / Math.max(1e-9, r.n1); }));
+          const steht = r.gesperrt || (e.mL > 0 && !r.schafft), w0 = steht ? 0.3 : (t / 1000) * 2 * Math.PI * Math.min(0.12, 0.8 / Math.max(1e-9, maxF));
+          g.forEach(function (x, k) {
+            if (k === 0) { x.wink = w0; return; }
+            const p = g[x.an];
+            if (x.art === 'welle') { x.wink = p.wink; return; }
+            if (x.gesperrt) { x.wink = 0; return; }
+            const th = Math.atan2(ys[k] - ys[x.an], xs[k] - xs[x.an]);
+            x.wink = x.schnecke || x.kegel ? p.wink * p.z / x.z : -(p.wink - th) * p.z / x.z + th + Math.PI + Math.PI / x.z;
           });
-          const welleFarbe = function (rd) { return rd.welle === 'zw' ? GRAU : RADFARBE[(rd.welle) % RADFARBE.length]; };
-          // Stufe für Stufe zeichnen: jede spätere Stufe liegt in einer vorderen Ebene
-          const reihenfolge = raeder.map(function (rd, k) { return k; });
-          reihenfolge.forEach(function (k) {
-            const rd = raeder[k], cxp = ox + xs[k] * s, cyp = oy + ys[k] * s, rr = rd.z / 2 * s, ra = rr + s, rf = Math.max(rr - 1.25 * s, rr * 0.4), p = 2 * Math.PI / rd.z;
+          g.forEach(function (x, k) {
+            const cxp = ox + xs[k] * s, cyp = oy + ys[k] * s, fb = RADFARBE[farbeK[k] % RADFARBE.length];
+            cx.strokeStyle = F('--text'); cx.lineWidth = 1;
+            if (x.z === 1) {   // Schnecke: Zylinder quer zur Verbindungslinie mit wandernden Gängen
+              const p = x.an >= 0 ? g[x.an] : null, q = g.filter(function (y) { return y.an === k && y.art === 'kaemmt'; })[0];
+              const ziel = q ? g.indexOf(q) : x.an, th = ziel >= 0 ? Math.atan2(ys[ziel] - ys[k], xs[ziel] - xs[k]) : 0;
+              cx.save(); cx.translate(cxp, cyp); cx.rotate(th + Math.PI / 2);
+              const L = 9 * s, D = 8 * s;
+              cx.fillStyle = fb; cx.globalAlpha = 0.86; cx.fillRect(-L / 2, -D / 2, L, D); cx.globalAlpha = 1; cx.strokeRect(-L / 2, -D / 2, L, D);
+              cx.beginPath(); const ph = ((x.wink / (2 * Math.PI)) % 1 + 1) % 1;
+              for (let j = -3; j <= 3; j++) { const xx = (j + ph) * Math.PI * s; if (Math.abs(xx) > L / 2 - 1) continue; cx.moveTo(xx - D * 0.2, -D / 2); cx.lineTo(xx + D * 0.2, D / 2); }
+              cx.stroke(); cx.restore();
+              T(cx, String(x.nr), cxp, cyp + 4, 'center', 10, true, '#fff');
+              return;
+            }
+            const rr = x.z / 2 * s, ra = rr + s, rf = Math.max(rr - 1.25 * s, rr * 0.45), p = 2 * Math.PI / x.z;
             cx.beginPath();
-            for (let j = 0; j < rd.z; j++) {
-              const c = rd.a + j * p;
-              const pt = [[c - 0.5 * p, rf], [c - 0.28 * p, rf], [c - 0.14 * p, ra], [c + 0.14 * p, ra], [c + 0.28 * p, rf]];
-              pt.forEach(function (q, n) { const X = cxp + Math.cos(q[0]) * q[1], Y = cyp + Math.sin(q[0]) * q[1]; if (j === 0 && n === 0) cx.moveTo(X, Y); else cx.lineTo(X, Y); });
+            for (let j = 0; j < x.z; j++) {
+              const c = x.wink + j * p;
+              [[c - 0.5 * p, rf], [c - 0.28 * p, rf], [c - 0.14 * p, ra], [c + 0.14 * p, ra], [c + 0.28 * p, rf]].forEach(function (q, n) { const X = cxp + Math.cos(q[0]) * q[1], Y = cyp + Math.sin(q[0]) * q[1]; if (j === 0 && n === 0) cx.moveTo(X, Y); else cx.lineTo(X, Y); });
             }
             cx.closePath();
-            cx.fillStyle = welleFarbe(rd); cx.globalAlpha = 0.86; cx.fill(); cx.globalAlpha = 1;
-            cx.strokeStyle = F('--text'); cx.lineWidth = 1; cx.stroke();
-            // Teilkreis gestrichelt, Nabe und Markierung
-            cx.setLineDash([3, 3]); cx.strokeStyle = 'rgba(255,255,255,.6)'; cx.beginPath(); cx.arc(cxp, cyp, rr, 0, 2 * Math.PI); cx.stroke(); cx.setLineDash([]);
+            cx.fillStyle = fb; cx.globalAlpha = x.kegel ? 0.45 : 0.86; cx.fill(); cx.globalAlpha = 1;
+            if (x.kegel) cx.setLineDash([4, 3]);
+            cx.stroke(); cx.setLineDash([]);
             cx.fillStyle = F('--flaeche'); cx.beginPath(); cx.arc(cxp, cyp, Math.max(3, Math.min(rr * 0.22, 10)), 0, 2 * Math.PI); cx.fill(); cx.stroke();
-            cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(cxp + Math.cos(rd.a) * rr * 0.3, cyp + Math.sin(rd.a) * rr * 0.3); cx.lineTo(cxp + Math.cos(rd.a) * rr * 0.75, cyp + Math.sin(rd.a) * rr * 0.75); cx.stroke();
-            const mitRitzel = raeder[k + 1] && raeder[k + 1].koax;
-            if (rr > 16) T(cx, String(rd.z), cxp, cyp - (mitRitzel ? rr * 0.72 : Math.max(10, rr * 0.4)), 'center', Math.min(13, Math.max(9, rr * 0.18)), true, '#fff');
+            cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(cxp + Math.cos(x.wink) * rr * 0.3, cyp + Math.sin(x.wink) * rr * 0.3); cx.lineTo(cxp + Math.cos(x.wink) * rr * 0.75, cyp + Math.sin(x.wink) * rr * 0.75); cx.stroke();
+            const ritzel = g.some(function (y) { return y.art === 'welle' && y.an === k; });
+            if (rr > 14) T(cx, x.nr + (rr > 24 ? ' · ' + x.z + 'Z' : ''), cxp, cyp - (ritzel ? rr * 0.72 : Math.max(10, rr * 0.45)), 'center', Math.min(12, Math.max(9, rr * 0.16)), true, '#fff');
+            else T(cx, String(x.nr), cxp, cyp - rr - 4, 'center', 9, true, fb);
           });
           // Seiltrommel am Abtrieb mit Last
-          if (e.mL > 0) {
-            const k = raeder.length - 1, ab = raeder[k], cxp = ox + xs[k] * s, cyp = oy + ys[k] * s, rr = ab.z / 2 * s, rd = Math.max(5, Math.min(rr * 0.42, 26));
+          const ka = g.indexOf(r.ab);
+          if (e.mL > 0 && r.ab.z > 1) {
+            const cxp = ox + xs[ka] * s, cyp = oy + ys[ka] * s, rr = r.ab.z / 2 * s, rd = Math.max(5, Math.min(rr * 0.42, 26));
             cx.fillStyle = '#5E6B80'; cx.beginPath(); cx.arc(cxp, cyp, rd, 0, 2 * Math.PI); cx.fill(); cx.strokeStyle = F('--text'); cx.lineWidth = 1; cx.stroke();
-            const seitlich = r.wellen[r.wellen.length - 1].dir > 0 ? -1 : 1;   // Seil läuft auf der Seite ab, auf der die Trommel nach oben dreht
-            const weg = steht ? 0 : (((ab.a * seitlich * -1) * rd) % 40 + 40) % 40, lx = cxp + seitlich * rd, ly = Math.min(H - 92, cyp + rr + 24) - weg;
+            const seitlich = r.ab.dir < 0 ? 1 : -1;
+            const weg = steht ? 0 : (((r.ab.wink * seitlich * -1) * rd) % 40 + 40) % 40, lx = cxp + seitlich * rd, ly = Math.min(H - 92, cyp + rr + 24) - weg;
             cx.strokeStyle = F('--text'); cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(lx, cyp); cx.lineTo(lx, ly); cx.stroke();
             cx.fillStyle = steht ? SCHLECHT : GUT; cx.fillRect(lx - 16, ly, 32, 20);
             T(cx, z(e.mL, e.mL < 10 ? 1 : 0) + ' kg', lx, ly + 14, 'center', 10, true, '#fff');
-            if (steht) T(cx, 'Motor zu schwach – Getriebe steht (nötig i ≥ ' + z(r.iNoetig, 1) + ')', B / 2, 28, 'center', 12, true, SCHLECHT);
           }
-          // Beschriftung je Welle unten
-          const wellen = [];
-          raeder.forEach(function (rd, k) { if (rd.koax) return; wellen.push({ x: ox + xs[k] * s, rd: rd }); });
-          wellen.forEach(function (w, k) {
-            const istZw = w.rd.welle === 'zw', wi = istZw ? null : r.wellen[w.rd.welle];
-            const dir = istZw ? -r.wellen[0].dir : wi.dir;
-            const text = istZw ? 'Zwischenrad' : (w.rd.welle === 0 ? 'Antrieb: ' : w.rd.welle === r.stufen.length ? 'Abtrieb: ' : 'Welle ' + (w.rd.welle + 1) + ': ') + z(wi.n, wi.n < 10 ? 2 : wi.n < 100 ? 1 : 0) + ' 1/min';
-            const y = H - 34 + (k % 2) * 16;
-            T(cx, text + (dir > 0 ? ' ↻' : ' ↺'), Math.max(72, Math.min(B - 72, w.x)), y, 'center', 11, true, istZw ? GRAU : welleFarbe(w.rd));
-          });
+          if (r.gesperrt) T(cx, 'Blockiert: eine Schnecke wird vom Rad angetrieben', B / 2, 28, 'center', 12, true, SCHLECHT);
+          else if (steht) T(cx, 'Motor zu schwach – Getriebe steht (nötig i ≥ ' + z(r.iNoetig, 1) + ')', B / 2, 28, 'center', 12, true, SCHLECHT);
+          const nf = function (n) { n = Math.abs(n); return z(n, n < 10 ? 2 : n < 100 ? 1 : 0); };
+          T(cx, 'Antrieb Rad 1: ' + nf(r.n1) + ' 1/min ↻', 12, H - 30, 'left', 11, true, RADFARBE[0]);
+          T(cx, 'Abtrieb Rad ' + r.ab.nr + ': ' + (r.gesperrt ? 'blockiert' : nf(r.n2) + ' 1/min ' + (r.ab.dir > 0 ? '↻' : r.ab.dir < 0 ? '↺' : '⟂')), B - 12, H - 30, 'right', 11, true, RADFARBE[farbeK[ka] % RADFARBE.length]);
           T(cx, 'i = ' + z(r.i, r.i < 10 ? 3 : 2) + '  ·  M ' + rund(r.M1, 3) + ' → ' + rund(r.M2, 3) + ' Nm', B / 2, 12, 'center', 12, true, F('--text'));
+          T(cx, g.length + ' Räder · ' + r.alleEingriffe.length + ' Eingriffe', B / 2, H - 10, 'center', 10, false, F('--leise'));
         } }
     });
   })();
