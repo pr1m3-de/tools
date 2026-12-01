@@ -258,6 +258,7 @@
         <details><summary>Warum schaltet die Box bei Ausfall nur einer Phase um?</summary><p>Fällt nur eine Phase aus, laufen Drehstrommotoren unrund und Geräte an dieser Phase stehen. Mit der Überwachung „jede Phase“ schaltet die Box schon dann um. Mit „nur L1“ merkt sie den Ausfall von L2 oder L3 nicht.</p></details>
         <details><summary>Was ist der Unterschied zwischen Notstrom und Ersatzstrom?</summary><p>Umgangssprachlich wird beides gleich benutzt. Bei einer Unterbrechung von einigen Sekunden spricht man von Ersatzstrom oder Netzersatz, unterbrechungsfrei ist nur ein Online-Speicher oder eine USV. Im Simulator zeigt das Protokoll die genaue Unterbrechung.</p></details>
         <details><summary>Was passiert, wenn ich Außenleiter direkt verbinde?</summary><p>Das ist ein Kurzschluss. Liegt er hinter einer Sicherung oder einem LS, schaltet dieser ab. Liegt er davor – etwa direkt am Ortsnetz –, muss die Abgangssicherung im Ortsnetz auslösen. Ist sie zu träge für den Querschnitt, erwärmt sich die Ader nach der adiabatischen Kurzschlussfestigkeit (k = 115 für Kupfer mit PVC) und brennt durch. Auch eine stark überlastete Ader ohne passenden Schutz wird immer heißer: über 90 °C meldet das Protokoll Überhitzung, über 160 °C brennt sie durch („Brandgefahr“). Die aktuelle Leitertemperatur steht bei jeder Ader.</p></details>
+        <details><summary>Was passiert bei einem Phasenschluss oder Phasenausfall?</summary><p>Beim Phasenschluss (zwei Außenleiter berühren sich) treibt die Außenleiterspannung von 400 V den Strom durch beide Leiter. Jeder LS und jede Sicherung, durch die er fließt, sieht denselben Kurzschlussstrom; liegen beide im Bereich des Sofortauslösers, schalten beide nach etwa 10 ms ab – bei zwei einpoligen LS also beide, im Hausanschlusskasten können zwei NH-Sicherungen zugleich schmelzen. Fällt dagegen ein Außenleiter weg, läuft ein Drehstrommotor im Zweiphasenlauf: Steht er, läuft er nicht an und zieht dauerhaft Anlaufstrom; läuft er schon, steigt der Strom auf etwa das 1,7-Fache. Nur ein Motorschutz erkennt das rechtzeitig, ein LS nicht. Tauscht man zwei Außenleiter, dreht sich das Drehfeld um und der Motor läuft links.</p></details>
         <details><summary>Wie genau ist die Simulation?</summary><p>Spannungen und Ströme werden mit komplexer Knotenanalyse bei 50 Hz berechnet. Verbraucher sind feste Impedanzen; Motoren ziehen beim Anlauf für die eingestellte Zeit ein Vielfaches ihres Stroms. Oberschwingungen, Gleichfehlerströme und Stoßspannungen im Mikrosekundenbereich fehlen. Die Kennlinien von LS, Sicherung, Motorschutz, FI, AFDD und Wechselrichter sind Näherungen typischer Werte – echte Geräte streuen innerhalb der Normgrenzen. Kurzschlussauslöser sind mit der sicheren Auslöseschwelle (B 5 ×, C 10 ×, D 20 × In) gerechnet.</p></details>
         <details><summary>Welche Bauteile gibt es?</summary><p>Einspeisung: Ortsnetz, Notstromquelle (Wechselrichter oder Aggregat), Hybrid-Wechselrichter, Notstromspeicher, PV-Wechselrichter, Transformator. Verteilung: HAK, Zähler, Klemmschienen, Erder, Steckdosen. Schutz: Schmelzsicherung, LS (Z, B, C, K, D), SH-Schalter, FI (auch selektiv und RCM), FI/LS, Brandschutzschalter, Motorschutzschalter, Überspannungsschutz. Schalten: Haupt- und Trennschalter, Umschalter, Netzumschaltbox, Lastabwurf, Schütz, Zeitrelais, Treppenlicht- und Stromstoßschalter, Aus-, Wechsel- und Kreuzschalter, Taster, Bewegungsmelder. Prüfen: Person, Spannungsmesser, Stromzange, Schleifenimpedanz-Messgerät, Isolationswächter und Fehlerstellen für Kurzschluss, Lichtbogen und Wackelkontakt.</p></details>
         <details><summary>Wie misst das Schleifenimpedanz-Messgerät?</summary><p>Es bestimmt die Impedanz zwischen L und PE (Zs) und zwischen L und N (Zi) aus der ganzen Anlage einschließlich Ortsnetz. Der Kurzschlussstrom U0 / Zs wird für die Bewertung mit 2/3 multipliziert (Erwärmung der Leiter, Messunsicherheit) und mit dem Abschaltstrom des gewählten Schutzorgans verglichen.</p></details>
@@ -1035,6 +1036,7 @@
     function lastZ(t, un, anteil) { // Impedanz je Strang
       const cos = t.par.cos, zb = un * un * cos / anteil, sin = Math.sqrt(Math.max(0, 1 - cos * cos)) * (t.par.blind === 'kap' ? -1 : 1);
       if (t.z.anlauf && t.par.anl > 1) { const zm = zb / t.par.anl; return [zm * 0.35, zm * 0.937 * (t.par.blind === 'kap' ? -1 : 1)]; }
+      if (t.z.zweiphasig) { const zz = zb / 2.1; return [zz * 0.55, zz * 0.835]; } // Zweiphasenlauf: Strom steigt auf etwa das 1,7- bis 1,8-Fache
       return [zb * cos, zb * sin];
     }
     function anlaufPlan(t, Ux, Un) { // Anlauf erkennen: Spannung kommt (wieder) oder Gerät wird eingeschaltet
@@ -1096,7 +1098,22 @@
       ].concat(ANLAUF),
       st: { ein: true, ks: false },
       klemmen: function () { return { o: [['L1', 'L1'], ['L2', 'L2'], ['L3', 'L3'], ['N', 'N'], ['PE', 'PE']], u: [['G', 'Gehäuse']] }; },
-      init: function (t) { t.z.el = []; t.z.kaputt = false; t.z.u = [0, 0, 0]; t.z.P = 0; t.z.lief = false; t.z.anlauf = false; },
+      init: function (t) { t.z.el = []; t.z.kaputt = false; t.z.u = [0, 0, 0]; t.z.P = 0; t.z.lief = false; t.z.anlauf = false; t.z.zweiphasig = false; t.z.dreh = 0; },
+      // Außenleiterspannungen an den Klemmen, Drehfeld und Zweiphasenlauf (Motor an nur zwei Außenleitern)
+      nach: function (t) {
+        const z = t.z, motor = t.par.anl > 1 && t.par.sch !== 'stern_n';
+        const u = ['L1', 'L2', 'L3'].map(function (x) { return G.R.u(kl(t, x)) || [0, 0]; });
+        const ul = [C.sub(u[0], u[1]), C.sub(u[1], u[2]), C.sub(u[2], u[0])], b = ul.map(C.betrag);
+        const ma = Math.max.apply(null, b), mi = Math.min.apply(null, b), unl = UN * Math.sqrt(3);
+        z.dreh = 0;
+        if (mi > 0.5 * unl) { let d = Math.atan2(ul[1][1], ul[1][0]) - Math.atan2(ul[0][1], ul[0][0]); while (d > Math.PI) d -= 2 * Math.PI; while (d <= -Math.PI) d += 2 * Math.PI; z.dreh = d < 0 ? 1 : -1; }
+        const zp = motor && t.st.ein && !z.kaputt && z.el.length > 0 && ma > 0.6 * unl && mi < 0.7 * ma;
+        if (zp === z.zweiphasig) return false;
+        z.zweiphasig = zp;
+        if (zp && !z.zpGemeldet) { z.zpGemeldet = true; log(name(t) + ': Phasenausfall – nur zwei Außenleiter. ' + (z.lief && !z.anlauf ? 'Der Motor läuft im Zweiphasenlauf weiter, der Strom steigt stark an.' : 'Der Motor läuft nicht an, brummt und zieht dauerhaft Anlaufstrom.') + ' Der Motorschutz muss abschalten.', 'gefahr'); }
+        if (!zp) z.zpGemeldet = false;
+        return true;
+      },
       modell: function (t, M) {
         M.V(kl(t, 'PE'), kl(t, 'G')); t.z.el = [];
         const L = ['L1', 'L2', 'L3'];
@@ -1114,20 +1131,25 @@
       },
       plan: function (t) {
         const m = Math.max.apply(null, [0].concat(t.z.u)) / t.z.un;
-        if (!t.z.kaputt && t.z.el.length && m > 1.17) return { id: 'kaputt', dauer: m > 1.5 ? 0.05 : 2, tun: function () { t.z.kaputt = true; t.z.anlauf = false; log(name(t) + ': durch Überspannung zerstört (' + fU(m * t.z.un) + ').', 'gefahr'); } };
-        return anlaufPlan(t, Math.min.apply(null, t.z.u.length ? t.z.u : [0]), t.z.un || UN);
+        if (!t.z.kaputt && t.z.el.length && m > 1.17) return { id: 'kaputt', dauer: m > 1.5 ? 0.05 : 2, tun: function () { t.z.kaputt = true; t.z.grund = 'Überspannung'; t.z.anlauf = false; log(name(t) + ': durch Überspannung zerstört (' + fU(m * t.z.un) + ').', 'gefahr'); } };
+        const pl = anlaufPlan(t, t.z.zweiphasig ? Math.max.apply(null, t.z.u) : Math.min.apply(null, t.z.u.length ? t.z.u : [0]), t.z.un || UN);
+        if (pl && pl.id === 'anlauf') return pl;
+        // an zwei Phasen läuft ein stehender Motor nicht hoch; ohne Motorschutz verbrennt die Wicklung
+        if (t.z.zweiphasig && t.z.el.length) return { id: 'wicklung', dauer: t.z.anlauf ? 20 : 120, tun: function () { t.z.kaputt = true; t.z.grund = 'Wicklung verbrannt'; t.z.anlauf = false; t.z.zweiphasig = false; log(name(t) + ': Wicklung durch Zweiphasenlauf überhitzt und verbrannt – kein Motorschutz hat abgeschaltet. Ein LS schützt keinen Motor.', 'gefahr'); } };
+        return pl;
       },
       status: function (t) {
         const z = t.z, g = t.st.ks ? 'Körperschluss! Gehäuse ' + fU(z.UG) : '';
-        if (z.kaputt) return ['zerstört', 'Überspannung', 'fehler'];
+        if (z.kaputt) return ['zerstört', z.grund || 'Überspannung', 'fehler'];
         if (!t.st.ein) return ['aus', g || ' ', g ? 'fehler' : ''];
         const mi = Math.min.apply(null, z.u.length ? z.u : [0]), ma = Math.max.apply(null, z.u.length ? z.u : [0]);
         if (ma < 20) return ['keine Spannung', g || ' ', g ? 'fehler' : ''];
-        if (z.anlauf) return ['Anlauf ' + fI(z.I), g || 'Anlaufstrom ' + zahl(t.par.anl, 1) + ' × In', g ? 'fehler' : 'warn'];
-        const unsym = ma - mi > 0.1 * z.un;
-        return [fP(z.P), g || (unsym ? 'unsymmetrisch ' + fU(mi) + '–' + fU(ma) : mi < 0.85 * z.un ? 'Phase fehlt / Unterspannung' : z.un + ' V je Strang'), g || unsym || mi < 0.85 * z.un ? 'fehler' : 'gut'];
+        if (z.zweiphasig) return ['Zweiphasenlauf ' + fI(z.I), g || (z.anlauf ? 'läuft nicht an, brummt' : 'Strom stark erhöht, überhitzt'), 'fehler'];
+        if (z.anlauf) return ['Anlauf ' + fI(z.I), g || 'Anlaufstrom ' + zahl(t.par.anl, 1) + ' × In' + (z.dreh ? (z.dreh > 0 ? ' · rechts' : ' · links') : ''), g ? 'fehler' : 'warn'];
+        const unsym = ma - mi > 0.1 * z.un, motor = t.par.anl > 1 && t.par.sch !== 'stern_n';
+        return [fP(z.P), g || (unsym ? 'unsymmetrisch ' + fU(mi) + '–' + fU(ma) : mi < 0.85 * z.un ? 'Phase fehlt / Unterspannung' : (motor && z.dreh ? (z.dreh > 0 ? 'Rechtslauf · ' : 'Linkslauf · ') : '') + z.un + ' V je Strang'), g || unsym || mi < 0.85 * z.un ? 'fehler' : 'gut'];
       },
-      werte: function (t) { const n = t.par.sch === 'dreieck' ? ['L1–L2', 'L2–L3', 'L3–L1'] : ['Strang L1', 'Strang L2', 'Strang L3']; return t.z.el.map(function (e, p) { return [n[p], fU(C.betrag(e.U)) + ', ' + fI(C.betrag(e.Ist))]; }).concat([['Gehäuse gegen Erde', fU(t.z.UG || 0)]]); },
+      werte: function (t) { const n = t.par.sch === 'dreieck' ? ['L1–L2', 'L2–L3', 'L3–L1'] : ['Strang L1', 'Strang L2', 'Strang L3']; return t.z.el.map(function (e, p) { return [n[p], fU(C.betrag(e.U)) + ', ' + fI(C.betrag(e.Ist))]; }).concat([['Gehäuse gegen Erde', fU(t.z.UG || 0)], ['Drehfeld an den Klemmen', t.z.dreh > 0 ? 'rechts (L1 – L2 – L3)' : t.z.dreh < 0 ? 'links – zwei Außenleiter vertauscht' : t.z.zweiphasig ? 'keins – nur zwei Außenleiter' : '–']]); },
       aktion: TYP.last.aktion, aktionen: TYP.last.aktionen
     };
     TYP.schiene = {
@@ -1617,12 +1639,15 @@
       for (let n = 0; n < 400; n++) {
         if (schmutzig) loesen();
         let best = null;
+        const schutzEv = [];
         teile.forEach(function (t) {
           const T = TYP[t.typ], z = t.z; z.wmap = z.wmap || {};
           eintraege(t).forEach(function (s) {
             const tt = sZeit(s); if (!isFinite(tt)) return;
             const dt = Math.max(0, (1 - (z.wmap[sKey(s)] || 0)) * tt);
-            if (!best || dt < best.dt) best = { dt: dt, tun: function () { const k = sKey(s), m = z.smax && z.smax[k] && (z.smax[k].I || z.smax[k].x) > (s.I || s.x) ? z.smax[k] : s; z.ausgeloest = true; z.wmap = {}; z.smax = {}; T.ausloesen(t, s.p, m); } };
+            const ev = { dt: dt, schutz: true, teil: t, schl: t.id + (Array.isArray(t.st.f) ? ':' + sKey(s) : ''), tun: function () { const k = sKey(s), m = z.smax && z.smax[k] && (z.smax[k].I || z.smax[k].x) > (s.I || s.x) ? z.smax[k] : s; z.ausgeloest = true; if (Array.isArray(t.st.f)) { delete z.wmap[k]; delete z.smax[k]; } else { z.wmap = {}; z.smax = {}; } T.ausloesen(t, s.p, m); } };
+            schutzEv.push(ev);
+            if (!best || dt < best.dt) best = ev;
           });
           if (T.plan) {
             const p = T.plan(t);
@@ -1646,7 +1671,18 @@
         if (schritt > 0) fortschreiben(schritt);
         G.T += schritt; rest -= schritt;
         if (!feuern) return;
-        best.tun(); schmutzig = true;
+        if (best.schutz) {
+          // Derselbe Kurzschlussstrom fließt oft durch mehrere Schutzorgane (Phasenschluss über zwei LS, NH-Sicherungen L1 und L2):
+          // Alle, die praktisch gleichzeitig auslösen, schalten gemeinsam ab – nicht nur das erste.
+          const tol = 0.002 + 0.02 * best.dt, je = [];
+          schutzEv.forEach(function (e) {
+            if (e.dt - best.dt > tol) return;
+            const da = je.filter(function (x) { return x.schl === e.schl; })[0];
+            if (!da) je.push(e); else if (e.dt < da.dt) je[je.indexOf(da)] = e;
+          });
+          je.forEach(function (e) { e.tun(); });
+        } else best.tun();
+        schmutzig = true;
       }
       G.pause = true; pauseZeigen();
       log('Simulation angehalten: sehr viele Schaltvorgänge in kurzer Zeit (Schaltung schwingt?).', 'gefahr');
