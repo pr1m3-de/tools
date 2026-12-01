@@ -1,0 +1,47 @@
+/* Verschaltungsplan (assets/verschaltungsplan.js) */
+.vp-leiste { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.vp-leiste .knopf { padding: 6px 10px; }
+.vp-haken { display: inline-flex; align-items: center; gap: 6px; font-size: .88rem; }
+.vp-meldung { min-height: 1.2em; margin: 0 0 6px; font-size: .88rem; color: var(--leise); }
+.vp-arbeit { display: grid; grid-template-columns: 170px minmax(0, 1fr) 240px; gap: 10px; align-items: start; }
+.vp-palette { display: flex; flex-direction: column; gap: 8px; max-height: 640px; overflow: auto; }
+.vp-kat h4 { margin: 4px 0; font-size: .76rem; text-transform: uppercase; letter-spacing: .04em; color: var(--leise); }
+.vp-kat { display: flex; flex-direction: column; gap: 3px; }
+.vp-baustein { text-align: left; padding: 5px 8px; border: 1.5px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche2); color: var(--text); font: inherit; font-size: .82rem; cursor: pointer; }
+.vp-baustein[aria-pressed="true"] { border-color: #D9542C; background: rgba(217, 84, 44, .12); }
+.vp-ltg { border-left: 5px solid var(--c, #000); }
+.vp-blatt { position: relative; min-width: 0; }
+.vp-flaeche { display: block; width: 100%; height: 640px; background: #FFFFFF; border: 1.5px solid var(--linie); border-radius: var(--rund-klein); touch-action: none; user-select: none; }
+.vp-hinweis { font-size: .8rem; color: var(--leise); margin-top: 4px; }
+.vp-eigen { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.vp-eigen h3 { margin: 0; font-size: 1rem; }
+.vp-eigen .raster { grid-template-columns: 1fr; }
+.vp-eigen label, .vp-vorgabe label { display: flex; flex-direction: column; gap: 2px; font-size: .8rem; color: var(--leise); }
+.vp-eigen label.vp-haken, .vp-vorgabe label.vp-haken { flex-direction: row; color: var(--text); }
+.vp-eigen input, .vp-eigen select, .vp-vorgabe input, .vp-vorgabe select { padding: 6px 8px; border: 1.5px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche2); color: var(--text); font: inherit; font-size: .88rem; min-width: 0; width: 100%; }
+.vp-eigen input[type="checkbox"], .vp-vorgabe input[type="checkbox"] { width: auto; }
+.vp-eigen input.falsch, .vp-vorgabe input.falsch { border-color: #C0392B; }
+.vp-eigen .tipps { margin: 0; padding-left: 18px; font-size: .84rem; }
+.vp-eigen .klein { font-size: .8rem; margin: 0; }
+.vp-vorgabe { margin-top: 12px; }
+.vp-vorgabe summary { cursor: pointer; font-weight: 600; }
+.vp-vorgabe .raster { margin-top: 8px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.vp-pruef { margin: 0; padding-left: 18px; }
+.vp-pruef li { margin: 3px 0; }
+.vp-druck { display: none; }
+@media (max-width: 1000px) {
+  .vp-arbeit { grid-template-columns: minmax(0, 1fr); }
+  .vp-palette { flex-direction: row; overflow-x: auto; max-height: none; padding-bottom: 4px; }
+  .vp-kat { flex: none; min-width: 150px; }
+  .vp-flaeche { height: auto; aspect-ratio: 4 / 3; }
+  .vp-palette > .vp-baustein { flex: none; align-self: flex-start; }
+}
+@media print {
+  body.drucke-vplan > *:not(.vp-druck) { display: none !important; }
+  body.drucke-vplan .vp-druck { display: block !important; }
+  body.drucke-vplan .vp-druck svg { width: 100%; height: auto; display: block; }
+  .vp-leiste, .vp-palette, .vp-eigen, .vp-vorgabe, .vp-hinweis, .vp-meldung { display: none !important; }
+  .vp-arbeit { display: block; }
+  .vp-flaeche { height: auto; aspect-ratio: 420 / 297; border: none; }
+}
+.vp-vorlagen { padding: 6px 8px; border: 1.5px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche2); color: var(--text); font: inherit; font-size: .88rem; max-width: 100%; }
