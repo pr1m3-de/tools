@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stromlaufplan-Editor: Schützschaltungen zeichnen und simulieren – Formeln &amp; Rechner</title>
+  <meta name="description" content="Stromlaufpläne in aufgelöster Darstellung zeichnen wie in der Werkstatt: Schaltzeichen nach DIN EN 60617, Strompfade, Betriebsmittelkennzeichen, automatische Anschlussnummern, Kontaktspiegel und Querverweise, mehrere Blätter mit Schriftfeld, Betriebsmittel-, Verbindungs- und Klemmenliste – und eine Simulation, die Selbsthaltung, Verriegelung, Zeitrelais und Kurzschlüsse zeigt.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <script src="../assets/basis.js"></script>
+  <style>
+    .seite.slp { max-width: 1560px; }
+    .slp-kopf { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 14px 0 10px; }
+    .slp-reiter { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 4px; border: 1px solid var(--linie); border-radius: 999px; background: var(--flaeche); max-width: 100%; }
+    .slp-reiter::-webkit-scrollbar { display: none; }
+    .slp-reiter button { flex: none; border: 0; background: none; color: var(--text); font: inherit; font-size: .98rem; padding: 7px 14px; border-radius: 999px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+    .slp-reiter button[aria-selected="true"] { background: var(--text); color: var(--grund); }
+    .slp-reiter .zahl { font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 1px 7px; color: #fff; background: #868E96; }
+    .slp-reiter .zahl.schlecht { background: #C92A2A; } .slp-reiter .zahl.mittel { background: #E67700; } .slp-reiter .zahl.gut { background: #2F9E44; }
+    #slp-kurz { color: var(--leise); font-size: .9rem; }
+    #slp-meldung { min-height: 1.3em; color: var(--ergebnis); font-size: .92rem; margin: 0 0 6px; }
+    .slp-ansicht[hidden] { display: none !important; }
+    .slp-leiste { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-bottom: 8px; }
+    .slp-leiste .gruppe-k { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+    .slp-leiste button, #slp-blaetter button { border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: .9rem; cursor: pointer; min-width: 34px; }
+    .slp-leiste button:disabled { opacity: .4; cursor: default; }
+    #slp-blaetter { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+    #slp-blaetter button[aria-pressed="true"] { background: var(--text); color: var(--grund); border-color: var(--text); }
+    #slp-blaetter .plus { color: var(--leise); }
+    .slp-leiste input[type="text"] { padding: 5px 9px; border: 1px solid var(--linie); border-radius: 999px; background: var(--flaeche); color: var(--text); font: inherit; font-size: .9rem; width: 13em; max-width: 46vw; }
+    .slp .slp-leiste label { display: inline-flex; flex-direction: row; gap: 5px; align-items: center; font-size: .9rem; color: var(--leise); }
+    .slp-leiste #slp-sim { border-color: var(--akzent); color: var(--akzent); font-weight: 600; }
+    .slp-leiste #slp-sim[aria-pressed="true"] { background: var(--akzent); color: #fff; }
+    .slp-arbeit { display: grid; grid-template-columns: 200px minmax(0, 1fr) 290px; gap: 10px; align-items: stretch; }
+    .slp-palette, .slp-eigen { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--rund); padding: 10px; overflow: auto; max-height: 76vh; }
+    .slp-palette h4 { margin: 10px 0 4px; font-size: .78rem; letter-spacing: .05em; text-transform: uppercase; color: var(--leise); }
+    .slp-palette .werkzeuge, .slp-palette .symbole { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .slp-palette button { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 1px solid var(--linie); background: var(--flaeche2); color: var(--text); border-radius: var(--rund-klein); padding: 5px 3px; cursor: pointer; font: inherit; font-size: .7rem; line-height: 1.12; text-align: center; min-width: 0; }
+    .slp-palette button svg { width: 40px; height: 34px; color: var(--text); fill: currentColor; }
+    .slp-palette button svg * { vector-effect: non-scaling-stroke; }
+    .slp-palette button svg line, .slp-palette button svg path, .slp-palette button svg rect, .slp-palette button svg circle { stroke-width: 1.15; }
+    .slp-palette .werkzeuge svg { width: 24px; height: 24px; }
+    .slp-palette button[aria-pressed="true"] { border-color: var(--akzent); background: var(--akzent-flaeche); box-shadow: inset 0 0 0 1px var(--akzent); }
+    body.slp-sim .slp-palette { opacity: .5; }
+    .slp-blatt { position: relative; border: 1px solid var(--linie); border-radius: var(--rund); overflow: hidden; background: #fff; min-height: 420px; }
+    #slp-flaeche { display: block; width: 100%; height: 76vh; min-height: 420px; touch-action: none; user-select: none; -webkit-user-select: none; color: #000; cursor: default; }
+    #slp-flaeche [data-id] { cursor: move; }
+    body.slp-sim #slp-flaeche [data-id] { cursor: pointer; }
+    #slp-hinweis { position: absolute; left: 8px; bottom: 8px; right: 8px; font-size: .8rem; color: #495057; background: rgba(255, 255, 255, .9); border-radius: 6px; padding: 4px 8px; pointer-events: none; }
+    #slp-fertig[hidden] { display: none; }
+    .slp-eigen h3 { margin: 0 0 4px; font-size: 1.1rem; }
+    .slp-eigen h4 { margin: 14px 0 6px; font-size: .95rem; }
+    .slp .klein { color: var(--leise); font-size: .84rem; margin: 4px 0 8px; }
+    .slp .raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; margin: 8px 0; }
+    .slp .raster.breit { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+    .slp label { display: flex; flex-direction: column; gap: 2px; font-size: .78rem; color: var(--leise); min-width: 0; }
+    .slp label.haken { flex-direction: row; align-items: center; gap: 6px; font-size: .9rem; color: var(--text); }
+    .slp .raster input[type="text"], .slp .raster select { padding: 6px 8px; border: 1.5px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); color: var(--text); font: inherit; font-size: .9rem; min-width: 0; width: 100%; }
+    .slp input.falsch { border-color: var(--fehler); background: var(--fehler-flaeche); }
+    .knopf-reihe { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .knopf.klein { padding: 4px 10px; font-size: .84rem; }
+    .knopf.gefahr { color: var(--fehler); }
+    .slp-bedien { display: flex; flex-wrap: wrap; gap: 6px; }
+    .slp-bedien .knopf { touch-action: none; user-select: none; -webkit-user-select: none; }
+    .slp-bedien .knopf.an { background: var(--ergebnis); border-color: var(--ergebnis); color: #fff; }
+    .slp-bedien .knopf.aus { border-color: var(--fehler); color: var(--fehler); }
+    .slp-status, .slp-meld { list-style: none; padding: 0; margin: 0; display: grid; gap: 3px; font-size: .86rem; }
+    .slp-status li { padding-left: 16px; position: relative; color: var(--leise); }
+    .slp-status li::before { content: ""; position: absolute; left: 2px; top: .45em; width: 8px; height: 8px; border-radius: 50%; background: var(--linie-stark); }
+    .slp-status li.an { color: var(--text); }
+    .slp-status li.an::before { background: #2F9E44; }
+    .slp-meld li { padding: 5px 8px; border-radius: var(--rund-klein); background: var(--achtung-flaeche); }
+    .slp-meld li.schlecht { background: var(--fehler-flaeche); color: var(--fehler); }
+    .tipps { font-size: .84rem; color: var(--leise); padding-left: 18px; margin: 8px 0 0; }
+    .tipps li { margin-bottom: 4px; }
+    @media (max-width: 1100px) { .slp-arbeit { grid-template-columns: 170px minmax(0, 1fr); } .slp-eigen { grid-column: 1 / -1; max-height: none; } }
+    @media (max-width: 700px) {
+      .slp-arbeit { grid-template-columns: minmax(0, 1fr); }
+      .slp-palette { max-height: none; display: flex; gap: 8px; overflow-x: auto; padding: 6px; }
+      .slp-palette .kat, .slp-palette .werkzeuge { flex: none; }
+      .slp-palette .kat h4 { margin: 0 0 3px; white-space: nowrap; }
+      .slp-palette .werkzeuge, .slp-palette .symbole { display: flex; gap: 4px; }
+      .slp-palette button { width: 76px; }
+      .slp-blatt { min-height: 0; }
+      #slp-flaeche { height: auto; min-height: 0; aspect-ratio: 1.25; }
+      #slp-hinweis { position: static; background: none; padding: 6px 8px; border-top: 1px solid #E1E4E9; }
+    }
+    .tabelle-huelle { overflow-x: auto; border: 1px solid var(--linie); border-radius: var(--rund); background: var(--flaeche); margin: 6px 0 14px; }
+    table.liste { border-collapse: collapse; width: 100%; font-size: .86rem; }
+    table.liste th, table.liste td { padding: 5px 8px; border-bottom: 1px solid var(--linie); text-align: left; vertical-align: top; }
+    table.liste th { background: var(--flaeche2); white-space: nowrap; }
+    table.liste td:first-child { white-space: nowrap; font-weight: 600; }
+    table.liste td.zahl, table.liste th.zahl { text-align: right; font-variant-numeric: tabular-nums; }
+    table.liste td.leer { color: var(--leise); font-weight: 400; }
+    .listen-kopf { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin-top: 10px; }
+    .listen-kopf h3 { margin: 0; }
+    .warn-liste { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+    .warn-liste li { display: grid; grid-template-columns: 70px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); }
+    .warn-liste li.schlecht { border-left: 4px solid #C92A2A; } .warn-liste li.mittel { border-left: 4px solid #E67700; }
+    .warn-liste b { font-size: .85rem; }
+    .gut { color: #2F9E44; } .schlecht { color: var(--fehler); }
+    @media (max-width: 560px) { .warn-liste li { grid-template-columns: 1fr; } }
+    .kennbuchstaben { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 4px 18px; margin: 8px 0 12px; padding: 0; list-style: none; font-size: .92rem; }
+    .kennbuchstaben b { display: inline-block; min-width: 2.2em; }
+    .slp-sammlung { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 10px 18px; }
+    .slp-sammlung section h3 { margin: 6px 0 4px; font-size: 1rem; }
+    .slp-sammlung section p { margin: 4px 0 0; color: var(--leise); font-size: .86rem; }
+    .slp-sammlung .katex-display { margin: .3em 0; overflow-x: auto; overflow-y: hidden; }
+    #slp-druck { display: none; }
+    @media print {
+      body.drucke-mappe > *:not(#slp-druck) { display: none !important; }
+      body.drucke-mappe #slp-druck { display: block !important; }
+      body.drucke-mappe { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      .druck-blatt { page-break-after: always; break-after: page; overflow: hidden; }
+      .druck-blatt:last-child { page-break-after: auto; break-after: auto; }
+      .druck-blatt svg { width: 100%; height: 100%; display: block; }
+      body:not(.drucke-mappe) .slp-arbeit, body:not(.drucke-mappe) .slp-leiste { display: none !important; }
+    }
+  </style>
+  <style id="slp-druckstil"></style>
+</head>
+
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite slp" data-eigenes-pdf>
+    <section class="held">
+      <h1><span class="unterstrichen">Stromlaufplan-Editor</span></h1>
+      <p>Schützschaltungen zeichnen wie auf dem Prüfungsblatt: Schaltzeichen nach DIN EN 60617 in Strompfade setzen, mit Leitungen verbinden und über das Kennzeichen zu Betriebsmitteln zusammenfassen. Anschlussnummern, Querverweise, Kontaktspiegel und Listen entstehen automatisch. Die Simulation zeigt, ob Selbsthaltung, Verriegelung und Zeitrelais wirklich so arbeiten wie gedacht.</p>
+      <div class="teilen-leiste">
+        <button type="button" class="knopf-leise" id="slp-teilen">Link kopieren</button>
+      </div>
+    </section>
+
+    <div class="slp-kopf">
+      <nav class="slp-reiter" role="tablist" aria-label="Ansicht">
+        <button type="button" role="tab" data-reiter="zeichnen">Zeichnen</button>
+        <button type="button" role="tab" data-reiter="listen">Listen</button>
+        <button type="button" role="tab" data-reiter="pruefung">Prüfung <span class="zahl" id="slp-zahl"></span></button>
+        <button type="button" role="tab" data-reiter="projekt">Projekt und Vorlagen</button>
+      </nav>
+      <span id="slp-kurz"></span>
+    </div>
+    <p id="slp-meldung" role="status" aria-live="polite"></p>
+
+    <section class="slp-ansicht" id="slp-ansicht-zeichnen" aria-label="Zeichnen">
+      <div class="slp-leiste">
+        <div id="slp-blaetter" aria-label="Blätter"></div>
+        <input type="text" id="slp-blatt-titel" aria-label="Titel des Blatts" maxlength="40">
+        <button type="button" id="slp-blatt-weg" title="Blatt löschen" aria-label="Blatt löschen">✕</button>
+      </div>
+      <div class="slp-leiste">
+        <div class="gruppe-k">
+          <button type="button" id="slp-undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>
+          <button type="button" id="slp-redo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen">↷</button>
+        </div>
+        <div class="gruppe-k">
+          <button type="button" id="slp-zoom-minus" aria-label="Verkleinern">−</button>
+          <button type="button" id="slp-zoom-plus" aria-label="Vergrößern">+</button>
+          <button type="button" id="slp-einpassen">Einpassen</button>
+        </div>
+        <label><input type="checkbox" id="slp-raster" checked> Raster</label>
+        <button type="button" id="slp-fertig" hidden>Leitung fertig</button>
+        <button type="button" id="slp-sim" aria-pressed="false">Simulation starten</button>
+        <button type="button" id="slp-drucken">Drucken / PDF</button>
+      </div>
+      <div class="slp-arbeit">
+        <aside class="slp-palette" id="slp-palette" aria-label="Werkzeuge und Schaltzeichen"></aside>
+        <div class="slp-blatt">
+          <svg id="slp-flaeche" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="Zeichenblatt des Stromlaufplans"></svg>
+          <div id="slp-hinweis"></div>
+        </div>
+        <aside class="slp-eigen" id="slp-eigen" aria-label="Eigenschaften und Bedienung"></aside>
+      </div>
+    </section>
+
+    <section class="slp-ansicht tafel" id="slp-ansicht-listen" hidden aria-label="Listen"><div id="slp-listen"></div></section>
+    <section class="slp-ansicht tafel" id="slp-ansicht-pruefung" hidden aria-label="Prüfung"><div id="slp-pruefung"></div></section>
+    <section class="slp-ansicht tafel" id="slp-ansicht-projekt" hidden aria-label="Projekt"><div id="slp-projekt"></div></section>
+
+    <section class="tafel abstand" aria-labelledby="h-regeln">
+      <h2 id="h-regeln">Regeln für den Stromlaufplan</h2>
+      <p class="hilfe">Was einen Plan lesbar und prüfungsfest macht (DIN EN 61082, DIN EN 60617, DIN EN IEC 81346-2).</p>
+      <ul class="tipps">
+        <li><b>Aufgelöste Darstellung:</b> Jedes Teil eines Geräts steht dort, wo es wirkt. Die Spule eines Schützes und seine Kontakte liegen in verschiedenen Strompfaden; das gemeinsame Kennzeichen (z. B. -Q1) hält sie zusammen.</li>
+        <li><b>Ruhestellung:</b> Kontakte werden immer stromlos und unbetätigt gezeichnet. Ein Öffner ist im Plan geschlossen, ein Schließer offen.</li>
+        <li><b>Strompfade:</b> Die Spalten am oberen Rand sind nummeriert. Hauptstromkreis links oder auf einem eigenen Blatt, Steuerstromkreis zwischen den Potentialen L1 (oben) und N (unten).</li>
+        <li><b>Kontaktspiegel:</b> Unter jeder Spule steht, welche Schließer und Öffner sie hat und in welchem Strompfad sie liegen. An jedem Kontakt steht umgekehrt, wo die Spule sitzt (/Strompfad).</li>
+        <li><b>Reihenfolge im Strompfad:</b> Schutz (Sicherung, Motorschutzrelais 95–96), Aus-Taster (Öffner), Ein-Taster mit Selbsthaltung, Verriegelungen, Spule. Die Spule liegt direkt am N.</li>
+        <li><b>Anschlussnummern:</b> Hilfskontakte zweistellig (Ordnungs- und Funktionsziffer), Hauptkontakte 1–2, 3–4, 5–6, Spulen A1–A2, Motoren U1, V1, W1.</li>
+      </ul>
+      <h3>Kennbuchstaben nach DIN EN IEC 81346-2</h3>
+      <ul class="kennbuchstaben">
+        <li><b>-Q</b> Leistungsschütz, Motorschutzschalter, Hauptschalter</li>
+        <li><b>-K</b> Hilfsschütz, Relais, Zeitrelais</li>
+        <li><b>-F</b> Sicherung, Leitungsschutzschalter, Motorschutzrelais</li>
+        <li><b>-S</b> Taster, Schalter, Not-Halt</li>
+        <li><b>-B</b> Positionsschalter, Sensor</li>
+        <li><b>-P</b> Meldeleuchte, Hupe</li>
+        <li><b>-M</b> Motor</li>
+        <li><b>-T</b> Transformator, Netzteil</li>
+        <li><b>-X</b> Klemme, Steckverbinder</li>
+      </ul>
+      <p class="klein">Ältere Pläne nennen Leistungsschütze oft -K1M oder -K1 und Meldeleuchten -H1. Der Editor nimmt jedes Kennzeichen an.</p>
+    </section>
+
+    <section class="tafel abstand formelsammlung" aria-labelledby="h-formeln">
+      <h2 id="h-formeln">Formelsammlung</h2>
+      <p class="hilfe">Schaltlogik und Kennwerte, die hinter den Schützschaltungen stecken.</p>
+      <div id="slp-sammlung" class="slp-sammlung"></div>
+      <p class="quellen">DIN EN 61082-1 (Dokumente der Elektrotechnik), DIN EN 60617 (Schaltzeichen), DIN EN IEC 81346-2 (Kennbuchstaben), DIN EN 50005 und DIN EN 50012 (Anschlussbezeichnungen), DIN EN 60204-1 (Elektrische Ausrüstung von Maschinen, Steuerstromkreise und Not-Halt), DIN EN 60947-4-1 (Schütze und Motorstarter).</p>
+    </section>
+
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div class="faq">
+        <details><summary>Wie gehört ein Kontakt zu seiner Spule?</summary><p>Über das Kennzeichen. Bekommt ein Schließer das Kennzeichen -Q1, schaltet ihn die Spule -Q1, egal auf welchem Blatt sie steht. Der Editor nummeriert die Kontakte jedes Betriebsmittels der Reihe nach (13–14, 21–22, 33–34 …) und schreibt den Strompfad der Spule an den Kontakt.</p></details>
+        <details><summary>Warum zeigt die Prüfung „Kontakt ohne Antrieb“?</summary><p>Zu einem Schließer oder Öffner gibt es keine Spule und kein Schaltgerät mit demselben Kennzeichen. Meist ist ein Tippfehler im Kennzeichen schuld, z. B. -K1 statt -Q1.</p></details>
+        <details><summary>Was rechnet die Simulation?</summary><p>Sie verbindet alle Leitungen und geschlossenen Kontakte zu Potentialen. Eine Spule zieht an, wenn an ihr die passende Spannung liegt; danach schalten ihre Kontakte, bis sich nichts mehr ändert. Zeitrelais laufen in Echtzeit. Verbindet ein Fehler zwei Außenleiter oder Außenleiter und N, löst das zuständige Schutzorgan aus. Motoren zeigen Drehrichtung, Stern oder Dreieck und Zweiphasenlauf.</p></details>
+        <details><summary>Wie bekomme ich den Plan als PDF?</summary><p>„Drucken / PDF“ druckt alle Blätter mit Rahmen, Strompfadnummern und Schriftfeld, dahinter Betriebsmittelliste, Verbindungsliste und Klemmenplan. Im Druckdialog „Als PDF speichern“ wählen. Format A3 oder A4 quer unter „Projekt und Vorlagen“.</p></details>
+        <details><summary>Kann ich den Plan weitergeben?</summary><p>„Link kopieren“ packt den ganzen Plan in den Link; er bleibt im Browser und geht an keinen Server. Zum Archivieren „Plan speichern (.json)“ unter „Projekt und Vorlagen“.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="slp-druck"></div>
+  <div id="seitenfuss" data-wurzel="../"></div>
+  <script src="../assets/katex/katex.min.js"></script>
+  <script src="../assets/stromlaufplan.js"></script>
+</body>
+</html>

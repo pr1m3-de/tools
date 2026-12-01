@@ -1,0 +1,19 @@
+{
+  "nr": 1105,
+  "titel": "Stromlaufplan-Editor: Schützschaltungen zeichnen und simulieren",
+  "gruppe": "Schütz- und Relaistechnik",
+  "bereich": "Steuerungstechnik",
+  "auchIn": ["Elektrotechnik", "Werkzeuge"],
+  "themen": ["Stromlaufplan", "aufgelöste Darstellung", "Schützschaltung", "Selbsthaltung", "Verriegelung", "Wendeschützschaltung", "Stern-Dreieck", "Zeitrelais", "Kontaktspiegel", "Strompfad", "Betriebsmittelkennzeichen", "Anschlussbezeichnung", "Schaltzeichen", "DIN EN 60617", "DIN EN 81346", "Hauptstromkreis", "Steuerstromkreis", "Motorschutzrelais", "Not-Halt", "Klemmenplan", "Verdrahtung"],
+  "text": "Stromlaufpläne in aufgelöster Darstellung zeichnen wie in der Werkstatt: Schaltzeichen nach DIN EN 60617, Strompfade, Betriebsmittelkennzeichen, automatische Anschlussnummern, Kontaktspiegel und Querverweise, mehrere Blätter mit Schriftfeld, Betriebsmittel-, Verbindungs- und Klemmenliste – und eine Simulation, die Selbsthaltung, Verriegelung, Zeitrelais und Kurzschlüsse zeigt.",
+  "tex": "Q = \\overline{S_0} \\land (S_1 \\lor Q)",
+  "verwandt": ["elektro/elektroplanung.html", "steuerung/kleinsteuerung.html", "steuerung/sps.html", "elektro/motor.html", "elektro/drehfeldmaschinen.html"],
+  "projektmappe": {"nr": 95, "name": "Stromlaufplan", "farbe": "#0E7C86", "speicher": "stromlaufplan-1"},
+  "fragen": [
+    ["Wie wird ein Öffner im Stromlaufplan gezeichnet?", "geschlossen, denn Kontakte stehen immer in Ruhestellung", ["offen, weil er im Betrieb öffnet", "halb geöffnet", "je nach Schaltzustand der Anlage"], "Stromlaufpläne zeigen alle Kontakte unbetätigt und stromlos."],
+    ["Wozu dient der Schließer des Schützes parallel zum Ein-Taster?", "zur Selbsthaltung: das Schütz bleibt nach dem Loslassen angezogen", ["zur Verriegelung gegen das zweite Schütz", "als Überlastschutz", "zum Tippbetrieb"], "Q = nicht S0 und (S1 oder Q)."],
+    ["Warum liegt in der Wendeschützschaltung ein Öffner von -Q2 vor der Spule -Q1?", "Er verhindert, dass beide Schütze anziehen und L1 mit L3 kurzschließen.", ["Er schaltet den Motor in Stern.", "Er ersetzt den Aus-Taster.", "Er schützt die Spule vor Überspannung."], "Schützverriegelung; mit Tasterverriegelung zusätzlich über die Öffner der Taster."],
+    ["Welche Anschlussnummern hat der zweite Schließer eines Hilfsschützes?", "23–24", ["21–22", "13–14", "33–34"], "Ordnungsziffer 2, Funktionsziffer 3–4 für Schließer."],
+    ["Welche Anschlüsse hat der Öffner eines Motorschutzrelais?", "95–96", ["97–98", "A1–A2", "11–12"], "97–98 ist der Schließer für die Störungsmeldung."]
+  ]
+}
