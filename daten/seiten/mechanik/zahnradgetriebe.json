@@ -1,0 +1,18 @@
+{
+  "nr": 815,
+  "titel": "Zahnradübersetzung und Zahnradgetriebe",
+  "gruppe": "Kräfte und Maschinen",
+  "bereich": "Mechanik",
+  "themen": ["Zahnrad", "Übersetzung", "Getriebe", "Zahnradgetriebe", "Stirnrad", "Zähnezahl", "Drehzahl", "Drehmoment", "Modul", "Teilkreis", "Kopfkreis", "Fußkreis", "Achsabstand", "Zwischenrad", "Drehrichtung", "Wirkungsgrad", "Zahnkraft", "Untersetzung", "Ritzel", "Motor", "Klemmbaustein", "Modellbau", "Getriebemotor", "Seilwinde", "Kraftübersetzung", "Handkurbel", "Last heben"],
+  "text": "Zahnradübersetzung berechnen und simulieren: vom Klemmbaustein- und Modellbaumotor bis zum Industriemotor oder per Handkurbel. Übersetzung aus Zähnezahlen, Drehzahl, Drehmoment, Kraft am Anfang und am Ende, welche Last ein Motor mit welcher Übersetzung hebt, mehrstufige Getriebe mit Zwischenrad, Modul, Teilkreis und Achsabstand – mit Löser in jede Richtung.",
+  "tex": "i = \\frac{z_2}{z_1} = \\frac{n_1}{n_2}",
+  "verwandt": ["mechanik/gangschaltung.html", "mechanik/flaschenzug-anschlagmittel.html", "elektro/motor.html"],
+  "projektmappe": {"nr": 915, "name": "Zahnradgetriebe", "farbe": "#8E6C3A"},
+  "fragen": [
+    ["Ein Ritzel mit 15 Zähnen treibt ein Rad mit 45 Zähnen. Wie groß ist die Übersetzung?", "i = 3", ["i = 1/3", "i = 30", "i = 60"], "i = z₂ / z₁ = 45 / 15."],
+    ["Was bewirkt ein Zwischenrad?", "Es kehrt die Drehrichtung um, die Übersetzung bleibt gleich.", ["Es verdoppelt die Übersetzung.", "Es halbiert das Drehmoment.", "Es gleicht den Modul aus."], "Seine Zähnezahl kürzt sich aus der Übersetzung heraus."],
+    ["Zwei Stufen mit i₁ = 3 und i₂ = 4: Wie groß ist die Gesamtübersetzung?", "12", ["7", "0,75", "1,33"], "Übersetzungen mehrerer Stufen werden multipliziert."],
+    ["Wie groß ist der Teilkreisdurchmesser bei Modul 2 mm und 30 Zähnen?", "60 mm", ["15 mm", "32 mm", "64 mm"], "d = m · z = 2 mm · 30."],
+    ["Was passiert mit dem Drehmoment bei einer Übersetzung ins Langsame (i > 1)?", "Es steigt etwa um den Faktor i (abzüglich Verluste).", ["Es sinkt um den Faktor i.", "Es bleibt gleich.", "Es steigt mit i²."], "M₂ = M₁ · i · η; die Leistung bleibt bis auf die Verluste gleich."]
+  ]
+}
