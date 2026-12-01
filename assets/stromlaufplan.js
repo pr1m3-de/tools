@@ -113,7 +113,7 @@
   let P = null;
   function leerPlan() {
     const b = neueId('b');
-    return { v: 1, projekt: { name: '', anlage: '', ort: '', firma: '', ersteller: '', datum: heute(), zeichnung: '', revision: '', format: 'A3', spiegel: true }, blaetter: [{ id: b, titel: 'Stromlaufplan' }], aktiv: b, el: [], ltg: [] };
+    return { v: 1, projekt: { name: '', anlage: '', ort: '', firma: '', ersteller: '', datum: heute(), zeichnung: '', revision: '', format: 'A3', spiegel: true, qHaupt: 2.5, qSteuer: 1, plaene: { uebersicht: true, anschluss: true, aufbau: true, verdrahtung: true } }, blaetter: [{ id: b, titel: 'Stromlaufplan' }], aktiv: b, el: [], ltg: [] };
   }
   const ID = /^[A-Za-z0-9_-]{1,24}$/;
   const BMK = /^[-=+][A-Za-z0-9.]{0,12}$/;
@@ -125,7 +125,7 @@
     if (!q || typeof q !== 'object' || q.v !== 1 || !Array.isArray(q.blaetter) || !Array.isArray(q.el) || !Array.isArray(q.ltg)) return false;
     if (!q.blaetter.length || q.blaetter.length > 20 || q.el.length > 800 || q.ltg.length > 2000) return false;
     const pr = q.projekt && typeof q.projekt === 'object' ? q.projekt : {};
-    q.projekt = { name: txt(pr.name, 80), anlage: txt(pr.anlage, 30), ort: txt(pr.ort, 30), firma: txt(pr.firma, 60), ersteller: txt(pr.ersteller, 60), datum: txt(pr.datum, 20) || heute(), zeichnung: txt(pr.zeichnung, 30), revision: txt(pr.revision, 6), format: eins(pr.format, ['A3', 'A4'], 'A3'), spiegel: pr.spiegel !== false };
+    q.projekt = { name: txt(pr.name, 80), anlage: txt(pr.anlage, 30), ort: txt(pr.ort, 30), firma: txt(pr.firma, 60), ersteller: txt(pr.ersteller, 60), datum: txt(pr.datum, 20) || heute(), zeichnung: txt(pr.zeichnung, 30), revision: txt(pr.revision, 6), format: eins(pr.format, ['A3', 'A4'], 'A3'), spiegel: pr.spiegel !== false, qHaupt: eins(pr.qHaupt, [1.5, 2.5, 4, 6, 10], 2.5), qSteuer: eins(pr.qSteuer, [0.5, 0.75, 1, 1.5], 1), plaene: (function (x) { x = x && typeof x === 'object' ? x : {}; return { uebersicht: x.uebersicht !== false, anschluss: x.anschluss !== false, aufbau: x.aufbau !== false, verdrahtung: x.verdrahtung !== false }; })(pr.plaene) };
     const bid = {};
     for (let i = 0; i < q.blaetter.length; i++) {
       const b = q.blaetter[i];
@@ -749,18 +749,271 @@
     cx = x; spalten.forEach(function (c) { o += L(cx, y, cx, y + zh * (zeilen.length + 1), { st: 0.15, farbe: '#000' }); cx += c[1]; });
     return o + L(cx, y, cx, y + zh * (zeilen.length + 1), { st: 0.15, farbe: '#000' });
   }
+  // ======================================================================
+  //  Weitere Pläne aus dem Stromlaufplan
+  // ======================================================================
+  const NAT = function (a, b) { return String(a).localeCompare(String(b), 'de', { numeric: true }); };
+  // Alle Anschlüsse mit Netz (nur Leitungen und Schienen, nicht durch Geräte hindurch)
+  function anschlussNetz() {
+    const S = netzStatisch(), G2 = geraete(), uf = UF();
+    S.kanten.forEach(function (k) { uf.u(k[0], k[1]); });
+    const pins = [];
+    P.el.forEach(function (e) {
+      if (e.t === 'pot' || e.t === 'text' || e.t === 'verweis') return;
+      const lab = anschluesse(e, G2[e.bmk]);
+      pinsVon(e).forEach(function (p, i) { pins.push({ e: e, i: i, lab: lab[i] || String(i + 1), bmk: e.bmk || '?', netz: uf.f(key(e.b, p)), ziel: (e.bmk || '?') + ':' + (lab[i] || i + 1) }); });
+    });
+    const namen = {};
+    P.el.forEach(function (e) { if (e.t === 'pot') namen[uf.f('w:' + e.id)] = e.name; if (e.t === 'verweis') namen[uf.f('n:' + e.name)] = e.name; });
+    return { G2: G2, uf: uf, pins: pins, namen: namen, art: aderArten(uf, pins, namen) };
+  }
+  // Aderfarbe und Querschnitt je Netz (DIN EN 60204-1): Hauptstrom schwarz, Steuerstrom AC rot, DC dunkelblau, N hellblau, PE grün-gelb
+  function aderArten(uf, pins, namen) {
+    const haupt = {}, art = {};
+    pins.forEach(function (x) { if (DREIPOL[x.e.t] || x.e.t === 'motor3' || x.e.t === 'motorYD') haupt[x.netz] = 1; });
+    // Steuerstrom: Netze über geschlossen gedachte Kontakte und Schutzorgane verbinden (nicht durch Spulen und Lampen)
+    const uf2 = UF();
+    Object.keys(namen).forEach(function (r) { uf2.u(r, 'n:' + namen[r]); });
+    pins.forEach(function (x) { uf2.u(x.netz, x.netz); });
+    P.el.forEach(function (e) {
+      const ser = SYM[e.t].serie || [];
+      if (!(KONTAKT[e.t] || DREIPOL[e.t] || e.t === 'sich' || e.t === 'ls1')) return;
+      const ps = pins.filter(function (x) { return x.e === e; });
+      ser.forEach(function (pp) { const a = ps[pp[0]], b = ps[pp[1]]; if (a && b) uf2.u(a.netz, b.netz); });
+    });
+    const dc = {};
+    ['L+', 'M'].forEach(function (n) { dc[uf2.f('n:' + n)] = 1; });
+    P.el.forEach(function (e) { if (e.t === 'trafo' && e.aus === '24DC') { const ps = pins.filter(function (x) { return x.e === e; }); if (ps[2]) dc[uf2.f(ps[2].netz)] = 1; if (ps[3]) dc[uf2.f(ps[3].netz)] = 1; } });
+    const qh = P.projekt.qHaupt, qs = P.projekt.qSteuer;
+    pins.forEach(function (x) {
+      const r = x.netz; if (art[r]) return;
+      const n = namen[r];
+      if (n === 'PE') art[r] = { farbe: 'grün-gelb', kurz: 'GNYE', q: haupt[r] || pins.some(function (y) { return y.netz === r && (y.e.t === 'motor3' || y.e.t === 'motorYD'); }) ? qh : qs, gruppe: 'PE' };
+      else if (n === 'N') art[r] = { farbe: 'hellblau', kurz: 'BU', q: haupt[r] ? qh : qs, gruppe: 'N' };
+      else if (n === 'M') art[r] = { farbe: 'dunkelblau (0 V)', kurz: 'DBU', q: qs, gruppe: 'DC' };
+      else if (haupt[r]) art[r] = { farbe: 'schwarz', kurz: 'BK', q: qh, gruppe: 'Hauptstrom' };
+      else if (dc[uf2.f(r)]) art[r] = { farbe: 'dunkelblau', kurz: 'DBU', q: qs, gruppe: 'DC' };
+      else art[r] = { farbe: 'rot', kurz: 'RD', q: qs, gruppe: 'Steuerstrom' };
+    });
+    return art;
+  }
+  function qText(q) { return String(q).replace('.', ',') + ' mm²'; }
+  // Verdrahtungsliste: je Netz die Anschlüsse in Reihenfolge (Blatt, Strompfad, von oben) Punkt für Punkt verbinden
+  function verdrahtung() {
+    const A = anschlussNetz(), gr = {};
+    A.pins.forEach(function (x) { (gr[x.netz] || (gr[x.netz] = [])).push(x); });
+    const z = [];
+    Object.keys(gr).forEach(function (r) {
+      const l = gr[r].sort(function (a, b) { return blattNr(a.e.b) - blattNr(b.e.b) || pinsVon(a.e)[a.i][0] - pinsVon(b.e)[b.i][0] || pinsVon(a.e)[a.i][1] - pinsVon(b.e)[b.i][1]; });
+      // an einer Sammelschiene beginnt die Ader an der Schiene (Klemme oder Schiene im Schrank)
+      if (A.namen[r]) l.unshift({ e: l[0].e, i: l[0].i, ziel: 'Schiene ' + A.namen[r] });
+      const erst = l[l.length > 1 && A.namen[r] ? 1 : 0], ord = blattNr(erst.e.b) * 1e6 + pinsVon(erst.e)[erst.i][0] * 1e3 + pinsVon(erst.e)[erst.i][1];
+      for (let i = 1; i < l.length; i++) z.push({ von: l[i - 1], nach: l[i], netz: r, ord: ord, i: i });
+    });
+    z.sort(function (a, b) { const o = ['PE', 'Hauptstrom', 'N', 'Steuerstrom', 'DC']; return o.indexOf(A.art[a.netz].gruppe) - o.indexOf(A.art[b.netz].gruppe) || a.ord - b.ord || a.i - b.i; });
+    return z.map(function (x, i) { const a = A.art[x.netz]; return [String(i + 1), x.von.ziel, x.nach.ziel, A.namen[x.netz] || '', a.farbe, qText(a.q), lage(x.von.e)]; });
+  }
+  const VD_SPALTEN = [['Nr.', 12, 'end'], ['von', 52], ['nach', 52], ['Potential', 24], ['Farbe', 40], ['Querschnitt', 28], ['Lage', 18]];
+
+  // ---------- Anschlussplan (Zielbezeichnung) ----------
+  function anschlussplanSeiten() {
+    const A = anschlussNetz(), geraeteListe = {};
+    A.pins.forEach(function (x) {
+      const k = x.e.t === 'klemme' ? (x.e.bmk || '-X?') : x.bmk;
+      const g = geraeteListe[k] || (geraeteListe[k] = { bmk: k, zeilen: [], klemme: x.e.t === 'klemme' });
+      const lab = x.e.t === 'klemme' ? (x.e.nr || '?') : x.lab;
+      if (g.zeilen.some(function (z) { return z.lab === lab && z.netz === x.netz; })) return;
+      const ziele = A.pins.filter(function (y) { return y.netz === x.netz && y !== x && !(y.e === x.e); }).map(function (y) { return y.ziel; });
+      g.zeilen.push({ lab: lab, netz: x.netz, ziele: ziele, folge: x.e.t === 'motor3' || x.e.t === 'motorYD' || x.e.t === 'trafo' ? x.i : -1 });
+    });
+    const art = {}; bmListe().forEach(function (r) { art[r[0]] = r[1]; });
+    const liste = Object.keys(geraeteListe).sort(NAT).map(function (k) { const g = geraeteListe[k]; g.zeilen.sort(function (a, b) { return a.folge >= 0 && b.folge >= 0 ? a.folge - b.folge : NAT(a.lab, b.lab); }); g.art = g.klemme ? 'Klemmleiste' : (art[k] || ''); return g; });
+    const BREITE = 92, ZH = 4.6, KOPFH = 9, X0 = RX0 + 5, Y0 = 24, YMAXP = SF - 6, SPALTEN = 4, ABST = 3;
+    const seiten = [];
+    let s = '', spalte = 0, y = Y0;
+    const neueSeite = function () { if (s) seiten.push(s); s = ''; spalte = 0; y = Y0; };
+    liste.forEach(function (g) {
+      let rest = g.zeilen.slice(), teil = 0;
+      while (rest.length) {
+        const platz = Math.floor((YMAXP - y - KOPFH) / ZH), ganz = Math.floor((YMAXP - Y0 - KOPFH) / ZH);
+        if (platz < 2 || (platz < rest.length && rest.length <= ganz && y > Y0)) { spalte++; y = Y0; if (spalte >= SPALTEN) neueSeite(); continue; }
+        const stueck = rest.slice(0, platz); rest = rest.slice(platz);
+        const x = X0 + spalte * (BREITE + 3), h = KOPFH + stueck.length * ZH;
+        s += RE(x, y, BREITE, h, { farbe: '#000', st: 0.35 }) + RE(x, y, BREITE, KOPFH - 2, { farbe: '#000', st: 0.35, fill: '#F1F3F5' });
+        s += T(x + 2, y + 4.6, g.bmk, { gr: 3.2, fett: true }) + T(x + BREITE - 2, y + 4.6, (g.art + (teil ? ' (Forts.)' : '')).slice(0, 44), { gr: 1.9, ausr: 'end', farbe: '#444' });
+        stueck.forEach(function (z, i) {
+          const yy = y + KOPFH + i * ZH + ZH / 2 - 1.2, ad = A.art[z.netz];
+          s += KR(x + 3.2, yy, 0.9, { farbe: '#000', st: 0.3, fill: '#fff' }) + T(x + 5.2, yy, z.lab, { gr: 2.2, fett: true, mitte: true });
+          s += L(x + 11.5, yy, x + 16, yy, { st: 0.25, farbe: '#000' });
+          let zt = z.ziele.slice(0, 3).join(', ') + (z.ziele.length > 3 ? ' …' : ''); if (!z.ziele.length) zt = A.namen[z.netz] ? 'Sammelschiene ' + A.namen[z.netz] : '– frei –';
+          s += T(x + 17, yy, zt.slice(0, 40), { gr: 2.1, mitte: true, farbe: z.ziele.length || A.namen[z.netz] ? '#000' : '#888' });
+          s += T(x + BREITE - 2, yy, (A.namen[z.netz] ? A.namen[z.netz] + ' · ' : '') + (ad ? ad.kurz + ' ' + String(ad.q).replace('.', ',') : ''), { gr: 1.7, ausr: 'end', mitte: true, farbe: '#555' });
+          if (i) s += L(x, y + KOPFH + i * ZH - 1.2, x + BREITE, y + KOPFH + i * ZH - 1.2, { st: 0.1, farbe: '#999' });
+        });
+        y += h + ABST; teil++;
+      }
+    });
+    if (s) seiten.push(s);
+    return seiten.map(function (inhalt) { return { titel: 'Anschlussplan', unter: 'Zielbezeichnung nach DIN EN 61082 · Ader: Farbe und Querschnitt', inhalt: T(RX0 + 5, 19.5, 'Anschlussplan – Anschluss → Ziel (Betriebsmittel:Anschluss)', { gr: 3.2, fett: true }) + inhalt }; });
+  }
+
+  // ---------- Übersichtsschaltplan (einpolig, Hauptstromkreis) ----------
+  const EINPOL = { ls3: 'Leitungsschutz', mss: 'Motorschutzschalter', hs3: 'Hauptschalter', hk3: 'Schütz', mrel3: 'Motorschutzrelais', motor3: 'Motor', motorYD: 'Motor Y/Δ' };
+  function uebersichtSeiten() {
+    const A = anschlussNetz(), knoten = [];
+    P.el.forEach(function (e) {
+      if (!EINPOL[e.t]) return;
+      const ps = A.pins.filter(function (x) { return x.e === e; });
+      const oben = e.t === 'motor3' ? ps.slice(0, 3) : e.t === 'motorYD' ? ps.slice(0, 6) : [ps[0], ps[2], ps[4]];
+      const unten = e.t === 'motor3' || e.t === 'motorYD' ? [] : [ps[1], ps[3], ps[5]];
+      knoten.push({ e: e, oben: oben.map(function (x) { return x.netz; }), unten: unten.map(function (x) { return x.netz; }), kinder: [], eltern: [] });
+    });
+    if (!knoten.length) return [];
+    const quelle = {};
+    ['L1', 'L2', 'L3'].forEach(function (n) { quelle[A.uf.f('n:' + n)] = 1; });
+    const schnitt = function (a, b) { return a.some(function (x) { return b.indexOf(x) >= 0; }); };
+    knoten.forEach(function (a) { knoten.forEach(function (b) { if (a !== b && schnitt(a.unten, b.oben)) { a.kinder.push(b); b.eltern.push(a); } }); });
+    const wurzeln = knoten.filter(function (k) { return k.oben.some(function (n) { return quelle[n]; }); });
+    knoten.filter(function (k) { return !k.eltern.length && wurzeln.indexOf(k) < 0; }).forEach(function (k) { wurzeln.push(k); });
+    // Baum über den ersten Elternteil, Tiefe und Breite
+    const im = [];
+    const baum = function (k, tiefe) { if (im.indexOf(k) >= 0) return null; im.push(k); k.tiefe = tiefe; k.baum = []; k.kinder.forEach(function (c) { if (im.indexOf(c) < 0) { baum(c, tiefe + 1); k.baum.push(c); } }); return k; };
+    wurzeln.forEach(function (w) { baum(w, 1); });
+    knoten.forEach(function (k) { if (im.indexOf(k) < 0) baum(k, 1) && wurzeln.push(k); });
+    let blatt = 0;
+    const breite = function (k) { return k.baum.length ? k.baum.reduce(function (s, c) { return s + breite(c); }, 0) : 1; };
+    const setze = function (k, x0) { const b = breite(k); k.x = x0 + b / 2; let x = x0; k.baum.forEach(function (c) { setze(c, x); x += breite(c); }); };
+    wurzeln.forEach(function (w) { setze(w, blatt); blatt += breite(w); });
+    const DX = 44, DY = 27, XA = RX0 + 30, YA = 36, H = 12;
+    const px = function (k) { return XA + k.x * DX; }, py = function (k) { return YA + k.tiefe * DY; };
+    let s = '';
+    // Einspeisung
+    const namen = Object.keys(A.namen).map(function (r) { return A.namen[r]; });
+    const sys = ['L1', 'L2', 'L3'].filter(function (n) { return namen.indexOf(n) >= 0; }).length + (namen.indexOf('N') >= 0 ? '/N' : '') + (namen.indexOf('PE') >= 0 ? '/PE' : '');
+    s += L(XA - 8, YA, XA + Math.max(1, blatt) * DX - DX / 2 + 8, YA, { st: 0.7, farbe: '#000' }) + T(XA - 8, YA - 2.5, sys + ' ~ 50 Hz 400/230 V', { gr: 2.6, fett: true });
+    const striche = function (x, y) { return L(x - 1.6, y + 1.2, x + 1.6, y - 1.2, { st: 0.3, farbe: '#000' }) + L(x - 1.6, y + 2.4, x + 1.6, y + 0, { st: 0.3, farbe: '#000' }) + L(x - 1.6, y + 3.6, x + 1.6, y + 1.2, { st: 0.3, farbe: '#000' }); };
+    const kante = function (x1, y1, x2, y2) { const ym = (y1 + y2) / 2; return (x1 === x2 ? L(x1, y1, x2, y2, { st: 0.35, farbe: '#000' }) : PF('M ' + x1 + ' ' + y1 + ' L ' + x1 + ' ' + ym + ' L ' + x2 + ' ' + ym + ' L ' + x2 + ' ' + y2, { st: 0.35, farbe: '#000' })) + striche(x2, y2 - 6); };
+    knoten.forEach(function (k) {
+      const x = px(k), y = py(k);
+      if (wurzeln.indexOf(k) >= 0 && k.oben.some(function (n) { return quelle[n]; })) s += kante(x, YA, x, y) + KR(x, YA, 0.8, { fill: '#000', farbe: '#000' });
+      k.kinder.forEach(function (c) {
+        if (py(c) > y) { s += kante(x, y + H, px(c), py(c)); return; }
+        // Rückverbindung auf gleiche Höhe (z. B. Dreieckschütz zu den Wicklungsenden U2, V2, W2): unten herum zum Ende des Geräts
+        const yu = Math.max(y, py(c)) + H + 5, x2 = px(c), yb = py(c) + H;
+        s += PF('M ' + x + ' ' + (y + H) + ' L ' + x + ' ' + yu + ' L ' + x2 + ' ' + yu + ' L ' + x2 + ' ' + yb, { st: 0.35, farbe: '#000' }) + striche((x + x2) / 2, yu - 1.2);
+        if (c.e.t === 'motorYD') s += T(x2 - 1, yb + 3.2, 'U2 V2 W2', { gr: 1.6, ausr: 'end', farbe: '#555' });
+      });
+      // Symbol
+      const e = k.e;
+      if (e.t === 'motor3' || e.t === 'motorYD') s += KR(x, y + 6, 6, { farbe: '#000', fill: '#fff' }) + T(x, y + 5.4, 'M', { gr: 4, ausr: 'middle' }) + T(x, y + 9.4, e.t === 'motorYD' ? 'Y/Δ' : '3~', { gr: 2.2, ausr: 'middle' });
+      else if (e.t === 'mrel3') s += L(x, y, x, y + 3, { farbe: '#000' }) + RE(x - 2, y + 3, 4, 6, { farbe: '#000', fill: '#fff' }) + PF('M ' + x + ' ' + (y + 3) + ' L ' + x + ' ' + (y + 4.6) + ' L ' + (x + 1.2) + ' ' + (y + 4.6) + ' L ' + (x + 1.2) + ' ' + (y + 7.4) + ' L ' + x + ' ' + (y + 7.4) + ' L ' + x + ' ' + (y + 9), { farbe: '#000' }) + L(x, y + 9, x, y + H, { farbe: '#000' });
+      else {
+        s += L(x, y, x, y + 3.5, { farbe: '#000' }) + L(x, y + 8.5, x, y + H, { farbe: '#000' }) + L(x, y + 8.5, x - 2.8, y + 3.2, { farbe: '#000' });
+        if (e.t === 'ls3' || e.t === 'mss') s += L(x - 0.8, y + 2.7, x + 0.8, y + 4.3, { farbe: '#000' }) + L(x + 0.8, y + 2.7, x - 0.8, y + 4.3, { farbe: '#000' });
+        if (e.t === 'hk3') s += PF('M ' + (x + 0.9) + ' ' + (y + 2.6) + ' A 0.9 0.9 0 0 0 ' + x + ' ' + (y + 3.5), { farbe: '#000' });
+        if (e.t === 'mss') s += RE(x - 9, y + 4.4, 3.6, 3, { farbe: '#000', fill: '#fff' }) + T(x - 7.2, y + 5.9, 'I>', { gr: 1.5, ausr: 'middle', mitte: true }) + L(x - 5.4, y + 5.9, x - 1.6, y + 5.9, { strich: '0.8 0.5', farbe: '#000' });
+      }
+      const dx = e.t === 'motor3' || e.t === 'motorYD' ? 8 : 4, sp = A.G2[e.bmk] && A.G2[e.bmk].spule;
+      s += T(x + dx, y + 4.2, e.bmk || '?', { gr: 2.6, fett: true }) + T(x + dx, y + 7.4, (e.txt || (sp && sp.txt) || EINPOL[e.t]).slice(0, 18), { gr: 1.9, farbe: '#333' }) + T(x + dx, y + 10.2, '/' + lage(e), { gr: 1.7, farbe: '#555' });
+    });
+    s += T(RX0 + 5, 19.5, 'Übersichtsschaltplan – Hauptstromkreis einpolig dargestellt', { gr: 3.2, fett: true });
+    s += T(RX0 + 5, SF - 5, 'Drei Schrägstriche: dreiadrige Verbindung (L1, L2, L3). /Lage verweist auf Blatt und Strompfad im Stromlaufplan.', { gr: 2, farbe: '#555' });
+    return [{ titel: 'Übersichtsschaltplan', unter: 'einpolige Darstellung nach DIN EN 61082', inhalt: s }];
+  }
+
+  // ---------- Aufbauplan (Montageplatte und Tür) ----------
+  const MASSE = { ls1: [18, 90, 'LS 1-polig'], ls3: [54, 90, 'LS 3-polig'], sich: [18, 90, 'Sicherungssockel'], mss: [45, 90, 'Motorschutzschalter'], hs3: [45, 90, 'Hauptschalter'], mrel3: [45, 80, 'Motorschutzrelais'], trafo: [72, 90, 'Trafo / Netzteil'] };
+  function aufbauSeiten() {
+    const G2 = geraete(), reihen = [[], [], []], tuer = [], feld = [], kl = {};
+    Object.keys(G2).sort(NAT).forEach(function (k) {
+      const d = G2[k];
+      if (d.art === 'klemme') { d.el.forEach(function (e) { (kl[k] || (kl[k] = [])).push(e.nr || '?'); }); return; }
+      if (d.spule) { const zr = d.spule.t !== 'spule'; reihen[1].push({ bmk: k, b: zr ? 22.5 : 45, h: zr ? 90 : 85, n: zr ? 'Zeitrelais' : d.spule.art === 'hilfs' ? 'Hilfsschütz' : 'Leistungsschütz', txt: d.spule.txt }); return; }
+      const h = d.haupt;
+      if (h && MASSE[h.t]) { const m = MASSE[h.t]; reihen[h.t === 'mrel3' ? 1 : h.t === 'trafo' ? 2 : 0].push({ bmk: k, b: m[0], h: m[1], n: m[2], txt: h.txt }); return; }
+      if (d.art === 'hand' && d.el.every(function (e) { return e.t === 'p_no' || e.t === 'p_nc'; })) { feld.push(k + ' Positionsschalter'); return; }
+      if (d.art === 'hand' || (h && (h.t === 'lampe' || h.t === 'hupe'))) { const e = d.el[0]; tuer.push({ bmk: k, art: h ? h.t : d.el.some(function (x) { return x.t === 'nh'; }) ? 'nh' : d.el.some(function (x) { return x.t === 'r_no' || x.t === 'r_nc'; }) ? 'dreh' : 'taster', txt: d.el.map(function (x) { return x.txt; }).filter(Boolean)[0] || '', farbe: h && h.t === 'lampe' ? h.farbe : '' }); return; }
+      if (h && (h.t === 'motor3' || h.t === 'motorYD')) feld.push(k + ' Motor' + (h.txt ? ' (' + h.txt + ')' : ''));
+    });
+    Object.keys(kl).sort(NAT).forEach(function (k) { const n = kl[k].sort(NAT); reihen.push([{ bmk: k, b: Math.max(20, n.length * 5.2 + 10), h: 45, n: n.length + ' Klemmen', txt: n.join(' '), klemme: n }]); });
+    const zeilen = reihen.filter(function (r) { return r.length; });
+    if (!zeilen.length && !tuer.length) return [];
+    const KANAL = 60, RAND = 30;
+    const rb = zeilen.map(function (r) { return r.reduce(function (s, g) { return s + g.b; }, 0) + (r.length - 1) * 0; });
+    const pw = Math.max(220, Math.max.apply(null, rb.concat([0])) + 2 * RAND), ph = KANAL + zeilen.reduce(function (s, r) { return s + Math.max.apply(null, r.map(function (g) { return g.h; })) + KANAL; }, 0);
+    const fl = [250, 225];
+    const skal = [1, 0.5, 0.4, 0.25, 0.2].filter(function (f) { return pw * f <= fl[0] && ph * f <= fl[1]; })[0] || 0.1;
+    const X = RX0 + 12, Y = 30;
+    let s = T(RX0 + 5, 19.5, 'Aufbauplan – Montageplatte (Vorderansicht) und Schaltschranktür', { gr: 3.2, fett: true });
+    s += RE(X, Y, pw * skal, ph * skal, { farbe: '#000', st: 0.5, fill: '#FAFAF7' });
+    let y = Y + KANAL * skal;
+    s += RE(X + 10 * skal, Y + 10 * skal, pw * skal - 20 * skal, (KANAL - 20) * skal, { farbe: '#868E96', st: 0.25, fill: '#E9ECEF' }) + T(X + pw * skal / 2, Y + KANAL / 2 * skal, 'Kabelkanal', { gr: 1.8, ausr: 'middle', mitte: true, farbe: '#495057' });
+    zeilen.forEach(function (r, ri) {
+      const hmax = Math.max.apply(null, r.map(function (g) { return g.h; }));
+      const ym = y + hmax / 2 * skal;
+      s += RE(X + 8 * skal, ym - 17.5 * skal, pw * skal - 16 * skal, 35 * skal, { farbe: '#ADB5BD', st: 0.2, fill: '#DEE2E6' });   // Hutschiene 35 mm
+      let x = X + RAND * skal;
+      r.forEach(function (g) {
+        const w = g.b * skal, h = g.h * skal, y0 = ym - h / 2;
+        s += RE(x, y0, w, h, { farbe: '#000', st: 0.3, fill: '#fff' });
+        if (g.klemme) g.klemme.forEach(function (n, i) { const xx = x + 5 * skal + i * 5.2 * skal; s += L(xx, y0, xx, y0 + h, { st: 0.1, farbe: '#999' }); if (5.2 * skal >= 2) s += T(xx + 2.6 * skal, y0 + h / 2, n, { gr: Math.min(1.6, 5.2 * skal * 0.6), ausr: 'middle', mitte: true }); });
+        else s += T(x + w / 2, y0 + h * 0.35, g.bmk, { gr: Math.min(2.6, w / 3.2), fett: true, ausr: 'middle', mitte: true }) + T(x + w / 2, y0 + h * 0.62, g.n.split(' ')[0], { gr: Math.min(1.6, w / 7), ausr: 'middle', mitte: true, farbe: '#555' });
+        if (g.klemme) s += T(x, y0 - 1.2, g.bmk, { gr: 2.2, fett: true });
+        x += w;
+      });
+      y += hmax * skal;
+      s += RE(X + 10 * skal, y + 10 * skal, pw * skal - 20 * skal, (KANAL - 20) * skal, { farbe: '#868E96', st: 0.25, fill: '#E9ECEF' });
+      y += KANAL * skal;
+      s += T(X + pw * skal + 2, ym, 'Reihe ' + (ri + 1) + ': ' + zahl(rb[ri]) + ' mm' + (r[0].klemme ? '' : ' (' + zahl(rb[ri] / 18, 1) + ' TE)'), { gr: 1.9, mitte: true, farbe: '#495057' });
+    });
+    s += T(X, Y + ph * skal + 5, 'Montageplatte mind. ' + zahl(pw) + ' × ' + zahl(ph) + ' mm · Maßstab 1:' + zahl(1 / skal, (1 / skal) % 1 ? 1 : 0) + ' · Hutschiene TS 35, Kanäle 40 mm', { gr: 2.2 });
+    // Tür
+    const TX = 300, TY = 30, TW = 100;
+    if (tuer.length) {
+      const spalten = 3, abst = 30, th = Math.ceil(tuer.length / spalten) * abst + 20;
+      s += RE(TX, TY, TW, th, { farbe: '#000', st: 0.5, fill: '#F8F9FA' }) + T(TX, TY - 2, 'Schaltschranktür (Bedienfeld)', { gr: 2.4, fett: true });
+      tuer.forEach(function (g, i) {
+        const cx = TX + 18 + (i % spalten) * abst, cy = TY + 16 + Math.floor(i / spalten) * abst;
+        const fb = { rot: '#E03131', gruen: '#2F9E44', gelb: '#FAB005', weiss: '#fff', blau: '#1C7ED6' };
+        if (g.art === 'nh') s += KR(cx, cy, 9, { fill: '#FAB005', farbe: '#000' }) + KR(cx, cy, 6.5, { fill: '#E03131', farbe: '#000' });
+        else if (g.art === 'lampe') s += KR(cx, cy, 6, { fill: fb[g.farbe] || '#fff', farbe: '#000' }) + KR(cx, cy, 3.6, { fill: '#fff', farbe: '#000', st: 0.2 }).replace('fill="#fff"', 'fill="#fff" fill-opacity="0.45"');
+        else if (g.art === 'hupe') s += KR(cx, cy, 6, { fill: '#343A40', farbe: '#000' }) + KR(cx, cy, 2, { fill: '#868E96', farbe: '#000' });
+        else if (g.art === 'dreh') s += KR(cx, cy, 6, { fill: '#212529', farbe: '#000' }) + RE(cx - 1.2, cy - 5, 2.4, 10, { fill: '#ADB5BD', farbe: '#000', st: 0.2 });
+        else s += KR(cx, cy, 6, { fill: /aus|stop|halt/i.test(g.txt) ? '#E03131' : /ein|start|rechts|links|auf|ab/i.test(g.txt) ? '#2F9E44' : '#212529', farbe: '#000' }) + KR(cx, cy, 4.4, { farbe: '#fff', st: 0.25 });
+        s += T(cx, cy + 10.5, g.bmk, { gr: 2.2, fett: true, ausr: 'middle' }) + T(cx, cy + 13.3, (g.txt || '').slice(0, 14), { gr: 1.8, ausr: 'middle', farbe: '#444' });
+      });
+    }
+    if (feld.length) {
+      const fy = TY + (tuer.length ? Math.ceil(tuer.length / 3) * 30 + 34 : 0);
+      s += T(TX, fy, 'Außerhalb des Schaltschranks (im Feld)', { gr: 2.4, fett: true });
+      feld.forEach(function (f, i) { s += T(TX + 2, fy + 5 + i * 4, '• ' + f, { gr: 2.1 }); });
+    }
+    return [{ titel: 'Aufbauplan', unter: 'Geräteanordnung, Maße angenähert (Herstellerangaben prüfen)', inhalt: s }];
+  }
+  function planSeiten(welche) {
+    const p = P.projekt.plaene, o = [];
+    if (welche ? welche === 'uebersicht' : p.uebersicht) uebersichtSeiten().forEach(function (x) { o.push(x); });
+    if (welche ? welche === 'anschluss' : p.anschluss) anschlussplanSeiten().forEach(function (x) { o.push(x); });
+    if (welche ? welche === 'aufbau' : p.aufbau) aufbauSeiten().forEach(function (x) { o.push(x); });
+    return o;
+  }
+  function seitenSvg(inhalt, ctx) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + BW + ' ' + BH + '">' + rahmen('', inhalt, ctx) + '</svg>'; }
+
   function mappe() {
     const S = netzStatisch(), G2 = geraete();
     const listen = [];
     const proSeite = Math.floor((SF - 24) / 5) - 1;
-    [['Betriebsmittelliste', BM_SPALTEN, bmListe()], ['Verbindungsliste', VB_SPALTEN, verbindungen()], ['Klemmenplan', KL_SPALTEN, klemmenListe()]].forEach(function (x) {
+    const pl = planSeiten();
+    [['Betriebsmittelliste', BM_SPALTEN, bmListe()], ['Verdrahtungsliste', VD_SPALTEN, P.projekt.plaene.verdrahtung ? verdrahtung() : []], ['Verbindungsliste', VB_SPALTEN, verbindungen()], ['Klemmenplan', KL_SPALTEN, klemmenListe()]].forEach(function (x) {
       if (!x[2].length) return;
       for (let i = 0; i < x[2].length; i += proSeite) listen.push({ titel: x[0], spalten: x[1], zeilen: x[2].slice(i, i + proSeite) });
     });
-    const seiten = P.blaetter.map(function (b) { return { titel: b.titel, svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + BW + ' ' + BH + '">' + blattSvg(b.id, { S: S, G2: G2, listen: listen.length }) + '</svg>' }; });
+    const von = P.blaetter.length + pl.length + listen.length;
+    const seiten = P.blaetter.map(function (b) { return { titel: b.titel, svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + BW + ' ' + BH + '">' + blattSvg(b.id, { S: S, G2: G2, listen: pl.length + listen.length }) + '</svg>' }; });
+    pl.forEach(function (x, i) { seiten.push({ titel: x.titel, svg: seitenSvg(x.inhalt, { ohnePfade: true, titel: x.titel, unter: x.unter, nr: P.blaetter.length + i + 1, von: von }) }); });
     listen.forEach(function (l, i) {
-      const ctx = { ohnePfade: true, titel: l.titel, unter: 'aus dem Stromlaufplan erzeugt', nr: P.blaetter.length + i + 1, von: P.blaetter.length + listen.length };
-      seiten.push({ titel: l.titel, svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + BW + ' ' + BH + '">' + rahmen('', T(RX0 + 5, 26, l.titel, { gr: 5, fett: true }) + tabelleSvg(RX0 + 5, 32, l.spalten, l.zeilen, 5), ctx) + '</svg>' });
+      const ctx = { ohnePfade: true, titel: l.titel, unter: 'aus dem Stromlaufplan erzeugt', nr: P.blaetter.length + pl.length + i + 1, von: von };
+      seiten.push({ titel: l.titel, svg: seitenSvg(T(RX0 + 5, 26, l.titel, { gr: 5, fett: true }) + tabelleSvg(RX0 + 5, 32, l.spalten, l.zeilen, 5), ctx) });
     });
     return seiten;
   }
@@ -1200,8 +1453,9 @@
   function zeigeReiter(r) {
     reiter = r;
     document.querySelectorAll('[data-reiter]').forEach(function (k) { k.setAttribute('aria-selected', String(k.getAttribute('data-reiter') === r)); });
-    ['zeichnen', 'listen', 'pruefung', 'projekt'].forEach(function (x) { $('slp-ansicht-' + x).hidden = x !== r; });
+    ['zeichnen', 'plaene', 'listen', 'pruefung', 'projekt'].forEach(function (x) { $('slp-ansicht-' + x).hidden = x !== r; });
     if (r === 'zeichnen') { zeichnen(); eigenschaftenZeigen(); }
+    if (r === 'plaene') plaeneZeigen();
     if (r === 'listen') listenZeigen();
     if (r === 'pruefung') pruefungZeigen();
     if (r === 'projekt') projektZeigen();
@@ -1218,9 +1472,29 @@
   function csv(spalten, zeilen) { return '﻿' + [spalten.map(function (s) { return s[0]; })].concat(zeilen).map(function (z) { return z.map(function (w) { const t = String(w).replace(/"/g, '""'); return /[;"\n]/.test(t) ? '"' + t + '"' : t; }).join(';'); }).join('\r\n'); }
   function listenZeigen() {
     const z = $('slp-listen'); z.innerHTML = '';
-    [['Betriebsmittelliste', BM_SPALTEN, bmListe(), 'betriebsmittel'], ['Verbindungsliste (Verdrahtung je Potential)', VB_SPALTEN, verbindungen(), 'verbindungen'], ['Klemmenplan', KL_SPALTEN, klemmenListe(), 'klemmen']].forEach(function (x) {
+    [['Betriebsmittelliste', BM_SPALTEN, bmListe(), 'betriebsmittel'], ['Verdrahtungsliste (Ader für Ader, Farben nach DIN EN 60204-1)', VD_SPALTEN, verdrahtung(), 'verdrahtung'], ['Verbindungsliste (alle Anschlüsse je Potential)', VB_SPALTEN, verbindungen(), 'verbindungen'], ['Klemmenplan', KL_SPALTEN, klemmenListe(), 'klemmen']].forEach(function (x) {
       const kopf = el('div', 'listen-kopf'); kopf.append(el('h3', '', x[0]), knopf('CSV', function () { herunterladen(dateiname('-' + x[3] + '.csv'), csv(x[1], x[2]), 'text/csv;charset=utf-8'); }, 'klein'));
       z.append(kopf, htmlTabelle(x[1], x[2]));
+    });
+  }
+  let planWahl = 'anschluss';
+  function plaeneZeigen() {
+    const z = $('slp-plaene'); z.innerHTML = '';
+    const wahl = el('div', 'knopf-reihe slp-planwahl');
+    [['anschluss', 'Anschlussplan'], ['uebersicht', 'Übersichtsschaltplan'], ['aufbau', 'Aufbauplan']].forEach(function (x) {
+      const b = knopf(x[1], function () { planWahl = x[0]; plaeneZeigen(); }, 'klein'); b.setAttribute('aria-pressed', String(planWahl === x[0])); wahl.append(b);
+    });
+    z.append(wahl);
+    z.append(el('p', 'klein', { anschluss: 'Jedes Betriebsmittel mit seinen Anschlüssen und dem Ziel jeder Ader (Zielbezeichnung), dazu Potential, Aderfarbe und Querschnitt. Damit verdrahtet man ohne Stromlaufplan.', uebersicht: 'Der Hauptstromkreis einpolig: Einspeisung, Schutz, Schütze, Motorschutz und Motor in ihrer Reihenfolge.', aufbau: 'Geräteanordnung auf der Montageplatte mit Hutschienen und Kabelkanälen, Bedienfeld der Schaltschranktür und Geräte im Feld. Breiten sind typische Werte.' }[planWahl]));
+    const seiten = planSeiten(planWahl);
+    if (!seiten.length) { z.append(el('p', 'leer', planWahl === 'uebersicht' ? 'Noch kein Hauptstromkreis: dreipolige Geräte (Schutz, Hauptkontakte, Motor) zeichnen.' : 'Noch keine Betriebsmittel im Plan.')); return; }
+    seiten.forEach(function (x, i) {
+      const d = el('div', 'slp-planblatt');
+      const svgText = seitenSvg(x.inhalt, { ohnePfade: true, titel: x.titel, unter: x.unter, nr: i + 1, von: seiten.length });
+      d.innerHTML = svgText;
+      const r = el('div', 'knopf-reihe');
+      r.append(knopf('Als SVG speichern', function () { herunterladen(dateiname('-' + planWahl + (seiten.length > 1 ? '-' + (i + 1) : '') + '.svg'), svgText, 'image/svg+xml'); }, 'klein'));
+      z.append(d, r);
     });
   }
   function pruefungZeigen() {
@@ -1247,7 +1521,12 @@
     const rb = el('div', 'raster breit');
     feld(rb, 'Druckformat', p.format, { wahl: [['A3', 'A3 quer'], ['A4', 'A4 quer (verkleinert)']], setze: aendere(function (w) { p.format = w; }) });
     feld(rb, 'Kontaktspiegel unter den Spulen', p.spiegel, { haken: true, setze: aendere(function (w) { p.spiegel = w; }) });
+    feld(rb, 'Querschnitt Hauptstrom', p.qHaupt, { wahl: [1.5, 2.5, 4, 6, 10].map(function (q) { return [q, qText(q)]; }), zahl: true, setze: aendere(function (w) { p.qHaupt = w; }) });
+    feld(rb, 'Querschnitt Steuerstrom', p.qSteuer, { wahl: [0.5, 0.75, 1, 1.5].map(function (q) { return [q, qText(q)]; }), zahl: true, setze: aendere(function (w) { p.qSteuer = w; }) });
     z.append(el('h3', '', 'Darstellung'), rb);
+    const rd = el('div', 'raster breit');
+    [['uebersicht', 'Übersichtsschaltplan'], ['anschluss', 'Anschlussplan'], ['aufbau', 'Aufbauplan'], ['verdrahtung', 'Verdrahtungsliste']].forEach(function (x) { feld(rd, x[1], p.plaene[x[0]], { haken: true, setze: aendere(function (w) { p.plaene[x[0]] = w; }) }); });
+    z.append(el('h3', '', 'Im Druck außer Stromlaufplan und Betriebsmittelliste'), rd);
     z.append(el('h3', '', 'Vorlagen'));
     const rv = el('div', 'knopf-reihe');
     rv.append(knopf('Motor mit Selbsthaltung', function () { vorlage('selbst'); }), knopf('Wendeschützschaltung', function () { vorlage('wende'); }), knopf('Stern-Dreieck-Anlauf', function () { vorlage('sterndreieck'); }), knopf('Leeres Blatt', function () { Nachfrage('Neuen leeren Plan beginnen? Der aktuelle Plan wird ersetzt (vorher als Datei sichern).', function () { vorher(); P = leerPlan(); ED.ansicht = null; ED.wahl = null; neu(); zeigeReiter('zeichnen'); }); }, 'gefahr'));

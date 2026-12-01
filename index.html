@@ -236,13 +236,13 @@
     ];
 
     // Reihenfolge und Farben der Bereiche
-    const BEREICHE = { 'Elektrotechnik': '#2B7BB9', 'Gebäudeautomation': '#0B8AA8', 'Steuerungstechnik': '#0E7C86', 'IT und Netzwerk': '#3B5BDB', 'Heizungstechnik': '#C2410C', 'Sanitärtechnik': '#0E6B6A', 'Dach und Klempnerei': '#A0785A', 'Mathematik': '#5C940D', 'Physik': '#C2255C', 'Mechanik': '#5E6B80', 'Brandschutz': '#D9542C', 'Arbeitsschutz': '#2F9E44', 'Geld und Kalkulation': '#A16207', 'Werkzeuge': '#6F6A62' };
+    const BEREICHE = { 'Elektrotechnik': '#2B7BB9', 'Gebäudeautomation': '#0B8AA8', 'Steuerungstechnik': '#0E7C86', 'IT und Netzwerk': '#3B5BDB', 'Heizungstechnik': '#C2410C', 'Sanitärtechnik': '#0E6B6A', 'Dach und Klempnerei': '#A0785A', 'Mathematik': '#5C940D', 'Physik': '#C2255C', 'Mechanik': '#5E6B80', 'Brandschutz': '#D9542C', 'Arbeitsschutz': '#2F9E44', 'Geld und Kalkulation': '#A16207', 'Werkzeuge': '#6F6A62', 'Planung': '#3D7A5A' };
     // Gliederung: Überthema (Themenfeld) → Bereich → Unterthema (Feld „gruppe“ der Seite)
     const FELDER = [
       ['Elektro und Automation', 'Installation, Schutz, Energie, Netzwerk', ['Elektrotechnik', 'Gebäudeautomation', 'Steuerungstechnik', 'IT und Netzwerk'], '#2B7BB9'],
       ['Haustechnik und Bau', 'Heizung, Wasser, Dach', ['Heizungstechnik', 'Sanitärtechnik', 'Dach und Klempnerei'], '#C2410C'],
       ['Grundlagen', 'Rechnen, Physik, Kräfte', ['Mathematik', 'Physik', 'Mechanik'], '#5C940D'],
-      ['Sicherheit und Betrieb', 'Brand- und Arbeitsschutz, Kalkulation, Werkzeuge', ['Brandschutz', 'Arbeitsschutz', 'Geld und Kalkulation', 'Werkzeuge'], '#E4572E']
+      ['Sicherheit und Betrieb', 'Brand- und Arbeitsschutz, Kalkulation, Werkzeuge, Planung', ['Brandschutz', 'Arbeitsschutz', 'Geld und Kalkulation', 'Werkzeuge', 'Planung'], '#E4572E']
     ];
     const INFO = {
       'Elektrotechnik': 'Leitungen, Schutzmaßnahmen, PV, Speicher und Maschinen',
@@ -258,7 +258,8 @@
       'Brandschutz': 'Brandmelder, Fluchtwege, Löscher und Brandverlauf',
       'Arbeitsschutz': 'Lasten, Lärm, Klima, Leitern und Gefahrstoffe',
       'Geld und Kalkulation': 'Stundensatz, Angebot, Kredit und Amortisation',
-      'Werkzeuge': 'Projektmappe, Prüfprotokolle, Simulatoren und Planer'
+      'Werkzeuge': 'Projektmappe, Prüfprotokolle, Simulatoren und Planer',
+      'Planung': 'Stromlaufpläne, Anschluss- und Aufbaupläne, Hausanschluss und Verteilung'
     };
     const NEU = ['Mathematik'];
     const AUS_ANDEREN = 'Aus anderen Bereichen';

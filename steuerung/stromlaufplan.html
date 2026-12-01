@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Stromlaufplan-Editor: Schützschaltungen zeichnen und simulieren – Formeln &amp; Rechner</title>
-  <meta name="description" content="Stromlaufpläne in aufgelöster Darstellung zeichnen wie in der Werkstatt: Schaltzeichen nach DIN EN 60617, Strompfade, Betriebsmittelkennzeichen, automatische Anschlussnummern, Kontaktspiegel und Querverweise, mehrere Blätter mit Schriftfeld, Betriebsmittel-, Verbindungs- und Klemmenliste – und eine Simulation, die Selbsthaltung, Verriegelung, Zeitrelais und Kurzschlüsse zeigt.">
+  <meta name="description" content="Stromlaufpläne in aufgelöster Darstellung zeichnen wie in der Werkstatt: Schaltzeichen nach DIN EN 60617, Strompfade, Betriebsmittelkennzeichen, automatische Anschlussnummern, Kontaktspiegel und Querverweise, mehrere Blätter mit Schriftfeld, Anschlussplan, Übersichtsschaltplan, Aufbauplan, Verdrahtungs- und Klemmenliste – und eine Simulation, die Selbsthaltung, Verriegelung, Zeitrelais und Kurzschlüsse zeigt.">
   <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="../manifest.webmanifest">
@@ -111,6 +111,10 @@
     .slp-sammlung section h3 { margin: 6px 0 4px; font-size: 1rem; }
     .slp-sammlung section p { margin: 4px 0 0; color: var(--leise); font-size: .86rem; }
     .slp-sammlung .katex-display { margin: .3em 0; overflow-x: auto; overflow-y: hidden; }
+    .slp-planblatt { border: 1px solid var(--linie); border-radius: var(--rund-klein); overflow: auto; background: #fff; margin-top: 10px; }
+    .slp-planblatt svg { display: block; width: 100%; min-width: 760px; height: auto; color: #000; }
+    .slp-planwahl .knopf[aria-pressed="true"] { background: var(--text); color: var(--grund); border-color: var(--text); }
+    .slp .leer { color: var(--leise); }
     #slp-druck { display: none; }
     @media print {
       body.drucke-mappe > *:not(#slp-druck) { display: none !important; }
@@ -140,6 +144,7 @@
     <div class="slp-kopf">
       <nav class="slp-reiter" role="tablist" aria-label="Ansicht">
         <button type="button" role="tab" data-reiter="zeichnen">Zeichnen</button>
+        <button type="button" role="tab" data-reiter="plaene">Pläne</button>
         <button type="button" role="tab" data-reiter="listen">Listen</button>
         <button type="button" role="tab" data-reiter="pruefung">Prüfung <span class="zahl" id="slp-zahl"></span></button>
         <button type="button" role="tab" data-reiter="projekt">Projekt und Vorlagen</button>
@@ -179,6 +184,7 @@
       </div>
     </section>
 
+    <section class="slp-ansicht tafel" id="slp-ansicht-plaene" hidden aria-label="Pläne"><div id="slp-plaene"></div></section>
     <section class="slp-ansicht tafel" id="slp-ansicht-listen" hidden aria-label="Listen"><div id="slp-listen"></div></section>
     <section class="slp-ansicht tafel" id="slp-ansicht-pruefung" hidden aria-label="Prüfung"><div id="slp-pruefung"></div></section>
     <section class="slp-ansicht tafel" id="slp-ansicht-projekt" hidden aria-label="Projekt"><div id="slp-projekt"></div></section>
@@ -222,6 +228,7 @@
         <details><summary>Wie gehört ein Kontakt zu seiner Spule?</summary><p>Über das Kennzeichen. Bekommt ein Schließer das Kennzeichen -Q1, schaltet ihn die Spule -Q1, egal auf welchem Blatt sie steht. Der Editor nummeriert die Kontakte jedes Betriebsmittels der Reihe nach (13–14, 21–22, 33–34 …) und schreibt den Strompfad der Spule an den Kontakt.</p></details>
         <details><summary>Warum zeigt die Prüfung „Kontakt ohne Antrieb“?</summary><p>Zu einem Schließer oder Öffner gibt es keine Spule und kein Schaltgerät mit demselben Kennzeichen. Meist ist ein Tippfehler im Kennzeichen schuld, z. B. -K1 statt -Q1.</p></details>
         <details><summary>Was rechnet die Simulation?</summary><p>Sie verbindet alle Leitungen und geschlossenen Kontakte zu Potentialen. Eine Spule zieht an, wenn an ihr die passende Spannung liegt; danach schalten ihre Kontakte, bis sich nichts mehr ändert. Zeitrelais laufen in Echtzeit. Verbindet ein Fehler zwei Außenleiter oder Außenleiter und N, löst das zuständige Schutzorgan aus. Motoren zeigen Drehrichtung, Stern oder Dreieck und Zweiphasenlauf.</p></details>
+        <details><summary>Welche Pläne entstehen aus dem Stromlaufplan?</summary><p>Unter „Pläne“: der Anschlussplan (jedes Gerät mit seinen Anschlüssen und dem Ziel jeder Ader), der Übersichtsschaltplan (Hauptstromkreis einpolig) und der Aufbauplan (Montageplatte mit Hutschienen, Kabelkanälen und Klemmleiste, dazu die Schranktür). Unter „Listen“: Betriebsmittelliste, Verdrahtungsliste Ader für Ader mit Farbe und Querschnitt nach DIN EN 60204-1, Verbindungsliste und Klemmenplan. Alles wird mitgedruckt; was nicht gebraucht wird, unter „Projekt und Vorlagen“ abwählen.</p></details>
         <details><summary>Wie bekomme ich den Plan als PDF?</summary><p>„Drucken / PDF“ druckt alle Blätter mit Rahmen, Strompfadnummern und Schriftfeld, dahinter Betriebsmittelliste, Verbindungsliste und Klemmenplan. Im Druckdialog „Als PDF speichern“ wählen. Format A3 oder A4 quer unter „Projekt und Vorlagen“.</p></details>
         <details><summary>Kann ich den Plan weitergeben?</summary><p>„Link kopieren“ packt den ganzen Plan in den Link; er bleibt im Browser und geht an keinen Server. Zum Archivieren „Plan speichern (.json)“ unter „Projekt und Vorlagen“.</p></details>
       </div>
