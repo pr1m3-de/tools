@@ -34,7 +34,7 @@
 
     <section class="tafel" aria-labelledby="h-plan">
       <div class="kopf-zeile"><h2 id="h-plan">Plan</h2></div>
-      <p class="hilfe">Eine Vorlage laden oder auf leerem Blatt beginnen. Bausteine links wählen und im Plan antippen, Leitungen Punkt für Punkt ziehen. Für PV-Anlagen mit Strings und Wechselrichtern gibt es den Verschaltungsplan auch direkt in der <a href="pv-verschaltung.html">PV-Verschaltung</a>, dort entsteht er automatisch aus der Anlage.</p>
+      <p class="hilfe">Eine Vorlage laden oder auf leerem Blatt beginnen. Bausteine links wählen (oder suchen) und im Plan antippen, Leitungen Punkt für Punkt ziehen. Mehrere Teile mit Umschalt oder Rahmen wählen und gemeinsam verschieben; Strg+Z/Y, Strg+C/V/D, Entf, R und Pfeiltasten wirken wie gewohnt. Für PV-Anlagen mit Strings und Wechselrichtern gibt es den Verschaltungsplan auch direkt in der <a href="pv-verschaltung.html">PV-Verschaltung</a>, dort entsteht er automatisch aus der Anlage.</p>
       <div id="vplan"></div>
       <div class="vp-datei">
         <button type="button" class="knopf-leise" id="teilen">Link kopieren</button>
@@ -74,6 +74,7 @@
         <details><summary>Was ist der Unterschied zum Stromlaufplan?</summary><p>Der Stromlaufplan zeigt jede Ader und jeden Kontakt (aufgelöste Darstellung) und dient zum Verdrahten eines Schaltschranks. Der Verschaltungsplan ist ein Übersichtsschaltplan: eine Linie je Leitung, dafür alle Orte, Kabel und Schutzgeräte einer Anlage auf einem Blatt. Für Schützschaltungen gibt es den <a href="../steuerung/stromlaufplan.html">Stromlaufplan-Editor</a>.</p></details>
         <details><summary>Wie entstehen „von“ und „nach“ in der Kabelliste?</summary><p>Ein Kabel endet am Rand eines Bausteins oder an einem Schutzgerät. Endet es an der Verdrahtung im Verteiler, folgt die Liste der Verdrahtung bis zu den Geräten und nennt die Sammelschiene.</p></details>
         <details><summary>Woher kommt der Betriebsstrom einer Leitung?</summary><p>Aus der Leistung des Geräts am Leitungsende (Motor, Steckdose, Wallbox, Wärmepumpe, Verteiler mit Höchstleistung). Ohne Leistung rechnet der Plan den Spannungsfall mit dem Bemessungsstrom des Schutzgeräts.</p></details>
+        <details><summary>Wie verschiebe ich eine Leitung?</summary><p>Leitung antippen: An jedem Abschnitt erscheint ein Quadrat, an den Enden ein Punkt. Das Quadrat verschiebt den Abschnitt quer zu seiner Richtung, der Punkt das Ende. Die Enden an Bausteinen bleiben dabei angeschlossen; wird ein Baustein verschoben, ziehen die angeschlossenen Leitungen mit.</p></details>
         <details><summary>Wie bekomme ich den Plan als PDF?</summary><p>„Drucken / PDF (A3)“ druckt das Blatt in A3 quer mit Schriftfeld. Im Druckdialog „Als PDF speichern“ wählen. Kabelliste als CSV und das Blatt als SVG gibt es unter dem Plan.</p></details>
         <details><summary>Wird der Plan gespeichert?</summary><p>Ja, im Browser. „Link kopieren“ packt den ganzen Plan in den Link; er geht an keinen Server. Zum Archivieren „Plan speichern (.json)“.</p></details>
       </div>
