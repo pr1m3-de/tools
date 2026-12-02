@@ -333,6 +333,49 @@
         schritte: ['$' + tx(N) + ' = ' + tx(r * r) + ' \\cdot 10^{' + 2 * m + '}$', '$\\sqrt{' + tx(r * r) + '} = ' + r + '$, $\\sqrt{10^{' + 2 * m + '}} = 10^{' + m + '}$', '$' + r + ' \\cdot 10^{' + m + '} = ' + tx(w) + '$'] };
     } });
 
+  trick({ id: 'wurzelKKomma', kat: 'wurzel', titel: 'Kubikwurzel aus Kommazahlen und großen Zahlen', ab: 2, bis: 4,
+    kurz: '∛0,008 = 0,2 und ∛27 000 = 30: Komma bei Kubikwurzeln immer in Dreierschritten verschieben.',
+    anleitung: ['Teile die Zahl vom Komma aus in Dreiergruppen.', 'Jede Dreiergruppe unter der Kubikwurzel wird zu einer Stelle im Ergebnis.', 'Ziehe die Kubikwurzel aus der Zahl ohne Nullen und setze das Komma passend: $\\sqrt[3]{0{,}008} = \\sqrt[3]{8} \\cdot 10^{-1}$.'],
+    aufgabe: function (st) {
+      let r; do { r = st === 2 ? zuf(2, 9) : st === 3 ? zuf(2, 12) : zuf(11, 30); } while (r % 10 === 0);
+      let m; do { m = st === 2 ? zuf(-1, 1) : zuf(-2, 2); } while (m === 0);
+      const N = rund(r * r * r * Math.pow(10, 3 * m), 12), w = rund(r * Math.pow(10, m), 12);
+      return { frage: '\\sqrt[3]{' + tx(N) + '}', antwort: w, trick: w,
+        schritte: ['$' + tx(N) + ' = ' + tx(r * r * r) + ' \\cdot 10^{' + 3 * m + '}$ (Dreiergruppen)', '$\\sqrt[3]{' + tx(r * r * r) + '} = ' + r + '$, $\\sqrt[3]{10^{' + 3 * m + '}} = 10^{' + m + '}$', '$' + r + ' \\cdot 10^{' + m + '} = ' + tx(w) + '$'] };
+    } });
+
+  trick({ id: 'wurzelKNaeh', kat: 'wurzel', titel: 'Kubikwurzel schätzen (ein Newton-Schritt)', ab: 2, bis: 4,
+    kurz: '∛30 ≈ 3 + (30 − 27)/(3 · 9) = 3,11. Nächste Kubikzahl plus Rest durch dreifaches Quadrat.',
+    anleitung: ['Suche die nächstgelegene Kubikzahl $b^3$ (1, 8, 27, 64, 125, 216, 343, 512, 729, 1000).', 'Rechne $\\sqrt[3]{n} \\approx b + \\frac{n - b^3}{3b^2}$ (bei kleinerem $n$ wird der Bruch negativ).', 'Je näher $n$ an der Kubikzahl liegt, desto genauer.'],
+    aufgabe: function (st) {
+      let n; do { n = st === 2 ? zuf(5, 130) : st === 3 ? zuf(130, 1000) : zuf(1000, 30000); } while (Math.abs(Math.cbrt(n) - Math.round(Math.cbrt(n))) < 1e-9);
+      const b = Math.round(Math.cbrt(n)), tr = b + (n - b * b * b) / (3 * b * b), w = Math.cbrt(n);
+      return { frage: '\\sqrt[3]{' + tx(n) + '}', text: 'Auf zwei Nachkommastellen schätzen', antwort: w, trick: tr, toleranz: { abs: Math.max(0.01 * w * (st === 4 ? 0.3 : 1), Math.abs(tr - w) * 1.25 + 0.006) }, anzeige: zt(w, 3),
+        schritte: ['Nächste Kubikzahl: $' + b + '^3 = ' + tx(b * b * b) + '$', '$\\sqrt[3]{' + tx(n) + '} \\approx ' + b + ' + \\frac{' + tx(n - b * b * b) + '}{3 \\cdot ' + b + '^2} = ' + tx(tr, 3) + '$', 'Genau: $' + tx(w, 4) + '$'], ungefaehr: true, dez: 2 };
+    } });
+
+  trick({ id: 'wurzelTeil', kat: 'wurzel', titel: 'Wurzeln teilweise ziehen', ab: 1, bis: 4,
+    kurz: '√72 = √(36 · 2) = 6√2 und ∛54 = ∛(27 · 2) = 3∛2: den größten Quadrat- oder Kubikfaktor herausziehen.',
+    anleitung: ['Zerlege die Zahl in einen Faktor, der eine Quadratzahl (bei ∛: Kubikzahl) ist, und einen Rest.', 'Ziehe aus diesem Faktor die Wurzel, sie kommt vor die Wurzel.', 'Der Rest bleibt unter der Wurzel: $\\sqrt[n]{b^n \\cdot c} = b\\sqrt[n]{c}$.'],
+    aufgabe: function (st) {
+      const n = st === 1 ? 2 : st === 2 ? wahl([2, 3]) : st === 3 ? 3 : wahl([3, 4]);
+      const c = wahl(n === 2 ? [2, 3, 5, 6, 7, 10, 11] : [2, 3, 4, 5, 6, 7, 9]), b = st === 1 ? zuf(2, 6) : st === 2 ? zuf(2, 9) : zuf(3, 12), N = Math.pow(b, n) * c;
+      const w = n === 2 ? '\\sqrt{' : '\\sqrt[' + n + ']{';
+      return { frage: w + tx(N) + '} = x \\cdot ' + w + c + '}', text: 'Welche Zahl x steht vor der Wurzel?', antwort: b, trick: b,
+        schritte: ['$' + tx(N) + ' = ' + tx(Math.pow(b, n)) + ' \\cdot ' + c + '$, und $' + tx(Math.pow(b, n)) + ' = ' + b + '^' + n + '$', '$' + w + tx(N) + '} = ' + w + tx(Math.pow(b, n)) + '} \\cdot ' + w + c + '} = ' + b + w + c + '}$'] };
+    } });
+
+  trick({ id: 'wurzelPotenz', kat: 'wurzel', titel: 'Potenzen mit Bruch im Exponenten', ab: 2, bis: 4,
+    kurz: '8^(2/3) = (∛8)² = 4: erst die Wurzel (Nenner), dann die Potenz (Zähler).',
+    anleitung: ['$a^{\\frac{m}{n}} = \\left(\\sqrt[n]{a}\\right)^m$: Der Nenner ist der Wurzelexponent, der Zähler die Hochzahl.', 'Ziehe zuerst die Wurzel – dann bleiben die Zahlen klein.', 'Ein negativer Exponent bedeutet den Kehrwert: $8^{-\\frac{1}{3}} = \\frac{1}{2}$.'],
+    aufgabe: function (st) {
+      const n = st === 2 ? wahl([2, 3]) : wahl([2, 3, 4]), b = st === 2 ? zuf(2, 5) : zuf(2, 6), a = Math.pow(b, n);
+      let m = st === 2 ? zuf(1, 3) : zuf(1, 4); while (m % n === 0) m = st === 2 ? zuf(1, 3) : zuf(1, 4);
+      const neg = st === 4 && Math.random() < 0.4, w = neg ? 1 / Math.pow(b, m) : Math.pow(b, m);
+      return { frage: tx(a) + '^{' + (neg ? '-' : '') + '\\frac{' + m + '}{' + n + '}}', antwort: rund(w, 10), trick: rund(w, 10), art: neg ? 'bruch' : undefined, toleranz: neg ? { abs: 1e-6 } : undefined, anzeige: neg ? '1/' + zt(Math.pow(b, m)) : undefined,
+        schritte: ['$\\sqrt[' + n + ']{' + tx(a) + '} = ' + b + '$', '$' + b + '^' + m + ' = ' + tx(Math.pow(b, m)) + '$', neg ? 'Negativer Exponent → Kehrwert: $\\frac{1}{' + tx(Math.pow(b, m)) + '}$' : 'Ergebnis $' + tx(w) + '$'] };
+    } });
+
   // ===================== Teilen und Teilbarkeit =====================
   trick({ id: 'durch5', kat: 'teilen', titel: 'Durch 5, 25, 50 und 125 teilen', ab: 1, bis: 4,
     kurz: ': 5 = · 2 : 10. : 25 = · 4 : 100. : 125 = · 8 : 1000.',

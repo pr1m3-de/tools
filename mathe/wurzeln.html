@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wurzeln: Quadratwurzel, Kubikwurzel und n-te Wurzel – Formeln &amp; Rechner</title>
+  <meta name="description" content="Quadratwurzel, Kubikwurzel und jede n-te Wurzel berechnen: teilweise Wurzelziehen, Potenzschreibweise, Wurzelgesetze, Kubikwurzel aus negativen Zahlen, Komma in Zweier- und Dreiergruppen und Näherung mit dem Newton-Verfahren – mit Rechenweg und Animation.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <script src="../assets/basis.js"></script>
+</head>
+
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite" data-rechner data-merken>
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div class="faq">
+        <details><summary>Was ist die Kubikwurzel?</summary><p>Die Kubikwurzel ∛a ist die Zahl, die dreimal mit sich selbst malgenommen a ergibt. ∛125 = 5, denn 5 · 5 · 5 = 125. Anschaulich: die Kantenlänge eines Würfels mit dem Volumen a.</p></details>
+        <details><summary>Kann man die Kubikwurzel aus einer negativen Zahl ziehen?</summary><p>Ja. Weil (−3)³ = −27 ist, gilt ∛−27 = −3. Das geht bei allen ungeraden Wurzelexponenten. Quadratwurzeln und andere gerade Wurzeln aus negativen Zahlen gibt es bei den reellen Zahlen nicht.</p></details>
+        <details><summary>Wie zieht man eine Wurzel teilweise?</summary><p>Den Radikanden in eine Potenz und einen Rest zerlegen: √72 = √(36 · 2) = 6√2 und ∛54 = ∛(27 · 2) = 3∛2. Gesucht ist der größte Faktor, der eine Quadrat- bzw. Kubikzahl ist.</p></details>
+        <details><summary>Wie schreibt man eine Wurzel als Potenz?</summary><p>ⁿ√a = a<sup>1/n</sup>. Damit gelten die Potenzgesetze: ∛(a²) = a<sup>2/3</sup>, √a · ∛a = a<sup>1/2 + 1/3</sup> = a<sup>5/6</sup>.</p></details>
+        <details><summary>Wie berechnet man eine Kubikwurzel ohne Taschenrechner?</summary><p>Mit dem Newton-Verfahren: Startwert x schätzen, dann immer wieder x neu = (2x + a/x²) / 3 rechnen. Nach drei bis vier Schritten stimmen meist alle Stellen. Für den Kopf reicht oft x ≈ b + (a − b³)/(3b²) mit der nächsten Kubikzahl b³.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+
+  <script src="../assets/katex/katex.min.js"></script>
+  <script src="../assets/rechner.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const bewegungAus = false;
+    const R = Rechner, z = R.zahl, tz = R.tz, E = R.E, F = R.farbe;
+    const BLAU = '#3B5BDB', LILA = '#7048E8', GRUEN = '#2F9E44', ORANGE = '#E8590C', GRAU = '#6B7785';
+    const T = function (cx, s, x, y, a, g, f, c) { R.Z.text(cx, s, x, y, a || 'left', g || 11, !!f, c); };
+    const NAME = { 2: 'Quadratwurzel', 3: 'Kubikwurzel', 4: 'vierte Wurzel', 5: 'fünfte Wurzel' };
+    const nName = function (n) { return NAME[n] || n + '-te Wurzel'; };
+    const wTex = function (n, a) { return n === 2 ? '\\sqrt{' + a + '}' : '\\sqrt[' + n + ']{' + a + '}'; };
+    // reelle n-te Wurzel (ungerade n auch für negative Zahlen)
+    // Stellen ohne Nullen am Ende (höchstens 6)
+    function st(x) { for (let k = 0; k < 6; k++) { if (Math.abs(x - Math.round(x * Math.pow(10, k)) / Math.pow(10, k)) < 1e-9 * Math.max(1, Math.abs(x))) return k; } return 6; }
+    const zk = function (x) { return z(x, st(x)); }, tzk = function (x) { return tz(x, st(x)); };
+    function wurzel(a, n) {
+      if (a < 0) return n % 2 ? -wurzel(-a, n) : NaN;
+      const w = Math.pow(a, 1 / n);
+      for (let k = 0; k <= 6; k++) { const q = Math.pow(10, k), g = Math.round(w * q) / q; if (Math.abs(Math.pow(g, n) - a) <= 1e-12 * Math.max(1, a)) return g; }
+      return w;
+    }
+    // a = b^n · c mit c ohne n-te Potenzen (nur ganze Zahlen bis 1e12)
+    function teilweise(a, n) {
+      if (Math.round(a) !== a || Math.abs(a) > 1e12 || a === 0) return null;
+      let rest = Math.abs(a), b = 1;
+      for (let p = 2; Math.pow(p, n) <= rest && p < 100000; p++) { const q = Math.pow(p, n); while (rest % q === 0) { rest /= q; b *= p; } }
+      return { b: (a < 0 ? -1 : 1) * b, c: rest };
+    }
+    function newton(a, n, x0) {
+      const l = [x0]; let x = x0;
+      for (let k = 0; k < 7; k++) { x = ((n - 1) * x + a / Math.pow(x, n - 1)) / n; l.push(x); }
+      return l;
+    }
+    R.seite({
+      titel: 'Wurzeln: Quadrat-, Kubik- und n-te Wurzel',
+      einleitung: 'Jede Wurzel aus einer Zahl ziehen: Quadratwurzel, Kubikwurzel oder höhere Wurzeln. Der Rechner zeigt das Ergebnis mit Probe, zieht die Wurzel teilweise, schreibt sie als Potenz, verschiebt das Komma in Zweier- oder Dreiergruppen und nähert sie Schritt für Schritt mit dem Newton-Verfahren an.',
+      hilfe: 'Radikand ist die Zahl unter der Wurzel, Wurzelexponent die kleine Zahl davor (2 bei der Quadratwurzel, 3 bei der Kubikwurzel).',
+      gruppen: [
+        { titel: 'Wurzel', farbe: LILA, felder: [
+          { k: 'a', tex: 'a', name: 'Radikand (Zahl unter der Wurzel)', min: -1e15, max: 1e15 },
+          { k: 'n', tex: 'n', name: 'Wurzelexponent', min: 2, max: 20, n: 0, hilfe: '2 = Quadratwurzel, 3 = Kubikwurzel' }
+        ] },
+        { titel: 'Näherung', farbe: ORANGE, felder: [
+          { k: 'x0', tex: 'x_0', name: 'Startwert für Newton (0 = automatisch)', min: 0, max: 1e8 }
+        ] }
+      ],
+      beispiel: { a: 54, n: 3, x0: 0 },
+      rechne: function (e) {
+        const n = Math.round(e.n), a = e.a, r = { n: n };
+        r.w = wurzel(a, n);
+        if (!isFinite(r.w)) { r.fehler = 'Eine gerade Wurzel (n = ' + n + ') aus einer negativen Zahl gibt es bei den reellen Zahlen nicht: Keine reelle Zahl ergibt ' + n + '-mal mit sich selbst malgenommen etwas Negatives.'; return r; }
+        r.ganz = Math.round(r.w) === r.w; r.exakt = Math.abs(Math.pow(Math.abs(r.w), n) - Math.abs(e.a)) <= 1e-12 * Math.max(1, Math.abs(e.a)) && st(r.w) < 6;
+        r.tw = teilweise(a, n);
+        r.probe = Math.pow(Math.abs(r.w), n) * (r.w < 0 ? -1 : 1);
+        const absA = Math.abs(a), gross = absA > 0 ? Math.round(Math.pow(absA, 1 / n)) : 0;
+        r.x0 = e.x0 > 0 ? e.x0 : Math.max(1, gross);
+        r.newton = absA > 0 ? newton(absA, n, r.x0) : [0];
+        r.vorz = a < 0 ? -1 : 1;
+        // Nachbarn: größte n-te Potenz darunter, kleinste darüber
+        const u = Math.floor(Math.pow(absA, 1 / n) + 1e-9); r.unten = u; r.oben = u + 1;
+        r.kopf = u > 0 ? u + (absA - Math.pow(u, n)) / (n * Math.pow(u, n - 1)) : NaN;
+        // Komma in Gruppen von n Stellen
+        r.gruppenText = (function () { if (absA === 0) return ''; const s = absA.toFixed(Math.min(12, Math.max(0, -Math.floor(Math.log10(absA)) + 4))).replace(/0+$/, '').replace(/\.$/, ''); const t = s.split('.'); let v = t[0], g = []; while (v.length > n) { g.unshift(v.slice(-n)); v = v.slice(0, -n); } g.unshift(v); let h = []; if (t[1]) { let w = t[1]; while (w.length % n) w += '0'; for (let i = 0; i < w.length; i += n) h.push(w.slice(i, i + n)); } return g.join(' | ') + (h.length ? ' , ' + h.join(' | ') : ''); })();
+        r.alle = [2, 3, 4, 5, 6, 10].map(function (k) { return [k, wurzel(a, k)]; });
+        return r;
+      },
+      ergebnis: function (r, e, H) {
+        const n = r.n;
+        if (r.fehler) { H.meldung(r.fehler, true); H.urteil(false, 'nicht reell'); return; }
+        if (e.a < 0) H.meldung('Ungerader Wurzelexponent: Die ' + nName(n) + ' aus einer negativen Zahl ist negativ, weil (−' + (r.exakt ? zk(-r.w) : z(-r.w, 6)) + ')' + (n === 3 ? '³' : '^' + n) + (r.exakt ? ' = ' : ' ≈ ') + zk(e.a) + '.');
+        if (r.tw && r.tw.b !== 1 && r.tw.c !== 1) H.meldung('Teilweise Wurzelziehen: ' + z(e.a, 0) + ' = ' + z(Math.pow(Math.abs(r.tw.b), n) * (r.tw.b < 0 ? -1 : 1), 0) + ' · ' + z(r.tw.c, 0) + ' → ' + (n === 2 ? '√' : n === 3 ? '∛' : n + '√') + z(e.a, 0) + ' = ' + z(r.tw.b, 0) + (n === 2 ? '√' : n === 3 ? '∛' : '·' + n + '√') + z(r.tw.c, 0) + '.');
+        if (r.ganz) H.meldung(z(e.a, 0) + ' ist eine ' + (n === 2 ? 'Quadratzahl' : n === 3 ? 'Kubikzahl' : n + '-te Potenz') + ': ' + z(r.w, 0) + (n === 2 ? '²' : n === 3 ? '³' : '^' + n) + ' = ' + z(e.a, 0) + '.');
+        H.urteil(true, (n === 2 ? '√' : n === 3 ? '∛' : n + '√') + zk(e.a) + (r.exakt ? ' = ' + zk(r.w) : ' ≈ ' + z(r.w, 6)));
+        H.kacheln([
+          [r.exakt ? zk(r.w) : z(r.w, 6), nName(n) + ' von ' + zk(e.a), LILA],
+          [r.tw && r.tw.b !== 1 && r.tw.c !== 1 ? z(r.tw.b, 0) + ' · ' + (n === 2 ? '√' : n === 3 ? '∛' : n + '√') + z(r.tw.c, 0) : (r.tw && r.tw.c === 1 ? 'ganz: ' + z(r.tw.b, 0) : 'nicht vereinfachbar'), 'teilweise Wurzelziehen', BLAU],
+          [zk(e.a) + '^(1/' + n + ')', 'als Potenz geschrieben', GRAU],
+          [r.exakt ? zk(r.probe) : z(r.probe, 6), 'Probe: Ergebnis hoch ' + n, GRUEN],
+          [r.unten + ' < ' + (n === 2 ? '√' : n === 3 ? '∛' : n + '√') + zk(Math.abs(e.a)) + ' < ' + r.oben, 'zwischen ' + z(Math.pow(r.unten, n), 0) + ' und ' + z(Math.pow(r.oben, n), 0), ORANGE],
+          [isFinite(r.kopf) ? '≈ ' + z(r.vorz * r.kopf, 3) : '–', 'Kopfrechen-Näherung (ein Newton-Schritt)', '#C2410C']
+        ]);
+        if (r.gruppenText) H.absatz('Komma in ' + (n === 2 ? 'Zweiergruppen' : n === 3 ? 'Dreiergruppen' : n + 'er-Gruppen') + ' vom Komma aus: ' + r.gruppenText + ' – jede Gruppe ergibt eine Stelle der Wurzel. Wird das Komma unter der Wurzel um ' + n + ' Stellen verschoben, wandert es im Ergebnis um 1 Stelle.');
+        H.tabelle('Newton-Verfahren: x neu = ((n − 1) · x + a / xⁿ⁻¹) / n', ['Schritt', 'x', 'xⁿ', 'Abweichung'], r.newton.map(function (x, k) { const p = Math.pow(x, n); return [k, z(x * r.vorz, 10), z(p * r.vorz, 6), z(Math.abs(p - Math.abs(e.a)), 8)]; }), { zahl: [1, 2, 3] });
+        H.tabelle('Dieselbe Zahl, andere Wurzeln', ['Wurzel', 'Ergebnis'], r.alle.map(function (x) { return [nName(x[0]) + ' (n = ' + x[0] + ')', isFinite(x[1]) ? z(x[1], 6) : 'nicht reell']; }), { zahl: [1] });
+      },
+      weg: function (r, e) {
+        if (r.fehler) return [['Nicht reell', wTex(r.n, tzk(e.a)) + '\\ \\text{ist für gerades } n \\text{ und } a < 0 \\text{ nicht definiert}']];
+        const n = r.n, w = [];
+        w.push(['Potenzschreibweise', wTex(n, tzk(e.a)) + ' = ' + tzk(e.a) + '^{\\frac{1}{' + n + '}}']);
+        if (r.tw && r.tw.b !== 1 && r.tw.c !== 1) w.push(['Teilweise Wurzelziehen', wTex(n, tz(e.a, 0)) + ' = ' + wTex(n, tz(Math.pow(Math.abs(r.tw.b), n) * (r.tw.b < 0 ? -1 : 1), 0) + ' \\cdot ' + tz(r.tw.c, 0)) + ' = ' + E(tz(r.tw.b, 0) + '\\,' + wTex(n, tz(r.tw.c, 0)))]);
+        w.push(['Ergebnis', wTex(n, tzk(e.a)) + (r.exakt ? ' = ' : ' \\approx ') + E(r.exakt ? tzk(r.w) : tz(r.w, 6))]);
+        w.push(['Probe', '(' + (r.exakt ? tzk(r.w) : tz(r.w, 6)) + ')^{' + n + '} = ' + (r.exakt ? tzk(r.probe) : tz(r.probe, 6))]);
+        if (isFinite(r.kopf)) w.push(['Ein Newton-Schritt im Kopf', '\\sqrt[' + n + ']{a} \\approx b + \\frac{a - b^{' + n + '}}{' + n + ' b^{' + (n - 1) + '}} = ' + r.unten + ' + \\frac{' + tz(Math.abs(e.a) - Math.pow(r.unten, n), 4) + '}{' + tz(n * Math.pow(r.unten, n - 1), 0) + '} \\approx ' + tz(r.vorz * r.kopf, 4)]);
+        return w;
+      },
+      loeser: [
+        { titel: 'Wurzel und Potenz – in jede Richtung',
+          hilfe: 'w = ⁿ√a bedeutet wⁿ = a. Zum Beispiel: Welche Zahl hoch 3 ergibt 343? Was ist 6 hoch 3?',
+          felder: [
+            { k: 'a', tex: 'a', name: 'Radikand', min: 0.0001, max: 1e12 },
+            { k: 'n', tex: 'n', name: 'Wurzelexponent', min: 2, max: 10, n: 0, fest: true },
+            { k: 'w', tex: 'w', name: 'Wurzel', min: 0.01, max: 1e6 }
+          ],
+          beispiel: { a: 343, n: 3 },
+          gleichungen: [
+            { name: 'n-te Wurzel', v: ['w', 'a', 'n'], f: function (q) { return [Math.pow(q.w, q.n), q.a]; },
+              loese: { w: function (q) { return Math.pow(q.a, 1 / q.n); }, a: function (q) { return Math.pow(q.w, q.n); } },
+              weg: function (k, q) {
+                if (k === 'w') return 'w = \\sqrt[' + tz(q.n, 0) + ']{a} = \\sqrt[' + tz(q.n, 0) + ']{' + tz(q.a, 4) + '} = ' + E(tz(q.w, 4));
+                return 'a = w^{' + tz(q.n, 0) + '} = ' + tz(q.w, 4) + '^{' + tz(q.n, 0) + '} = ' + E(tz(q.a, 4));
+              } }
+          ]
+        },
+        { titel: 'Würfel: Volumen und Kantenlänge',
+          hilfe: 'Die Kubikwurzel aus dem Volumen ist die Kante. Zum Beispiel: Wie lang ist die Kante eines Würfels mit 1 000 cm³ (1 Liter)?',
+          felder: [
+            { k: 'V', tex: 'V', name: 'Volumen', e: 'cm³', min: 0.001, max: 1e12 },
+            { k: 's', tex: 's', name: 'Kantenlänge', e: 'cm', min: 0.1, max: 1e4 },
+            { k: 'A', tex: 'A_\\text{O}', name: 'Oberfläche', e: 'cm²', min: 0.01, max: 1e9 },
+            { k: 'd', tex: 'd', name: 'Raumdiagonale', e: 'cm', min: 0.1, max: 2e4 }
+          ],
+          beispiel: { V: 1000 },
+          gleichungen: [
+            { name: 'Volumen', v: ['V', 's'], f: function (q) { return [q.V, q.s * q.s * q.s]; },
+              loese: { V: function (q) { return q.s * q.s * q.s; }, s: function (q) { return Math.cbrt(q.V); } },
+              weg: function (k, q) { return k === 's' ? 's = \\sqrt[3]{V} = \\sqrt[3]{' + tz(q.V, 2) + '\\,\\text{cm}^3} = ' + E(tz(q.s, 3) + '\\,\\text{cm}') : 'V = s^3 = (' + tz(q.s, 3) + '\\,\\text{cm})^3 = ' + E(tz(q.V, 2) + '\\,\\text{cm}^3'); } },
+            { name: 'Oberfläche', v: ['A', 's'], f: function (q) { return [q.A, 6 * q.s * q.s]; },
+              loese: { A: function (q) { return 6 * q.s * q.s; }, s: function (q) { return Math.sqrt(q.A / 6); } },
+              weg: function (k, q) { return k === 'A' ? 'A_\\text{O} = 6 s^2 = 6 \\cdot ' + tz(q.s, 3) + '^2 = ' + E(tz(q.A, 2) + '\\,\\text{cm}^2') : 's = \\sqrt{\\frac{A_\\text{O}}{6}} = \\sqrt{\\frac{' + tz(q.A, 2) + '}{6}} = ' + E(tz(q.s, 3) + '\\,\\text{cm}'); } },
+            { name: 'Raumdiagonale', v: ['d', 's'], f: function (q) { return [q.d, q.s * Math.sqrt(3)]; },
+              loese: { d: function (q) { return q.s * Math.sqrt(3); }, s: function (q) { return q.d / Math.sqrt(3); } },
+              weg: function (k, q) { return k === 'd' ? 'd = s\\sqrt{3} = ' + tz(q.s, 3) + ' \\cdot 1{,}732 = ' + E(tz(q.d, 3) + '\\,\\text{cm}') : 's = \\frac{d}{\\sqrt{3}} = \\frac{' + tz(q.d, 3) + '}{1{,}732} = ' + E(tz(q.s, 3) + '\\,\\text{cm}'); } }
+          ]
+        }
+      ],
+      sammlung: [
+        ['Definition', '\\sqrt[n]{a} = w \\iff w^n = a', 'a ≥ 0 bei geradem n; bei ungeradem n auch a < 0'],
+        ['Quadratwurzel', '\\sqrt{a} = w \\iff w^2 = a', 'Seite eines Quadrats mit der Fläche a'],
+        ['Kubikwurzel', '\\sqrt[3]{a} = w \\iff w^3 = a', 'Kante eines Würfels mit dem Volumen a; ∛−8 = −2'],
+        ['Potenzschreibweise', '\\sqrt[n]{a} = a^{\\frac{1}{n}} \\qquad \\sqrt[n]{a^m} = a^{\\frac{m}{n}}', ''],
+        ['Produkt', '\\sqrt[n]{a} \\cdot \\sqrt[n]{b} = \\sqrt[n]{a \\cdot b}', 'nur bei gleichem Wurzelexponenten'],
+        ['Quotient', '\\frac{\\sqrt[n]{a}}{\\sqrt[n]{b}} = \\sqrt[n]{\\frac{a}{b}}', 'b ≠ 0'],
+        ['Wurzel aus Wurzel', '\\sqrt[m]{\\sqrt[n]{a}} = \\sqrt[m \\cdot n]{a}', '√∛a = ⁶√a'],
+        ['Teilweise Wurzelziehen', '\\sqrt[n]{b^n \\cdot c} = b \\cdot \\sqrt[n]{c}', '∛54 = ∛(27 · 2) = 3∛2'],
+        ['Nenner rational machen', '\\frac{1}{\\sqrt{a}} = \\frac{\\sqrt{a}}{a} \\qquad \\frac{1}{\\sqrt[3]{a}} = \\frac{\\sqrt[3]{a^2}}{a}', ''],
+        ['Newton-Verfahren', 'x_{k+1} = \\frac{(n-1)\\,x_k + \\frac{a}{x_k^{\\,n-1}}}{n}', 'für n = 2 das Heron-Verfahren, für n = 3: x neu = (2x + a/x²)/3'],
+        ['Kopfrechen-Näherung', '\\sqrt[n]{a} \\approx b + \\frac{a - b^n}{n\\,b^{n-1}}', 'b^n ist die nächste bekannte Potenz']
+      ],
+      quellen: 'Bildungsstandards Mathematik (Potenzen und Wurzeln, Klasse 9/10), Newton-Raphson-Verfahren. Bei den reellen Zahlen ist die gerade Wurzel aus einer negativen Zahl nicht definiert; manche Lehrbücher definieren auch ∛a nur für a ≥ 0 und schreiben −∛8 statt ∛−8.',
+      bild: { titel: 'Anschauung', label: 'Quadrat oder Würfel mit der Wurzel als Seitenlänge, bei höheren Wurzeln das Newton-Verfahren am Graphen', animiert: !bewegungAus,
+        hoehe: function (B) { return B < 520 ? 320 : 300; },
+        hinweis: function (r) { return r.n === 2 ? 'Die Quadratwurzel ist die Seite des Quadrats mit dieser Fläche.' : r.n === 3 ? 'Die Kubikwurzel ist die Kante des Würfels mit diesem Volumen. Kleine Würfel: die nächste Kubikzahl darunter.' : 'Tangenten an y = xⁿ − a führen Schritt für Schritt zur Nullstelle – das ist die Wurzel.'; },
+        zeichne: function (cx, B, H, t, r, e) {
+          if (r.fehler) { T(cx, 'nicht reell', B / 2, H / 2, 'center', 16, true, '#C0392B'); return; }
+          const n = r.n, w = Math.abs(r.w), p = bewegungAus ? 1 : 0.5 - 0.5 * Math.cos(Math.min(1, (t % 6000) / 2500) * Math.PI);
+          if (n === 2) {
+            const s = Math.min(H - 70, B * 0.5) * p, x0 = B / 2 - s / 2, y0 = (H - s) / 2 + 6;
+            cx.fillStyle = 'rgba(112,72,232,.18)'; cx.strokeStyle = LILA; cx.lineWidth = 2; cx.fillRect(x0, y0, s, s); cx.strokeRect(x0, y0, s, s);
+            const k = Math.min(20, Math.floor(w)); if (k > 0 && k <= 20 && p > 0.95) { cx.strokeStyle = 'rgba(112,72,232,.25)'; cx.lineWidth = 1; for (let i = 1; i < k; i++) { cx.beginPath(); cx.moveTo(x0 + s * i / w, y0); cx.lineTo(x0 + s * i / w, y0 + s); cx.moveTo(x0, y0 + s * i / w); cx.lineTo(x0 + s, y0 + s * i / w); cx.stroke(); } }
+            T(cx, 'A = ' + zk(Math.abs(e.a)), B / 2, y0 + s / 2, 'center', 13, true, F('--text'));
+            T(cx, 's = √A = ' + z(w, 4), B / 2, y0 + s + 18, 'center', 12, true, LILA);
+            return;
+          }
+          if (n === 3) {
+            const s = Math.min(H * 0.48, B * 0.3) * p, dx = s * 0.45, dy = s * 0.35, x0 = B / 2 - (s + dx) / 2, y0 = H / 2 + (s - dy) / 2 + 4;
+            const flaeche = function (pts, f) { cx.fillStyle = f; cx.beginPath(); cx.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach(function (q) { cx.lineTo(q[0], q[1]); }); cx.closePath(); cx.fill(); cx.strokeStyle = LILA; cx.lineWidth = 1.6; cx.stroke(); };
+            flaeche([[x0, y0], [x0 + s, y0], [x0 + s, y0 - s], [x0, y0 - s]], 'rgba(112,72,232,.22)');
+            flaeche([[x0, y0 - s], [x0 + s, y0 - s], [x0 + s + dx, y0 - s - dy], [x0 + dx, y0 - s - dy]], 'rgba(112,72,232,.12)');
+            flaeche([[x0 + s, y0], [x0 + s + dx, y0 - dy], [x0 + s + dx, y0 - s - dy], [x0 + s, y0 - s]], 'rgba(112,72,232,.3)');
+            T(cx, 'V = ' + zk(Math.abs(e.a)), x0 + s / 2, y0 - s / 2, 'center', 12, true, F('--text'));
+            T(cx, 's = ∛V = ' + z(r.w, 4), x0 + s / 2, y0 + 18, 'center', 12, true, LILA);
+            T(cx, r.unten + '³ = ' + z(Math.pow(r.unten, 3), 0) + ' ≤ ' + zk(Math.abs(e.a)) + ' < ' + z(Math.pow(r.oben, 3), 0) + ' = ' + r.oben + '³', 10, 18, 'left', 11, false, F('--text'));
+            return;
+          }
+          // Newton am Graphen y = x^n − a
+          const a = Math.abs(e.a), xmax = Math.max(r.newton[0], w) * 1.35, ymin = -a, ymax = Math.pow(xmax, n) - a;
+          const X = function (x) { return 40 + x / xmax * (B - 60); }, Y = function (y) { return H - 26 - (y - ymin) / (ymax - ymin) * (H - 50); };
+          cx.strokeStyle = GRAU; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(40, Y(0)); cx.lineTo(B - 14, Y(0)); cx.moveTo(40, 10); cx.lineTo(40, H - 20); cx.stroke();
+          cx.strokeStyle = LILA; cx.lineWidth = 2; cx.beginPath(); for (let i = 0; i <= 120; i++) { const x = xmax * i / 120, y = Math.pow(x, n) - a; if (i) cx.lineTo(X(x), Y(y)); else cx.moveTo(X(x), Y(y)); } cx.stroke();
+          const schritte = Math.min(r.newton.length - 1, Math.floor((t % 7000) / 1000));
+          cx.strokeStyle = ORANGE; cx.lineWidth = 1.5;
+          for (let k = 0; k < schritte; k++) { const x = r.newton[k], y = Math.pow(x, n) - a, x2 = r.newton[k + 1]; if (!isFinite(Y(y))) continue; cx.setLineDash([4, 3]); cx.beginPath(); cx.moveTo(X(x), Y(0)); cx.lineTo(X(x), Math.max(4, Y(y))); cx.stroke(); cx.setLineDash([]); cx.beginPath(); cx.moveTo(X(x), Math.max(4, Y(y))); cx.lineTo(X(x2), Y(0)); cx.stroke(); }
+          cx.fillStyle = GRUEN; cx.beginPath(); cx.arc(X(w), Y(0), 4, 0, 2 * Math.PI); cx.fill();
+          T(cx, 'y = x' + (n < 10 ? '⁰¹²³⁴⁵⁶⁷⁸⁹'[n] : '^' + n) + ' − ' + z(a, 2), 46, 18, 'left', 11, true, LILA);
+          T(cx, 'Schritt ' + schritte + ': x = ' + z(r.newton[schritte], 6), B - 10, 18, 'right', 11, true, ORANGE);
+        } }
+    });
+  })();
+  </script>
+</body>
+</html>
