@@ -12,7 +12,9 @@
   <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
   <link rel="stylesheet" href="../assets/katex/katex.min.css">
   <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/vollbild.css">
   <script src="../assets/basis.js"></script>
+  <script src="../assets/vollbild.js"></script>
   <style>
     .seite.slp { max-width: 1560px; }
     .slp-kopf { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 14px 0 10px; }
@@ -141,6 +143,7 @@
       </div>
     </section>
 
+    <div id="slp-app">
     <div class="slp-kopf">
       <nav class="slp-reiter" role="tablist" aria-label="Ansicht">
         <button type="button" role="tab" data-reiter="zeichnen">Zeichnen</button>
@@ -188,6 +191,7 @@
     <section class="slp-ansicht tafel" id="slp-ansicht-listen" hidden aria-label="Listen"><div id="slp-listen"></div></section>
     <section class="slp-ansicht tafel" id="slp-ansicht-pruefung" hidden aria-label="Prüfung"><div id="slp-pruefung"></div></section>
     <section class="slp-ansicht tafel" id="slp-ansicht-projekt" hidden aria-label="Projekt"><div id="slp-projekt"></div></section>
+    </div>
 
     <section class="tafel abstand" aria-labelledby="h-regeln">
       <h2 id="h-regeln">Regeln für den Stromlaufplan</h2>
@@ -239,5 +243,12 @@
   <div id="seitenfuss" data-wurzel="../"></div>
   <script src="../assets/katex/katex.min.js"></script>
   <script src="../assets/stromlaufplan.js"></script>
+  <script>
+  (function () {
+    const $ = function (id) { return document.getElementById(id); }, z = $('slp-ansicht-zeichnen');
+    const leisten = z.querySelectorAll('.slp-leiste');
+    Vollbild.einrichten({ app: $('slp-app'), zeichnen: z, leisten: Array.prototype.slice.call(leisten), arbeit: z.querySelector('.slp-arbeit'), palette: $('slp-palette'), eigen: $('slp-eigen'), flaeche: z.querySelector('.slp-blatt'), meldung: $('slp-meldung'), knopfIn: leisten[leisten.length - 1], zoom: { minus: 'slp-zoom-minus', plus: 'slp-zoom-plus', passen: 'slp-einpassen' }, paletteName: 'Schaltzeichen', schluessel: 'stromlaufplan-vollbild', passenNachWechsel: true });
+  })();
+  </script>
 </body>
 </html>

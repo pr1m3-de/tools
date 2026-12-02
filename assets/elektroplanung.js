@@ -876,7 +876,7 @@
   //  Bauplan-Editor
   // ======================================================================
   let P = null, R = null;
-  const ED = { werkzeug: 'wahl', typ: 'sd', wahl: null, wahlRaum: null, ansicht: null, raster: true, leitungen: true, fang: true, kalib: null, ziehen: null, zeigerZahl: {} };
+  const ED = { werkzeug: 'wahl', typ: 'sd', wahl: null, wahlRaum: null, ansicht: null, raster: true, leitungen: true, koord: true, fang: true, kalib: null, ziehen: null, zeigerZahl: {} };
   const undo = [], redo = [];
   const bilder = {};   // Geschoss-ID → DataURL
   function bildLaden(gid) { if (bilder[gid] === undefined) { try { bilder[gid] = localStorage.getItem(BILD + gid) || ''; } catch (e) { bilder[gid] = ''; } } return bilder[gid]; }
@@ -933,6 +933,47 @@
   const KFARBEN = ['#2B7BB9', '#E8590C', '#2F9E44', '#9C36B5', '#C92A2A', '#0C8599', '#E67700', '#5C940D', '#364FC7', '#A61E4D', '#087F5B', '#862E9C'];
   function kreisFarbe(k) { return k ? KFARBEN[(k.nr - 1) % KFARBEN.length] : '#868E96'; }
   function kreisVon(id) { return P.kreise.filter(function (k) { return k.id === id; })[0] || null; }
+  // ---------- Koordinatenraster (Spalten 1, 2, 3 …, Zeilen A, B, C … wie auf Bauplänen) ----------
+  function buchstabe(i) { let t = ''; i = Math.floor(i); do { t = String.fromCharCode(65 + i % 26) + t; i = Math.floor(i / 26) - 1; } while (i >= 0); return t; }
+  function koordNetz(gid) {
+    const rs = P.raeume.filter(function (r) { return r.g === gid; });
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    rs.forEach(function (r) { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.l); });
+    if (!isFinite(x0)) { x0 = 0; y0 = 0; x1 = 10; y1 = 8; }
+    const gr = Math.max(x1 - x0, y1 - y0), c = gr > 160 ? 10 : gr > 60 ? 5 : gr > 30 ? 2 : 1;
+    return { c: c, ux: runde(x0, 3), uy: runde(y0, 3), x0: x0, y0: y0, x1: x1, y1: y1 };   // Feld A1 beginnt an der Gebäudeecke oben links
+  }
+  function koordVon(N, x, y) {
+    const i = Math.floor((x - N.ux) / N.c + 1e-9), j = Math.floor((y - N.uy) / N.c + 1e-9);
+    return i >= 0 && j >= 0 ? buchstabe(j) + (i + 1) : '–';
+  }
+  function koordRand(o, v, sv) {
+    if (!ED.koord) return;
+    const N = koordNetz(P.aktiv), k = v.w / Math.max(1, sv.clientWidth || 800), b = 18 * k, fs = 10.5 * k, c = N.c;
+    const i0 = Math.max(0, Math.floor((v.x - N.ux) / c)), i1 = Math.floor((v.x + v.w - N.ux) / c), j0 = Math.max(0, Math.floor((v.y - N.uy) / c)), j1 = Math.floor((v.y + v.h - N.uy) / c);
+    if (i1 - i0 > 400 || j1 - j0 > 400) return;
+    let linien = '';
+    for (let i = i0; i <= i1 + 1; i++) { const x = N.ux + i * c; if (x >= v.x && x <= v.x + v.w) linien += 'M' + runde(x, 3) + ' ' + runde(Math.max(v.y, N.uy), 3) + 'V' + runde(v.y + v.h, 3); }
+    for (let j = j0; j <= j1 + 1; j++) { const y = N.uy + j * c; if (y >= v.y && y <= v.y + v.h) linien += 'M' + runde(Math.max(v.x, N.ux), 3) + ' ' + runde(y, 3) + 'H' + runde(v.x + v.w, 3); }
+    o.push('<path d="' + linien + '" stroke="#7AA6CC" stroke-width="1" stroke-dasharray="2 4" vector-effect="non-scaling-stroke" opacity=".55" fill="none" style="pointer-events:none"/>');
+    const bg = 'fill="rgba(255,255,255,.93)" style="pointer-events:none"';
+    o.push('<g style="pointer-events:none"><rect x="' + v.x + '" y="' + v.y + '" width="' + v.w + '" height="' + b + '" ' + bg + '/><rect x="' + v.x + '" y="' + (v.y + v.h - b) + '" width="' + v.w + '" height="' + b + '" ' + bg + '/><rect x="' + v.x + '" y="' + v.y + '" width="' + b + '" height="' + v.h + '" ' + bg + '/><rect x="' + (v.x + v.w - b) + '" y="' + v.y + '" width="' + b + '" height="' + v.h + '" ' + bg + '/>');
+    const lin = 'stroke="#ADB5BD" stroke-width="1" vector-effect="non-scaling-stroke"';
+    o.push('<path d="M' + v.x + ' ' + (v.y + b) + 'H' + (v.x + v.w) + 'M' + v.x + ' ' + (v.y + v.h - b) + 'H' + (v.x + v.w) + 'M' + (v.x + b) + ' ' + v.y + 'V' + (v.y + v.h) + 'M' + (v.x + v.w - b) + ' ' + v.y + 'V' + (v.y + v.h) + '" ' + lin + '/>');
+    const txt = function (x, y, t) { return '<text x="' + runde(x, 4) + '" y="' + runde(y, 4) + '" font-size="' + runde(fs, 4) + '" text-anchor="middle" dominant-baseline="central" fill="#2B5D8A" font-weight="700" font-family="Arial, sans-serif">' + t + '</text>'; };
+    let t = '';
+    for (let i = i0; i <= i1; i++) {
+      const xa = N.ux + i * c, xm = xa + c / 2;
+      if (xa >= v.x + b && xa <= v.x + v.w - b) t += '<path d="M' + xa + ' ' + v.y + 'V' + (v.y + b) + 'M' + xa + ' ' + (v.y + v.h - b) + 'V' + (v.y + v.h) + '" ' + lin + '/>';
+      if (xm > v.x + b * 1.4 && xm < v.x + v.w - b * 1.4) t += txt(xm, v.y + b / 2, String(i + 1)) + txt(xm, v.y + v.h - b / 2, String(i + 1));
+    }
+    for (let j = j0; j <= j1; j++) {
+      const ya = N.uy + j * c, ym = ya + c / 2;
+      if (ya >= v.y + b && ya <= v.y + v.h - b) t += '<path d="M' + v.x + ' ' + ya + 'H' + (v.x + b) + 'M' + (v.x + v.w - b) + ' ' + ya + 'H' + (v.x + v.w) + '" ' + lin + '/>';
+      if (ym > v.y + b * 1.4 && ym < v.y + v.h - b * 1.4) t += txt(v.x + b / 2, ym, buchstabe(j)) + txt(v.x + v.w - b / 2, ym, buchstabe(j));
+    }
+    o.push(t + '</g>');
+  }
   function bauplanZeichnen() {
     const sv = planSvg(); if (!sv || !ED.ansicht) return;
     ansichtSetzen();
@@ -994,6 +1035,7 @@
     if (ED.neuRaum) { const n = ED.neuRaum; o.push('<rect x="' + Math.min(n.x0, n.x1) + '" y="' + Math.min(n.y0, n.y1) + '" width="' + Math.abs(n.x1 - n.x0) + '" height="' + Math.abs(n.y1 - n.y0) + '" fill="rgba(43,123,185,.12)" stroke="#2B7BB9" stroke-width="2" vector-effect="non-scaling-stroke" stroke-dasharray="6 4"/><text x="' + (Math.min(n.x0, n.x1) + Math.abs(n.x1 - n.x0) / 2) + '" y="' + (Math.min(n.y0, n.y1) - 0.15) + '" font-size="' + Sz * 0.45 + '" text-anchor="middle" fill="#2B7BB9" font-family="Arial, sans-serif">' + zahl(Math.abs(n.x1 - n.x0), 2) + ' × ' + zahl(Math.abs(n.y1 - n.y0), 2) + ' m</text>'); }
     if (ED.kalib && ED.kalib.a) { const a = ED.kalib.a, z = ED.kalib.b || ED.kalib.m || a; o.push('<line x1="' + a.x + '" y1="' + a.y + '" x2="' + z.x + '" y2="' + z.y + '" stroke="#E8590C" stroke-width="3" vector-effect="non-scaling-stroke"/><circle cx="' + a.x + '" cy="' + a.y + '" r="' + Sz * 0.2 + '" fill="#E8590C"/>' + (ED.kalib.b ? '<circle cx="' + z.x + '" cy="' + z.y + '" r="' + Sz * 0.2 + '" fill="#E8590C"/>' : '')); }
     if (ED.vorschau) { const p = ED.vorschau, w = TYP[ED.typ].wand ? WINKEL[p.rot || 0] : 0; o.push('<g transform="translate(' + p.x + ' ' + p.y + ') scale(' + Sz + ') rotate(' + w + ')" color="#2B7BB9" opacity="0.55" style="pointer-events:none">' + sym(ED.typ, '', { winkel: w }) + '</g>'); }
+    koordRand(o, v, sv);
     sv.innerHTML = o.join('');
   }
 
@@ -1733,7 +1775,7 @@
     rs.forEach(function (r) { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.l); });
     ds.forEach(function (d) { x0 = Math.min(x0, d.x - 0.5); y0 = Math.min(y0, d.y - 0.5); x1 = Math.max(x1, d.x + 0.5); y1 = Math.max(y1, d.y + 0.5); });
     if (!isFinite(x0)) { x0 = 0; y0 = 0; x1 = 10; y1 = 8; }
-    const fx0 = RX0 + 6, fy0 = RY0 + 8, fw = 300 - fx0 - 6, fh = SF - fy0 - 6;
+    const fx0 = RX0 + 9, fy0 = RY0 + 11, fw = 300 - fx0 - 9, fh = SF - fy0 - 12;
     const mass = MASSSTAEBE.filter(function (m) { return (x1 - x0) * 1000 / m <= fw && (y1 - y0) * 1000 / m <= fh; })[0] || 1000;
     const f = 1000 / mass;   // mm je m
     const ox = fx0 + (fw - (x1 - x0) * f) / 2 - x0 * f, oy = fy0 + (fh - (y1 - y0) * f) / 2 - y0 * f;
@@ -1746,6 +1788,26 @@
       o.push(T(ox + (r.x + r.w / 2) * f, oy + (r.y + r.l * 0.28) * f, r.name, { gr: 2.6, ausr: 'middle', fett: true, farbe: '#495057' }));
       o.push(T(ox + (r.x + r.w / 2) * f, oy + (r.y + r.l * 0.28) * f + 3.3, zahl(r.w, 2) + ' × ' + zahl(r.l, 2) + ' m · ' + zahl(flaeche(r), 1) + ' m²', { gr: 1.7, ausr: 'middle', farbe: '#868E96' }));
     });
+    // Koordinatenraster mit Spalten 1, 2, 3 … und Zeilen A, B, C … am Rand
+    {
+      const N = koordNetz(G.id), c = N.c, ax = ox + x0 * f, ay = oy + y0 * f, bx = ox + x1 * f, by = oy + y1 * f;
+      const ni = Math.ceil((x1 - N.ux) / c - 1e-9), nj = Math.ceil((y1 - N.uy) / c - 1e-9);
+      if (ni <= 200 && nj <= 200) {
+        let lin = '', t = '';
+        o.push(RE(ax, ay, bx - ax, by - ay, { st: 0.25, farbe: '#7AA6CC' }));
+        for (let i = 0; i < ni; i++) {
+          const xa = Math.max(x0, N.ux + i * c), xb = Math.min(x1, N.ux + (i + 1) * c); if (xb <= xa) continue;
+          if (i && xa > x0) lin += 'M' + runde(ox + xa * f, 2) + ' ' + runde(ay - 2.6, 2) + 'V' + runde(by + 2.6, 2);
+          if ((xb - xa) * f >= 3) { const xm = ox + (xa + xb) / 2 * f; t += T(xm, ay - 1.2, String(i + 1), { gr: 2, ausr: 'middle', fett: true, farbe: '#2B5D8A' }) + T(xm, by + 3.4, String(i + 1), { gr: 2, ausr: 'middle', fett: true, farbe: '#2B5D8A' }); }
+        }
+        for (let j = 0; j < nj; j++) {
+          const ya = Math.max(y0, N.uy + j * c), yb = Math.min(y1, N.uy + (j + 1) * c); if (yb <= ya) continue;
+          if (j && ya > y0) lin += 'M' + runde(ax - 2.6, 2) + ' ' + runde(oy + ya * f, 2) + 'H' + runde(bx + 2.6, 2);
+          if ((yb - ya) * f >= 3) { const ym = oy + (ya + yb) / 2 * f + 0.7; t += T(ax - 1.4, ym, buchstabe(j), { gr: 2, ausr: 'end', fett: true, farbe: '#2B5D8A' }) + T(bx + 1.4, ym, buchstabe(j), { gr: 2, fett: true, farbe: '#2B5D8A' }); }
+        }
+        o.push('<path d="' + lin + '" stroke="#7AA6CC" stroke-width="0.18" stroke-dasharray="0.8 1.2" fill="none"/>' + t);
+      }
+    }
     // Leitungen dünn
     R.kabel.forEach(function (K) {
       if (K.von.g !== G.id || K.nach.g !== G.id) return;
@@ -1951,7 +2013,7 @@
       const T0 = TYP[d.t], info = R.geraetInfo[d.id] || {}, rr = raumVon(P, d);
       z.append(el('h3', '', T0.n + (info.bmk ? ' ' + info.bmk : '')));
       const rolleText = { aus: 'Ausschalter (Ausschaltung)', dimmer: 'Dimmer', wdimmer: 'Wechsel-Dimmer', w1: 'Wechselschalter (Anfang)', w2: 'Wechselschalter (Ende)', kreuz: 'Kreuzschalter' }[info.rolle];
-      z.append(el('p', 'klein', (rr ? 'Raum ' + rr.name : 'außerhalb der Räume') + (rolleText ? ' · wird ' + rolleText : '')));
+      z.append(el('p', 'klein', 'Feld ' + koordVon(koordNetz(d.g), d.x, d.y) + ' · ' + (rr ? 'Raum ' + rr.name : 'außerhalb der Räume') + (rolleText ? ' · wird ' + rolleText : '')));
       const raster = el('div', 'raster');
       if (T0.schalt && d.t !== 'bwm') feld(raster, 'Art', d.t, { wahl: [['schalter', 'Schalter (Art automatisch)'], ['taster', 'Taster (Stromstoß)'], ['dimmer', 'Dimmer'], ['serie', 'Serienschalter']], setze: aendere(function (w) { d.t = w; if (w === 'serie' && !d.gr2 && d.k) d.gr2 = freieGruppe(P, kreisVon(d.k)); }) });
       if (d.t === 'leuchte' || d.t === 'wandleuchte') feld(raster, 'Art', d.t, { wahl: [['leuchte', 'Deckenleuchte'], ['wandleuchte', 'Wandleuchte']], setze: aendere(function (w) { d.t = w; }) });
@@ -2285,7 +2347,7 @@
     z.append(el('h3', '', 'Abzweigdosen und Klemmen'));
     const d = el('div', 'dosen-liste');
     R.dosen.forEach(function (o) {
-      const k = el('details'); const s = el('summary', '', o.bmk + ' · -F' + o.kreis.nr + ' ' + o.kreis.name + ' · ' + (o.raum ? o.raum.name : ''));
+      const k = el('details'); const s = el('summary', '', o.bmk + ' · -F' + o.kreis.nr + ' ' + o.kreis.name + ' · ' + (o.raum ? o.raum.name : '') + ' · Feld ' + koordVon(koordNetz(o.g), o.x, o.y));
       k.append(s);
       const ul = el('ul');
       (o.klemmen || []).forEach(function (kl) { ul.append(el('li', kl.einzeln ? 'mittel' : '', 'K' + kl.nr + ' ' + ROLLE(kl.r) + ': ' + kl.adern.map(function (a) { return a.K.bmk + ' ' + FNAME[a.a.f] + (a.a.kennz ? '*' : ''); }).join(', '))); });
@@ -2364,6 +2426,7 @@
     $('ep-einpassen').addEventListener('click', function () { ED.ansicht = null; ansichtEinpassen(); bauplanZeichnen(); });
     $('ep-raster').addEventListener('change', function () { ED.raster = $('ep-raster').checked; bauplanZeichnen(); });
     $('ep-leitungen').addEventListener('change', function () { ED.leitungen = $('ep-leitungen').checked; bauplanZeichnen(); });
+    if ($('ep-koord')) $('ep-koord').addEventListener('change', function () { ED.koord = $('ep-koord').checked; bauplanZeichnen(); });
     $('ep-drucken').addEventListener('click', function () { drucken(false); });
     $('ep-drucken-eins').addEventListener('click', function () { drucken(true); });
     $('ep-svg').addEventListener('click', function () { if (!mappe) mappe = planMappe(); herunterladen(dateiname('-blatt-' + mappe[blattWahl].nr + '.svg'), mappe[blattWahl].svg, 'image/svg+xml'); });

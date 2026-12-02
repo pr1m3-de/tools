@@ -12,7 +12,9 @@
   <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
   <link rel="stylesheet" href="../assets/katex/katex.min.css">
   <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/vollbild.css">
   <script src="../assets/basis.js"></script>
+  <script src="../assets/vollbild.js"></script>
   <style>
     .seite.ep { max-width: 1560px; }
     .ep-kopf { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 14px 0 10px; }
@@ -44,7 +46,7 @@
     .ep-flaeche { position: relative; border: 1px solid var(--linie); border-radius: var(--rund); overflow: hidden; background: #fff; min-height: 420px; }
     #bauplan { display: block; width: 100%; height: 74vh; min-height: 420px; touch-action: none; user-select: none; -webkit-user-select: none; }
     #bauplan .geraet { cursor: move; }
-    #ep-hinweis { position: absolute; left: 8px; bottom: 8px; right: 8px; font-size: .8rem; color: #495057; background: rgba(255, 255, 255, .88); border-radius: 6px; padding: 4px 8px; pointer-events: none; }
+    #ep-hinweis { position: absolute; left: 24px; bottom: 24px; right: 24px; font-size: .8rem; color: #495057; background: rgba(255, 255, 255, .88); border-radius: 6px; padding: 4px 8px; pointer-events: none; }
     .ep-eigen h3 { margin: 0 0 4px; font-size: 1.1rem; }
     .ep-eigen h4 { margin: 14px 0 4px; font-family: var(--technik); }
     .ep-eigen .klein, .ep .klein { color: var(--leise); font-size: .84rem; margin: 4px 0 8px; }
@@ -138,6 +140,7 @@
       </div>
     </section>
 
+    <div id="ep-app">
     <div class="ep-kopf">
       <nav class="ep-reiter" role="tablist" aria-label="Ansicht">
         <button type="button" role="tab" data-reiter="bauplan">Bauplan</button>
@@ -165,6 +168,7 @@
         </div>
         <label><input type="checkbox" id="ep-raster" checked> Raster 5 cm</label>
         <label><input type="checkbox" id="ep-leitungen" checked> Leitungen</label>
+        <label><input type="checkbox" id="ep-koord" checked> Koordinaten</label>
       </div>
       <div class="ep-arbeit">
         <aside class="ep-palette" id="ep-palette" aria-label="Werkzeuge und Symbole"></aside>
@@ -200,6 +204,7 @@
     <section class="ep-ansicht tafel" id="ep-ansicht-listen" hidden aria-label="Listen"><div id="ep-listen"></div></section>
     <section class="ep-ansicht tafel" id="ep-ansicht-pruefung" hidden aria-label="Prüfung"><div id="ep-pruefung"></div></section>
     <section class="ep-ansicht tafel" id="ep-ansicht-projekt" hidden aria-label="Projekt"><div id="ep-projekt"></div></section>
+    </div>
 
     <section class="tafel abstand formelsammlung" aria-labelledby="h-formeln">
       <h2 id="h-formeln">Formelsammlung</h2>
@@ -224,5 +229,12 @@
   <div id="seitenfuss" data-wurzel="../"></div>
   <script src="../assets/katex/katex.min.js"></script>
   <script src="../assets/elektroplanung.js"></script>
+  <script>
+  (function () {
+    const $ = function (id) { return document.getElementById(id); }, z = $('ep-ansicht-bauplan');
+    const leisten = z.querySelectorAll('.ep-leiste');
+    Vollbild.einrichten({ app: $('ep-app'), zeichnen: z, leisten: Array.prototype.slice.call(leisten), arbeit: z.querySelector('.ep-arbeit'), palette: $('ep-palette'), eigen: $('eigenschaften'), flaeche: z.querySelector('.ep-flaeche'), meldung: $('ep-meldung'), knopfIn: leisten[leisten.length - 1], zoom: { minus: 'ep-zoom-minus', plus: 'ep-zoom-plus', passen: 'ep-einpassen' }, paletteName: 'Symbole', schluessel: 'elektroplanung-vollbild', passenNachWechsel: true });
+  })();
+  </script>
 </body>
 </html>
