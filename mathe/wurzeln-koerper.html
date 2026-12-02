@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kubikwurzel im Alltag: Würfel, Kugel, Zylinder und Maßstab – Formeln &amp; Rechner</title>
+  <meta name="description" content="Aus dem Volumen die Maße berechnen: Kantenlänge eines Würfels, Radius einer Kugel und Durchmesser eines Zylinders mit der Kubikwurzel, Liter und Kubikmeter, Maßstab bei ähnlichen Körpern – Volumen achtfach heißt Länge doppelt.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <script src="../assets/basis.js"></script>
+</head>
+
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite" data-rechner data-merken>
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div class="faq">
+        <details><summary>Wie groß ist ein Würfel mit 1 000 Litern?</summary><p>1 000 Liter sind 1 m³. Die Kubikwurzel aus 1 m³ ist 1 m – der Würfel ist 1 m lang, breit und hoch. Ein 1-Liter-Würfel hat 10 cm Kantenlänge.</p></details>
+        <details><summary>Wie berechnet man den Radius einer Kugel aus dem Volumen?</summary><p>Aus V = 4/3 · π · r³ folgt r = ∛(3V / (4π)). Eine Kugel mit 1 Liter Inhalt hat einen Radius von 6,2 cm, also gut 12 cm Durchmesser.</p></details>
+        <details><summary>Warum ist ein doppelt so großes Modell achtmal so schwer?</summary><p>Weil sich alle drei Maße verdoppeln: Volumen und Masse wachsen mit 2³ = 8, die Oberfläche mit 2² = 4. Umgekehrt: Bei achtfachem Volumen sind die Längen nur ∛8 = 2-mal so groß.</p></details>
+        <details><summary>Welcher Zylinder hat bei gegebenem Volumen die kleinste Oberfläche?</summary><p>Der, bei dem Höhe und Durchmesser gleich sind. Dann gilt d = ∛(4V / π). Deshalb sind viele Dosen und Speicher ungefähr so hoch wie breit.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+
+  <script src="../assets/katex/katex.min.js"></script>
+  <script src="../assets/rechner.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const bewegungAus = false;
+    const R = Rechner, z = R.zahl, tz = R.tz, E = R.E, F = R.farbe;
+    function st(x) { for (let k = 0; k < 4; k++) { if (Math.abs(x - Math.round(x * Math.pow(10, k)) / Math.pow(10, k)) < 1e-9 * Math.max(1, Math.abs(x))) return k; } return 3; }
+    const zk = function (x) { return z(x, st(x)); }, tzk = function (x) { return tz(x, st(x)); };
+    const LILA = '#7048E8', BLAU = '#3B5BDB', GRUEN = '#2F9E44', ORANGE = '#E8590C';
+    const T = function (cx, s, x, y, a, g, f, c) { R.Z.text(cx, s, x, y, a || 'left', g || 11, !!f, c); };
+    const PI = Math.PI;
+    // Volumeneinheiten in cm³
+    const EINH = [['cm3', 'cm³', 1], ['l', 'Liter (dm³)', 1000], ['m3', 'm³', 1e6]];
+    const KOERPER = { wuerfel: 'Würfel', kugel: 'Kugel', zylinder: 'Zylinder mit Höhe = Durchmesser', halbkugel: 'Halbkugel (Kuppel, Schale)' };
+    function masse(k, V) {   // V in cm³ → Maße in cm
+      if (k === 'wuerfel') { const s = Math.cbrt(V); return { haupt: s, name: 'Kantenlänge s', A: 6 * s * s, tex: 's = \\sqrt[3]{V}' }; }
+      if (k === 'kugel') { const r = Math.cbrt(3 * V / (4 * PI)); return { haupt: r, name: 'Radius r', d: 2 * r, A: 4 * PI * r * r, tex: 'r = \\sqrt[3]{\\frac{3V}{4\\pi}}' }; }
+      if (k === 'halbkugel') { const r = Math.cbrt(3 * V / (2 * PI)); return { haupt: r, name: 'Radius r', d: 2 * r, A: 3 * PI * r * r, tex: 'r = \\sqrt[3]{\\frac{3V}{2\\pi}}' }; }
+      const d = Math.cbrt(4 * V / PI); return { haupt: d, name: 'Durchmesser d = Höhe h', d: d, A: 1.5 * PI * d * d, tex: 'd = \\sqrt[3]{\\frac{4V}{\\pi}}' };
+    }
+    R.seite({
+      titel: 'Kubikwurzel im Alltag: Würfel, Kugel, Zylinder',
+      einleitung: 'Wie groß muss ein Behälter sein, damit eine bestimmte Menge hineinpasst? Aus dem Volumen werden mit der Kubikwurzel Kante, Radius oder Durchmesser. Dazu der Maßstab ähnlicher Körper: Längen wachsen mit der Kubikwurzel des Volumens, Flächen mit dessen Zweidrittelpotenz.',
+      hilfe: 'Volumen mit Einheit eintragen. Beim Maßstab steht der Faktor, um den das Volumen größer (über 1) oder kleiner (unter 1) werden soll.',
+      gruppen: [
+        { titel: 'Körper', farbe: LILA, felder: [
+          { k: 'koerper', name: 'Form', wahl: Object.keys(KOERPER).map(function (k) { return [k, KOERPER[k]]; }) },
+          { k: 'V', tex: 'V', name: 'Volumen', min: 0.001, max: 1e12 },
+          { k: 'einheit', name: 'Einheit', wahl: EINH.map(function (x) { return [x[0], x[1]]; }) }
+        ] },
+        { titel: 'Maßstab', farbe: ORANGE, felder: [
+          { k: 'kV', tex: 'k_V', name: 'Volumen wird … -mal so groß', min: 0.001, max: 1e6 }
+        ] }
+      ],
+      beispiel: { koerper: 'kugel', V: 10, einheit: 'l', kV: 8 },
+      rechne: function (e) {
+        const f = EINH.filter(function (x) { return x[0] === e.einheit; })[0][2], Vcm = e.V * f, r = masse(e.koerper, Vcm);
+        r.Vcm = Vcm; r.kL = Math.cbrt(e.kV); r.kA = Math.pow(e.kV, 2 / 3);
+        r.neu = masse(e.koerper, Vcm * e.kV);
+        r.alle = Object.keys(KOERPER).map(function (k) { return [k, masse(k, Vcm)]; });
+        return r;
+      },
+      ergebnis: function (r, e, H) {
+        const cm = function (x) { return x >= 100 ? z(x / 100, 3) + ' m' : z(x, 2) + ' cm'; };
+        H.urteil(true, r.name.split(' ')[0] + ' ' + cm(r.haupt));
+        H.kacheln([
+          [cm(r.haupt), r.name + ' – ' + KOERPER[e.koerper], LILA],
+          r.d && e.koerper !== 'zylinder' ? [cm(r.d), 'Durchmesser', BLAU] : null,
+          [z(r.A >= 1e4 ? r.A / 1e4 : r.A, 2) + (r.A >= 1e4 ? ' m²' : ' cm²'), 'Oberfläche', GRUEN],
+          [z(r.Vcm / 1000, 3) + ' l', '= ' + z(r.Vcm / 1e6, 4) + ' m³ = ' + z(r.Vcm, 0) + ' cm³', '#868E96'],
+          [zk(r.kL) + '×', 'Längen bei ' + zk(e.kV) + '-fachem Volumen (∛k)', ORANGE],
+          [zk(r.kA) + '×', 'Flächen bei ' + zk(e.kV) + '-fachem Volumen (k^⅔)', '#C2410C']
+        ]);
+        if (e.kV === 8) H.meldung('Achtfaches Volumen: Alle Längen verdoppeln sich (∛8 = 2), die Oberfläche vervierfacht sich.');
+        H.tabelle('Dasselbe Volumen in anderen Formen', ['Form', 'Maß', 'Oberfläche'], r.alle.map(function (x) { return [KOERPER[x[0]], x[1].name + ' = ' + cm(x[1].haupt), z(x[1].A, 0) + ' cm²']; }), { zahl: [2] });
+        H.tabelle('Bekannte Volumen als Würfel', ['Volumen', 'Würfelkante'], [[1, '1 cm³'], [1000, '1 Liter'], [8000, '8 Liter'], [27000, '27 Liter'], [125000, '125 Liter'], [1e6, '1 m³'], [1e9, '1 000 m³']].map(function (x) { return [x[1], cm(Math.cbrt(x[0]))]; }), { zahl: [1] });
+      },
+      weg: function (r, e) {
+        const w = [['Volumen in cm³', 'V = ' + tz(e.V, 3) + '\\,\\text{' + EINH.filter(function (x) { return x[0] === e.einheit; })[0][1].split(' ')[0].replace('³', '}^3\\text{') + '} = ' + tz(r.Vcm, 2) + '\\,\\text{cm}^3']];
+        if (e.koerper === 'wuerfel') w.push(['Kubikwurzel', 's = \\sqrt[3]{V} = \\sqrt[3]{' + tz(r.Vcm, 2) + '} = ' + E(tz(r.haupt, 2) + '\\,\\text{cm}')]);
+        if (e.koerper === 'kugel') w.push(['Nach r umstellen', 'V = \\tfrac{4}{3}\\pi r^3 \\Rightarrow r = \\sqrt[3]{\\frac{3V}{4\\pi}} = \\sqrt[3]{\\frac{3 \\cdot ' + tz(r.Vcm, 2) + '}{4\\pi}} = ' + E(tz(r.haupt, 2) + '\\,\\text{cm}')]);
+        if (e.koerper === 'halbkugel') w.push(['Nach r umstellen', 'V = \\tfrac{2}{3}\\pi r^3 \\Rightarrow r = \\sqrt[3]{\\frac{3V}{2\\pi}} = ' + E(tz(r.haupt, 2) + '\\,\\text{cm}')]);
+        if (e.koerper === 'zylinder') w.push(['Mit h = d', 'V = \\frac{\\pi d^2}{4} \\cdot d = \\frac{\\pi d^3}{4} \\Rightarrow d = \\sqrt[3]{\\frac{4V}{\\pi}} = ' + E(tz(r.haupt, 2) + '\\,\\text{cm}')]);
+        w.push(['Maßstab der Längen', 'k_L = \\sqrt[3]{k_V} = \\sqrt[3]{' + tzk(e.kV) + '} = ' + E(tzk(r.kL))]);
+        w.push(['Maßstab der Flächen', 'k_A = k_L^2 = ' + tzk(r.kL) + '^2 = ' + E(tzk(r.kA))]);
+        return w;
+      },
+      loeser: [
+        { titel: 'Kugel: Volumen, Radius und Oberfläche',
+          hilfe: 'Zum Beispiel: Welchen Radius hat eine Kugel mit 4 189 cm³? Wie viel passt in eine Halbkugel-Schale mit 15 cm Radius (halbes Kugelvolumen)?',
+          felder: [
+            { k: 'V', tex: 'V', name: 'Volumen', e: 'cm³', min: 0.01, max: 1e12 },
+            { k: 'r', tex: 'r', name: 'Radius', e: 'cm', min: 0.1, max: 1e4 },
+            { k: 'd', tex: 'd', name: 'Durchmesser', e: 'cm', min: 0.2, max: 2e4 },
+            { k: 'A', tex: 'A_\\text{O}', name: 'Oberfläche', e: 'cm²', min: 0.1, max: 1e9 }
+          ],
+          beispiel: { V: 4189 },
+          gleichungen: [
+            { name: 'Kugelvolumen', v: ['V', 'r'], f: function (q) { return [q.V, 4 / 3 * PI * Math.pow(q.r, 3)]; },
+              loese: { V: function (q) { return 4 / 3 * PI * Math.pow(q.r, 3); }, r: function (q) { return Math.cbrt(3 * q.V / (4 * PI)); } },
+              weg: function (k, q) { return k === 'r' ? 'r = \\sqrt[3]{\\frac{3V}{4\\pi}} = \\sqrt[3]{\\frac{3 \\cdot ' + tz(q.V, 1) + '}{4\\pi}} = ' + E(tz(q.r, 2) + '\\,\\text{cm}') : 'V = \\tfrac{4}{3}\\pi r^3 = \\tfrac{4}{3}\\pi \\cdot ' + tz(q.r, 2) + '^3 = ' + E(tz(q.V, 1) + '\\,\\text{cm}^3'); } },
+            { name: 'Durchmesser', v: ['d', 'r'], f: function (q) { return [q.d, 2 * q.r]; },
+              loese: { d: function (q) { return 2 * q.r; }, r: function (q) { return q.d / 2; } },
+              weg: function (k, q) { return k === 'd' ? 'd = 2r = ' + E(tz(q.d, 2) + '\\,\\text{cm}') : 'r = \\frac{d}{2} = ' + E(tz(q.r, 2) + '\\,\\text{cm}'); } },
+            { name: 'Oberfläche', v: ['A', 'r'], f: function (q) { return [q.A, 4 * PI * q.r * q.r]; },
+              loese: { A: function (q) { return 4 * PI * q.r * q.r; }, r: function (q) { return Math.sqrt(q.A / (4 * PI)); } },
+              weg: function (k, q) { return k === 'A' ? 'A_\\text{O} = 4\\pi r^2 = 4\\pi \\cdot ' + tz(q.r, 2) + '^2 = ' + E(tz(q.A, 1) + '\\,\\text{cm}^2') : 'r = \\sqrt{\\frac{A_\\text{O}}{4\\pi}} = ' + E(tz(q.r, 2) + '\\,\\text{cm}'); } }
+          ]
+        },
+        { titel: 'Zylinder mit Höhe gleich Durchmesser',
+          hilfe: 'Der Zylinder mit der kleinsten Oberfläche bei gegebenem Volumen. Zum Beispiel: Wie groß wird ein Speicher mit 300 Litern (300 000 cm³)?',
+          felder: [
+            { k: 'V', tex: 'V', name: 'Volumen', e: 'cm³', min: 1, max: 1e12 },
+            { k: 'd', tex: 'd', name: 'Durchmesser = Höhe', e: 'cm', min: 0.5, max: 2e4 }
+          ],
+          beispiel: { V: 300000 },
+          gleichungen: [
+            { name: 'Zylinder (h = d)', v: ['V', 'd'], f: function (q) { return [q.V, PI * Math.pow(q.d, 3) / 4]; },
+              loese: { V: function (q) { return PI * Math.pow(q.d, 3) / 4; }, d: function (q) { return Math.cbrt(4 * q.V / PI); } },
+              weg: function (k, q) { return k === 'd' ? 'd = \\sqrt[3]{\\frac{4V}{\\pi}} = \\sqrt[3]{\\frac{4 \\cdot ' + tz(q.V, 0) + '}{\\pi}} = ' + E(tz(q.d, 2) + '\\,\\text{cm}') : 'V = \\frac{\\pi d^3}{4} = \\frac{\\pi \\cdot ' + tz(q.d, 2) + '^3}{4} = ' + E(tz(q.V, 0) + '\\,\\text{cm}^3'); } }
+          ]
+        },
+        { titel: 'Maßstab ähnlicher Körper',
+          hilfe: 'Längen ändern sich mit k_L, Flächen mit k_L², Volumen und Masse mit k_L³. Zum Beispiel: Ein Modell soll ein Zehntel des Volumens haben – wie viel kürzer werden die Längen?',
+          felder: [
+            { k: 'kL', tex: 'k_L', name: 'Längenfaktor', e: '', min: 0.001, max: 1000 },
+            { k: 'kA', tex: 'k_A', name: 'Flächenfaktor', e: '', min: 1e-6, max: 1e6 },
+            { k: 'kV', tex: 'k_V', name: 'Volumenfaktor', e: '', min: 1e-9, max: 1e9 }
+          ],
+          beispiel: { kV: 27 },
+          gleichungen: [
+            { name: 'Volumen', v: ['kV', 'kL'], f: function (q) { return [q.kV, Math.pow(q.kL, 3)]; },
+              loese: { kV: function (q) { return Math.pow(q.kL, 3); }, kL: function (q) { return Math.cbrt(q.kV); } },
+              weg: function (k, q) { return k === 'kL' ? 'k_L = \\sqrt[3]{k_V} = \\sqrt[3]{' + tz(q.kV, 3) + '} = ' + E(tz(q.kL, 3)) : 'k_V = k_L^3 = ' + tz(q.kL, 3) + '^3 = ' + E(tz(q.kV, 3)); } },
+            { name: 'Fläche', v: ['kA', 'kL'], f: function (q) { return [q.kA, q.kL * q.kL]; },
+              loese: { kA: function (q) { return q.kL * q.kL; }, kL: function (q) { return Math.sqrt(q.kA); } },
+              weg: function (k, q) { return k === 'kA' ? 'k_A = k_L^2 = ' + tz(q.kL, 3) + '^2 = ' + E(tz(q.kA, 3)) : 'k_L = \\sqrt{k_A} = ' + E(tz(q.kL, 3)); } }
+          ]
+        }
+      ],
+      sammlung: [
+        ['Würfel', 'V = s^3 \\qquad s = \\sqrt[3]{V}', 'Oberfläche A = 6s², Raumdiagonale d = s√3'],
+        ['Kugel', 'V = \\tfrac{4}{3}\\pi r^3 \\qquad r = \\sqrt[3]{\\frac{3V}{4\\pi}}', 'Oberfläche A = 4πr²'],
+        ['Halbkugel', 'V = \\tfrac{2}{3}\\pi r^3 \\qquad r = \\sqrt[3]{\\frac{3V}{2\\pi}}', 'gekrümmte Fläche 2πr², mit Boden 3πr²'],
+        ['Zylinder mit h = d', 'V = \\frac{\\pi d^3}{4} \\qquad d = \\sqrt[3]{\\frac{4V}{\\pi}}', 'kleinste Oberfläche bei gegebenem Volumen'],
+        ['Ähnliche Körper', 'k_V = k_L^3 \\qquad k_L = \\sqrt[3]{k_V} \\qquad k_A = k_L^2 = k_V^{\\frac{2}{3}}', 'doppelte Länge: 4-fache Fläche, 8-faches Volumen'],
+        ['Einheiten', '1\\,\\text{l} = 1\\,\\text{dm}^3 = 1\\,000\\,\\text{cm}^3 \\qquad 1\\,\\text{m}^3 = 1\\,000\\,\\text{l}', 'bei Volumen wandert das Komma in Dreierschritten']
+      ],
+      quellen: 'Formeln der Körperberechnung (Würfel, Kugel, Zylinder) nach gängigen Formelsammlungen; Ähnlichkeitssätze für Längen, Flächen und Volumen.',
+      bild: { titel: 'Maßstab', label: 'Der Körper in Originalgröße und mit dem gewählten Volumenfaktor nebeneinander', animiert: !bewegungAus,
+        hoehe: function (B) { return B < 520 ? 300 : 280; },
+        hinweis: function (r, e) { return 'Rechts ist das Volumen ' + zk(e.kV) + '-mal so groß – die Längen aber nur ' + zk(r.kL) + '-mal.'; },
+        zeichne: function (cx, B, H, t, r, e) {
+          const pul = bewegungAus ? 1 : 0.5 - 0.5 * Math.cos(Math.min(1, (t % 5000) / 2000) * PI);
+          const max = Math.max(1, r.kL), basis = Math.min(H * 0.55, B * 0.3) / max, s1 = basis, s2 = basis * (1 + (r.kL - 1) * pul);
+          const form = function (x, y, s, f) {
+            cx.fillStyle = f; cx.strokeStyle = LILA; cx.lineWidth = 1.6;
+            if (e.koerper === 'wuerfel') { const d = s * 0.4; cx.beginPath(); cx.rect(x - s / 2, y - s, s, s); cx.fill(); cx.stroke(); cx.beginPath(); cx.moveTo(x - s / 2, y - s); cx.lineTo(x - s / 2 + d, y - s - d * 0.7); cx.lineTo(x + s / 2 + d, y - s - d * 0.7); cx.lineTo(x + s / 2, y - s); cx.moveTo(x + s / 2 + d, y - s - d * 0.7); cx.lineTo(x + s / 2 + d, y - d * 0.7); cx.lineTo(x + s / 2, y); cx.stroke(); }
+            else if (e.koerper === 'zylinder') { cx.beginPath(); cx.ellipse(x, y - s * 0.12, s / 2, s * 0.12, 0, 0, PI); cx.lineTo(x - s / 2, y - s); cx.ellipse(x, y - s, s / 2, s * 0.12, 0, PI, 0, true); cx.closePath(); cx.fill(); cx.stroke(); cx.beginPath(); cx.ellipse(x, y - s, s / 2, s * 0.12, 0, 0, 2 * PI); cx.stroke(); }
+            else if (e.koerper === 'halbkugel') { cx.beginPath(); cx.arc(x, y - s * 0.1, s / 2, PI, 0); cx.closePath(); cx.fill(); cx.stroke(); }
+            else { cx.beginPath(); cx.arc(x, y - s / 2, s / 2, 0, 2 * PI); cx.fill(); cx.stroke(); cx.beginPath(); cx.ellipse(x, y - s / 2, s / 2, s * 0.14, 0, 0, 2 * PI); cx.stroke(); }
+          };
+          const boden = H - 40;
+          form(B * 0.28, boden, s1, 'rgba(112,72,232,.15)'); form(B * 0.68, boden, s2, 'rgba(232,89,12,.18)');
+          T(cx, 'V', B * 0.28, boden + 18, 'center', 12, true, LILA); T(cx, zk(e.kV) + ' · V', B * 0.68, boden + 18, 'center', 12, true, ORANGE);
+          T(cx, 'Länge × ' + zk(r.kL) + ' = ∛' + zk(e.kV), B / 2, 18, 'center', 12, true, F('--text'));
+        } }
+    });
+  })();
+  </script>
+</body>
+</html>
