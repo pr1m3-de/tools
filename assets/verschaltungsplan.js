@@ -660,6 +660,15 @@
     const kn = function (t, f, k, titel) { const b = el('button', 'knopf' + (k ? ' ' + k : ''), t); b.type = 'button'; b.addEventListener('click', f); if (titel) { b.title = titel; b.setAttribute('aria-label', titel); } return b; };
 
     // ---------- Gerüst: Reiter, Ansichten ----------
+    const griff = el('div', 'vp-griff');
+    const gWerk = kn('▴ Werkzeuge', function () { VOLL.leiste = !VOLL.leiste; vollZeigen(); }, '', 'Werkzeugleiste ein- und ausklappen (W)');
+    const gBau = kn('◂ Bausteine', function () { VOLL.palette = !VOLL.palette; vollZeigen(); }, '', 'Bausteine ein- und ausklappen (B)');
+    const gLeitung = kn('Leitung', function () { werkzeug('leitung'); }, 'knopf-haupt', 'Leitung zeichnen'); gLeitung.classList.add('vp-griff-leitung');
+    const gPlatz = el('span', 'vp-griff-platz');
+    const gEigen = kn('Eigenschaften ▸', function () { VOLL.eigen = !VOLL.eigen; vollZeigen(); }, '', 'Eigenschaften ein- und ausklappen (E)');
+    const gAus = kn('✕', function () { vollbild(false); }, '', 'Vollbild beenden (Esc)');
+    griff.append(gWerk, gBau, gLeitung, gPlatz, gEigen, gAus);
+    ziel.append(griff);
     const kopf = el('div', 'vp-kopf');
     const reiterNav = el('nav', 'vp-reiter'); reiterNav.setAttribute('role', 'tablist'); reiterNav.setAttribute('aria-label', 'Ansicht');
     const REITER = [['zeichnen', 'Zeichnen'], ['listen', 'Listen'], ['pruefung', 'Prüfung'], ['projekt', mitAnlage ? 'Anlage und Vorlagen' : 'Projekt und Vorlagen']];
@@ -674,7 +683,7 @@
     kopf.append(reiterNav, kurz);
     const meld = el('p', 'vp-meldung'); meld.setAttribute('role', 'status'); meld.setAttribute('aria-live', 'polite');
     ziel.append(kopf, meld);
-    REITER.forEach(function (r) { const s = el('section', 'vp-ansicht' + (r[0] === 'zeichnen' ? '' : ' tafel-innen')); s.setAttribute('aria-label', r[1]); ansicht[r[0]] = s; ziel.append(s); });
+    REITER.forEach(function (r) { const s = el('section', 'vp-ansicht' + (r[0] === 'zeichnen' ? ' vp-zeichnen' : ' tafel-innen')); s.setAttribute('aria-label', r[1]); ansicht[r[0]] = s; ziel.append(s); });
 
     // ---------- Werkzeugleiste ----------
     const leiste = el('div', 'vp-leiste');
@@ -689,15 +698,19 @@
     const rasterL = el('label', 'vp-haken'); const raster = el('input'); raster.type = 'checkbox'; raster.checked = true; raster.addEventListener('change', function () { ED.raster = raster.checked; zeichnen(); }); rasterL.append(raster, document.createTextNode(' Raster'));
     const bFertig = kn('Leitung fertig', function () { linieFertig(); }, 'knopf-haupt'); bFertig.hidden = true;
     const bDruck = kn('Drucken / PDF (A3)', drucken);
+    const bVoll = kn('Vollbild', function () { vollbild(!istVoll()); }, '', 'Vollbild (Esc beendet)'); bVoll.setAttribute('aria-pressed', 'false');
     const bStart = mitAnlage ? kn('Aus der Anlage erzeugen', function () { erzeugen(); }, 'knopf-haupt') : kn('Vorlagen', function () { reiter('projekt'); }, '', 'Vorlage laden');
-    gruppe(bStart); gruppe(bUndo, bRedo); gruppe(bKopie, bEinf, bDupl, bDreh, bLoesch); gruppe(bMinus, bPlus, bFit, rasterL); gruppe(bFertig, bDruck);
+    gruppe(bStart); gruppe(bUndo, bRedo); gruppe(bKopie, bEinf, bDupl, bDreh, bLoesch); gruppe(bMinus, bPlus, bFit, rasterL); gruppe(bFertig, bVoll, bDruck);
+    [bVoll, bMinus, bPlus, bFit].forEach(function (b) { b.classList.add('vp-nur-normal'); });
 
     const arbeit = el('div', 'vp-arbeit');
     const palette = el('aside', 'vp-palette'); palette.setAttribute('aria-label', 'Werkzeuge und Bausteine');
     const blatt = el('div', 'vp-blatt');
     const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'vp-flaeche'); svg.setAttribute('role', 'application'); svg.setAttribute('aria-label', 'Zeichenblatt des Verschaltungsplans'); svg.setAttribute('tabindex', '0');
     const hinweis = el('div', 'vp-hinweis');
-    blatt.append(svg, hinweis);
+    const zoomKn = el('div', 'vp-zoomknoepfe'); zoomKn.setAttribute('role', 'group'); zoomKn.setAttribute('aria-label', 'Ansicht');
+    zoomKn.append(kn('−', function () { zoom(1.25); }, '', 'Verkleinern'), kn('+', function () { zoom(0.8); }, '', 'Vergrößern'), kn('⤢', function () { ED.ansicht = null; zeichnen(); }, '', 'Einpassen'));
+    blatt.append(svg, hinweis, zoomKn);
     const eigen = el('aside', 'vp-eigen'); eigen.setAttribute('aria-label', 'Eigenschaften');
     arbeit.append(palette, blatt, eigen);
     ansicht.zeichnen.append(leiste, arbeit);
@@ -771,7 +784,7 @@
       if (ED.linie && w !== 'leitung') ED.linie = null;
       ED.werkzeug = w; ED.vorlage = i === undefined ? null : i;
       palette.querySelectorAll('.vp-kachel').forEach(function (b) { b.setAttribute('aria-pressed', String((w === 'setzen' && b.getAttribute('data-i') === String(i)) || (w === 'leitung' && b.getAttribute('data-art') === ED.art) || b.getAttribute('data-wz') === w)); });
-      bFertig.hidden = w !== 'leitung';
+      bFertig.hidden = w !== 'leitung'; if (gLeitung) gLeitung.setAttribute('aria-pressed', String(w === 'leitung'));
       svg.setAttribute('data-werkzeug', w);
       zeichnen();
     }
@@ -783,7 +796,8 @@
       if (r.width && r.width < 700 && V.el.length) {
         let x1 = 0, y1 = 0; V.el.forEach(function (e) { const b = box(e); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); }); V.orte.forEach(function (o) { x1 = Math.max(x1, (o.x + o.w) * G); y1 = Math.max(y1, (o.y + o.h) * G); });
         const f = r.height / r.width, w = Math.max(80, x1 + 6 - RX0 + 3), h = Math.max(60, y1 + 6 - RY0 + 3);
-        ED.ansicht = { x: RX0 - 3, y: RY0 - 3, w: Math.max(w, h / f), h: Math.max(h, w * f) };
+        const aw = Math.max(w, h / f), ah = Math.max(h, w * f);
+        ED.ansicht = { x: RX0 - 3 + w / 2 - aw / 2, y: RY0 - 3 + h / 2 - ah / 2, w: aw, h: ah };
       }
     }
     function viewBoxSetzen() { const a = ED.ansicht; svg.setAttribute('viewBox', [a.x, a.y, a.w, a.h].map(function (v) { return runde(v, 2); }).join(' ')); }
@@ -1030,7 +1044,7 @@
     // ---------- Tastatur ----------
     document.addEventListener('pointerdown', function (ev) { if (!ziel.contains(ev.target)) ED.aktiv = false; else if (palette.contains(ev.target) || blatt.contains(ev.target) || leiste.contains(ev.target)) ED.aktiv = true; }, true);
     document.addEventListener('keydown', function (ev) {
-      if (!ED.aktiv || ED.reiter !== 'zeichnen' || document.querySelector('.nachfrage')) return;
+      if (!(ED.aktiv || istVoll()) || ED.reiter !== 'zeichnen' || document.querySelector('.nachfrage')) return;
       const t = ev.target && ev.target.tagName; if (t === 'INPUT' || t === 'SELECT' || t === 'TEXTAREA') return;
       const strg = ev.ctrlKey || ev.metaKey, k = ev.key;
       if (strg && (k === 'z' || k === 'Z')) { ev.preventDefault(); if (ev.shiftKey) rueck(redo, undo); else rueck(undo, redo); return; }
@@ -1108,7 +1122,7 @@
     }
     function kabelDatalist() { let dl = document.getElementById('vp-kabel'); if (!dl) { dl = el('datalist'); dl.id = 'vp-kabel'; KABEL.forEach(function (k) { const op = el('option'); op.value = k; dl.append(op); }); document.body.append(dl); } }
     function eigenschaften() {
-      eigen.innerHTML = '';
+      eigen.innerHTML = ''; if (typeof griffText === 'function' && gEigen) griffText();
       const n = selAnzahl(), ra = el('div', 'raster'), reihe = el('div', 'knopf-reihe');
       const e = n === 1 ? elVon(ED.sel.el[0]) : null, w = n === 1 ? ltgVon(ED.sel.ltg[0]) : null, o = n === 1 ? ortVonId(ED.sel.orte[0]) : null;
       if (n > 1) {
@@ -1324,6 +1338,47 @@
       window.addEventListener('afterprint', fertig);
       setTimeout(function () { window.print(); setTimeout(function () { if (document.body.classList.contains('drucke-vplan') && !window.matchMedia('print').matches) fertig(); }, 1500); }, 60);
     }
+    // ---------- Vollbild mit ausklappbaren Leisten (wie im Stromkreis-Simulator) ----------
+    const S_VOLL = 'verschaltungsplan-vollbild', schmal = function () { return window.innerWidth <= 760; };
+    const VOLL = { leiste: !schmal(), palette: !schmal(), eigen: !schmal() };
+    try { const q = JSON.parse(localStorage.getItem(S_VOLL) || 'null'); if (q && typeof q === 'object') ['leiste', 'palette', 'eigen'].forEach(function (k) { if (typeof q[k] === 'boolean') VOLL[k] = q[k]; }); } catch (f) { /* ohne Speicher */ }
+    function istVoll() { return ziel.classList.contains('voll'); }
+    function vollZeigen() {
+      ziel.classList.toggle('leiste-zu', !VOLL.leiste); ziel.classList.toggle('palette-zu', !VOLL.palette); ziel.classList.toggle('eigen-zu', !VOLL.eigen);
+      gWerk.textContent = (VOLL.leiste ? '▴' : '▾') + (schmal() ? ' Leiste' : ' Werkzeuge'); gWerk.setAttribute('aria-expanded', String(VOLL.leiste));
+      gBau.textContent = (VOLL.palette ? '◂' : '▸') + ' Bausteine'; gBau.setAttribute('aria-expanded', String(VOLL.palette));
+      griffText(); gEigen.setAttribute('aria-expanded', String(VOLL.eigen));
+      try { localStorage.setItem(S_VOLL, JSON.stringify(VOLL)); } catch (f) { /* ohne Speicher */ }
+      setTimeout(zeichnen, 30);
+    }
+    function griffText() {
+      const n = selAnzahl(), e = n === 1 ? elVon(ED.sel.el[0]) : null, w = n === 1 ? ltgVon(ED.sel.ltg[0]) : null;
+      let t = !n ? (schmal() ? 'Details' : 'Eigenschaften') : n > 1 ? n + ' gewählt' : e ? (elName(e) || ART[e.t].n) : w ? (w.vd ? 'Verdrahtung' : 'Kabel W' + kabelNr(V)[w.id]) : 'Ort';
+      if (t.length > (schmal() ? 12 : 22)) t = t.slice(0, schmal() ? 11 : 21) + '…';
+      gEigen.textContent = t + (VOLL.eigen ? ' ▸' : ' ◂');
+      gLeitung.setAttribute('aria-pressed', String(ED.werkzeug === 'leitung'));
+    }
+    function vollbild(an) {
+      ziel.classList.toggle('voll', an); document.documentElement.classList.toggle('vp-voll-aktiv', an);
+      bVoll.setAttribute('aria-pressed', String(an)); bVoll.textContent = an ? 'Vollbild verlassen' : 'Vollbild';
+      if (an) ED.aktiv = true;
+      try {
+        if (an && ziel.requestFullscreen && !document.fullscreenElement) { const pr = ziel.requestFullscreen(); if (pr && pr.catch) pr.catch(function () { /* nur CSS-Vollbild */ }); }
+        if (!an && document.fullscreenElement && document.exitFullscreen) { const pr = document.exitFullscreen(); if (pr && pr.catch) pr.catch(function () { /* egal */ }); }
+      } catch (f) { /* nur CSS-Vollbild */ }
+      ED.ansicht = null; vollZeigen();
+      if (!an) setTimeout(function () { ziel.scrollIntoView({ block: 'start' }); }, 40);
+    }
+    document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && istVoll()) vollbild(false); else setTimeout(function () { ED.ansicht = null; zeichnen(); }, 60); });
+    document.addEventListener('keydown', function (ev) {
+      const t = (ev.target.tagName || '').toLowerCase();
+      if (!istVoll() || t === 'input' || t === 'select' || t === 'textarea' || ev.ctrlKey || ev.metaKey || ev.altKey || document.querySelector('.nachfrage')) return;
+      if (ev.key === 'w' || ev.key === 'W') { VOLL.leiste = !VOLL.leiste; vollZeigen(); }
+      else if (ev.key === 'b' || ev.key === 'B') { VOLL.palette = !VOLL.palette; vollZeigen(); }
+      else if (ev.key === 'e' || ev.key === 'E') { VOLL.eigen = !VOLL.eigen; vollZeigen(); }
+      else if (ev.key === 'Escape' && !ED.linie && ED.werkzeug === 'wahl' && !selAnzahl()) { ev.stopImmediatePropagation(); vollbild(false); }
+    }, true);
+    vollZeigen();
     window.addEventListener('resize', function () { zeichnen(); });
     reiter('zeichnen'); werkzeug('wahl'); knoepfe(); eigenschaften(); zaehlen();
     setTimeout(zeichnen, 0);
