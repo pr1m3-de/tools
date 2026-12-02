@@ -14,6 +14,8 @@
   <link rel="stylesheet" href="assets/stil.css">
   <script src="assets/basis.js"></script>
   <style>
+    .beta-marke { display: inline-block; font-size: .42em; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #fff; background: #7048E8; border-radius: 999px; padding: 3px 10px; vertical-align: .55em; margin-left: 6px; }
+    .beta-hinweis { border-left: 4px solid #7048E8; background: rgba(112, 72, 232, .08); padding: 8px 12px; border-radius: 6px; font-size: .92rem; }
     .pg-ablage { border: 2px dashed var(--linie); border-radius: var(--rund); padding: 18px; text-align: center; background: var(--flaeche); transition: border-color .15s; }
     .pg-ablage.ueber { border-color: var(--ergebnis); background: var(--ergebnis-flaeche); }
     .pg-ablage p { margin: 6px 0; }
@@ -95,7 +97,8 @@
 
   <main class="seite">
     <section class="tafel">
-      <h1><span class="unterstrichen">Photogrammetrie</span>: 3D-Modell aus Fotos</h1>
+      <h1><span class="unterstrichen">Photogrammetrie</span>: 3D-Modell aus Fotos <span class="beta-marke" title="In Erprobung: Funktionen können sich noch ändern">Beta</span></h1>
+      <p class="beta-hinweis"><b>Beta:</b> Diese Seite wird noch erprobt. Ergebnisse vor der Verwendung nachmessen und Fehler gern melden.</p>
       <p>Fotos eines Hauses, Daches oder Gegenstands laden – das Programm sucht gleiche Punkte in den Bildern, berechnet daraus die Lage jeder Kamera, eine dichte Punktwolke und eine Oberfläche mit Fototextur in voller Fotoauflösung. Mit GPS aus Drohnen- oder Handyfotos oder einer gemessenen Referenzstrecke hat das Modell echte Maße: Strecken messen, Dachflächen mit Neigung, Ausrichtung und Hindernissen erfassen und direkt an den PV-Dachplaner oder als JSON an Auslegungsrechner für Montagesysteme geben.</p>
       <p class="hilfe">Alles läuft in diesem Browser. Die Fotos werden nicht hochgeladen. Rechenzeit je nach Gerät und Fotozahl: einige Sekunden bis einige Minuten.</p>
     </section>

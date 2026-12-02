@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fossile Energieträger: Gasabrechnung, Heizöl, Verbrennung und CO₂ – Formeln &amp; Rechner</title>
+  <meta name="description" content="Fossile Energieträger rechnen: Gasabrechnung mit Zustandszahl und Brennwert, Heizöl von Litern in kWh, Kohlenstoff und CO₂ bei der Verbrennung, Wasserdampf und Brennwertnutzung, Luftbedarf und Vorräte von Erdöl, Erdgas und Kohle.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <script src="../assets/basis.js"></script>
+</head>
+
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite" data-rechner data-merken>
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div class="faq">
+        <details><summary>Welche Energieträger sind fossil?</summary><p>Erdöl und die daraus hergestellten Produkte (Heizöl, Benzin, Diesel, Flüssiggas), Erdgas, Steinkohle, Braunkohle und Torf. Sie sind über Millionen Jahre aus abgestorbenen Pflanzen und Kleinstlebewesen unter Luftabschluss, Druck und Wärme entstanden und wachsen nicht in menschlichen Zeiträumen nach.</p></details>
+        <details><summary>Wie rechnet der Gasversorger Kubikmeter in kWh um?</summary><p>Verbrauch in m³ mal Zustandszahl mal Brennwert: E = V · z · H<sub>s,eff</sub>. Die Zustandszahl rechnet das Gasvolumen am Zähler auf den Normzustand um (Druck und Temperatur), sie liegt meist zwischen 0,93 und 0,98. Beide Werte stehen auf der Rechnung.</p></details>
+        <details><summary>Warum entsteht beim Verbrennen so viel CO₂?</summary><p>Jedes Kohlenstoffatom verbindet sich mit zwei Sauerstoffatomen aus der Luft. Aus 12 g Kohlenstoff werden so 44 g CO₂ – das 3,67-Fache. Ein Liter Heizöl mit rund 0,72 kg Kohlenstoff ergibt etwa 2,65 kg CO₂.</p></details>
+        <details><summary>Woher kommt das Kondensat im Brennwertkessel?</summary><p>Aus dem Wasserstoff im Brennstoff. Er verbrennt zu Wasserdampf. Kühlt das Abgas unter den Taupunkt (Erdgas rund 57 °C, Heizöl rund 47 °C), kondensiert der Dampf und gibt seine Verdampfungswärme ab.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+
+  <script src="../assets/katex/katex.min.js"></script>
+  <script src="../assets/rechner.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const bewegungAus = false;
+    const R = Rechner, z = R.zahl, tz = R.tz, E = R.E, F = R.farbe;
+    const T = function (cx, s, x, y, a, g, f, c) { R.Z.text(cx, s, x, y, a || 'left', g || 11, !!f, c); };
+    const u = function (w, n, e) { return tz(w, n) + '\\,\\text{' + String(e).replace(/²/g, '}^2\\text{').replace(/³/g, '}^3\\text{') + '}'; };
+    // Massenanteile Kohlenstoff und Wasserstoff, Dichte, Heizwert je kg, Brennwert je kg, Mindestluft m³/kg, Taupunkt Abgas
+    const BR = {
+      gas: { n: 'Erdgas H (Methan)', e: 'm³', rho: 0.78, c: 0.73, h: 0.23, hi: 13.0, hs: 14.4, luft: 12.3, tau: 57, farbe: '#2B6CB0' },
+      oel: { n: 'Heizöl EL', e: 'l', rho: 0.84, c: 0.86, h: 0.13, hi: 11.9, hs: 12.6, luft: 11.2, tau: 47, farbe: '#7A4B2A' },
+      propan: { n: 'Flüssiggas (Propan)', e: 'kg', rho: 1, c: 0.82, h: 0.18, hi: 12.9, hs: 14.0, luft: 12.1, tau: 53, farbe: '#4C6EF5' },
+      stein: { n: 'Steinkohle', e: 'kg', rho: 1, c: 0.80, h: 0.045, hi: 8.1, hs: 8.4, luft: 8.4, tau: 40, farbe: '#343A40' },
+      braun: { n: 'Braunkohlebrikett', e: 'kg', rho: 1, c: 0.55, h: 0.045, hi: 5.4, hs: 5.8, luft: 5.6, tau: 45, farbe: '#5C4033' }
+    };
+    // Statische Reichweite der Reserven (Jahre, Richtwerte nach BGR Energiestudie)
+    const REICH = [['Erdöl', 50, '#7A4B2A'], ['Erdgas', 50, '#2B6CB0'], ['Steinkohle', 130, '#343A40'], ['Braunkohle', 230, '#5C4033'], ['Uran (nicht fossil, aber endlich)', 60, '#868E96']];
+    R.seite({
+      titel: 'Fossile Energieträger',
+      einleitung: 'Erdgas, Heizöl, Flüssiggas und Kohle: Verbrauch aus der Gasabrechnung oder dem Tank in kWh umrechnen, Kohlenstoff, CO₂ und Wasserdampf der Verbrennung, Luftbedarf und wie viel die Brennwerttechnik zusätzlich herausholt.',
+      hilfe: 'Für Erdgas den Zählerstand und die Werte der Gasrechnung eintragen. Für die anderen Brennstoffe gilt die Menge im Feld „Verbrauch“.',
+      gruppen: [
+        { titel: 'Brennstoff', farbe: '#7A4B2A', felder: [
+          { k: 'br', name: 'Brennstoff', wahl: Object.keys(BR).map(function (k) { return [k, BR[k].n]; }) },
+          { k: 'menge', tex: 'V', name: 'Verbrauch (m³, l oder kg)', e: '', min: 1, max: 1e7, wenn: function (e) { return e.br !== 'gas'; } },
+          { k: 'alt', tex: 'Z_\\text{alt}', name: 'Zählerstand alt', e: 'm³', min: 0, max: 1e7, wenn: function (e) { return e.br === 'gas'; } },
+          { k: 'neu', tex: 'Z_\\text{neu}', name: 'Zählerstand neu', e: 'm³', min: 0, max: 1e7, wenn: function (e) { return e.br === 'gas'; } },
+          { k: 'zz', tex: 'z', name: 'Zustandszahl', e: '', min: 0.8, max: 1.1, wenn: function (e) { return e.br === 'gas'; }, hilfe: 'steht auf der Gasrechnung, meist 0,93 bis 0,98' },
+          { k: 'hs', tex: 'H_\\text{s,eff}', name: 'Brennwert laut Rechnung', e: 'kWh/m³', min: 8, max: 12.5, wenn: function (e) { return e.br === 'gas'; }, hilfe: 'H-Gas 10,5 bis 11,7, L-Gas 9,0 bis 10,2' }
+        ] },
+        { titel: 'Kessel und Preis', farbe: '#2B6CB0', felder: [
+          { k: 'kessel', name: 'Kessel', wahl: [['nt', 'Niedertemperaturkessel (ohne Kondensation)'], ['bw', 'Brennwertkessel']] },
+          { k: 'preis', tex: 'p', name: 'Arbeitspreis', e: 'ct/kWh', min: 1, max: 100 },
+          { k: 'co2preis', tex: 'p_{\\text{CO}_2}', name: 'CO₂-Preis', e: '€/t', min: 0, max: 500, hilfe: 'nationaler CO₂-Preis nach BEHG; ist im Brennstoffpreis enthalten' }
+        ] }
+      ],
+      beispiel: { br: 'gas', menge: 2000, alt: 12450, neu: 14280, zz: 0.9552, hs: 11.25, kessel: 'bw', preis: 11, co2preis: 55 },
+      rechne: function (e) {
+        const b = BR[e.br], r = { b: b };
+        if (e.br === 'gas') {
+          r.V = Math.max(0, e.neu - e.alt); r.Vn = r.V * e.zz; r.Es = r.Vn * e.hs; r.hsKg = e.hs / b.rho; r.mKg = r.Vn * b.rho;
+          if (e.neu < e.alt) r.fehler = 'Der neue Zählerstand ist kleiner als der alte.';
+        } else { r.V = e.menge; r.mKg = e.menge * b.rho; r.Es = r.mKg * b.hs; }
+        r.Ei = r.Es * b.hi / b.hs;
+        r.mC = r.mKg * b.c; r.mCO2 = r.mC * 44 / 12; r.mH2O = r.mKg * b.h * 18 / 2; r.luft = r.mKg * b.luft;
+        r.nutz = e.kessel === 'bw' ? r.Ei * 1.04 : r.Ei * 0.92; r.kond = Math.max(0, r.nutz - r.Ei * 0.92);
+        r.kosten = r.Es * e.preis / 100; r.co2kosten = r.mCO2 / 1000 * e.co2preis; r.fCO2 = r.mCO2 / Math.max(1, r.Ei) * 1000;
+        return r;
+      },
+      ergebnis: function (r, e, H) {
+        const b = r.b;
+        if (r.fehler) H.meldung(r.fehler, true);
+        if (e.br === 'gas') H.meldung('Abgerechnet wird nach Brennwert: ' + z(r.Vn, 0) + ' m³ im Normzustand × ' + z(e.hs, 2) + ' kWh/m³. Auf den Heizwert bezogen sind es ' + z(r.Ei, 0) + ' kWh.');
+        if (e.kessel === 'nt') H.meldung('Ohne Kondensation geht die Verdampfungswärme von ' + z(r.mH2O, 0) + ' kg Wasserdampf durch den Schornstein – mit einem Brennwertkessel ließen sich rund ' + z(r.Ei * 0.12, 0) + ' kWh mehr nutzen.');
+        H.urteil(null, z(r.mCO2 / 1000, 2) + ' t CO₂');
+        H.kacheln([
+          [z(r.Es, 0) + ' kWh', 'Energie nach Brennwert H_s', b.farbe],
+          [z(r.Ei, 0) + ' kWh', 'Energie nach Heizwert H_i', '#868E96'],
+          [z(r.mCO2 / 1000, 2) + ' t', 'CO₂ aus ' + z(r.mC, 0) + ' kg Kohlenstoff', '#C0392B'],
+          [z(r.mH2O, 0) + ' kg', 'Wasserdampf im Abgas (Taupunkt etwa ' + b.tau + ' °C)', '#5DADE2'],
+          [z(r.luft, 0) + ' m³', 'Mindestluftbedarf für die Verbrennung', '#ADB5BD'],
+          [z(r.kosten, 0) + ' €', 'Kosten, davon CO₂-Preis ' + z(r.co2kosten, 0) + ' €', '#A16207']
+        ]);
+        H.tabelle('Statische Reichweite der Reserven (Richtwerte)', ['Rohstoff', 'Jahre bei heutiger Förderung'], REICH.map(function (x) { return [x[0], '≈ ' + x[1]]; }), { zahl: [1] });
+        H.tabelle('Zusammensetzung und Kennwerte', ['Brennstoff', 'Kohlenstoff', 'Wasserstoff', 'H_i kWh/kg', 'H_s kWh/kg', 'Luft m³/kg', 'Taupunkt'],
+          Object.keys(BR).map(function (k) { const x = BR[k]; return [x.n, z(x.c * 100, 0) + ' %', z(x.h * 100, 1) + ' %', z(x.hi, 1), z(x.hs, 1), z(x.luft, 1), x.tau + ' °C']; }), { zahl: [1, 2, 3, 4, 5, 6] });
+      },
+      weg: function (r, e) {
+        const b = r.b, w = [];
+        if (e.br === 'gas') {
+          w.push(['Gasverbrauch', 'V = Z_\\text{neu} - Z_\\text{alt} = ' + tz(e.neu, 0) + ' - ' + tz(e.alt, 0) + ' = ' + E(u(r.V, 0, 'm³'))]);
+          w.push(['Energie (Abrechnung)', 'E = V \\cdot z \\cdot H_\\text{s,eff} = ' + tz(r.V, 0) + ' \\cdot ' + tz(e.zz, 4) + ' \\cdot ' + tz(e.hs, 2) + '\\,\\tfrac{\\text{kWh}}{\\text{m}^3} = ' + E(u(r.Es, 0, 'kWh'))]);
+        } else w.push(['Energie', 'E = m \\cdot H_\\text{s} = ' + tz(r.mKg, 0) + '\\,\\text{kg} \\cdot ' + tz(b.hs, 1) + '\\,\\tfrac{\\text{kWh}}{\\text{kg}} = ' + E(u(r.Es, 0, 'kWh'))]);
+        w.push(['Heizwert', 'E_\\text{i} = E \\cdot \\frac{H_\\text{i}}{H_\\text{s}} = ' + tz(r.Es, 0) + ' \\cdot \\frac{' + tz(b.hi, 1) + '}{' + tz(b.hs, 1) + '} = ' + E(u(r.Ei, 0, 'kWh'))]);
+        w.push(['Kohlenstoff', 'm_\\text{C} = m \\cdot w_\\text{C} = ' + tz(r.mKg, 0) + '\\,\\text{kg} \\cdot ' + tz(b.c, 2) + ' = ' + E(u(r.mC, 0, 'kg'))]);
+        w.push(['CO₂', 'm_{\\text{CO}_2} = m_\\text{C} \\cdot \\frac{44}{12} = ' + tz(r.mC, 0) + ' \\cdot 3{,}67 = ' + E(u(r.mCO2, 0, 'kg'))]);
+        w.push(['Wasserdampf', 'm_{\\text{H}_2\\text{O}} = m \\cdot w_\\text{H} \\cdot \\frac{18}{2} = ' + tz(r.mKg, 0) + ' \\cdot ' + tz(b.h, 3) + ' \\cdot 9 = ' + E(u(r.mH2O, 0, 'kg'))]);
+        return w;
+      },
+      loeser: {
+        titel: 'Gasabrechnung und CO₂ – in jede Richtung',
+        hilfe: 'Zum Beispiel: Der Zähler zeigt 1 830 m³ Verbrauch, Zustandszahl 0,955, Brennwert 11,2 kWh/m³ – wie viele kWh werden berechnet? Wie viel CO₂ entsteht aus 600 kg Kohlenstoff?',
+        felder: [
+          { k: 'V', tex: 'V', name: 'Gasverbrauch am Zähler', e: 'm³', min: 1, max: 1e7 },
+          { k: 'zz', tex: 'z', name: 'Zustandszahl', e: '', min: 0.8, max: 1.1, fest: true },
+          { k: 'hs', tex: 'H_\\text{s,eff}', name: 'Brennwert', e: 'kWh/m³', min: 8, max: 12.5 },
+          { k: 'Es', tex: 'E', name: 'abgerechnete Energie', e: 'kWh', min: 1, max: 1e8 },
+          { k: 'p', tex: 'p', name: 'Arbeitspreis', e: 'ct/kWh', min: 1, max: 100 },
+          { k: 'K', tex: 'K', name: 'Kosten', e: '€', min: 0.1, max: 1e8 },
+          { k: 'mC', tex: 'm_\\text{C}', name: 'Kohlenstoff im Brennstoff', e: 'kg', min: 0.01, max: 1e8 },
+          { k: 'mCO2', tex: 'm_{\\text{CO}_2}', name: 'entstehendes CO₂', e: 'kg', min: 0.01, max: 1e9 }
+        ],
+        beispiel: { V: 1830, zz: 0.955, hs: 11.2, p: 11, mC: 600 },
+        gleichungen: [
+          { name: 'Gasabrechnung', v: ['Es', 'V', 'zz', 'hs'], f: function (x) { return [x.Es, x.V * x.zz * x.hs]; },
+            loese: { Es: function (x) { return x.V * x.zz * x.hs; }, V: function (x) { return x.Es / (x.zz * x.hs); }, hs: function (x) { return x.Es / (x.V * x.zz); }, zz: function (x) { return x.Es / (x.V * x.hs); } },
+            weg: function (k, x) {
+              if (k === 'Es') return 'E = V \\cdot z \\cdot H_\\text{s,eff} = ' + tz(x.V, 0) + '\\,\\text{m}^3 \\cdot ' + tz(x.zz, 3) + ' \\cdot ' + tz(x.hs, 2) + '\\,\\tfrac{\\text{kWh}}{\\text{m}^3} = ' + E(u(x.Es, 0, 'kWh'));
+              if (k === 'V') return 'V = \\frac{E}{z \\cdot H_\\text{s,eff}} = \\frac{' + tz(x.Es, 0) + '}{' + tz(x.zz, 3) + ' \\cdot ' + tz(x.hs, 2) + '} = ' + E(u(x.V, 0, 'm³'));
+              if (k === 'hs') return 'H_\\text{s,eff} = \\frac{E}{V \\cdot z} = \\frac{' + tz(x.Es, 0) + '}{' + tz(x.V, 0) + ' \\cdot ' + tz(x.zz, 3) + '} = ' + E(u(x.hs, 2, 'kWh/m³'));
+              return 'z = \\frac{E}{V \\cdot H_\\text{s,eff}} = ' + E(tz(x.zz, 3));
+            } },
+          { name: 'Kosten', v: ['K', 'Es', 'p'], f: function (x) { return [x.K, x.Es * x.p / 100]; },
+            loese: { K: function (x) { return x.Es * x.p / 100; }, Es: function (x) { return x.K * 100 / x.p; }, p: function (x) { return x.K * 100 / x.Es; } },
+            weg: function (k, x) {
+              if (k === 'K') return 'K = E \\cdot p = ' + tz(x.Es, 0) + '\\,\\text{kWh} \\cdot ' + tz(x.p / 100, 3) + '\\,\\tfrac{\\text{€}}{\\text{kWh}} = ' + E(u(x.K, 2, '€'));
+              if (k === 'Es') return 'E = \\frac{K}{p} = \\frac{' + tz(x.K, 2) + '\\,\\text{€}}{' + tz(x.p / 100, 3) + '\\,\\text{€/kWh}} = ' + E(u(x.Es, 0, 'kWh'));
+              return 'p = \\frac{K}{E} = \\frac{' + tz(x.K, 2) + '\\,\\text{€}}{' + tz(x.Es, 0) + '\\,\\text{kWh}} = ' + E(u(x.p, 2, 'ct/kWh'));
+            } },
+          { name: 'Verbrennung von Kohlenstoff', v: ['mCO2', 'mC'], f: function (x) { return [x.mCO2, x.mC * 44 / 12]; },
+            loese: { mCO2: function (x) { return x.mC * 44 / 12; }, mC: function (x) { return x.mCO2 * 12 / 44; } },
+            weg: function (k, x) {
+              if (k === 'mCO2') return 'm_{\\text{CO}_2} = m_\\text{C} \\cdot \\frac{44}{12} = ' + tz(x.mC, 1) + '\\,\\text{kg} \\cdot 3{,}67 = ' + E(u(x.mCO2, 1, 'kg'));
+              return 'm_\\text{C} = m_{\\text{CO}_2} \\cdot \\frac{12}{44} = ' + tz(x.mCO2, 1) + '\\,\\text{kg} \\cdot 0{,}273 = ' + E(u(x.mC, 1, 'kg'));
+            } }
+        ]
+      },
+      sammlung: [
+        ['Gasabrechnung', 'E = V \\cdot z \\cdot H_\\text{s,eff}', 'V am Zähler in m³, Zustandszahl z rechnet auf 0 °C und 1 013 mbar um'],
+        ['Zustandszahl', 'z = \\frac{T_\\text{n}}{T} \\cdot \\frac{p_\\text{amb} + p_\\text{e}}{p_\\text{n}}', 'T_n = 273,15 K, p_n = 1 013,25 mbar, p_e Überdruck am Zähler'],
+        ['Heizwert und Brennwert', 'E_\\text{i} = E_\\text{s} \\cdot \\frac{H_\\text{i}}{H_\\text{s}}', 'Erdgas H_i/H_s ≈ 0,90, Heizöl ≈ 0,94'],
+        ['Kohlenstoff verbrennt', '\\text{C} + \\text{O}_2 \\rightarrow \\text{CO}_2 \\qquad m_{\\text{CO}_2} = m_\\text{C} \\cdot \\tfrac{44}{12}', '12 g Kohlenstoff ergeben 44 g CO₂'],
+        ['Methan verbrennt', '\\text{CH}_4 + 2\\,\\text{O}_2 \\rightarrow \\text{CO}_2 + 2\\,\\text{H}_2\\text{O}', 'Hauptbestandteil von Erdgas'],
+        ['Wasserstoff verbrennt', 'm_{\\text{H}_2\\text{O}} = m_\\text{H} \\cdot \\tfrac{18}{2}', 'der Wasserdampf kondensiert im Brennwertkessel'],
+        ['Heizöl', '1\\,\\text{l} \\approx 10\\,\\text{kWh} \\approx 2{,}65\\,\\text{kg}\\ \\text{CO}_2', 'Dichte 0,84 kg/l']
+      ],
+      quellen: 'DVGW-Arbeitsblatt G 685 (Gasabrechnung, Zustandszahl), DIN 51603-1 (Heizöl EL), DIN EN 437 (Gasfamilien H und L), Gebäudeenergiegesetz Anlage 9, Brennstoffemissionshandelsgesetz (BEHG), BGR-Energiestudie (Reserven). Zusammensetzungen sind typische Mittelwerte.',
+      bild: { titel: 'Verbrennung', label: 'Flamme mit Brennstoff, Luft und Abgas aus CO₂ und Wasserdampf', animiert: !bewegungAus,
+        hoehe: function (B) { return B < 520 ? 300 : 260; },
+        hinweis: function () { return 'Links strömen Brennstoff und Luft ein, rechts verlassen CO₂ (rot) und Wasserdampf (blau) die Flamme.'; },
+        zeichne: function (cx, B, H, t, r) {
+          const mx = B / 2, my = H / 2 + 10, s = Math.min(B, 520) / 520;
+          // Flamme
+          for (let i = 0; i < 3; i++) {
+            const h = (70 - i * 18) * s * (1 + 0.08 * Math.sin(t / 120 + i)), w = (34 - i * 9) * s;
+            cx.fillStyle = ['rgba(232,89,12,.75)', 'rgba(250,176,5,.85)', 'rgba(255,240,180,.95)'][i];
+            cx.beginPath(); cx.moveTo(mx - w, my + 20 * s); cx.quadraticCurveTo(mx - w * 1.1, my - h * 0.4, mx, my - h); cx.quadraticCurveTo(mx + w * 1.1, my - h * 0.4, mx + w, my + 20 * s); cx.closePath(); cx.fill();
+          }
+          const teil = function (x, y, rr, f) { cx.fillStyle = f; cx.beginPath(); cx.arc(x, y, rr, 0, 2 * Math.PI); cx.fill(); };
+          for (let k = 0; k < 8; k++) {
+            const p = ((t / 1600 + k / 8) % 1);
+            teil(12 + p * (mx - 50 * s - 12), my + 6 + Math.sin(k * 2.1) * 26 * s, 4, r.b.farbe);
+            teil(12 + p * (mx - 50 * s - 12), my - 30 * s + Math.sin(k * 1.3) * 12 * s, 3, '#ADB5BD');
+            const q = ((t / 1400 + k / 8) % 1), x2 = mx + 40 * s + q * (B - mx - 52 * s);
+            teil(x2, my - 40 * s - q * 30 * s + Math.sin(k) * 14 * s, k % 3 === 2 ? 3 : 4, k % 3 === 2 ? '#5DADE2' : '#C0392B');
+          }
+          T(cx, r.b.n, 12, 18, 'left', 12, true, r.b.farbe); T(cx, 'Luft ' + z(r.luft, 0) + ' m³', 12, 34, 'left', 11, false, F('--text'));
+          T(cx, 'CO₂ ' + z(r.mCO2 / 1000, 2) + ' t', B - 12, 18, 'right', 12, true, '#C0392B'); T(cx, 'H₂O ' + z(r.mH2O, 0) + ' kg', B - 12, 34, 'right', 11, true, '#5DADE2');
+          T(cx, 'C + O₂ → CO₂', mx, H - 12, 'center', 12, true, F('--text'));
+        } }
+    });
+  })();
+  </script>
+</body>
+</html>

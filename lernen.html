@@ -1283,7 +1283,11 @@
       ['dach', 'Dachdecker/-in und Klempner/-in', ['Dach und Klempnerei', 'Arbeitsschutz'], ['mechanik/kraefte.html', 'mechanik/flaschenzug-anschlagmittel.html', 'heizung/u-wert.html', 'heizung/feuchte-schimmel.html']],
       ['mecha', 'Mechatroniker/-in', ['Mechanik', 'Elektrotechnik', 'Steuerungstechnik'], ['physik/druck-auftrieb.html', 'physik/schwingungen-wellen.html']],
       ['mathe', 'Mathe-Grundlagen: Brüche, Komma, Dezimalzahlen', ['Mathematik'], ['geld/mehrwertsteuer-skonto.html', 'geld/aufmass-abrechnung.html']],
-      ['kauf', 'Kalkulation und Wirtschaft im Handwerk', ['Geld und Kalkulation'], []]
+      ['kauf', 'Kalkulation und Wirtschaft im Handwerk', ['Geld und Kalkulation'], []],
+      ['wp', 'Wärmepumpen', [], ['heizung/waermepumpe.html', 'heizung/waermepumpenarten.html', 'heizung/waermepumpe-simulation.html']],
+      ['wp-arten', 'Wärmepumpenarten', [], ['heizung/waermepumpenarten.html', 'heizung/waermepumpe.html']],
+      ['energietraeger', 'Energieträger', [], ['heizung/energietraeger.html', 'heizung/fossile-energietraeger.html', 'geld/energiekosten.html']],
+      ['fossil', 'Fossile Energieträger', [], ['heizung/fossile-energietraeger.html', 'heizung/energietraeger.html', 'heizung/abgasmessung.html']]
     ];
 
     // ---------- Prüfung: Fragen, Drucken, Teilen ----------
@@ -1801,14 +1805,14 @@
       let pos = 0;
       (function naechste() {
         if (K !== mein) return;
-        if (mein.b.length >= um[1] || pos >= reihe.length * 3 || !reihe.length) {
+        if (mein.b.length >= um[1] || pos >= Math.max(reihe.length * 3, um[1] * 3) || !reihe.length) {
           if (!mein.a.length && !mein.b.length) { K = null; box.textContent = ''; box.append(el('p', 'warte', 'Aus den gewählten Themen ließ sich keine Arbeit bilden. Bitte andere Themen wählen.')); return; }
           mein.antA = mein.a.map(function () { return ''; }); mein.antB = mein.b.map(function (x) { return x.teile.map(function () { return ''; }); });
           mein.max = kaMax(mein);
           mein.phase = 'bereit'; if (modus === 'klassenarbeit') kaBereit(); return;
         }
         const pfad = reihe[pos % reihe.length], runde = Math.floor(pos / reihe.length); pos++;
-        if (runde > 0 && mein.b.length && reihe.length > 1 && mein.b.filter(function (x) { return x.pfad === pfad; }).length >= runde + 1) { naechste(); return; }
+        if (runde > 0 && mein.b.length && reihe.length > 1 && runde < 3 && mein.b.filter(function (x) { return x.pfad === pfad; }).length >= runde + 1) { naechste(); return; }
         lade(pfad).then(function (d) {
           if (K !== mein || !d.loeser || !d.loeser.length) return;
           const lo = zufall(d.loeser), s = kaSzenario(lo);

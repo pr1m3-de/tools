@@ -65,6 +65,52 @@
       ],
       beispiel: BEISPIEL,
       rechne: rechne, ergebnis: ergebnis, weg: weg,
+      loeser: {
+        titel: 'Leistungszahl und Jahresarbeitszahl – in jede Richtung',
+        hilfe: 'Zum Beispiel: Wie groß ist die Leistungszahl bei 35 °C Vorlauf und 0 °C Quelle mit Gütegrad 0,5? Wie viel Strom braucht die Wärmepumpe für 8 kW Heizleistung?',
+        felder: [
+          { k: 'tV', tex: '\\vartheta_\\text{V}', name: 'Vorlauftemperatur (warme Seite)', e: '°C', min: 20, max: 80 },
+          { k: 'tQ', tex: '\\vartheta_\\text{Q}', name: 'Quelltemperatur (kalte Seite)', e: '°C', min: -25, max: 25 },
+          { k: 'ec', tex: '\\varepsilon_\\text{C}', name: 'Carnot-Leistungszahl', e: '', min: 1.5, max: 40 },
+          { k: 'eta', tex: '\\eta_\\text{C}', name: 'Gütegrad', e: '', min: 0.2, max: 0.75 },
+          { k: 'eps', tex: '\\varepsilon', name: 'Leistungszahl (COP)', e: '', min: 1, max: 12 },
+          { k: 'Q', tex: '\\dot Q', name: 'Heizleistung', e: 'kW', min: 0.5, max: 500 },
+          { k: 'Pel', tex: 'P_\\text{el}', name: 'elektrische Leistung', e: 'kW', min: 0.05, max: 300 },
+          { k: 'QH', tex: 'Q_\\text{H}', name: 'Wärme im Jahr', e: 'kWh', min: 100, max: 1e7 },
+          { k: 'W', tex: 'W_\\text{el}', name: 'Strom im Jahr', e: 'kWh', min: 10, max: 1e7 },
+          { k: 'beta', tex: '\\beta', name: 'Jahresarbeitszahl', e: '', min: 1, max: 8 }
+        ],
+        beispiel: { tV: 35, tQ: 0, eta: 0.5, Q: 8, QH: 16000, beta: 3.8 },
+        gleichungen: [
+          { name: 'Carnot-Leistungszahl', v: ['ec', 'tV', 'tQ'], f: function (x) { return [x.ec, (x.tV + 273.15) / (x.tV - x.tQ)]; },
+            loese: { ec: function (x) { return (x.tV + 273.15) / (x.tV - x.tQ); }, tQ: function (x) { return x.tV - (x.tV + 273.15) / x.ec; } },
+            weg: function (k, x) {
+              if (k === 'ec') return '\\varepsilon_\\text{C} = \\frac{T_\\text{V}}{T_\\text{V} - T_\\text{Q}} = \\frac{' + tz(x.tV + 273.15, 2) + '\\,\\text{K}}{' + tz(x.tV - x.tQ, 1) + '\\,\\text{K}} = ' + E(tz(x.ec, 2));
+              return '\\vartheta_\\text{Q} = \\vartheta_\\text{V} - \\frac{T_\\text{V}}{\\varepsilon_\\text{C}} = ' + tz(x.tV, 1) + ' - \\frac{' + tz(x.tV + 273.15, 2) + '}{' + tz(x.ec, 2) + '} = ' + E(tz(x.tQ, 1) + '\\,°\\text{C}');
+            } },
+          { name: 'Gütegrad', v: ['eps', 'eta', 'ec'], f: function (x) { return [x.eps, x.eta * x.ec]; },
+            loese: { eps: function (x) { return x.eta * x.ec; }, eta: function (x) { return x.eps / x.ec; }, ec: function (x) { return x.eps / x.eta; } },
+            weg: function (k, x) {
+              if (k === 'eps') return '\\varepsilon = \\eta_\\text{C} \\cdot \\varepsilon_\\text{C} = ' + tz(x.eta, 2) + ' \\cdot ' + tz(x.ec, 2) + ' = ' + E(tz(x.eps, 2));
+              if (k === 'eta') return '\\eta_\\text{C} = \\frac{\\varepsilon}{\\varepsilon_\\text{C}} = \\frac{' + tz(x.eps, 2) + '}{' + tz(x.ec, 2) + '} = ' + E(tz(x.eta, 3));
+              return '\\varepsilon_\\text{C} = \\frac{\\varepsilon}{\\eta_\\text{C}} = ' + E(tz(x.ec, 2));
+            } },
+          { name: 'Leistungszahl', v: ['Q', 'eps', 'Pel'], f: function (x) { return [x.Q, x.eps * x.Pel]; },
+            loese: { Q: function (x) { return x.eps * x.Pel; }, Pel: function (x) { return x.Q / x.eps; }, eps: function (x) { return x.Q / x.Pel; } },
+            weg: function (k, x) {
+              if (k === 'Pel') return 'P_\\text{el} = \\frac{\\dot Q}{\\varepsilon} = \\frac{' + tz(x.Q, 2) + '\\,\\text{kW}}{' + tz(x.eps, 2) + '} = ' + E(tz(x.Pel, 2) + '\\,\\text{kW}');
+              if (k === 'Q') return '\\dot Q = \\varepsilon \\cdot P_\\text{el} = ' + tz(x.eps, 2) + ' \\cdot ' + tz(x.Pel, 2) + '\\,\\text{kW} = ' + E(tz(x.Q, 2) + '\\,\\text{kW}');
+              return '\\varepsilon = \\frac{\\dot Q}{P_\\text{el}} = \\frac{' + tz(x.Q, 2) + '}{' + tz(x.Pel, 2) + '} = ' + E(tz(x.eps, 2));
+            } },
+          { name: 'Jahresarbeitszahl', v: ['QH', 'beta', 'W'], f: function (x) { return [x.QH, x.beta * x.W]; },
+            loese: { QH: function (x) { return x.beta * x.W; }, W: function (x) { return x.QH / x.beta; }, beta: function (x) { return x.QH / x.W; } },
+            weg: function (k, x) {
+              if (k === 'W') return 'W_\\text{el} = \\frac{Q_\\text{H}}{\\beta} = \\frac{' + tz(x.QH, 0) + '\\,\\text{kWh}}{' + tz(x.beta, 2) + '} = ' + E(tz(x.W, 0) + '\\,\\text{kWh}');
+              if (k === 'QH') return 'Q_\\text{H} = \\beta \\cdot W_\\text{el} = ' + tz(x.beta, 2) + ' \\cdot ' + tz(x.W, 0) + '\\,\\text{kWh} = ' + E(tz(x.QH, 0) + '\\,\\text{kWh}');
+              return '\\beta = \\frac{Q_\\text{H}}{W_\\text{el}} = \\frac{' + tz(x.QH, 0) + '}{' + tz(x.W, 0) + '} = ' + E(tz(x.beta, 2));
+            } }
+        ]
+      },
       sammlung: [
         ['Nötige Leistung', '\\dot Q_\\text{WP} = \\Phi_\\text{HL} \\cdot \\frac{24}{24 - t_\\text{S}} + n_\\text{P} \\cdot 0{,}25\\,\\text{kW}', 'Sperrzeiten werden über den Rest des Tages nachgeholt; 0,25 kW je Person für Warmwasser'],
         ['Heizlast bei Außentemperatur θ', '\\dot Q(\\theta) = \\Phi_\\text{HL} \\cdot \\frac{\\theta_\\text{HG} - \\theta}{\\theta_\\text{HG} - \\theta_\\text{e}}', 'linear bis zur Heizgrenze'],

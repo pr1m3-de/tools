@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wärmepumpenarten: Luft, Erdsonde, Kollektor, Grundwasser – Wärmequelle auslegen – Formeln &amp; Rechner</title>
+  <meta name="description" content="Wärmepumpenarten vergleichen und die Wärmequelle auslegen: Luft-Wasser, Sole-Wasser mit Erdsonde oder Flächenkollektor, Wasser-Wasser mit Brunnen, Luft-Luft und Abluft. Entzugsleistung, Sondenlänge, Kollektorfläche, Brunnenförderung und Luftmenge.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <script src="../assets/basis.js"></script>
+</head>
+
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite" data-rechner data-merken>
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div class="faq">
+        <details><summary>Welche Wärmepumpenarten gibt es?</summary><p>Benannt wird nach Quelle und Senke: Luft-Wasser (Außenluft, gibt an Heizwasser ab), Sole-Wasser (Erdreich über Sonde oder Kollektor), Wasser-Wasser (Grundwasser über Förder- und Schluckbrunnen), Luft-Luft (Klimasplitgerät) und Abluft-Wärmepumpen in Lüftungsanlagen.</p></details>
+        <details><summary>Welche Wärmepumpe ist am effizientesten?</summary><p>Die mit der wärmsten und gleichmäßigsten Quelle: Grundwasser hat das ganze Jahr etwa 8 bis 12 °C, das Erdreich in 100 m Tiefe etwa 10 °C. Typische Jahresarbeitszahlen: Wasser-Wasser 4 bis 5, Sole-Wasser 4 bis 4,5, Luft-Wasser 3 bis 4.</p></details>
+        <details><summary>Wie lang muss eine Erdsonde sein?</summary><p>Entzugsleistung geteilt durch die spezifische Entzugsleistung des Bodens. Bei 50 W je Meter und 6 kW Entzug sind es 120 m. Die Entzugsleistung ist die Heizleistung minus die elektrische Leistung.</p></details>
+        <details><summary>Braucht man für eine Wärmepumpe eine Genehmigung?</summary><p>Erdsonden und Brunnen brauchen eine wasserrechtliche Erlaubnis der Unteren Wasserbehörde, Sonden über 100 m zusätzlich eine bergrechtliche Anzeige. Luft-Wasser-Wärmepumpen brauchen keine, müssen aber die Schallgrenzwerte der TA Lärm am Nachbarhaus einhalten.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+
+  <script src="../assets/katex/katex.min.js"></script>
+  <script src="../assets/rechner.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const bewegungAus = false;
+    const R = Rechner, z = R.zahl, tz = R.tz, E = R.E, F = R.farbe;
+    const T = function (cx, s, x, y, a, g, f, c) { R.Z.text(cx, s, x, y, a || 'left', g || 11, !!f, c); };
+    const u = function (w, n, e) { return tz(w, n) + '\\,\\text{' + String(e).replace(/²/g, '}^2\\text{').replace(/³/g, '}^3\\text{') + '}'; };
+    // Quelle: Name, Bauart, Quelltemperatur Winter, typische JAZ, Kosten Quelle, Genehmigung, Farbe
+    const ART = {
+      sonde: { n: 'Erdsonde', bau: 'Sole-Wasser', tq: 0, jaz: 4.3, kosten: 'hoch (Bohrung 60–100 €/m)', gen: 'Wasserbehörde, ab 100 m Bergamt', farbe: '#8B5A2B' },
+      kollektor: { n: 'Flächenkollektor', bau: 'Sole-Wasser', tq: -2, jaz: 4.0, kosten: 'mittel (Erdarbeiten)', gen: 'meist anzeigepflichtig', farbe: '#A0785A' },
+      brunnen: { n: 'Grundwasser (Brunnenpaar)', bau: 'Wasser-Wasser', tq: 10, jaz: 4.7, kosten: 'mittel bis hoch (zwei Brunnen, Wasseranalyse)', gen: 'Wasserbehörde', farbe: '#1C7ED6' },
+      luft: { n: 'Außenluft', bau: 'Luft-Wasser', tq: -7, jaz: 3.4, kosten: 'gering', gen: 'keine; Schall nach TA Lärm', farbe: '#5DADE2' },
+      abluft: { n: 'Abluft der Lüftungsanlage', bau: 'Abluft-Wasser / Abluft-Luft', tq: 20, jaz: 3.5, kosten: 'gering (mit Lüftungsanlage)', gen: 'keine', farbe: '#868E96' }
+    };
+    const BODEN = [['30', 'trockener Sand / Kies (30 W/m, 10 W/m²)', 30, 10], ['50', 'feuchter Lehm / Normalgestein (50 W/m, 25 W/m²)', 50, 25], ['70', 'wassergesättigter Kies, Festgestein (70 W/m, 35 W/m²)', 70, 35]];
+    function rechneArt(k, e) {
+      const a = ART[k], cop = e.art === k ? e.cop : a.jaz, Pel = e.Q / cop, QE = e.Q - Pel, b = BODEN.filter(function (x) { return x[0] === e.boden; })[0] || BODEN[1];
+      const o = { a: a, cop: cop, Pel: Pel, QE: QE };
+      if (k === 'sonde') { o.L = QE * 1000 / b[2]; o.mass = z(o.L, 0) + ' m Sonde'; o.anzahl = Math.ceil(o.L / 100); }
+      if (k === 'kollektor') { o.A = QE * 1000 / b[3]; o.mass = z(o.A, 0) + ' m² Kollektor'; }
+      if (k === 'brunnen') { o.V = QE * 0.86 / e.dT; o.mass = z(o.V, 2) + ' m³/h Grundwasser'; }
+      if (k === 'luft' || k === 'abluft') { o.VL = QE * 3600 / (1.2 * 1.0 * e.dTL); o.mass = z(o.VL, 0) + ' m³/h Luft'; }
+      return o;
+    }
+    R.seite({
+      titel: 'Wärmepumpenarten',
+      einleitung: 'Welche Wärmequelle passt? Für die gewählte Heizleistung zeigt der Rechner die Entzugsleistung aus der Umwelt und daraus Sondenlänge, Kollektorfläche, Grundwassermenge oder Luftmenge – und vergleicht alle Wärmepumpenarten mit typischer Jahresarbeitszahl, Kosten und Genehmigung.',
+      hilfe: 'Die Entzugsleistung des Bodens nach VDI 4640 gilt für etwa 1 800 Betriebsstunden im Jahr. Für die Ausführung bestimmt ein Geologe oder Brunnenbauer die genauen Werte.',
+      gruppen: [
+        { titel: 'Wärmepumpe', farbe: '#C2410C', felder: [
+          { k: 'Q', tex: '\\dot Q_\\text{WP}', name: 'Heizleistung', e: 'kW', min: 1, max: 500 },
+          { k: 'art', name: 'Wärmequelle', wahl: Object.keys(ART).map(function (k) { return [k, ART[k].n + ' (' + ART[k].bau + ')']; }) },
+          { k: 'cop', tex: '\\varepsilon', name: 'Leistungszahl im Auslegungspunkt', e: '', min: 1.5, max: 8 }
+        ] },
+        { titel: 'Quelle', farbe: '#8B5A2B', felder: [
+          { k: 'boden', name: 'Untergrund', wahl: BODEN.map(function (b) { return [b[0], b[1]]; }), wenn: function (e) { return e.art === 'sonde' || e.art === 'kollektor'; } },
+          { k: 'dT', tex: '\\Delta T_\\text{W}', name: 'Abkühlung des Grundwassers', e: 'K', min: 1, max: 8, wenn: function (e) { return e.art === 'brunnen'; } },
+          { k: 'dTL', tex: '\\Delta T_\\text{L}', name: 'Abkühlung der Luft im Verdampfer', e: 'K', min: 2, max: 15, wenn: function (e) { return e.art === 'luft' || e.art === 'abluft'; } }
+        ] }
+      ],
+      beispiel: { Q: 8, art: 'sonde', cop: 4.3, boden: '50', dT: 4, dTL: 6 },
+      rechne: function (e) {
+        const r = rechneArt(e.art, e);
+        r.alle = Object.keys(ART).map(function (k) { return [k, rechneArt(k, e)]; });
+        return r;
+      },
+      ergebnis: function (r, e, H) {
+        if (e.art === 'sonde' && r.L > 100) H.meldung('Über 100 m: auf ' + r.anzahl + ' Sonden verteilen (Abstand mindestens 6 m) oder eine tiefere Sonde mit bergrechtlicher Anzeige.');
+        if (e.art === 'kollektor') H.meldung('Der Kollektor liegt 1,2 bis 1,5 m tief, die Fläche darüber darf nicht überbaut oder versiegelt werden – sie wird von Sonne und Regen wieder aufgeladen.');
+        if (e.art === 'brunnen') H.meldung('Förder- und Schluckbrunnen mindestens 10 bis 15 m auseinander und in Fließrichtung des Grundwassers anordnen. Vorher Wasseranalyse (Eisen, Mangan) machen.');
+        if (e.art === 'luft') H.meldung('Bei −7 °C Außenluft sinkt die Leistungszahl, unter dem Bivalenzpunkt hilft ein Heizstab. Außengerät mit Abstand zum Nachbarn wegen Schall aufstellen.');
+        if (e.art === 'abluft' && r.VL > 400) H.meldung('So viel Abluft hat ein Einfamilienhaus nicht (üblich 100 bis 250 m³/h) – die Abluft-Wärmepumpe reicht nur für sehr gut gedämmte Häuser oder als Ergänzung.', true);
+        H.urteil(null, r.mass);
+        H.kacheln([
+          [z(r.QE, 2) + ' kW', 'Entzugsleistung aus der Umwelt (Kälteleistung)', r.a.farbe],
+          [z(r.Pel, 2) + ' kW', 'elektrische Leistung des Verdichters', '#E8590C'],
+          [r.mass, r.a.bau + ' mit ' + r.a.n, r.a.farbe],
+          [z(r.a.tq, 0) + ' °C', 'Quelltemperatur im Winter', '#5DADE2'],
+          [z(r.a.jaz, 1), 'typische Jahresarbeitszahl', '#2F9E44']
+        ]);
+        H.tabelle('Alle Wärmepumpenarten für ' + z(e.Q, 1) + ' kW', ['Wärmequelle', 'Bauart', 'Quelle im Winter', 'JAZ', 'Quelle auslegen', 'Kosten der Quelle', 'Genehmigung'],
+          r.alle.map(function (v) { const x = v[1]; return [x.a.n, x.a.bau, z(x.a.tq, 0) + ' °C', z(x.a.jaz, 1), x.mass, x.a.kosten, x.a.gen]; }), { zahl: [2, 3] });
+      },
+      weg: function (r, e) {
+        const w = [
+          ['Elektrische Leistung', 'P_\\text{el} = \\frac{\\dot Q_\\text{WP}}{\\varepsilon} = \\frac{' + tz(e.Q, 1) + '\\,\\text{kW}}{' + tz(r.cop, 2) + '} = ' + E(u(r.Pel, 2, 'kW'))],
+          ['Entzugsleistung', '\\dot Q_\\text{E} = \\dot Q_\\text{WP} - P_\\text{el} = ' + tz(e.Q, 1) + ' - ' + tz(r.Pel, 2) + ' = ' + E(u(r.QE, 2, 'kW'))]
+        ];
+        const b = BODEN.filter(function (x) { return x[0] === e.boden; })[0] || BODEN[1];
+        if (e.art === 'sonde') w.push(['Sondenlänge', 'L = \\frac{\\dot Q_\\text{E}}{q_\\text{S}} = \\frac{' + tz(r.QE * 1000, 0) + '\\,\\text{W}}{' + b[2] + '\\,\\text{W/m}} = ' + E(u(r.L, 0, 'm'))]);
+        if (e.art === 'kollektor') w.push(['Kollektorfläche', 'A = \\frac{\\dot Q_\\text{E}}{q_\\text{A}} = \\frac{' + tz(r.QE * 1000, 0) + '\\,\\text{W}}{' + b[3] + '\\,\\text{W/m}^2} = ' + E(u(r.A, 0, 'm²'))]);
+        if (e.art === 'brunnen') w.push(['Grundwasser', '\\dot V = \\frac{\\dot Q_\\text{E}}{c \\cdot \\Delta T} = \\frac{' + tz(r.QE, 2) + '\\,\\text{kW} \\cdot 0{,}86}{' + tz(e.dT, 1) + '\\,\\text{K}} = ' + E(u(r.V, 2, 'm³/h'))]);
+        if (e.art === 'luft' || e.art === 'abluft') w.push(['Luftmenge', '\\dot V = \\frac{\\dot Q_\\text{E}}{\\rho \\cdot c \\cdot \\Delta T} = \\frac{' + tz(r.QE, 2) + ' \\cdot 3600}{1{,}2 \\cdot 1{,}0 \\cdot ' + tz(e.dTL, 1) + '} = ' + E(u(r.VL, 0, 'm³/h'))]);
+        return w;
+      },
+      loeser: {
+        titel: 'Wärmequelle auslegen – in jede Richtung',
+        hilfe: 'Zum Beispiel: Eine Sole-Wasser-Wärmepumpe mit 9 kW und Leistungszahl 4,5 – wie lang muss die Sonde bei 50 W/m sein? Wie viel Grundwasser braucht eine Wasser-Wasser-Wärmepumpe bei 3 K Abkühlung?',
+        felder: [
+          { k: 'Q', tex: '\\dot Q_\\text{WP}', name: 'Heizleistung', e: 'kW', min: 0.5, max: 1000 },
+          { k: 'cop', tex: '\\varepsilon', name: 'Leistungszahl', e: '', min: 1.2, max: 9 },
+          { k: 'Pel', tex: 'P_\\text{el}', name: 'elektrische Leistung', e: 'kW', min: 0.05, max: 500 },
+          { k: 'QE', tex: '\\dot Q_\\text{E}', name: 'Entzugsleistung', e: 'kW', min: 0.1, max: 1000 },
+          { k: 'q', tex: 'q_\\text{S}', name: 'spezifische Entzugsleistung der Sonde', e: 'W/m', min: 10, max: 120 },
+          { k: 'L', tex: 'L', name: 'Sondenlänge', e: 'm', min: 1, max: 10000 },
+          { k: 'dT', tex: '\\Delta T', name: 'Abkühlung des Grundwassers', e: 'K', min: 1, max: 10 },
+          { k: 'V', tex: '\\dot V', name: 'Grundwassermenge', e: 'm³/h', min: 0.01, max: 1000 }
+        ],
+        beispiel: { Q: 9, cop: 4.5, q: 50, dT: 4 },
+        gleichungen: [
+          { name: 'Leistungszahl', v: ['Q', 'cop', 'Pel'], f: function (x) { return [x.Q, x.cop * x.Pel]; },
+            loese: { Q: function (x) { return x.cop * x.Pel; }, cop: function (x) { return x.Q / x.Pel; }, Pel: function (x) { return x.Q / x.cop; } },
+            weg: function (k, x) {
+              if (k === 'Pel') return 'P_\\text{el} = \\frac{\\dot Q_\\text{WP}}{\\varepsilon} = \\frac{' + tz(x.Q, 2) + '\\,\\text{kW}}{' + tz(x.cop, 2) + '} = ' + E(u(x.Pel, 2, 'kW'));
+              if (k === 'Q') return '\\dot Q_\\text{WP} = \\varepsilon \\cdot P_\\text{el} = ' + tz(x.cop, 2) + ' \\cdot ' + tz(x.Pel, 2) + '\\,\\text{kW} = ' + E(u(x.Q, 2, 'kW'));
+              return '\\varepsilon = \\frac{\\dot Q_\\text{WP}}{P_\\text{el}} = \\frac{' + tz(x.Q, 2) + '}{' + tz(x.Pel, 2) + '} = ' + E(tz(x.cop, 2));
+            } },
+          { name: 'Energiebilanz', v: ['QE', 'Q', 'Pel'], f: function (x) { return [x.QE, x.Q - x.Pel]; },
+            loese: { QE: function (x) { return x.Q - x.Pel; }, Q: function (x) { return x.QE + x.Pel; }, Pel: function (x) { return x.Q - x.QE; } },
+            weg: function (k, x) {
+              if (k === 'QE') return '\\dot Q_\\text{E} = \\dot Q_\\text{WP} - P_\\text{el} = ' + tz(x.Q, 2) + ' - ' + tz(x.Pel, 2) + ' = ' + E(u(x.QE, 2, 'kW'));
+              if (k === 'Q') return '\\dot Q_\\text{WP} = \\dot Q_\\text{E} + P_\\text{el} = ' + tz(x.QE, 2) + ' + ' + tz(x.Pel, 2) + ' = ' + E(u(x.Q, 2, 'kW'));
+              return 'P_\\text{el} = \\dot Q_\\text{WP} - \\dot Q_\\text{E} = ' + tz(x.Q, 2) + ' - ' + tz(x.QE, 2) + ' = ' + E(u(x.Pel, 2, 'kW'));
+            } },
+          { name: 'Sondenlänge', v: ['L', 'QE', 'q'], f: function (x) { return [x.L, x.QE * 1000 / x.q]; },
+            loese: { L: function (x) { return x.QE * 1000 / x.q; }, QE: function (x) { return x.L * x.q / 1000; }, q: function (x) { return x.QE * 1000 / x.L; } },
+            weg: function (k, x) {
+              if (k === 'L') return 'L = \\frac{\\dot Q_\\text{E}}{q_\\text{S}} = \\frac{' + tz(x.QE * 1000, 0) + '\\,\\text{W}}{' + tz(x.q, 0) + '\\,\\text{W/m}} = ' + E(u(x.L, 1, 'm'));
+              if (k === 'QE') return '\\dot Q_\\text{E} = L \\cdot q_\\text{S} = ' + tz(x.L, 1) + '\\,\\text{m} \\cdot ' + tz(x.q, 0) + '\\,\\text{W/m} = ' + E(u(x.QE, 2, 'kW'));
+              return 'q_\\text{S} = \\frac{\\dot Q_\\text{E}}{L} = \\frac{' + tz(x.QE * 1000, 0) + '\\,\\text{W}}{' + tz(x.L, 1) + '\\,\\text{m}} = ' + E(u(x.q, 1, 'W/m'));
+            } },
+          { name: 'Grundwassermenge', v: ['V', 'QE', 'dT'], f: function (x) { return [x.V, x.QE * 0.86 / x.dT]; },
+            loese: { V: function (x) { return x.QE * 0.86 / x.dT; }, QE: function (x) { return x.V * x.dT / 0.86; }, dT: function (x) { return x.QE * 0.86 / x.V; } },
+            weg: function (k, x) {
+              if (k === 'V') return '\\dot V = \\frac{\\dot Q_\\text{E} \\cdot 0{,}86}{\\Delta T} = \\frac{' + tz(x.QE, 2) + ' \\cdot 0{,}86}{' + tz(x.dT, 1) + '} = ' + E(u(x.V, 2, 'm³/h'));
+              if (k === 'QE') return '\\dot Q_\\text{E} = \\frac{\\dot V \\cdot \\Delta T}{0{,}86} = \\frac{' + tz(x.V, 2) + ' \\cdot ' + tz(x.dT, 1) + '}{0{,}86} = ' + E(u(x.QE, 2, 'kW'));
+              return '\\Delta T = \\frac{\\dot Q_\\text{E} \\cdot 0{,}86}{\\dot V} = ' + E(u(x.dT, 2, 'K'));
+            } }
+        ]
+      },
+      sammlung: [
+        ['Leistungszahl', '\\varepsilon = \\frac{\\dot Q_\\text{WP}}{P_\\text{el}}', 'Momentanwert; über ein Jahr: Jahresarbeitszahl β'],
+        ['Energiebilanz', '\\dot Q_\\text{WP} = \\dot Q_\\text{E} + P_\\text{el}', 'Heizleistung = Entzugsleistung aus der Umwelt + Antriebsleistung'],
+        ['Entzugsleistung', '\\dot Q_\\text{E} = \\dot Q_\\text{WP} \\cdot \\left(1 - \\frac{1}{\\varepsilon}\\right)', ''],
+        ['Erdsonde', 'L = \\frac{\\dot Q_\\text{E}}{q_\\text{S}}', 'q_S nach VDI 4640: 20 bis 70 W/m, Mittelwert 50 W/m'],
+        ['Flächenkollektor', 'A = \\frac{\\dot Q_\\text{E}}{q_\\text{A}}', 'q_A: 10 bis 40 W/m² je nach Boden, Verlegetiefe 1,2 bis 1,5 m'],
+        ['Grundwasser', '\\dot V = \\frac{\\dot Q_\\text{E}}{c \\cdot \\Delta T}', 'mit c = 1,163 kWh/(m³·K): V̇ in m³/h = Q̇_E in kW · 0,86 / ΔT'],
+        ['Luftmenge', '\\dot V_\\text{L} = \\frac{\\dot Q_\\text{E}}{\\rho\\, c_\\text{p}\\, \\Delta T}', 'ρ ≈ 1,2 kg/m³, c_p ≈ 1,0 kJ/(kg·K)']
+      ],
+      quellen: 'VDI 4640 Blatt 1 und 2 (Erdgekoppelte Wärmepumpen, Entzugsleistungen), VDI 4645 (Planung von Wärmepumpenanlagen), DIN EN 14511 (Leistungszahl), Wasserhaushaltsgesetz und Landeswassergesetze (Erlaubnis für Sonden und Brunnen), TA Lärm. Kosten und Jahresarbeitszahlen sind typische Richtwerte.',
+      bild: { titel: 'Wärmequelle', label: 'Haus mit Wärmepumpe und der gewählten Wärmequelle im Schnitt', animiert: !bewegungAus,
+        hoehe: function (B) { return B < 520 ? 330 : 300; },
+        hinweis: function (r) { return 'Die Punkte zeigen den Wärmestrom aus der Quelle (' + z(r.QE, 1) + ' kW) und den Strom (' + z(r.Pel, 1) + ' kW) – zusammen ergeben sie die Heizwärme.'; },
+        zeichne: function (cx, B, H, t, r, e) {
+          const boden = H * 0.42, hx = B * 0.5 - 50, hw = 100, hh = 70;
+          cx.fillStyle = 'rgba(93,173,226,.10)'; cx.fillRect(0, 0, B, boden);
+          cx.fillStyle = 'rgba(160,120,90,.25)'; cx.fillRect(0, boden, B, H - boden);
+          if (e.art === 'brunnen') { cx.fillStyle = 'rgba(28,126,214,.18)'; cx.fillRect(0, H * 0.72, B, H * 0.28); T(cx, 'Grundwasser 10 °C', 8, H - 8, 'left', 11, true, '#1C7ED6'); }
+          // Haus
+          cx.fillStyle = F('--flaeche') || '#fff'; cx.strokeStyle = F('--text'); cx.lineWidth = 2;
+          cx.beginPath(); cx.moveTo(hx, boden); cx.lineTo(hx, boden - hh); cx.lineTo(hx + hw / 2, boden - hh - 36); cx.lineTo(hx + hw, boden - hh); cx.lineTo(hx + hw, boden); cx.closePath(); cx.fill(); cx.stroke();
+          cx.fillStyle = '#C2410C'; cx.fillRect(hx + 14, boden - 30, 30, 26); T(cx, 'WP', hx + 29, boden - 13, 'center', 11, true, '#fff');
+          const quelle = r.a.farbe;
+          const fluss = function (pts, n, f) { for (let k = 0; k < n; k++) { const p = ((t / 2200 + k / n) % 1), seg = p * (pts.length - 1), i = Math.floor(seg), q = seg - i, a = pts[i], b = pts[Math.min(i + 1, pts.length - 1)]; cx.fillStyle = f; cx.beginPath(); cx.arc(a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, 3.2, 0, 2 * Math.PI); cx.fill(); } };
+          cx.strokeStyle = quelle; cx.lineWidth = 3;
+          if (e.art === 'sonde') { const sx = hx - 60; cx.beginPath(); cx.moveTo(hx + 20, boden - 4); cx.lineTo(sx, boden - 4); cx.lineTo(sx, H - 12); cx.moveTo(sx + 6, H - 12); cx.lineTo(sx + 6, boden + 4); cx.lineTo(hx + 30, boden + 4); cx.stroke(); fluss([[sx + 6, H - 12], [sx + 6, boden + 4], [hx + 30, boden + 4]], 6, quelle); T(cx, z(r.L, 0) + ' m', sx + 12, H - 16, 'left', 11, true, quelle); }
+          if (e.art === 'kollektor') { cx.beginPath(); for (let k = 0; k < 7; k++) { const y = boden + 26; cx.moveTo(30 + k * (B - 60) / 7, y); cx.lineTo(30 + (k + 0.6) * (B - 60) / 7, y); } cx.stroke(); fluss([[30, boden + 26], [B - 30, boden + 26], [hx + 30, boden - 4]], 8, quelle); T(cx, z(r.A, 0) + ' m² in 1,5 m Tiefe', 30, boden + 44, 'left', 11, true, quelle); }
+          if (e.art === 'brunnen') { const f1 = hx - 70, f2 = hx + hw + 70; cx.beginPath(); cx.moveTo(f1, H - 14); cx.lineTo(f1, boden - 4); cx.lineTo(hx + 20, boden - 4); cx.moveTo(hx + 40, boden - 4); cx.lineTo(f2, boden - 4); cx.lineTo(f2, H - 14); cx.stroke(); fluss([[f1, H - 14], [f1, boden - 4], [hx + 20, boden - 4]], 5, quelle); fluss([[hx + 40, boden - 4], [f2, boden - 4], [f2, H - 14]], 5, '#74C0FC'); T(cx, 'Förderbrunnen', f1 + 4, boden + 16, 'left', 10, true, quelle); T(cx, 'Schluckbrunnen', f2 - 4, boden + 16, 'right', 10, true, quelle); }
+          if (e.art === 'luft' || e.art === 'abluft') { const ax = e.art === 'luft' ? hx + hw + 30 : hx + hw / 2; cx.strokeStyle = quelle; cx.strokeRect(ax - (e.art === 'luft' ? 0 : 14), boden - (e.art === 'luft' ? 30 : hh + 10), 28, 26); for (let k = 0; k < 6; k++) { const p = ((t / 1500 + k / 6) % 1); cx.fillStyle = quelle; cx.beginPath(); cx.arc(ax + 60 - p * 50, boden - 40 - k * 6, 3, 0, 2 * Math.PI); cx.fill(); } T(cx, z(r.VL, 0) + ' m³/h Luft', B - 8, 18, 'right', 11, true, quelle); }
+          T(cx, r.a.bau + ' · ' + r.a.n, 8, 18, 'left', 12, true, quelle);
+          T(cx, 'ε ' + z(r.cop, 1) + ' · Entzug ' + z(r.QE, 1) + ' kW + Strom ' + z(r.Pel, 1) + ' kW', 8, 34, 'left', 11, false, F('--text'));
+        } }
+    });
+  })();
+  </script>
+</body>
+</html>

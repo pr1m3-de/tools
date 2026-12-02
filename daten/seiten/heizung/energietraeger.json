@@ -1,0 +1,28 @@
+{
+  "nr": 201,
+  "titel": "Energieträger vergleichen: Heizwert, Brennwert, CO₂ und Primärenergie",
+  "gruppe": "Wärmeerzeuger",
+  "bereich": "Heizungstechnik",
+  "auchIn": ["Geld und Kalkulation"],
+  "themen": ["Energieträger", "Primärenergie", "Endenergie", "Nutzenergie", "Heizwert", "Brennwert", "CO₂", "Primärenergiefaktor", "GEG", "Heizöl", "Erdgas", "Holzpellets", "Strom", "erneuerbare Energien"],
+  "text": "Energieträger fürs Heizen vergleichen: Nutz-, End- und Primärenergie, Heizwert und Brennwert, Brennstoffmenge, CO₂ nach GEG, Primärenergie und Kosten für Öl, Gas, Kohle, Holz, Strom und Wärmepumpe.",
+  "tex": "Q_\\text{E} = \\frac{Q_\\text{N}}{\\eta} = m \\cdot H_\\text{i}",
+  "verwandt": ["heizung/fossile-energietraeger.html", "heizung/waermepumpe.html", "geld/energiekosten.html", "heizung/heizlast.html"],
+  "projektmappe": {"nr": 361, "name": "Energieträger vergleichen", "farbe": "#C2410C"},
+  "fragen": [
+    ["Was ist Endenergie?", "die Energie, die beim Verbraucher ankommt, z. B. Heizöl im Tank oder Strom am Zähler", ["die Energie im Rohstoff vor der Förderung", "die Wärme, die im Raum genutzt wird", "die Energie, die im Kraftwerk verloren geht"], "Die Kette lautet Primärenergie → Endenergie → Nutzenergie."],
+    ["Welcher Energieträger ist ein Primärenergieträger?", "Rohöl", ["Heizöl EL", "Strom", "Fernwärme"], "Primärenergieträger kommen in der Natur vor; Heizöl, Strom und Fernwärme sind umgewandelte Sekundärenergieträger."],
+    ["Was ist Nutzenergie?", "die Energie, die der Verbraucher tatsächlich nutzt, z. B. die Wärme im Raum", ["die Energie, die im Tank lagert", "die Energie im Erdgasvorkommen", "die Energie, die über den Schornstein entweicht"], "Zwischen Endenergie und Nutzenergie liegen die Verluste des Wärmeerzeugers."],
+    ["Was unterscheidet den Brennwert vom Heizwert?", "Der Brennwert enthält zusätzlich die Kondensationswärme des Wasserdampfs im Abgas.", ["Der Brennwert gilt nur für feste Brennstoffe.", "Der Heizwert ist immer größer als der Brennwert.", "Der Brennwert ist der Preis je kWh."], "Brennwertkessel kühlen das Abgas unter den Taupunkt und nutzen diese Wärme."],
+    ["Welche Energiemenge hat etwa 1 Liter Heizöl EL?", "rund 10 kWh", ["rund 1 kWh", "rund 4,9 kWh", "rund 36 kWh"], "Heizwert etwa 10 kWh/l, Brennwert etwa 10,6 kWh/l."],
+    ["Was gibt der Primärenergiefaktor an?", "wie viel nicht erneuerbare Primärenergie für 1 kWh Endenergie aufgewendet wird", ["wie viel CO₂ je kWh entsteht", "den Wirkungsgrad des Kessels", "den Preis des Energieträgers"], "GEG: Öl und Gas 1,1, Netzstrom 1,8, Holz 0,2."],
+    ["Warum hat Netzstrom einen höheren Primärenergiefaktor als Erdgas?", "Weil ein Teil des Stroms in Kraftwerken mit Verlusten aus fossilen Brennstoffen erzeugt wird.", ["Weil Strom teurer ist.", "Weil Stromleitungen aus Kupfer sind.", "Weil Strom nicht gespeichert werden kann."], "Der Faktor 1,8 berücksichtigt Umwandlungs- und Leitungsverluste."],
+    ["Welcher Energieträger ist erneuerbar?", "Holzpellets", ["Braunkohle", "Erdgas", "Heizöl"], "Holz wächst nach und bindet beim Wachsen das CO₂, das beim Verbrennen frei wird."],
+    ["Wie viele Megajoule entsprechen 1 kWh?", "3,6 MJ", ["1 MJ", "36 MJ", "0,36 MJ"], "1 kWh = 1 000 W · 3 600 s = 3 600 000 J."],
+    ["Welcher Energieträger verursacht nach GEG je kWh die meisten CO₂-Emissionen?", "Braunkohle", ["Erdgas", "Holzpellets", "Heizöl"], "Braunkohle 430 g/kWh, Heizöl 310, Erdgas 240, Holz 20 g/kWh."],
+    ["Wie viel Prozent erneuerbare Energie fordert das GEG grundsätzlich für neu eingebaute Heizungen?", "65 %", ["25 %", "50 %", "100 %"], "Die 65-%-Regel gilt mit Übergangsfristen, gekoppelt an die kommunale Wärmeplanung."],
+    ["Warum kann ein Brennwertkessel einen Nutzungsgrad über 100 % haben?", "Weil der Nutzungsgrad auf den Heizwert bezogen wird, der Kessel aber auch die Kondensationswärme nutzt.", ["Weil er Energie aus dem Nichts erzeugt.", "Weil er mit Strom nachheizt.", "Weil der Zähler falsch misst."], "Bezogen auf den Brennwert bleibt er unter 100 %."],
+    ["Was ist ein Sekundärenergieträger?", "ein durch Umwandlung gewonnener Energieträger wie Strom, Heizöl oder Benzin", ["ein Energieträger aus zweiter Hand", "ein Energieträger, der nur nachts genutzt wird", "ein Rohstoff wie Steinkohle"], "Sekundärenergie entsteht in Raffinerien, Kraftwerken oder Kokereien."],
+    ["Eine Wärmepumpe hat eine Jahresarbeitszahl von 4. Wie viel Strom braucht sie für 16 000 kWh Wärme?", "4 000 kWh", ["16 000 kWh", "64 000 kWh", "1 600 kWh"], "W = Q / β = 16 000 kWh / 4."]
+  ]
+}

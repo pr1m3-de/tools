@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Energieträger vergleichen: Heizwert, Brennwert, CO₂ und Primärenergie – Formeln &amp; Rechner</title>
+  <meta name="description" content="Energieträger fürs Heizen vergleichen: Nutzenergie, Endenergie und Primärenergie, Heizwert und Brennwert, Brennstoffmenge, CO₂-Emissionen nach GEG und Kosten für Heizöl, Erdgas, Flüssiggas, Kohle, Pellets, Scheitholz, Strom und Wärmepumpe.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <script src="../assets/basis.js"></script>
+</head>
+
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite" data-rechner data-merken>
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div class="faq">
+        <details><summary>Was ist der Unterschied zwischen Primärenergie, Endenergie und Nutzenergie?</summary><p>Primärenergie steckt in den natürlichen Vorkommen (Rohöl, Erdgas, Kohle, Sonne, Wind). Endenergie kommt beim Verbraucher an – Heizöl im Tank, Gas am Zähler, Strom aus der Steckdose. Nutzenergie ist das, was am Ende gebraucht wird: Wärme im Raum. Auf jedem Schritt gehen Anteile verloren.</p></details>
+        <details><summary>Was ist der Unterschied zwischen Heizwert und Brennwert?</summary><p>Der Heizwert H<sub>i</sub> ist die Wärme bei der Verbrennung, wenn der Wasserdampf im Abgas gasförmig bleibt. Der Brennwert H<sub>s</sub> enthält zusätzlich die Kondensationswärme dieses Wasserdampfs. Brennwertkessel nutzen sie, deshalb können sie bezogen auf den Heizwert über 100 % Nutzungsgrad erreichen.</p></details>
+        <details><summary>Warum hat Strom einen hohen Primärenergiefaktor?</summary><p>Weil ein Teil des Stroms noch in Kraftwerken aus Kohle und Gas entsteht, deren Wirkungsgrad deutlich unter 100 % liegt. Das GEG setzt für Netzstrom den Faktor 1,8 an. Eine Wärmepumpe macht aus 1 kWh Strom aber 3 bis 4 kWh Wärme und gleicht das mehr als aus.</p></details>
+        <details><summary>Wie rechnet man Liter Heizöl in kWh um?</summary><p>1 Liter Heizöl EL hat einen Heizwert von etwa 10 kWh. 2 000 Liter entsprechen also rund 20 000 kWh Endenergie.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+
+  <script src="../assets/katex/katex.min.js"></script>
+  <script src="../assets/rechner.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const bewegungAus = false;
+    const R = Rechner, z = R.zahl, tz = R.tz, E = R.E, F = R.farbe;
+    const T = function (cx, s, x, y, a, g, f, c) { R.Z.text(cx, s, x, y, a || 'left', g || 11, !!f, c); };
+    const u = function (w, n, e) { return tz(w, n) + '\\,\\text{' + String(e).replace(/²/g, '}^2\\text{').replace(/³/g, '}^3\\text{').replace(/₂/g, '}_2\\text{') + '}'; };
+    // Heizwert H_i, Brennwert H_s je Einheit, CO₂-Äquivalent nach GEG Anlage 9 (g/kWh Endenergie, Heizwert), Primärenergiefaktor nicht erneuerbar nach GEG Anlage 4,
+    // üblicher Nutzungsgrad (bezogen auf H_i; bei Wärmepumpe die Jahresarbeitszahl), Preis je Einheit, fossil?
+    const TR = {
+      oel: { n: 'Heizöl EL', e: 'l', hi: 10.0, hs: 10.6, co: 310, fp: 1.1, eta: 0.95, preis: 1.0, fossil: true, farbe: '#7A4B2A' },
+      gas: { n: 'Erdgas H', e: 'm³', hi: 10.1, hs: 11.2, co: 240, fp: 1.1, eta: 0.98, preis: 1.15, fossil: true, farbe: '#2B6CB0' },
+      fluessig: { n: 'Flüssiggas (Propan)', e: 'kg', hi: 12.9, hs: 14.0, co: 270, fp: 1.1, eta: 0.97, preis: 1.5, fossil: true, farbe: '#4C6EF5' },
+      stein: { n: 'Steinkohle', e: 'kg', hi: 8.1, hs: 8.4, co: 400, fp: 1.1, eta: 0.75, preis: 0.6, fossil: true, farbe: '#343A40' },
+      braun: { n: 'Braunkohlebrikett', e: 'kg', hi: 5.4, hs: 5.8, co: 430, fp: 1.2, eta: 0.72, preis: 0.45, fossil: true, farbe: '#5C4033' },
+      pellet: { n: 'Holzpellets', e: 'kg', hi: 4.9, hs: 5.3, co: 20, fp: 0.2, eta: 0.9, preis: 0.35, fossil: false, farbe: '#C99A00' },
+      holz: { n: 'Scheitholz Buche', e: 'kg', hi: 4.2, hs: 4.9, co: 20, fp: 0.2, eta: 0.75, preis: 0.25, fossil: false, farbe: '#A0785A' },
+      strom: { n: 'Strom direkt', e: 'kWh', hi: 1, hs: 1, co: 560, fp: 1.8, eta: 1.0, preis: 0.35, fossil: false, farbe: '#E8590C' },
+      wp: { n: 'Strom für Wärmepumpe', e: 'kWh', hi: 1, hs: 1, co: 560, fp: 1.8, eta: 3.5, preis: 0.28, fossil: false, farbe: '#2F9E44' }
+    };
+    const WAHL = Object.keys(TR).map(function (k) { return [k, TR[k].n]; });
+    function rechneTraeger(k, QN, eta, preis) {
+      const t = TR[k], e = eta || t.eta, QE = QN / e, m = QE / t.hi;
+      return { t: t, eta: e, QE: QE, m: m, co: QE * t.co / 1e6, QP: QE * t.fp, K: m * (preis === undefined ? t.preis : preis), anteil: t.hs / t.hi };
+    }
+    R.seite({
+      titel: 'Energieträger vergleichen',
+      einleitung: 'Wie viel Brennstoff braucht ein Haus, wie viel CO₂ entsteht und wie viel Primärenergie steckt dahinter? Aus dem Wärmebedarf werden Endenergie, Brennstoffmenge, Emissionen nach GEG und Kosten – für den gewählten Energieträger und im Vergleich mit allen anderen.',
+      hilfe: 'Der Nutzungsgrad bezieht sich auf den Heizwert. Bei der Wärmepumpe steht hier die Jahresarbeitszahl.',
+      gruppen: [
+        { titel: 'Bedarf', farbe: '#C2410C', felder: [
+          { k: 'QN', tex: 'Q_\\text{N}', name: 'Wärmebedarf im Jahr (Nutzenergie)', e: 'kWh', min: 100, max: 1e7, hilfe: 'Einfamilienhaus: 10 000 bis 30 000 kWh' }
+        ] },
+        { titel: 'Energieträger', farbe: '#2B6CB0', felder: [
+          { k: 'tr', name: 'Energieträger', wahl: WAHL },
+          { k: 'eta', tex: '\\eta', name: 'Nutzungsgrad bzw. Jahresarbeitszahl', e: '', min: 0.3, max: 7 },
+          { k: 'preis', tex: 'p', name: 'Preis je Einheit (l, m³, kg oder kWh)', e: '€', min: 0.01, max: 10 }
+        ] }
+      ],
+      beispiel: { QN: 18000, tr: 'oel', eta: 0.95, preis: 1.0 },
+      rechne: function (e) {
+        const r = rechneTraeger(e.tr, e.QN, e.eta, e.preis);
+        r.vergleich = Object.keys(TR).map(function (k) { return [k, rechneTraeger(k, e.QN)]; });
+        r.verlust = r.QE - e.QN;
+        return r;
+      },
+      ergebnis: function (r, e, H) {
+        const t = r.t;
+        if (t.hi !== 1 && e.eta > 1.12) H.meldung('Nutzungsgrad über 112 % ist mit Brennstoffen nicht erreichbar – selbst die Kondensation bringt nur ' + z((t.hs / t.hi - 1) * 100, 0) + ' % mehr.', true);
+        if (e.tr === 'wp' && e.eta < 2) H.meldung('Eine Jahresarbeitszahl unter 2 ist für eine Wärmepumpe sehr schlecht – Vorlauftemperatur und Auslegung prüfen.', true);
+        if (e.tr === 'strom') H.meldung('Direktheizung mit Strom: 1 kWh Strom gibt nur 1 kWh Wärme. Eine Wärmepumpe braucht für dieselbe Wärme etwa ein Viertel davon.');
+        if (t.fossil) H.meldung(t.n + ' ist fossil: Der Kohlenstoff war Millionen Jahre im Boden gespeichert und kommt beim Verbrennen als zusätzliches CO₂ in die Luft.');
+        H.urteil(null, z(r.co, 2) + ' t CO₂ im Jahr');
+        H.kacheln([
+          [z(r.QE, 0) + ' kWh', 'Endenergie (Q_N / η)', '#2B6CB0'],
+          [z(r.m, 0) + ' ' + t.e, t.n + ' im Jahr (Heizwert ' + z(t.hi, 1) + ' kWh/' + t.e + ')', t.farbe],
+          [z(r.co, 2) + ' t', 'CO₂-Äquivalent (' + t.co + ' g/kWh nach GEG)', r.co > 4 ? '#C0392B' : r.co > 1.5 ? '#F2A541' : '#2E8B57'],
+          [z(r.QP, 0) + ' kWh', 'Primärenergie nicht erneuerbar (f_p ' + z(t.fp, 1) + ')', '#6E6FA6'],
+          [z(r.K, 0) + ' €', 'Brennstoffkosten im Jahr', '#A16207'],
+          [z(r.verlust, 0) + ' kWh', r.verlust >= 0 ? 'Verluste im Wärmeerzeuger' : 'Umweltwärme aus Luft, Erde oder Wasser', r.verlust >= 0 ? '#868E96' : '#2F9E44']
+        ]);
+        H.tabelle('Vergleich für ' + z(e.QN, 0) + ' kWh Wärme (übliche Nutzungsgrade und Preise)', ['Energieträger', 'η / JAZ', 'Menge', 'Endenergie', 'CO₂', 'Primärenergie', 'Kosten'],
+          r.vergleich.map(function (v) { const x = v[1]; return [x.t.n + (x.t.fossil ? ' (fossil)' : ''), z(x.eta, 2), z(x.m, 0) + ' ' + x.t.e, z(x.QE, 0) + ' kWh', z(x.co, 2) + ' t', z(x.QP, 0) + ' kWh', z(x.K, 0) + ' €']; }), { zahl: [1, 2, 3, 4, 5, 6] });
+        H.tabelle('Kennwerte', ['Energieträger', 'Heizwert H_i', 'Brennwert H_s', 'H_s / H_i', 'CO₂ g/kWh', 'f_p'],
+          Object.keys(TR).filter(function (k) { return k !== 'wp'; }).map(function (k) { const t2 = TR[k]; return [t2.n, z(t2.hi, 1) + ' kWh/' + t2.e, z(t2.hs, 1) + ' kWh/' + t2.e, z(t2.hs / t2.hi, 2), String(t2.co), z(t2.fp, 1)]; }), { zahl: [1, 2, 3, 4, 5] });
+      },
+      weg: function (r, e) {
+        const t = r.t;
+        return [
+          ['Endenergie', 'Q_\\text{E} = \\frac{Q_\\text{N}}{\\eta} = \\frac{' + tz(e.QN, 0) + '\\,\\text{kWh}}{' + tz(r.eta, 2) + '} = ' + E(u(r.QE, 0, 'kWh'))],
+          ['Brennstoffmenge', 'm = \\frac{Q_\\text{E}}{H_\\text{i}} = \\frac{' + tz(r.QE, 0) + '\\,\\text{kWh}}{' + tz(t.hi, 1) + '\\,\\text{kWh/' + t.e.replace('³', '^3') + '}} = ' + E(tz(r.m, 0) + '\\,\\text{' + t.e.replace('³', '}^3\\text{') + '}')],
+          ['CO₂-Emission', 'm_{\\text{CO}_2} = Q_\\text{E} \\cdot f_{\\text{CO}_2} = ' + tz(r.QE, 0) + '\\,\\text{kWh} \\cdot ' + t.co + '\\,\\tfrac{\\text{g}}{\\text{kWh}} = ' + E(u(r.co, 2, 't'))],
+          ['Primärenergie', 'Q_\\text{P} = Q_\\text{E} \\cdot f_\\text{p} = ' + tz(r.QE, 0) + ' \\cdot ' + tz(t.fp, 1) + ' = ' + E(u(r.QP, 0, 'kWh'))],
+          ['Kosten', 'K = m \\cdot p = ' + tz(r.m, 0) + ' \\cdot ' + tz(e.preis, 2) + '\\,\\text{€} = ' + E(u(r.K, 0, '€'))]
+        ];
+      },
+      loeser: {
+        titel: 'Energie, Brennstoff und CO₂ – in jede Richtung',
+        hilfe: 'Zum Beispiel: Wie viele Liter Heizöl (10 kWh/l) braucht ein Haus mit 15 000 kWh Wärmebedarf bei 92 % Nutzungsgrad? Wie viel CO₂ entsteht dabei?',
+        felder: [
+          { k: 'QN', tex: 'Q_\\text{N}', name: 'Nutzenergie (Wärme)', e: 'kWh', min: 1, max: 1e8 },
+          { k: 'eta', tex: '\\eta', name: 'Nutzungsgrad', e: '', min: 0.3, max: 1.1 },
+          { k: 'QE', tex: 'Q_\\text{E}', name: 'Endenergie', e: 'kWh', min: 1, max: 1e8 },
+          { k: 'Hi', tex: 'H_\\text{i}', name: 'Heizwert', e: 'kWh/Einheit', min: 0.5, max: 20 },
+          { k: 'm', tex: 'm', name: 'Brennstoffmenge', e: 'Einheiten', min: 0.1, max: 1e8 },
+          { k: 'fco', tex: 'f_{\\text{CO}_2}', name: 'Emissionsfaktor', e: 'g/kWh', min: 1, max: 1000 },
+          { k: 'mco', tex: 'm_{\\text{CO}_2}', name: 'CO₂-Emission', e: 'kg', min: 0.01, max: 1e9 },
+          { k: 'fp', tex: 'f_\\text{p}', name: 'Primärenergiefaktor', e: '', min: 0.1, max: 3, fest: true },
+          { k: 'QP', tex: 'Q_\\text{P}', name: 'Primärenergie', e: 'kWh', min: 1, max: 1e9 }
+        ],
+        beispiel: { QN: 15000, eta: 0.92, Hi: 10, fco: 310, fp: 1.1 },
+        gleichungen: [
+          { name: 'Nutzungsgrad', v: ['QN', 'eta', 'QE'], f: function (x) { return [x.QN, x.eta * x.QE]; },
+            loese: { QN: function (x) { return x.eta * x.QE; }, eta: function (x) { return x.QN / x.QE; }, QE: function (x) { return x.QN / x.eta; } },
+            weg: function (k, x) {
+              if (k === 'QE') return 'Q_\\text{E} = \\frac{Q_\\text{N}}{\\eta} = \\frac{' + tz(x.QN, 0) + '\\,\\text{kWh}}{' + tz(x.eta, 2) + '} = ' + E(u(x.QE, 0, 'kWh'));
+              if (k === 'QN') return 'Q_\\text{N} = \\eta \\cdot Q_\\text{E} = ' + tz(x.eta, 2) + ' \\cdot ' + tz(x.QE, 0) + '\\,\\text{kWh} = ' + E(u(x.QN, 0, 'kWh'));
+              return '\\eta = \\frac{Q_\\text{N}}{Q_\\text{E}} = \\frac{' + tz(x.QN, 0) + '}{' + tz(x.QE, 0) + '} = ' + E(tz(x.eta, 3));
+            } },
+          { name: 'Heizwert', v: ['QE', 'm', 'Hi'], f: function (x) { return [x.QE, x.m * x.Hi]; },
+            loese: { QE: function (x) { return x.m * x.Hi; }, m: function (x) { return x.QE / x.Hi; }, Hi: function (x) { return x.QE / x.m; } },
+            weg: function (k, x) {
+              if (k === 'm') return 'm = \\frac{Q_\\text{E}}{H_\\text{i}} = \\frac{' + tz(x.QE, 0) + '\\,\\text{kWh}}{' + tz(x.Hi, 2) + '\\,\\text{kWh/Einheit}} = ' + E(tz(x.m, 1) + '\\,\\text{Einheiten}');
+              if (k === 'QE') return 'Q_\\text{E} = m \\cdot H_\\text{i} = ' + tz(x.m, 1) + ' \\cdot ' + tz(x.Hi, 2) + '\\,\\text{kWh} = ' + E(u(x.QE, 0, 'kWh'));
+              return 'H_\\text{i} = \\frac{Q_\\text{E}}{m} = \\frac{' + tz(x.QE, 0) + '\\,\\text{kWh}}{' + tz(x.m, 1) + '} = ' + E(tz(x.Hi, 2) + '\\,\\text{kWh/Einheit}');
+            } },
+          { name: 'CO₂-Emission', v: ['mco', 'QE', 'fco'], f: function (x) { return [x.mco, x.QE * x.fco / 1000]; },
+            loese: { mco: function (x) { return x.QE * x.fco / 1000; }, QE: function (x) { return x.mco * 1000 / x.fco; }, fco: function (x) { return x.mco * 1000 / x.QE; } },
+            weg: function (k, x) {
+              if (k === 'mco') return 'm_{\\text{CO}_2} = Q_\\text{E} \\cdot f_{\\text{CO}_2} = ' + tz(x.QE, 0) + '\\,\\text{kWh} \\cdot ' + tz(x.fco, 0) + '\\,\\tfrac{\\text{g}}{\\text{kWh}} = ' + E(u(x.mco, 0, 'kg'));
+              if (k === 'QE') return 'Q_\\text{E} = \\frac{m_{\\text{CO}_2}}{f_{\\text{CO}_2}} = \\frac{' + tz(x.mco * 1000, 0) + '\\,\\text{g}}{' + tz(x.fco, 0) + '\\,\\text{g/kWh}} = ' + E(u(x.QE, 0, 'kWh'));
+              return 'f_{\\text{CO}_2} = \\frac{m_{\\text{CO}_2}}{Q_\\text{E}} = \\frac{' + tz(x.mco * 1000, 0) + '\\,\\text{g}}{' + tz(x.QE, 0) + '\\,\\text{kWh}} = ' + E(u(x.fco, 0, 'g/kWh'));
+            } },
+          { name: 'Primärenergie', v: ['QP', 'QE', 'fp'], f: function (x) { return [x.QP, x.QE * x.fp]; },
+            loese: { QP: function (x) { return x.QE * x.fp; }, QE: function (x) { return x.QP / x.fp; }, fp: function (x) { return x.QP / x.QE; } },
+            weg: function (k, x) {
+              if (k === 'QP') return 'Q_\\text{P} = Q_\\text{E} \\cdot f_\\text{p} = ' + tz(x.QE, 0) + '\\,\\text{kWh} \\cdot ' + tz(x.fp, 2) + ' = ' + E(u(x.QP, 0, 'kWh'));
+              if (k === 'QE') return 'Q_\\text{E} = \\frac{Q_\\text{P}}{f_\\text{p}} = \\frac{' + tz(x.QP, 0) + '}{' + tz(x.fp, 2) + '} = ' + E(u(x.QE, 0, 'kWh'));
+              return 'f_\\text{p} = \\frac{Q_\\text{P}}{Q_\\text{E}} = ' + E(tz(x.fp, 2));
+            } }
+        ]
+      },
+      sammlung: [
+        ['Energiekette', 'Q_\\text{P} \\xrightarrow{f_\\text{p}} Q_\\text{E} \\xrightarrow{\\eta} Q_\\text{N}', 'Primärenergie (Rohstoff), Endenergie (beim Kunden), Nutzenergie (Wärme im Raum)'],
+        ['Nutzungsgrad', '\\eta = \\frac{Q_\\text{N}}{Q_\\text{E}}', 'über ein Jahr; Wirkungsgrad gilt für einen Betriebspunkt'],
+        ['Energie aus Brennstoff', 'Q_\\text{E} = m \\cdot H_\\text{i}', 'Heizöl ≈ 10 kWh/l, Erdgas H ≈ 10 kWh/m³, Pellets ≈ 4,9 kWh/kg'],
+        ['Brennwert', 'H_\\text{s} = H_\\text{i} + Q_\\text{Kondensation}', 'Erdgas H_s / H_i ≈ 1,11, Heizöl ≈ 1,06'],
+        ['CO₂-Emission', 'm_{\\text{CO}_2} = Q_\\text{E} \\cdot f_{\\text{CO}_2}', 'GEG Anlage 9: Heizöl 310, Erdgas 240, Flüssiggas 270, Steinkohle 400, Braunkohle 430, Holz 20, Netzstrom 560 g/kWh'],
+        ['Primärenergie', 'Q_\\text{P} = Q_\\text{E} \\cdot f_\\text{p}', 'GEG Anlage 4 (nicht erneuerbarer Anteil): Öl, Gas, Steinkohle 1,1, Braunkohle 1,2, Holz 0,2, Netzstrom 1,8'],
+        ['Umrechnung', '1\\,\\text{kWh} = 3{,}6\\,\\text{MJ}', '1 MJ = 0,278 kWh']
+      ],
+      quellen: 'Gebäudeenergiegesetz (GEG) Anlage 4 (Primärenergiefaktoren) und Anlage 9 (Emissionsfaktoren), DIN V 18599-1, DIN EN 15316. Heizwerte und Brennwerte sind Richtwerte; Erdgas schwankt je nach Herkunft, Holz stark mit dem Wassergehalt. Preise sind Beispielwerte – eigene Preise eintragen.',
+      bild: { titel: 'Energiekette', label: 'Balken von Primärenergie über Endenergie zu Nutzenergie und CO₂ des gewählten Energieträgers', animiert: !bewegungAus,
+        hoehe: function (B) { return B < 520 ? 300 : 260; },
+        hinweis: function () { return 'Die Balken zeigen Primärenergie, Endenergie und Nutzwärme. Die Wolke wächst mit dem CO₂.'; },
+        zeichne: function (cx, B, H, t, r, e) {
+          const max = Math.max(r.QP, r.QE, e.QN, 1), x0 = 12, bw = B - 24 - (B < 520 ? 70 : 150), bar = Math.min(34, (H - 80) / 4);
+          const zeilen = [['Primärenergie', r.QP, '#6E6FA6'], ['Endenergie', r.QE, r.t.farbe], ['Nutzwärme', e.QN, '#C2410C']];
+          zeilen.forEach(function (zl, i) {
+            const y = 30 + i * (bar + 22), w = Math.max(2, zl[1] / max * bw), puls = 1 + 0.02 * Math.sin(t / 400 + i);
+            T(cx, zl[0] + ': ' + z(zl[1], 0) + ' kWh', x0, y - 5, 'left', 11, true, F('--text'));
+            cx.fillStyle = zl[2]; cx.globalAlpha = 0.85; cx.fillRect(x0, y, w * puls > bw ? bw : w * puls, bar); cx.globalAlpha = 1;
+          });
+          const cxw = B - (B < 520 ? 45 : 80), cyw = H / 2, rr = Math.min(B < 520 ? 34 : 60, 12 + Math.sqrt(r.co) * 18) * (1 + 0.04 * Math.sin(t / 500));
+          cx.fillStyle = r.co > 4 ? 'rgba(192,57,43,.35)' : r.co > 1.5 ? 'rgba(242,165,65,.4)' : 'rgba(46,139,87,.35)';
+          [[0, 0, 1], [-0.6, 0.15, 0.7], [0.6, 0.2, 0.7], [0, -0.45, 0.65]].forEach(function (k) { cx.beginPath(); cx.arc(cxw + k[0] * rr, cyw + k[1] * rr, rr * k[2], 0, 2 * Math.PI); cx.fill(); });
+          T(cx, 'CO₂', cxw, cyw - 4, 'center', 13, true, F('--text')); T(cx, z(r.co, 2) + ' t', cxw, cyw + 12, 'center', 11, true, F('--text'));
+          T(cx, r.t.n + (r.t.fossil ? ' – fossil' : ''), x0, H - 10, 'left', 12, true, r.t.farbe);
+        } }
+    });
+  })();
+  </script>
+</body>
+</html>
