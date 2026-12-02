@@ -836,8 +836,8 @@
     switch (t) {
       case 'sd': case 'daten': case 'tv': case 'sd400': {
         let o = stiel(-0.25) + '<path d="M -0.36 -0.25 A 0.36 0.36 0 0 1 0.36 -0.25 Z" ' + s + '/>';
-        if (t === 'sd' || t === 'sd400') o += '<line x1="-0.36" y1="-0.72" x2="0.36" y2="-0.72" ' + s + '/>';
-        if (t === 'sd400') o += '<line x1="-0.12" y1="-0.06" x2="0.12" y2="-0.18" ' + s + '/><line x1="-0.12" y1="-0.12" x2="0.12" y2="-0.24" ' + s + '/>';
+        if (t === 'sd' || t === 'sd400') o += '<line x1="-0.36" y1="-0.61" x2="0.36" y2="-0.61" ' + s + '/>';   // Schutzkontakt: Strich am Scheitel (DIN EN 60617-11)
+        if (t === 'sd400') o += '<line x1="-0.12" y1="-0.02" x2="0.12" y2="-0.1" ' + s + '/><line x1="-0.12" y1="-0.09" x2="0.12" y2="-0.17" ' + s + '/><line x1="-0.12" y1="-0.16" x2="0.12" y2="-0.24" ' + s + '/>';   // Drehstrom: drei Schrägstriche
         if (t === 'daten') o += tx('D', 0, -0.42, 0.26);
         if (t === 'tv') o += tx('TV', 0, -0.42, 0.22);
         if (opt.anz > 1) o += tx(String(opt.anz), 0.55, -0.45, 0.3);
@@ -1833,7 +1833,8 @@
     let y = 22;
     arten.forEach(function (a) {
       if (y > SF - 30) return;
-      const name = a.t === 'schalter' || a.t === 'dimmer' ? ({ aus: 'Ausschalter', dimmer: 'Dimmer', wdimmer: 'Wechsel-Dimmer', w1: 'Wechselschalter', w2: 'Wechselschalter', kreuz: 'Kreuzschalter' }[a.rolle] || TYP[a.t].n) : TYP[a.t].n;
+      let name = a.t === 'schalter' || a.t === 'dimmer' ? ({ aus: 'Ausschalter', dimmer: 'Dimmer', wdimmer: 'Wechsel-Dimmer', w1: 'Wechselschalter', w2: 'Wechselschalter', kreuz: 'Kreuzschalter' }[a.rolle] || TYP[a.t].n) : TYP[a.t].n;
+      if (a.t === 'sd') name = 'Steckdose mit Schutzkontakt'; else if (a.t === 'sd400') name = 'Drehstrom-Steckdose (CEE)';
       if (arten.filter(function (b) { return b !== a && b.y && b.name === name; }).length) return;
       a.y = y; a.name = name;
       const w = TYP[a.t].wand ? 0 : 0;

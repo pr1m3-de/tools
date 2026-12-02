@@ -473,7 +473,7 @@
         s = polBlatt(0, art, zu) + polBlatt(5, art, zu) + polBlatt(10, art, zu) + L(8.8, 5, -1.2, 5, { strich: '0.9 0.6' });
         if (e.t === 'ls3') s += L(-1.2, 5, -4.6, 5, { strich: '0.9 0.6' }) + RE(-8.4, 3.4, 3.8, 3.2, { fill: '#fff' }) + T(-6.5, 5.05, 'I>', { gr: 1.7, ausr: 'middle', mitte: true });
         if (e.t === 'mss') s += L(-1.2, 5, -4.4, 5, { strich: '0.9 0.6' }) + RE(-8.2, 3.4, 3.8, 3.2, { fill: '#fff' }) + T(-6.3, 5.05, 'I>', { gr: 1.7, ausr: 'middle', mitte: true }) + RE(-12, 3.4, 3.8, 3.2, { fill: '#fff' }) + PF('M -11.4 5.9 L -11.4 4.2 L -10.1 4.2 L -10.1 5.9 L -8.8 5.9');
-        if (e.t === 'hs3') s += betaetiger('dreh', -1.2);
+        if (e.t === 'hs3') { [0, 5, 10].forEach(function (x) { s += L(x - 0.8, 2.6, x + 0.8, 2.6) + KR(x, 3.2, 0.55, { fill: '#fff' }); }); s += betaetiger('dreh', -1.2); }   // Lasttrennschalter: Trennstrich und Lastschaltkreis
         break;
       }
       case 'mrel3': {

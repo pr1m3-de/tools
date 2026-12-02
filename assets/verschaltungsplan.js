@@ -207,7 +207,13 @@
         s = RE(x0, y0, w, h, { c: '#1C3FD8', w: 0.45 }) + PF('M ' + (x0 + w) + ' ' + (y0 + 0.5) + ' L ' + (x0 + w - 3.2) + ' ' + cym + ' L ' + (x0 + w) + ' ' + (y0 + h - 0.5) + ' Z', { fill: '#1C3FD8', c: '#1C3FD8' });
         s += zeilen([e.anzahl + '× ' + (e.name || 'PV-Modul'), zahl(e.wp, 0) + ' Wp · ' + zahl(e.anzahl * e.wp / 1000, 2) + ' kWp', e.info]);
         break;
-      case 'wr': s = RE(x0, y0, w, h) + T(x0 + 2, cym, '=', { gr: 3, m: true }) + T(x0 + w - 2, cym, '~', { gr: 3.4, a: 'end', m: true }) + zeilen([e.name || 'Wechselrichter', zahl(e.kw, e.kw % 1 ? 1 : 0) + ' kW · ' + (e.phasen === 3 ? '3~' : '1~'), e.info]); break;
+      case 'wr': {   // Wechselrichter nach DIN EN 60617-6: Quadrat mit Diagonale, = oben links, ~ unten rechts
+        const q = Math.min(h - 3, 12), qx = x0 + 1.5, qy = cym - q / 2;
+        s = RE(x0, y0, w, h) + RE(qx, qy, q, q) + L(qx, qy + q, qx + q, qy) + T(qx + q * 0.28, qy + q * 0.3, '=', { gr: q * 0.26, a: 'middle', m: true }) + T(qx + q * 0.72, qy + q * 0.72, '~', { gr: q * 0.3, a: 'middle', m: true });
+        const tx = (qx + q + x0 + w) / 2, zl = [e.name || 'Wechselrichter', zahl(e.kw, e.kw % 1 ? 1 : 0) + ' kW · ' + (e.phasen === 3 ? '3~' : '1~'), e.info].filter(function (t) { return t; });
+        zl.forEach(function (t, k) { s += T(tx, cym + (k - (zl.length - 1) / 2) * 2.8, t, { gr: k ? 2 : 2.2, a: 'middle', m: true }); });
+        break;
+      }
       case 'speicher':
         s = RE(x0, y0, w, h, { d: '2 1 0.4 1' }) + RE(cxm - 5, y0 + 2.5, 10, 6) + L(cxm - 5, y0 + 8.5, cxm + 5, y0 + 2.5) + T(cxm - 3.5, y0 + 4.2, '~', { gr: 2.4, m: true }) + T(cxm + 3.5, y0 + 7, '=', { gr: 2.4, a: 'end', m: true });
         s += RE(cxm - 6, y0 + 11, 12, 5) + [-3.5, -1, 1.5, 4].map(function (d, i) { return L(cxm + d, y0 + (i % 2 ? 12 : 11.6), cxm + d, y0 + (i % 2 ? 15 : 15.4), { w: i % 2 ? 0.6 : 0.3 }); }).join('');
@@ -227,14 +233,14 @@
       case 'geraet': s = RE(x0, y0, w, h) + zeilen([e.name, e.kw ? zahl(e.kw, e.kw % 1 ? 1 : 0) + ' kW · ' + (e.phasen === 3 ? '3~' : '1~') : '', e.info, e.info2], 2.2); break;
       case 'netz': s = RE(x0, y0, w, h, { w: 0.45 }) + zeilen([e.name || 'Netz', e.info || '3/N/PE 400/230 V', e.info2], 2.2); break;
       case 'verteiler': s = RE(x0, y0, w, h, { w: 0.45 }) + L(x0, y0 + 1.2, x0 + w, y0 + 1.2, { w: 0.25 }) + zeilen([e.name || 'Verteiler', e.info, e.kw ? 'Pmax ' + zahl(e.kw, e.kw % 1 ? 1 : 0) + ' kW' : '', e.info2], 2.2); break;
-      case 'dose': s = RE(x0, y0, w, h) + KR(cxm, cym, Math.min(w, h) * 0.3) + (e.name ? T(cxm, y0 - 1.3, e.name, { gr: 1.9, a: 'middle' }) : ''); break;
+      case 'dose': s = RE(x0, y0, w, h, { fill: 'none', c: 'transparent' }) + KR(cxm, cym, Math.min(w, h) * 0.32, { fill: '#fff', w: 0.35 }) + KR(cxm, cym, 0.6, { fill: '#000' }) + (e.name ? T(cxm, y0 - 1.3, e.name, { gr: 1.9, a: 'middle' }) : ''); break;
       case 'trafo': s = RE(x0, y0, w, h, { fill: 'none', c: 'transparent' }) + KR(cxm, cym - 2.2, 3.4, { w: 0.35 }) + KR(cxm, cym + 2.2, 3.4, { w: 0.35 }) + T(x0 + w + 1, cym - 1, e.name || 'Trafo', { gr: 2.1 }) + T(x0 + w + 1, cym + 2, zahl(e.kva, 0) + ' kVA' + (e.info ? ' · ' + e.info : ''), { gr: 1.9, c: '#444' }); break;
       case 'gen': s = RE(x0, y0, w, h) + KR(cxm, cym - 0.6, 4.2, { w: 0.35 }) + T(cxm, cym - 0.6, 'G', { gr: 3.4, a: 'middle', m: true }) + T(cxm, y0 + h - 0.9, (e.name || 'Generator') + ' ' + zahl(e.kva, e.kva % 1 ? 1 : 0) + ' kVA', { gr: 1.8, a: 'middle' }); break;
       case 'motor': case 'steckdose': case 'leuchte': {
         const p = pins(e)[0], gx = p[0] * G, gy = p[1] * G;
         let i = L(0, 0, 0, 4);
         if (e.t === 'motor') i += KR(0, 8, 4, { w: 0.35 }) + '<g transform="rotate(' + (-e.r * 90) + ' 0 8)">' + T(0, 7, 'M', { gr: 3, a: 'middle', m: true }) + T(0, 10, (e.phasen === 3 ? '3' : '1') + '~', { gr: 2, a: 'middle', m: true }) + '</g>';
-        if (e.t === 'steckdose') i += L(-3, 4, 3, 4) + PF('M -2.6 4 A 2.6 2.6 0 0 0 2.6 4') + (e.phasen === 3 ? L(-1.5, 7.6, 1.5, 7.6) : '');
+        if (e.t === 'steckdose') i += PF('M -2.6 4 A 2.6 2.6 0 0 0 2.6 4 Z') + L(-2.6, 6.6, 2.6, 6.6) + (e.phasen === 3 ? L(-0.8, 1.6, 0.8, 1) + L(-0.8, 2.4, 0.8, 1.8) + L(-0.8, 3.2, 0.8, 2.6) : '');   // Schutzkontaktsteckdose, Drehstrom mit drei Schrägstrichen
         if (e.t === 'leuchte') i += KR(0, 6.5, 2.5) + L(-1.77, 4.73, 1.77, 8.27) + L(1.77, 4.73, -1.77, 8.27);
         s = '<g transform="translate(' + gx + ' ' + gy + ') rotate(' + e.r * 90 + ')">' + i + '</g>';
         const b = box(e), unten = e.r % 2 === 0;
@@ -256,10 +262,10 @@
         else {
           i = L(0, 0, 0, 5) + L(0, 10, 0, 15) + L(0, 10, -2.6, 5.4);
           if (e.t === 'ls' || e.t === 'sls' || e.t === 'mss') i += L(-0.7, 4.3, 0.7, 5.7) + L(0.7, 4.3, -0.7, 5.7);
-          if (e.t === 'schalter') i += L(-0.9, 5, 0.9, 5);
+          if (e.t === 'schalter' || e.t === 'dcts') i += L(-0.9, 3.9, 0.9, 3.9) + KR(0, 4.75, 0.7, { fill: '#fff' });   // Lasttrennschalter: Trennstrich und Lastschaltkreis am Festkontakt
           if (e.t === 'mss') i += RE(-3.6, 6.6, 1.6, 2, { fill: 'none' }) + L(-2, 7.6, -1.3, 7.6, { d: '0.6 0.4' });
           if (e.t === 'rcd') i += PF('M -1.3 7.6 a 2.2 1.1 0 1 0 0.01 0') + L(-1.3, 7.6, -3.2, 7.6, { d: '0.6 0.4' });
-          if (e.t === 'dcts') i += L(-1.3, 7.6, -3.2, 7.6, { d: '0.6 0.4' }) + L(-3.2, 6.6, -3.2, 8.6);
+          if (e.t === 'dcts') i += T(2.4, 12.6, '=', { gr: 2.4, m: true });
           if (e.pole > 1) i += L(-1, 2.2, 1, 1.2) + '<g transform="rotate(' + (-e.r * 90) + ' -2.4 1.7)">' + T(-2.4, 1.7, String(e.pole), { gr: 1.9, a: 'middle', m: true }) + '</g>';
         }
         s = '<g transform="translate(' + e.x * G + ' ' + e.y * G + ') rotate(' + e.r * 90 + ')">' + i + '</g>';
