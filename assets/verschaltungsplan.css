@@ -92,11 +92,55 @@
   .vp-hinweis { position: static; background: none; padding: 6px 8px; border-top: 1px solid #E1E4E9; }
   .vp-warn li { grid-template-columns: 1fr; }
 }
+/* Vollbild (wie im Stromkreis-Simulator) */
+html.vp-voll-aktiv { overflow: hidden; }
+.vp-griff { display: none; }
+.vp-zoomknoepfe { position: absolute; right: 10px; top: 10px; display: flex; gap: 4px; z-index: 1; }
+.vp-zoomknoepfe .knopf { min-width: 36px; padding: 5px 10px; background: var(--flaeche); border-radius: 999px; box-shadow: 0 2px 6px rgba(0, 0, 0, .12); }
+.vp.voll { position: fixed; inset: 0; z-index: 60; background: var(--grund); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); margin: 0; overflow: hidden; }
+.vp.voll .vp-griff { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--linie); background: var(--flaeche); }
+.vp-griff .knopf, .vp-griff .knopf-haupt { padding: 6px 12px; border-radius: 999px; flex: none; width: auto; margin: 0; }
+.vp-griff .knopf[aria-expanded="true"] { background: var(--flaeche2); }
+.vp-griff .knopf-haupt[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--akzent); }
+.vp-griff-platz { flex: 1 1 auto; }
+.vp.voll .vp-kopf { margin: 0; padding: 6px 10px; }
+.vp.voll .vp-meldung { position: absolute; left: 50%; transform: translateX(-50%); top: 56px; z-index: 3; margin: 0; padding: 0 10px; border-radius: 999px; background: var(--flaeche); min-height: 0; }
+.vp.voll .vp-meldung:empty { display: none; }
+.vp.voll > .vp-ansicht:not([hidden]) { min-height: 0; overflow: auto; padding: 0 10px 10px; }
+.vp.voll > .vp-ansicht.vp-zeichnen:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.vp.voll .vp-leiste { margin: 0; padding: 6px 10px; border-bottom: 1px solid var(--linie); }
+.vp.voll.leiste-zu .vp-leiste { display: none; }
+.vp.voll .vp-nur-normal { display: none; }
+.vp.voll .vp-leiste { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+.vp.voll .vp-gruppe { flex-wrap: nowrap; flex: none; }
+.vp.voll .vp-leiste .knopf { white-space: nowrap; }
+.vp.voll .vp-arbeit { flex: 1 1 auto; min-height: 0; gap: 0; grid-template-columns: auto minmax(0, 1fr) auto; }
+.vp.voll .vp-palette { width: 210px; max-height: none; border-radius: 0; border-width: 0 1px 0 0; }
+.vp.voll .vp-eigen { width: min(320px, 34vw); max-height: none; border-radius: 0; border-width: 0 0 0 1px; grid-column: auto; }
+.vp.voll.palette-zu .vp-palette, .vp.voll.eigen-zu .vp-eigen { display: none; }
+.vp.voll .vp-blatt { border: none; border-radius: 0; }
+.vp.voll .vp-flaeche { height: 100%; min-height: 0; aspect-ratio: auto; }
+.vp.voll .vp-zeichnen .vp-arbeit .vp-blatt { display: flex; flex-direction: column; }
+.vp.voll .vp-zeichnen .vp-arbeit .vp-flaeche { flex: 1 1 auto; }
+@media (max-width: 760px) {
+  .vp.voll .vp-arbeit { display: flex; flex-direction: column; position: relative; }
+  .vp.voll .vp-palette { flex: none; }
+  .vp.voll .vp-blatt { flex: 1 1 auto; min-height: 0; }
+  .vp.voll .vp-griff .vp-griff-leitung { display: none; }
+  .vp.voll .vp-palette { width: auto; border-width: 0 0 1px; }
+  .vp.voll .vp-eigen { position: absolute; left: 0; right: 0; bottom: 0; width: auto; max-height: 44vh; border-width: 2px 0 0; z-index: 2; box-shadow: 0 -6px 18px rgba(0, 0, 0, .15); }
+  .vp.voll .vp-hinweis { display: none; }
+  .vp.voll .vp-griff { flex-wrap: nowrap; gap: 5px; padding: 6px 8px; overflow-x: auto; }
+  .vp.voll .vp-griff .knopf, .vp.voll .vp-griff .knopf-haupt { padding: 6px 10px; white-space: nowrap; }
+  .vp.voll .vp-kurz { display: none; }
+  .vp-zoomknoepfe { top: 6px; right: 6px; }
+}
+
 @media print {
   body.drucke-vplan > *:not(.vp-druck) { display: none !important; }
   body.drucke-vplan .vp-druck { display: block !important; }
   body.drucke-vplan .vp-druck svg { width: 100%; height: auto; display: block; }
-  .vp-kopf, .vp-leiste, .vp-palette, .vp-eigen, .vp-hinweis, .vp-meldung { display: none !important; }
+  .vp-kopf, .vp-leiste, .vp-palette, .vp-eigen, .vp-hinweis, .vp-meldung, .vp-griff, .vp-zoomknoepfe { display: none !important; }
   .vp-arbeit { display: block; }
   .vp-flaeche { height: auto; aspect-ratio: 420 / 297; border: none; }
 }
