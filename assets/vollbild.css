@@ -1,0 +1,41 @@
+/* Vollbild für Planer und Editoren (assets/vollbild.js) */
+html.pl-voll-aktiv { overflow: hidden; }
+.pl-griff, .pl-zoomknoepfe { display: none; }
+.pl-flaeche { position: relative; }
+.pl-zoomknoepfe { position: absolute; right: 26px; top: 26px; gap: 4px; z-index: 2; }
+.pl-zoomknoepfe .knopf { min-width: 36px; padding: 5px 10px; border-radius: 999px; background: var(--flaeche); color: var(--text); box-shadow: 0 2px 6px rgba(0, 0, 0, .14); }
+.pl-app.pl-voll { position: fixed; inset: 0; z-index: 60; background: var(--grund); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); margin: 0; padding: 0; overflow: hidden; max-width: none; }
+.pl-app.pl-voll .pl-griff { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--linie); background: var(--flaeche); overflow-x: auto; }
+.pl-griff .knopf { flex: none; width: auto; margin: 0; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+.pl-griff .knopf[aria-expanded="true"] { background: var(--flaeche2); }
+.pl-griff-platz { flex: 1 1 auto; }
+.pl-app.pl-voll .pl-zoomknoepfe { display: flex; }
+.pl-app.pl-voll > :not(.pl-griff):not(.pl-meldung) { margin: 0; }
+.pl-app.pl-voll > div:not(.pl-griff), .pl-app.pl-voll > nav { padding: 6px 10px; }
+.pl-app.pl-voll .pl-meldung { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); z-index: 4; margin: 0; padding: 2px 12px; min-height: 0; border-radius: 999px; background: var(--flaeche); box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+.pl-app.pl-voll .pl-meldung:empty { display: none; }
+.pl-app.pl-voll > section:not([hidden]) { min-height: 0; overflow: auto; padding: 0 10px 10px; border-radius: 0; }
+.pl-app.pl-voll > section.pl-zeichnen:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.pl-app.pl-voll .pl-leiste { flex: none; margin: 0; padding: 6px 10px; border-bottom: 1px solid var(--linie); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+.pl-app.pl-voll .pl-leiste > * { flex: none; }
+.pl-app.pl-voll .pl-leiste button { white-space: nowrap; }
+.pl-app.pl-voll.pl-leiste-zu .pl-leiste { display: none; }
+.pl-app.pl-voll .pl-voll-knopf { display: none; }
+.pl-app.pl-voll .pl-arbeit { flex: 1 1 auto; min-height: 0; gap: 0; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); margin: 0; }
+.pl-app.pl-voll .pl-palette { width: 210px; max-height: none; border-radius: 0; border-width: 0 1px 0 0; }
+.pl-app.pl-voll .pl-eigen { width: min(330px, 34vw); max-height: none; border-radius: 0; border-width: 0 0 0 1px; grid-column: auto; }
+.pl-app.pl-voll.pl-palette-zu .pl-palette, .pl-app.pl-voll.pl-eigen-zu .pl-eigen { display: none; }
+.pl-app.pl-voll .pl-flaeche { border: none; border-radius: 0; min-height: 0; display: flex; flex-direction: column; }
+.pl-app.pl-voll .pl-flaeche > svg { flex: 1 1 auto; height: 100% !important; min-height: 0 !important; aspect-ratio: auto !important; }
+@media (max-width: 760px) {
+  .pl-app.pl-voll .pl-arbeit { display: flex; flex-direction: column; position: relative; }
+  .pl-app.pl-voll .pl-palette { flex: none; width: auto; border-width: 0 0 1px; }
+  .pl-app.pl-voll .pl-flaeche { flex: 1 1 auto; }
+  .pl-app.pl-voll .pl-eigen { position: absolute; left: 0; right: 0; bottom: 0; width: auto; max-height: 44vh; border-width: 2px 0 0; z-index: 3; box-shadow: 0 -6px 18px rgba(0, 0, 0, .15); }
+  .pl-app.pl-voll .pl-griff { gap: 5px; padding: 6px 8px; }
+  .pl-app.pl-voll .pl-griff .knopf { padding: 6px 10px; }
+  .pl-zoomknoepfe { top: 24px; right: 24px; }
+}
+@media print {
+  .pl-griff, .pl-zoomknoepfe, .pl-voll-knopf { display: none !important; }
+}
