@@ -1,0 +1,28 @@
+{
+  "nr": 202,
+  "titel": "Fossile Energieträger: Gasabrechnung, Heizöl, Verbrennung und CO₂",
+  "gruppe": "Wärmeerzeuger",
+  "bereich": "Heizungstechnik",
+  "auchIn": ["Geld und Kalkulation"],
+  "themen": ["fossile Energieträger", "Erdgas", "Heizöl", "Kohle", "Flüssiggas", "Gasabrechnung", "Zustandszahl", "Brennwert", "Heizwert", "Verbrennung", "CO₂", "Kohlenstoff", "Wasserdampf", "Taupunkt", "Reserven"],
+  "text": "Gasabrechnung mit Zustandszahl und Brennwert, Heizöl in kWh, Kohlenstoff und CO₂ der Verbrennung, Wasserdampf und Taupunkt, Luftbedarf und Reichweite von Erdöl, Erdgas und Kohle.",
+  "tex": "E = V \\cdot z \\cdot H_\\text{s,eff}",
+  "verwandt": ["heizung/energietraeger.html", "heizung/abgasmessung.html", "geld/energiekosten.html"],
+  "projektmappe": {"nr": 362, "name": "Fossile Energieträger", "farbe": "#C2410C"},
+  "fragen": [
+    ["Wie sind fossile Energieträger entstanden?", "aus abgestorbenen Pflanzen und Kleinstlebewesen unter Luftabschluss, Druck und Wärme über Millionen Jahre", ["aus Vulkanasche in wenigen Jahrhunderten", "durch Kernspaltung im Erdinneren", "aus Meerwasser durch Verdunstung"], "Deshalb wachsen sie in menschlichen Zeiträumen nicht nach."],
+    ["Welcher Stoff ist der Hauptbestandteil von Erdgas?", "Methan (CH₄)", ["Propan", "Kohlenmonoxid", "Wasserstoff"], "Erdgas H enthält über 85 % Methan."],
+    ["Welcher Energieträger ist nicht fossil?", "Holz", ["Braunkohle", "Erdöl", "Torf"], "Holz wächst nach; Torf gilt als fossil, weil er Jahrtausende zum Entstehen braucht."],
+    ["Was entsteht bei der vollständigen Verbrennung von Kohlenstoff?", "Kohlenstoffdioxid (CO₂)", ["Kohlenmonoxid (CO)", "Methan", "Schwefeldioxid"], "C + O₂ → CO₂; aus 12 g Kohlenstoff werden 44 g CO₂."],
+    ["Was entsteht bei unvollständiger Verbrennung durch Luftmangel?", "giftiges Kohlenmonoxid (CO)", ["reiner Sauerstoff", "mehr Wasserdampf", "Stickstoff"], "Deshalb wird der CO-Gehalt bei der Abgasmessung geprüft."],
+    ["Woher kommt das Kondensat in einem Brennwertkessel?", "aus dem Wasserstoff im Brennstoff, der zu Wasserdampf verbrennt", ["aus dem Heizungswasser, das undicht ist", "aus dem Regen im Schornstein", "aus dem Kohlenstoff im Brennstoff"], "Unter dem Taupunkt kondensiert der Wasserdampf und gibt Wärme ab."],
+    ["Bei welcher Abgastemperatur beginnt der Wasserdampf von Erdgas etwa zu kondensieren?", "bei etwa 57 °C", ["bei etwa 100 °C", "bei etwa 20 °C", "bei etwa 150 °C"], "Bei Heizöl liegt der Taupunkt niedriger, bei etwa 47 °C."],
+    ["Wie berechnet der Versorger die Gasenergie aus dem Zählerstand?", "Verbrauch in m³ × Zustandszahl × Brennwert", ["Verbrauch in m³ × Preis", "Verbrauch in m³ ÷ Heizwert", "Zählerstand × 10"], "E = V · z · H_s,eff; beide Faktoren stehen auf der Rechnung."],
+    ["Wozu dient die Zustandszahl in der Gasabrechnung?", "Sie rechnet das gemessene Gasvolumen auf den Normzustand (0 °C, 1 013 mbar) um.", ["Sie gibt den Schadstoffgehalt an.", "Sie ist die Mehrwertsteuer.", "Sie gibt den Wirkungsgrad des Kessels an."], "Gas dehnt sich mit der Temperatur aus und hängt vom Druck ab."],
+    ["Wie viel CO₂ entsteht etwa beim Verbrennen von 1 Liter Heizöl?", "rund 2,65 kg", ["rund 0,3 kg", "rund 10 kg", "rund 0,84 kg"], "0,84 kg Öl mit 86 % Kohlenstoff = 0,72 kg C × 44/12."],
+    ["Welcher Schadstoff entsteht aus dem Schwefel im Brennstoff?", "Schwefeldioxid (SO₂), das zu saurem Regen beiträgt", ["Ozon", "Methan", "Lachgas"], "Deshalb wird heute schwefelarmes Heizöl (unter 50 mg/kg) verwendet."],
+    ["Was bedeutet die statische Reichweite eines Rohstoffs?", "wie viele Jahre die bekannten Reserven bei heutiger Förderung reichen", ["wie weit ein Tankwagen fahren kann", "wie lange ein Kessel hält", "wie tief eine Bohrung reicht"], "Sie ändert sich mit neuen Funden, Preisen und dem Verbrauch."],
+    ["Was unterscheidet Erdgas H von Erdgas L?", "Erdgas H hat einen höheren Brennwert (high), Erdgas L einen niedrigeren (low).", ["H ist flüssig, L gasförmig.", "H enthält Wasserstoff, L nicht.", "L ist für Heizungen verboten."], "Brennwert H-Gas etwa 10,5 bis 11,7 kWh/m³, L-Gas 9 bis 10,2 kWh/m³."],
+    ["Was regelt der nationale CO₂-Preis nach BEHG?", "Er verteuert fossile Brennstoffe wie Heizöl und Erdgas je Tonne CO₂.", ["Er fördert neue Ölheizungen.", "Er gilt nur für Autos mit Elektroantrieb.", "Er senkt den Strompreis direkt um 50 %."], "Der Preis steckt im Brennstoffpreis und steigt nach Plan."]
+  ]
+}

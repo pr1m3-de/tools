@@ -129,6 +129,7 @@
     .kachel-b li a { display: block; padding: 3px 0; color: var(--text); text-decoration: none; font-size: .93rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .kachel-b li a::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--farbe); margin: 0 9px 2px 1px; vertical-align: middle; }
     .kachel-b li a:hover { color: var(--farbe); }
+    .beta-b { display: inline-block; font-size: .66rem; font-family: var(--technik); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #fff; background: #7048E8; border-radius: 999px; padding: 1px 7px; margin-left: 8px; vertical-align: 3px; line-height: 1.5; }
     .neu-b { font-size: .7rem; font-family: var(--technik); font-weight: 700; color: #fff; background: var(--farbe); border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; }
     /* Navigation in zwei Ebenen: Themenfelder, darunter die Bereiche des Felds; je eine wischbare Zeile */
     .werkzeug .reiter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; margin: 0 -4px; padding: 0 4px 2px; -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent 100%); mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent 100%); }
@@ -405,9 +406,12 @@
       st.addEventListener('click', function () { if (window.Favoriten) window.Favoriten.umschalten(e.pfad); });
       return st;
     }
+    // Kennzeichen für Seiten, die noch erprobt werden
+    function betaMarke() { const m = knoten('span', 'beta-b', 'Beta'); m.title = 'In Erprobung: Funktionen können sich noch ändern'; return m; }
     function zeile(e) {
       const a = knoten('a', 'zeile'); a.href = e.pfad; a.style.setProperty('--farbe', farbe(e.bereich));
-      a.append(punkt(), knoten('b', '', e.titel), knoten('small', '', e.text));
+      const b = knoten('b', '', e.titel); if (e.status === 'beta') b.append(betaMarke());
+      a.append(punkt(), b, knoten('small', '', e.text));
       const huelle = knoten('div', 'zeile-huelle');
       huelle.append(a, stern(e));
       return huelle;
@@ -417,7 +421,8 @@
       a.style.setProperty('--farbe', farbe(e.bereich));
       if (e.tex) { const bild = knoten('div', 'formelbild'); Formel.setze(bild, e.tex, true); a.append(bild); }
       const ort = knoten('div', 'ort', e.bereich + (e.gruppe ? ' · ' + e.gruppe : ''));
-      a.append(ort, knoten('h3', '', e.titel), knoten('p', '', e.text), knoten('div', 'stichworte', e.themen.slice(0, 3).join(' · ')));
+      const h3 = knoten('h3', '', e.titel); if (e.status === 'beta') h3.append(betaMarke());
+      a.append(ort, h3, knoten('p', '', e.text), knoten('div', 'stichworte', e.themen.slice(0, 3).join(' · ')));
       const huelle = knoten('div', 'karte-huelle');
       huelle.append(a, stern(e));
       return huelle;

@@ -1,0 +1,27 @@
+{
+  "nr": 203,
+  "titel": "Wärmepumpenarten: Luft, Erdsonde, Kollektor, Grundwasser – Quelle auslegen",
+  "gruppe": "Wärmeerzeuger",
+  "bereich": "Heizungstechnik",
+  "themen": ["Wärmepumpenarten", "Luft-Wasser-Wärmepumpe", "Sole-Wasser-Wärmepumpe", "Wasser-Wasser-Wärmepumpe", "Luft-Luft", "Abluftwärmepumpe", "Erdsonde", "Flächenkollektor", "Grundwasser", "Brunnen", "Entzugsleistung", "VDI 4640"],
+  "text": "Wärmepumpenarten vergleichen und die Wärmequelle auslegen: Entzugsleistung, Sondenlänge, Kollektorfläche, Grundwassermenge und Luftmenge, mit Quelltemperatur, JAZ, Kosten und Genehmigung.",
+  "tex": "L = \\frac{\\dot Q_\\text{WP}\\,(1 - 1/\\varepsilon)}{q_\\text{S}}",
+  "verwandt": ["heizung/waermepumpe.html", "heizung/waermepumpe-simulation.html", "heizung/energietraeger.html"],
+  "projektmappe": {"nr": 363, "name": "Wärmepumpenarten", "farbe": "#C2410C"},
+  "fragen": [
+    ["Was bedeutet die Bezeichnung Sole-Wasser-Wärmepumpe?", "Die Wärme kommt über eine Sole aus dem Erdreich und wird an Heizwasser abgegeben.", ["Sie erwärmt salziges Wasser für den Pool.", "Sie nutzt Meerwasser als Kältemittel.", "Sie kühlt nur und heizt nicht."], "Der erste Teil nennt die Wärmequelle, der zweite die Wärmesenke."],
+    ["Welche Wärmequelle hat im Winter die höchste und gleichmäßigste Temperatur?", "Grundwasser mit etwa 8 bis 12 °C", ["Außenluft", "Flächenkollektor in 1,5 m Tiefe", "Dachfläche"], "Deshalb erreichen Wasser-Wasser-Wärmepumpen die höchsten Jahresarbeitszahlen."],
+    ["Welche Wärmepumpenart braucht in der Regel keine wasserrechtliche Erlaubnis?", "Luft-Wasser-Wärmepumpe", ["Sole-Wasser-Wärmepumpe mit Erdsonde", "Wasser-Wasser-Wärmepumpe mit Brunnen", "Erdsonde über 100 m"], "Für Luftwärmepumpen gelten aber die Schallgrenzwerte der TA Lärm."],
+    ["Wie berechnet man die Entzugsleistung aus der Umwelt?", "Heizleistung minus elektrische Leistung", ["Heizleistung plus elektrische Leistung", "Heizleistung mal Leistungszahl", "elektrische Leistung geteilt durch Heizleistung"], "Q̇_E = Q̇_WP − P_el = Q̇_WP · (1 − 1/ε)."],
+    ["Wie lang muss eine Erdsonde für 6 kW Entzugsleistung bei 50 W/m sein?", "120 m", ["30 m", "300 m", "12 m"], "L = 6 000 W / 50 W/m."],
+    ["Warum darf die Fläche über einem Erdkollektor nicht versiegelt werden?", "Sonne und Regen müssen den Boden über dem Kollektor wieder erwärmen.", ["Weil der Kollektor sonst leuchtet.", "Weil das Kältemittel dort austritt.", "Weil sonst die Sonde zu lang wird."], "Der Kollektor nutzt vor allem gespeicherte Sonnenwärme der oberen Bodenschicht."],
+    ["In welcher Tiefe wird ein Erdwärmekollektor typisch verlegt?", "1,2 bis 1,5 m", ["10 bis 20 cm", "20 bis 30 m", "100 m"], "Unterhalb der Frostgrenze, aber noch im von der Sonne erwärmten Bereich."],
+    ["Was braucht eine Wasser-Wasser-Wärmepumpe?", "einen Förderbrunnen und einen Schluckbrunnen", ["einen Flächenkollektor", "ein Außengerät mit Ventilator", "einen Schornstein"], "Das abgekühlte Wasser wird in Fließrichtung stromabwärts wieder eingeleitet."],
+    ["Welchen Nachteil hat eine Luft-Wasser-Wärmepumpe?", "Ihre Leistungszahl sinkt gerade dann, wenn es draußen am kältesten ist.", ["Sie braucht eine Bohrung.", "Sie funktioniert nur mit Grundwasser.", "Sie kann kein Warmwasser bereiten."], "Bei −7 °C Außenluft ist der Temperaturhub groß; ein Heizstab hilft unter dem Bivalenzpunkt."],
+    ["Was nutzt eine Abluft-Wärmepumpe als Wärmequelle?", "die warme Abluft der Lüftungsanlage", ["das Grundwasser", "die Abgase des Kamins", "das Erdreich unter dem Haus"], "Die Luftmenge eines Einfamilienhauses reicht nur für sehr gut gedämmte Gebäude."],
+    ["Wie heißt die Bauart einer Klimaanlage mit Split-Innengerät, die auch heizen kann?", "Luft-Luft-Wärmepumpe", ["Sole-Wasser-Wärmepumpe", "Wasser-Wasser-Wärmepumpe", "Gas-Brennwertgerät"], "Sie entzieht der Außenluft Wärme und gibt sie direkt an die Raumluft ab."],
+    ["Welche Jahresarbeitszahl ist für eine Sole-Wasser-Wärmepumpe mit Fußbodenheizung typisch?", "etwa 4 bis 4,5", ["etwa 1", "etwa 10", "etwa 0,5"], "Luft-Wasser liegt eher bei 3 bis 4, Wasser-Wasser bei 4 bis 5."],
+    ["Wer muss bei einer Erdsonde über 100 m Tiefe zusätzlich beteiligt werden?", "das Bergamt (bergrechtliche Anzeige)", ["das Finanzamt", "der Schornsteinfeger", "die Feuerwehr"], "Die Untere Wasserbehörde erteilt die wasserrechtliche Erlaubnis."],
+    ["Welche Grundwassermenge braucht eine Wärmepumpe mit 7 kW Entzugsleistung bei 4 K Abkühlung etwa?", "etwa 1,5 m³/h", ["etwa 15 m³/h", "etwa 0,15 m³/h", "etwa 28 m³/h"], "V̇ = 7 kW · 0,86 / 4 K ≈ 1,5 m³/h."]
+  ]
+}

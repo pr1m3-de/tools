@@ -89,6 +89,7 @@ const liste = eintraege.map(function (d) {
   z.push('        pfad: ' + lit(d.pfad), '        bereich: ' + lit(d.bereich));
   if (d.auchIn && d.auchIn.length) z.push('        auchIn: [' + d.auchIn.map(lit).join(', ') + ']');
   z.push('        themen: [' + d.themen.map(lit).join(', ') + ']', '        text: ' + lit(d.text), '        tex: ' + lit(d.tex));
+  if (d.status === 'beta') z.push('        status: ' + lit('beta'));
   return '      {\n' + z.join(',\n') + '\n      }';
 }).join(',\n');
 idx = idx.slice(0, ia) + 'const eintraege = [\n' + liste + idx.slice(ib);
