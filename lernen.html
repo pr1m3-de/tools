@@ -622,7 +622,7 @@
         const liste = literal(html.slice(i + 'const eintraege = '.length, j + 6));
         bereichFarbe = b >= 0 ? literal(html.slice(b + 'const BEREICHE = '.length, c + 1)) : {};
         themen = liste.filter(function (x) { return x && typeof x.pfad === 'string' && /^[a-z0-9-]+\/[a-z0-9-]+\.html$/.test(x.pfad); })
-          .map(function (x) { return { pfad: x.pfad, titel: String(x.titel || x.pfad), bereich: String(x.bereich || ''), gruppe: String(x.gruppe || '') }; });
+          .map(function (x) { return { pfad: x.pfad, titel: String(x.titel || x.pfad), bereich: String(x.bereich || ''), gruppe: String(x.gruppe || ''), beta: x.status === 'beta' }; });
       });
     }
     const thema = function (pfad) { return themen.filter(function (t) { return t.pfad === pfad; })[0]; };
@@ -648,7 +648,7 @@
         if (such && (t.titel + ' ' + t.bereich + ' ' + t.gruppe).toLowerCase().indexOf(such) < 0) return;
         const l = el('label'), c = el('input'); c.type = 'checkbox'; c.checked = gewaehlt.indexOf(t.pfad) >= 0; c.setAttribute('data-nicht-merken', '');
         c.addEventListener('change', function () { const i = gewaehlt.indexOf(t.pfad); if (c.checked && i < 0) gewaehlt.push(t.pfad); if (!c.checked && i >= 0) gewaehlt.splice(i, 1); wahlGeaendert(); });
-        const s = el('span', '', t.titel); const sm = el('small', '', t.bereich + (formelCache.seiten[t.pfad] ? !formelCache.seiten[t.pfad].formeln.length ? ' · keine Formeln' : formelCache.seiten[t.pfad].aufgaben ? ' · Aufgaben' : ' · nur Formeln' : '')); s.append(sm);
+        const s = el('span', '', t.titel); if (t.beta && window.betaMarke) s.append(window.betaMarke()); const sm = el('small', '', t.bereich + (formelCache.seiten[t.pfad] ? !formelCache.seiten[t.pfad].formeln.length ? ' · keine Formeln' : formelCache.seiten[t.pfad].aufgaben ? ' · Aufgaben' : ' · nur Formeln' : '')); s.append(sm);
         l.append(c, s); tz.append(l);
       });
       document.getElementById('zahl-gewaehlt').textContent = gewaehlt.length + ' von ' + themen.length + ' Themen gewählt';
@@ -940,7 +940,7 @@
         const s = formelCache.seiten[t.pfad]; if (!s || !s.formeln.length) return;
         const liste = s.formeln.filter(function (f) { return !such || (t.titel + ' ' + f[0] + ' ' + f[2]).toLowerCase().indexOf(such) >= 0; });
         if (!liste.length) return;
-        const sek = el('section', 'sammlung-thema'), h = el('h3'), a = el('a', '', t.titel); a.href = t.pfad; h.append(a, el('small', '', t.bereich)); h.style.borderLeft = '4px solid ' + farbe(t.bereich); h.style.paddingLeft = '8px'; sek.append(h);
+        const sek = el('section', 'sammlung-thema'), h = el('h3'), a = el('a', '', t.titel); a.href = t.pfad; h.append(a); if (t.beta && window.betaMarke) h.append(window.betaMarke()); h.append(el('small', '', t.bereich)); h.style.borderLeft = '4px solid ' + farbe(t.bereich); h.style.paddingLeft = '8px'; sek.append(h);
         liste.forEach(function (f) { const e = el('div', 'eintrag'); if (f[0]) e.append(el('div', 'ename', f[0])); const b = el('div', 'formelblock'); formel(b, f[1], true, f[3]); e.append(b); if (f[2]) e.append(el('p', '', f[2])); sek.append(e); anzahl++; });
         box.append(sek);
       });

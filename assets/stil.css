@@ -677,3 +677,6 @@ ol.weg li::before {
 .nachfrage p { margin: 0 0 16px; line-height: 1.45; }
 .nachfrage-knoepfe { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 @media print { .nachfrage-hg { display: none !important; } }
+
+/* Kennzeichen „Beta“ für Seiten in Erprobung (Startseite, Suche, Lernbereich) */
+.beta-b { display: inline-block; font-size: .66rem; font-family: var(--technik); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #fff; background: #7048E8; border-radius: 999px; padding: 1px 7px; margin-left: 8px; vertical-align: 3px; line-height: 1.5; }

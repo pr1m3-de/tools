@@ -307,6 +307,10 @@
   // ---------- Stichwortsuche über alle Seiten und Aufgabenblätter ----------
   // Der Index (suchindex.json) entsteht mit node werkzeuge/suche-bauen.js und wird erst beim ersten Öffnen geladen.
   const LUPE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>';
+  // Kennzeichen für Seiten in Erprobung (status 'beta' auf der Startseite)
+  function betaMarke() { const m = document.createElement('span'); m.className = 'beta-b'; m.textContent = 'Beta'; m.title = 'In Erprobung: Funktionen können sich noch ändern'; return m; }
+  window.betaMarke = betaMarke;
+
   const Suche = (function () {
     let index = null, laden = null, dlg = null, feld = null, liste = null, info = null, wurzel = '', auswahl = -1, vorher = null;
     const ART = { a: 'Abschnitt', f: 'Formel', q: 'Frage', r: 'Rechner', b: 'Aufgabe' };
@@ -351,7 +355,7 @@
     function vorbereiten(roh) {
       return roh.seiten.map(function (s) {
         const p = function (t) { return ' ' + norm(t) + ' '; };
-        return { pfad: s[0], titel: s[1], text: s[2], bereich: s[3], nT: p(s[1]), nB: p(s[2]), nS: p(s[4] + ' ' + s[3]), nW: ' ' + s[5] + ' ',
+        return { pfad: s[0], titel: s[1], text: s[2], bereich: s[3], nT: p(s[1]), nB: p(s[2]), nS: p(s[4] + ' ' + s[3]), nW: ' ' + s[5] + ' ', beta: s[7] === 1,
           teile: s[6].map(function (t) { return { text: t[0], art: t[1], ziel: t[2], n: p(t[0]) }; }) };
       });
     }
@@ -416,7 +420,7 @@
       e.forEach(function (r) {
         const li = knoten('li', 'suche-treffer');
         const a = knoten('a', 'suche-haupt'); a.href = link(r.s);
-        a.append(knoten('b', '', r.s.titel));
+        const tt = knoten('b', '', r.s.titel); if (r.s.beta) tt.append(betaMarke()); a.append(tt);
         if (r.s.bereich) a.append(knoten('span', 'suche-bereich', r.s.bereich));
         if (r.s.text) a.append(knoten('small', '', r.s.text.length > 150 ? r.s.text.slice(0, 147) + ' …' : r.s.text));
         li.append(a);

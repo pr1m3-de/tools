@@ -9,7 +9,8 @@
  * Nur Node.js, keine Pakete.
  *
  * Aufbau von suchindex.json:
- *   { v: 1, seiten: [ [pfad, titel, beschreibung, bereich, stichwörter, wörter, [[text, art, ziel], …]], … ] }
+ *   { v: 1, seiten: [ [pfad, titel, beschreibung, bereich, stichwörter, wörter, [[text, art, ziel], …], beta?], … ] }
+ *   beta: 1, wenn die Seite auf der Startseite status 'beta' hat (sonst fehlt das Feld)
  *   art: a Abschnitt, f Formel, q häufige Frage, r Rechner/Löser, b Aufgabe eines Blatts
  *   ziel: Anker (#id) oder leer – dann springt der Link per Textfragment zur Überschrift
  */
@@ -130,7 +131,9 @@ function seiteLesen(rel) {
   const kopf = woerter([titel, besch, stich, karte.gruppe || ''].join(' '));
   teile.forEach(function (t) { woerter(t[0]).forEach(function (w) { kopf.add(w); }); });
   const rest = Array.from(alleWoerter).filter(function (w) { return !kopf.has(w); }).sort();
-  return [rel, karte.titel || titel, text(besch), karte.bereich || '', stich, rest.join(' '), teile];
+  const zeile = [rel, karte.titel || titel, text(besch), karte.bereich || '', stich, rest.join(' '), teile];
+  if (karte.status === 'beta') zeile.push(1);   // 8. Feld: Seite in Erprobung
+  return zeile;
 }
 
 function blattLesen(b) {
