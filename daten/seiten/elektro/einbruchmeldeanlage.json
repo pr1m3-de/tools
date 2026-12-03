@@ -6,5 +6,22 @@
   "themen": ["Einbruchmeldeanlage", "EMA", "Gefahrenmeldeanlage", "GMA", "Meldelinie", "Ruhestromprinzip", "Abschlusswiderstand", "Brückenschaltung", "Sabotagelinie", "Glasbruchmelder", "Bewegungsmelder", "VdS", "DIN EN 50131"],
   "text": "Einbruchmeldeanlage verstehen und berechnen: Meldelinie im Ruhestromprinzip mit Abschlusswiderstand, Spannungsteiler und Brückenschaltung, Alarm, Sabotage und Kurzschluss simulieren, Notstrom-Akku, Überwachungsbereiche, Melder, Grade und VdS-Klassen.",
   "tex": "R_1 \\cdot R_4 = R_2 \\cdot R_3",
-  "projektmappe": {"nr": 780, "name": "Einbruchmeldeanlage", "farbe": "#2B7BB9"}
+  "projektmappe": {"nr": 780, "name": "Einbruchmeldeanlage", "farbe": "#2B7BB9"},
+  "fragen": [
+    ["Was überwacht die Vorfeldüberwachung?", "das Grundstück vor dem Gebäude", ["die Fenster und Türen", "die Räume im Gebäude", "die Zentrale"], "Typisch Lichtschranken, Bewegungsmelder außen oder Fadenzugmelder – sie melden schon die Annäherung."],
+    ["Welche Melder gehören zur Außenhautüberwachung?", "Magnetkontakte, Riegelkontakte und Glasbruchmelder", ["Bewegungsmelder im Flur", "Lichtschranken im Garten", "Überfalltaster"], "Sie melden das Öffnen, Aufbrechen oder Durchbrechen der Gebäudehülle."],
+    ["Was ist eine Fallenüberwachung?", "Raumüberwachung an Stellen, die ein Täter sicher passieren muss", ["Überwachung des Grundstücks", "Überwachung der Zentrale", "eine verdeckte Kamera"], "Zum Beispiel Bewegungsmelder im Flur vor dem Büro."],
+    ["Wie arbeitet ein Passiv-Infrarot-Bewegungsmelder?", "Er erkennt die Wärmestrahlung bewegter Körper.", ["Er sendet Ultraschall aus.", "Er misst Mikrowellen-Reflexionen.", "Er erkennt Glasbruchgeräusche."], "Passiv: Er sendet selbst nichts aus."],
+    ["Wie arbeitet ein Mikrowellen-Bewegungsmelder?", "Er sendet Mikrowellen aus und wertet die Frequenzverschiebung durch Bewegung aus (Doppler).", ["Er misst die Raumtemperatur.", "Er misst die Körperwärme.", "Er hört auf Schritte."], "Mikrowellen durchdringen dünne Wände – deshalb sorgfältig ausrichten."],
+    ["Was unterscheidet einen aktiven von einem passiven Glasbruchmelder?", "Der aktive sendet Ultraschall durch die Scheibe und erkennt die Veränderung; der passive lauscht auf den Bruch.", ["Der aktive braucht keinen Strom.", "Der passive sitzt am Rahmen.", "Es gibt keinen Unterschied."], "Aktive Melder erkennen auch das Herausschneiden der Scheibe."],
+    ["Wie sind die Melder beim Ruhestromprinzip geschaltet?", "als Öffner in Reihe", ["als Schließer parallel", "als Schließer in Reihe", "als Öffner parallel"], "Im Ruhezustand fließt Strom; Unterbrechung oder Drahtbruch lösen Alarm aus."],
+    ["Wann löst eine Meldelinie im Arbeitsstromprinzip Alarm aus?", "wenn ein Melder schließt und Strom fließt", ["wenn der Strom unterbrochen wird", "bei jedem Drahtbruch", "nie"], "Nachteil: Ein durchtrennter Draht bleibt unbemerkt – deshalb nutzt die EMA das Ruhestromprinzip."],
+    ["Wozu dient die Sabotagemeldelinie?", "Sie meldet das Öffnen von Meldern und Gehäusen (Deckelkontakte) auch im unscharfen Zustand.", ["Sie schaltet die Sirene.", "Sie versorgt die Melder.", "Sie ist für Brandmelder."], "So fällt Manipulation sofort auf."],
+    ["Welche Teile gehören zu einer EMA?", "Zentrale, Melder, Energieversorgung, Scharfschalteinrichtung und Alarmierungseinrichtungen", ["nur Melder und Sirene", "Zentrale und Kamera", "Router und Steckdosen"], "Siehe Bestandteile im Arbeitsblatt."],
+    ["Wie heißen die VdS-Klassen zu den Graden 2, 3 und 4?", "A, B und C", ["1, 2 und 3", "I, II und III", "Home, Gewerbe, Bank"], "Grad 1 hat keine VdS-Klasse; VdS Home ist ein vereinfachtes System für Privathaushalte."],
+    ["Welche Energieversorgung braucht eine EMA?", "zwei voneinander unabhängige Quellen, meist Netz und Akku", ["nur das Netz", "nur Batterien", "eine USV am Router"], "Die Überbrückungszeit hängt vom Grad ab, z. B. 60 h bei Grad 3."],
+    ["Was meldet ein Riegelschaltkontakt?", "ob die Tür abgeschlossen ist", ["ob die Tür offen ist", "ob jemand klingelt", "ob Glas bricht"], "Der Magnetkontakt meldet offen/zu, der Riegelkontakt verriegelt/nicht verriegelt."],
+    ["Wofür ist ein Fadenzugmelder?", "Er löst aus, wenn ein gespannter Faden gezogen oder durchtrennt wird – z. B. vor Öffnungen oder im Vorfeld.", ["Er misst die Luftfeuchte.", "Er überwacht Glasflächen.", "Er schaltet die Anlage scharf."], "Ähnlich: Alarmdrahttapete und Trittmatten."],
+    ["Welchen Wert hat der Abschlusswiderstand in der Meldelinie?", "Er sitzt im letzten Melder und lässt in Ruhe einen bestimmten Strom fließen.", ["Er begrenzt den Sirenenstrom.", "Er gehört in die Zentrale.", "Er ersetzt den Akku."], "Kurzschluss (zu viel Strom) und Unterbrechung (kein Strom) erkennt die Zentrale so beide."]
+  ]
 }
