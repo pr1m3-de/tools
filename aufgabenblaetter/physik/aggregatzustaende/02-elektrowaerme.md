@@ -7,7 +7,7 @@ beschreibung: Nutz- und Verlustwärme, Wärmemenge aus Masse, spezifischer Wärm
 
 Name: ___  Datum: ___
 
-Formeln: $Q = c \cdot m \cdot \Delta\vartheta$ · $Q_\text{S} = W = P \cdot t$ · $\zeta = \dfrac{Q_\text{nutz}}{Q_\text{S}}$ · $1\ \text{kWh} = 3600\ \text{kJ}$, $1\ \text{kWs} = 1\ \text{kJ}$, 1 l Wasser = 1 kg
+Formeln: $Q = c \cdot m \cdot \Delta\vartheta$; $Q_\text{S} = W = P \cdot t$; $\zeta = \dfrac{Q_\text{nutz}}{Q_\text{S}}$; $1\ \text{kWh} = 3600\ \text{kJ}$, $1\ \text{kWs} = 1\ \text{kJ}$, 1 l Wasser = 1 kg
 
 $c_\text{Wasser} = 4{,}19\ \tfrac{\text{kJ}}{\text{kg} \cdot \text{K}}$, $c_\text{Kupfer} = 0{,}385\ \tfrac{\text{kJ}}{\text{kg} \cdot \text{K}}$, $c_\text{Aluminium} = 0{,}90\ \tfrac{\text{kJ}}{\text{kg} \cdot \text{K}}$
 
