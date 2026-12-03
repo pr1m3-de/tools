@@ -7,7 +7,7 @@ beschreibung: Aufbau der Asynchronmaschine, Drehfelddrehzahl, Schlupf und Läufe
 
 Name: ___  Datum: ___
 
-Formeln: $n_\text{s} = \dfrac{f \cdot 60}{p}$ · $s = \dfrac{n_\text{s} - n}{n_\text{s}}$ · $f_2 = s \cdot f$ · $M = \dfrac{P}{2\pi n}$ bzw. $M = \dfrac{9550 \cdot P_\text{kW}}{n_\text{min}}$ · $P_1 = \sqrt3 \cdot U \cdot I \cdot \cos\varphi$ · $\eta = \dfrac{P_2}{P_1}$
+Formeln: $n_\text{s} = \dfrac{f \cdot 60}{p}$; $s = \dfrac{n_\text{s} - n}{n_\text{s}}$; $f_2 = s \cdot f$; $M = \dfrac{P}{2\pi n}$ bzw. $M = \dfrac{9550 \cdot P_\text{kW}}{n_\text{min}}$; $P_1 = \sqrt3 \cdot U \cdot I \cdot \cos\varphi$; $\eta = \dfrac{P_2}{P_1}$
 
 ## Aufgabe 1 – Aufbau
 
