@@ -7,7 +7,7 @@ beschreibung: RL- und RC-Reihenschaltung mit Spannungs- und Widerstandsdreieck, 
 
 Name: ___  Datum: ___
 
-Reihe: $Z = \sqrt{R^2 + (X_L - X_C)^2}$, $U = \sqrt{U_R^2 + (U_L - U_C)^2}$, $\tan\varphi = \dfrac{X_L - X_C}{R}$ · Parallel: $I = \sqrt{I_R^2 + (I_C - I_L)^2}$, $Z = \dfrac{U}{I}$, $\tan\varphi = \dfrac{I_C - I_L}{I_R}$
+Reihe: $Z = \sqrt{R^2 + (X_L - X_C)^2}$, $U = \sqrt{U_R^2 + (U_L - U_C)^2}$, $\tan\varphi = \dfrac{X_L - X_C}{R}$; Parallel: $I = \sqrt{I_R^2 + (I_C - I_L)^2}$, $Z = \dfrac{U}{I}$, $\tan\varphi = \dfrac{I_C - I_L}{I_R}$
 
 ## Aufgabe 1 – RL-Reihenschaltung
 

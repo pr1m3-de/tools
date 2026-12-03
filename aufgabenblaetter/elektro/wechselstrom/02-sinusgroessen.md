@@ -7,7 +7,7 @@ beschreibung: Warum Wechselstrom, Erzeugung im Generator, Scheitelwert, Perioden
 
 Name: ___  Datum: ___
 
-Formeln: $f = \dfrac{1}{T}$ · $\omega = 2\pi f$ · $\alpha = \omega t$ · $u = \hat u \cdot \sin\alpha$ · $U = \dfrac{\hat u}{\sqrt 2}$ · $\alpha_\text{rad} = \alpha_° \cdot \dfrac{\pi}{180°}$
+Formeln: $f = \dfrac{1}{T}$; $\omega = 2\pi f$; $\alpha = \omega t$; $u = \hat u \cdot \sin\alpha$; $U = \dfrac{\hat u}{\sqrt 2}$; $\alpha_\text{rad} = \alpha_° \cdot \dfrac{\pi}{180°}$
 
 ## Aufgabe 1 – Warum Wechselstrom?
 

@@ -7,7 +7,7 @@ beschreibung: Wirk-, Blind- und Scheinleistung, Leistungsdreieck und Wirkfaktor,
 
 Name: ___  Datum: ___
 
-Formeln: $S = U \cdot I$, $P = S \cos\varphi$, $Q = S \sin\varphi$, $S = \sqrt{P^2 + Q^2}$ · $f_0 = \dfrac{1}{2\pi\sqrt{LC}}$ · Reihenkreis: $Q_\text{G} = \dfrac{X_0}{R}$ · RC-Glied: $f_\text{g} = \dfrac{1}{2\pi R C}$
+Formeln: $S = U \cdot I$, $P = S \cos\varphi$, $Q = S \sin\varphi$, $S = \sqrt{P^2 + Q^2}$; $f_0 = \dfrac{1}{2\pi\sqrt{LC}}$; Reihenkreis: $Q_\text{G} = \dfrac{X_0}{R}$; RC-Glied: $f_\text{g} = \dfrac{1}{2\pi R C}$
 
 ## Aufgabe 1 – Drei Leistungen
 

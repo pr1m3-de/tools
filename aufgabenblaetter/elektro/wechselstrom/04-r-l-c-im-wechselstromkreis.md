@@ -7,7 +7,7 @@ beschreibung: Wirkwiderstand, induktiver und kapazitiver Blindwiderstand, Phasen
 
 Name: ___  Datum: ___
 
-Formeln: $R = \dfrac{U}{I}$ · $X_L = 2\pi f L$ · $X_C = \dfrac{1}{2\pi f C}$ · $X = \dfrac{U}{I}$ · Blindleistung $Q = U \cdot I$ in var
+Formeln: $R = \dfrac{U}{I}$; $X_L = 2\pi f L$; $X_C = \dfrac{1}{2\pi f C}$; $X = \dfrac{U}{I}$; Blindleistung $Q = U \cdot I$ in var
 
 ## Aufgabe 1 – Wirkwiderstand
 

@@ -7,7 +7,7 @@ beschreibung: Phasenverschiebung aus Zeitdifferenz und Oszillogramm, voreilen un
 
 Name: ___  Datum: ___
 
-Formeln: $\varphi = \dfrac{\Delta t}{T} \cdot 360°$ · senkrechte Zeiger: $U = \sqrt{U_1^2 + U_2^2}$, $\tan\alpha = \dfrac{U_2}{U_1}$ · Zerlegen: $U_x = U \cos\alpha$, $U_y = U \sin\alpha$
+Formeln: $\varphi = \dfrac{\Delta t}{T} \cdot 360°$; senkrechte Zeiger: $U = \sqrt{U_1^2 + U_2^2}$, $\tan\alpha = \dfrac{U_2}{U_1}$; Zerlegen: $U_x = U \cos\alpha$, $U_y = U \sin\alpha$
 
 ## Aufgabe 1 – Phasenverschiebung berechnen
 
