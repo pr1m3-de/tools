@@ -13,7 +13,11 @@
   <link rel="stylesheet" href="../assets/katex/katex.min.css">
   <link rel="stylesheet" href="../assets/stil.css">
   <link rel="stylesheet" href="../assets/rechner.css">
+  <link rel="stylesheet" href="../assets/vollbild.css">
+  <link rel="stylesheet" href="../assets/editor.css">
   <script src="../assets/basis.js"></script>
+  <script src="../assets/vollbild.js"></script>
+  <script src="../assets/editor.js"></script>
   <style>
     .sim-leiste { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
     .sim-leiste label { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-weight: 600; max-width: 100%; }
@@ -161,6 +165,34 @@
       </section>
     </div>
 
+    <section class="tafel abstand" aria-labelledby="h-verkn" id="verknuepfen">
+      <h2 id="h-verkn">Verknüpfungen grafisch</h2>
+      <p class="hilfe">Links die Kommunikationsobjekte aller Geräte, rechts die Gruppenadressen. Eine Linie vom Objekt zur Gruppenadresse ziehen verknüpft beide – wie in der Inbetriebnahme-Software. Die erste Gruppenadresse eines Objekts ist die sendende (durchgezogen, S).</p>
+      <div id="vk-app" class="ed-app">
+      <section id="vk-zeichnen" aria-label="Verknüpfungen bearbeiten">
+      <div class="ed-leiste" id="vk-leiste">
+        <label>Gerät <select id="vk-filter" data-nicht-merken><option value="">alle Geräte</option></select></label>
+        <span class="gruppe-k">
+          <button type="button" id="vk-zurueck" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>
+          <button type="button" id="vk-vor" title="Wiederholen (Strg+Y)" aria-label="Wiederholen">↷</button>
+          <button type="button" id="vk-zoom-minus" aria-label="Verkleinern">−</button>
+          <button type="button" id="vk-zoom-plus" aria-label="Vergrößern">+</button>
+          <button type="button" id="vk-einpassen" title="Alles einpassen">Einpassen</button>
+        </span>
+      </div>
+      <div class="ed-arbeit" id="vk-arbeit">
+        <div class="ed-palette" id="vk-palette" aria-label="Bausteine">
+          <h3>Bausteine</h3>
+          <div id="vk-kacheln" class="ed-gruppen"></div>
+        </div>
+        <div class="ed-flaeche" id="vk-flaeche"><canvas id="vk-bild" tabindex="0" role="img" aria-label="Kommunikationsobjekte links, Gruppenadressen rechts, Linien zeigen die Verknüpfungen"></canvas></div>
+        <div class="ed-eigen" id="vk-eigen" aria-live="polite"></div>
+      </div>
+      </section>
+      <p class="ed-meldung" id="vk-meldung" role="status"></p>
+      </div>
+    </section>
+
     <section class="tafel abstand" aria-labelledby="h-monitor">
       <h2 id="h-monitor">Busmonitor</h2>
       <p class="hilfe">Alle Telegramme auf der Linie. Eine Zeile antippen zeigt das Telegramm Byte für Byte.</p>
@@ -227,6 +259,7 @@
     const bewegungAus = false;
     const $ = function (id) { return document.getElementById(id); };
     const SPEICHER = 'knx-simulator-1';
+    let VK = null;
     const LILA = '#9333EA', BLAU = '#2B7BB9', ORANGE = '#E07A1F', GRUEN = '#2E8B57', ROT = '#C0392B', GRAU = '#6B7785';
     const SCHNITTSTELLE = '1.1.250';
     const knoten = function (tag, klasse, txt) { const e = document.createElement(tag); if (klasse) e.className = klasse; if (txt !== undefined) e.textContent = txt; return e; };
@@ -968,10 +1001,11 @@
 
     // ---------- Ablauf ----------
     function status(t, schlecht) { const s = $('status'); s.textContent = t; s.className = 'meldung-sim ' + (schlecht ? 'schlecht' : 'gut'); }
-    function aenderung(nurProjekt) {
+    function aenderung(nurProjekt, ohneVerlauf) {
       speichern(); gaBaum(); progListe(); geraeteAufbauen();
       if (ansicht === 'obj') { geraetWahl(); geraetDetail(); }
       aufgabeZeigen(false);
+      if (VK) VK.neu(ohneVerlauf);
       void nurProjekt;
     }
     function reiter(name) {
@@ -1004,8 +1038,215 @@
       P = p; laufzeitNeu(); $('szenario').value = P.szenario; aenderung(); status('Vorherige Anlage wiederhergestellt.');
     }, 'Anlage');
 
+    // ---------- Verknüpfungen grafisch ----------
+    VK = (function () {
+      const vcv = $('vk-bild');
+      let vx = vcv.getContext('2d'), LAG = null, VZ = null, VS = null, VV = null;
+      const FX = function (n) { return Thema.farbe(n); };
+      const OX = 10, OW = 300, GX = 470, GW = 280, ZH = 24;
+      function T(t, x, y, a, g, fett, f) { vx.font = (fett ? '700 ' : '') + g + 'px ' + (FX('--technik') || 'sans-serif'); vx.textAlign = a || 'left'; vx.textBaseline = 'middle'; vx.fillStyle = f || FX('--text'); vx.fillText(t, x, y); }
+      function kurzT(t, w, g, fett) { vx.font = (fett ? '700 ' : '') + g + 'px ' + (FX('--technik') || 'sans-serif'); if (vx.measureText(t).width <= w) return t; while (t.length > 1 && vx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
+      const haupt = function (d) { return d ? d.split('.')[0] : ''; };
+      const passt = function (objDpt, gaDpt) { return !gaDpt || haupt(objDpt) === haupt(gaDpt); };
+      function gaSortiert() { return P.ga.slice().sort(function (a, b) { return gaZahl(a) - gaZahl(b); }); }
+      function aufbau() {
+        const f = $('vk-filter').value, ko = [], gas = [], kopf = [];
+        let y = 14;
+        P.geraete.forEach(function (g) {
+          if (f && g.id !== f) return;
+          kopf.push({ g: g, y: y }); y += 30;
+          TYPEN[g.typ].obj.forEach(function (o, i) { ko.push({ g: g, o: o, nr: i, y: y + ZH / 2 }); y += ZH; });
+          y += 10;
+        });
+        let y2 = 14, hg = -1; const hk = [];
+        gaSortiert().forEach(function (x) { if (x.h !== hg) { hg = x.h; hk.push({ h: x.h, y: y2 }); y2 += 26; } gas.push({ ga: x, y: y2 + ZH / 2 }); y2 += ZH; });
+        LAG = { ko: ko, gas: gas, kopf: kopf, hk: hk, hoehe: Math.max(y, y2 + 20, 200) };
+      }
+      const koPunkt = function (k) { return [OX + OW, k.y]; };
+      const gaPunkt = function (r) { return [GX, r.y]; };
+      function kurve(a, b, n) { const pk = []; for (let i = 0; i <= n; i++) { const t = i / n, m = 1 - t, c1 = a[0] + 90, c2 = b[0] - 90; pk.push([m * m * m * a[0] + 3 * m * m * t * c1 + 3 * m * t * t * c2 + t * t * t * b[0], m * m * m * a[1] + 3 * m * m * t * a[1] + 3 * m * t * t * b[1] + t * t * t * b[1]]); } return pk; }
+      function linien() {
+        const l = [], gaR = {}; LAG.gas.forEach(function (r) { gaR[r.ga.id] = r; });
+        LAG.ko.forEach(function (k) { (k.g.obj[k.o[0]] || []).forEach(function (id, i) { if (gaR[id]) l.push({ k: k, r: gaR[id], sendend: i === 0, ok: passt(k.o[2], gaR[id].ga.dpt) }); }); });
+        return l;
+      }
+      function zeichne(c) {
+        vx = c; if (!LAG) aufbau();
+        const text = FX('--text'), leise = FX('--leise'), linie = FX('--linie'), akz = FX('--akzent');
+        // Linien
+        linien().forEach(function (v) {
+          const gew = VS && VS.art === 'link' && VS.g === v.k.g.id && VS.o === v.k.o[0] && VS.ga === v.r.ga.id;
+          const nah = VS && ((VS.art === 'ko' && VS.g === v.k.g.id && VS.o === v.k.o[0]) || (VS.art === 'ga' && VS.ga === v.r.ga.id));
+          vx.strokeStyle = gew ? akz : !v.ok ? ROT : nah ? LILA : 'rgba(147,51,234,.55)'; vx.lineWidth = gew ? 3.5 : v.sendend ? 2.2 : 1.4;
+          if (!v.sendend) vx.setLineDash([5, 4]);
+          const pk = kurve(koPunkt(v.k), gaPunkt(v.r), 18); vx.beginPath(); pk.forEach(function (p, i) { if (i) vx.lineTo(p[0], p[1]); else vx.moveTo(p[0], p[1]); }); vx.stroke(); vx.setLineDash([]);
+          if (v.sendend) T('S', OX + OW + 10, v.k.y - 8, 'left', 9, true, LILA);
+        });
+        // Geräte und Objekte
+        LAG.kopf.forEach(function (h) {
+          const g = h.g, offen = g.geladen !== cfg(g);
+          vx.fillStyle = FX('--flaeche2'); vx.fillRect(OX, h.y, OW, 26);
+          T(kurzT(g.name, OW - 150, 12, true), OX + 8, h.y + 13, 'left', 12, true, TYPEN[g.typ].farbe);
+          T((g.pa || 'ohne Adresse') + (offen ? ' · Download nötig' : ''), OX + OW - 8, h.y + 13, 'right', 10, true, offen || !g.pa ? ORANGE : leise);
+        });
+        LAG.ko.forEach(function (k) {
+          const gew = VS && VS.art === 'ko' && VS.g === k.g.id && VS.o === k.o[0];
+          vx.fillStyle = gew ? 'rgba(147,51,234,.12)' : FX('--flaeche'); vx.fillRect(OX, k.y - ZH / 2 + 1, OW, ZH - 2);
+          vx.strokeStyle = gew ? akz : linie; vx.lineWidth = gew ? 2 : 1; vx.strokeRect(OX, k.y - ZH / 2 + 1, OW, ZH - 2);
+          T(String(k.nr), OX + 6, k.y, 'left', 10, true, leise);
+          T(kurzT(k.o[1], OW - 130, 11), OX + 24, k.y, 'left', 11, false, text);
+          T(k.o[2] + ' · ' + (k.g.flags[k.o[0]] || '–'), OX + OW - 14, k.y, 'right', 10, false, leise);
+          vx.fillStyle = (k.g.obj[k.o[0]] || []).length ? LILA : leise; vx.beginPath(); vx.arc(OX + OW, k.y, 4.5, 0, 2 * Math.PI); vx.fill();
+        });
+        // Gruppenadressen
+        LAG.hk.forEach(function (h) { T(h.h + ' ' + (HAUPT[h.h] || 'Hauptgruppe ' + h.h), GX, h.y + 13, 'left', 12, true, text); });
+        LAG.gas.forEach(function (r) {
+          const gew = VS && VS.art === 'ga' && VS.ga === r.ga.id, n = P.geraete.reduce(function (s, g) { return s + Object.keys(g.obj).filter(function (k) { return g.obj[k].indexOf(r.ga.id) >= 0; }).length; }, 0);
+          vx.fillStyle = gew ? 'rgba(147,51,234,.12)' : FX('--flaeche'); vx.fillRect(GX, r.y - ZH / 2 + 1, GW, ZH - 2);
+          vx.strokeStyle = gew ? akz : linie; vx.lineWidth = gew ? 2 : 1; vx.strokeRect(GX, r.y - ZH / 2 + 1, GW, ZH - 2);
+          T(gaText(r.ga), GX + 12, r.y, 'left', 11, true, LILA);
+          T(kurzT(r.ga.name, GW - 140, 11), GX + 64, r.y, 'left', 11, false, text);
+          T((r.ga.dpt || 'DPT ?') + ' · ' + n, GX + GW - 6, r.y, 'right', 10, false, r.ga.dpt ? leise : ORANGE);
+          vx.fillStyle = n ? LILA : leise; vx.beginPath(); vx.arc(GX, r.y, 4.5, 0, 2 * Math.PI); vx.fill();
+        });
+        if (!LAG.gas.length) T('Noch keine Gruppenadressen – links „Gruppenadresse“ antippen oder auf ein Objekt ziehen.', GX, 30, 'left', 11, false, leise);
+        // Ziehen
+        const z = VZ;
+        if (z && z.bewegt && z.bis) {
+          const a = z.ko ? koPunkt(z.ko) : gaPunkt(z.gaR);
+          vx.strokeStyle = akz; vx.lineWidth = 2.5; vx.setLineDash([7, 4]); vx.beginPath(); vx.moveTo(a[0], a[1]); vx.lineTo(z.bis[0], z.bis[1]); vx.stroke(); vx.setLineDash([]);
+          if (z.ziel) { const y = z.ziel.y, x = z.ko ? GX : OX, w = z.ko ? GW : OW; vx.strokeStyle = akz; vx.lineWidth = 3; vx.strokeRect(x - 2, y - ZH / 2 - 1, w + 4, ZH + 2); }
+        }
+      }
+      const A2 = Editor.ansicht({ cv: vcv, zeichne: zeichne, rahmen: function () { if (!LAG) aufbau(); return [0, 0, GX + GW + 10, LAG.hoehe]; }, min: 0.3, max: 2.5 });
+      vcv.lagePlan = function () { if (!LAG) aufbau(); return { ko: LAG.ko.map(function (k) { return [k.g.id, k.o[0], k.y]; }), gas: LAG.gas.map(function (r) { return [r.ga.id, r.y]; }), OX: OX, OW: OW, GX: GX, GW: GW }; };
+      function koBei(w) { if (w[0] < OX || w[0] > OX + OW + 8) return null; return LAG.ko.filter(function (k) { return Math.abs(w[1] - k.y) <= ZH / 2; })[0] || null; }
+      function gaBei(w) { if (w[0] < GX - 8 || w[0] > GX + GW) return null; return LAG.gas.filter(function (r) { return Math.abs(w[1] - r.y) <= ZH / 2; })[0] || null; }
+      function linieBei(w) { const tol = Math.max(5, 8 / A2.s()); let best = null, bd = tol; linien().forEach(function (v) { const pk = kurve(koPunkt(v.k), gaPunkt(v.r), 18); for (let i = 1; i < pk.length; i++) { const d = Editor.abstand(w[0], w[1], pk[i - 1][0], pk[i - 1][1], pk[i][0], pk[i][1]); if (d < bd) { bd = d; best = v; } } }); return best; }
+      function meldV(t, s) { const m = $('vk-meldung'); m.textContent = t; m.className = 'ed-meldung ' + (s ? 'schlecht' : 'gut'); clearTimeout(meldV.u); meldV.u = setTimeout(function () { m.textContent = ''; }, 6000); }
+      function verknuepfen(g, o, gaId) {
+        const l = g.obj[o[0]], ga2 = gaVon(gaId);
+        if (l.indexOf(gaId) >= 0) return meldV(o[1] + ' ist schon mit ' + gaText(ga2) + ' verknüpft.', true);
+        if (l.length >= 10) return meldV('Höchstens 10 Gruppenadressen je Objekt.', true);
+        l.push(gaId); if (!ga2.dpt) ga2.dpt = o[2];
+        VS = { art: 'link', g: g.id, o: o[0], ga: gaId }; aenderung();
+        meldV(g.name + ' · ' + o[1] + ' ↔ ' + gaText(ga2) + (l.length === 1 ? ' (sendend)' : ' (hört zu)') + (passt(o[2], ga2.dpt) ? '.' : ' – Achtung: Datentyp passt nicht (' + o[2] + ' ↔ ' + ga2.dpt + ')!'), !passt(o[2], ga2.dpt));
+      }
+      vcv.addEventListener('pointerdown', function (ev) {
+        if (ev.button || A2.gesten()) { VZ = null; return; }
+        vcv.focus({ preventScroll: true });
+        const w = A2.welt(ev), k = koBei(w), r = gaBei(w);
+        VZ = k ? { ko: k } : r ? { gaR: r } : { pan: true, x: ev.clientX, y: ev.clientY };
+        VZ.start = w; VZ.bewegt = false;
+        try { vcv.setPointerCapture(ev.pointerId); } catch (x) { /* egal */ }
+      });
+      vcv.addEventListener('pointermove', function (ev) {
+        const w = A2.welt(ev);
+        if (!VZ) { vcv.style.cursor = koBei(w) || gaBei(w) ? 'crosshair' : linieBei(w) ? 'pointer' : 'default'; return; }
+        if (A2.gesten()) { VZ = null; return; }
+        if (!VZ.bewegt && Math.hypot(w[0] - VZ.start[0], w[1] - VZ.start[1]) * A2.s() < 6) return;
+        VZ.bewegt = true;
+        if (VZ.pan) { A2.verschiebe(ev.clientX - VZ.x, ev.clientY - VZ.y); VZ.x = ev.clientX; VZ.y = ev.clientY; return; }
+        VZ.bis = w; VZ.ziel = VZ.ko ? gaBei(w) : koBei(w);
+      });
+      function ende(abbruch) {
+        const z = VZ; VZ = null; if (!z || abbruch) return;
+        if (!z.bewegt) {
+          if (z.ko) VS = { art: 'ko', g: z.ko.g.id, o: z.ko.o[0] };
+          else if (z.gaR) VS = { art: 'ga', ga: z.gaR.ga.id };
+          else { const v = linieBei(z.start); VS = v ? { art: 'link', g: v.k.g.id, o: v.k.o[0], ga: v.r.ga.id } : null; }
+          eigen(); return;
+        }
+        if (z.pan || !z.ziel) return;
+        const k = z.ko || z.ziel, r = z.gaR || z.ziel;
+        verknuepfen(k.g, k.o, r.ga.id);
+      }
+      vcv.addEventListener('pointerup', function () { ende(false); });
+      vcv.addEventListener('pointercancel', function () { ende(true); });
+      // Baustein: neue Gruppenadresse
+      function neueGA(fuerKo) {
+        if (P.ga.length >= 300) return meldV('Höchstens 300 Gruppenadressen.', true);
+        let h = 1;
+        if (fuerKo) { const d = haupt(fuerKo.o[2]); h = fuerKo.g.typ === 'jal' || /aufab|stopp|pos/.test(fuerKo.o[0]) ? 2 : fuerKo.o[2] === '9.001' || fuerKo.g.typ === 'heiz' || fuerKo.g.typ === 'rtr' || fuerKo.g.typ === 'binaer' ? 3 : d === '9' || fuerKo.g.typ === 'wetter' ? 4 : 1; }
+        let m = 0, u = 1; while (gaVon('g' + h + '_' + m + '_' + u)) { u++; if (u > 255) { u = 1; m++; } if (m > 7) return meldV('Hauptgruppe ' + h + ' ist voll.', true); }
+        const x = { id: 'g' + h + '_' + m + '_' + u, h: h, m: m, u: u, name: fuerKo ? (fuerKo.g.name + ' ' + fuerKo.o[1]).slice(0, 40) : 'Neue Gruppenadresse', dpt: fuerKo ? fuerKo.o[2] : '' };
+        P.ga.push(x);
+        if (fuerKo) verknuepfen(fuerKo.g, fuerKo.o, x.id);
+        else { VS = { art: 'ga', ga: x.id }; aenderung(); meldV(gaText(x) + ' angelegt – rechts Namen und Datentyp eintragen, dann ein Objekt daraufziehen.'); }
+      }
+      (function () {
+        const d = knoten('div', 'ed-gruppe'); d.append(knoten('h4', '', 'Anlegen'));
+        const k = knoten('div', 'ed-kacheln');
+        const b = knoten('button', 'ed-kachel'); b.type = 'button'; b.setAttribute('data-name', 'Gruppenadresse'); b.title = 'Antippen: neue Gruppenadresse. Auf ein Objekt ziehen: passende Gruppenadresse anlegen und verknüpfen.';
+        b.append(knoten('b', '', 'H/M/U'), knoten('span', '', 'Gruppenadresse'));
+        b.addEventListener('click', function () { if (b.getAttribute('data-gezogen')) return; neueGA(null); });
+        Editor.palettenZiehen(b, vcv, function (ev) { neueGA(koBei(A2.welt(ev))); });
+        k.append(b); d.append(k);
+        const ul = knoten('ul', 'ed-tipps');
+        ['Objekt auf Gruppenadresse ziehen (oder umgekehrt): verknüpfen.', 'Die erste Gruppenadresse eines Objekts sendet (S), weitere hören nur zu.', 'Rote Linie: Datentyp passt nicht.', 'Linie, Objekt oder Gruppenadresse antippen: rechts bearbeiten. Entf trennt bzw. löscht.', 'Danach unter „3 Programmieren“ die Applikation laden.'].forEach(function (t) { ul.append(knoten('li', '', t)); });
+        d.append(ul); $('vk-kacheln').append(d);
+      })();
+      // Eigenschaften
+      function eigen() {
+        const z = $('vk-eigen'); z.textContent = '';
+        const rk = knoten('div', 'knopfreihe'); const knopf = function (t, fn, ziel) { const b = knoten('button', 'ed-knopf', t); b.type = 'button'; b.addEventListener('click', fn); (ziel || rk).append(b); return b; };
+        if (VS && VS.art !== 'ga' && !G(VS.g)) VS = null;
+        if (VS && VS.ga && !gaVon(VS.ga)) VS = null;
+        if (!VS) { z.append(knoten('h3', '', 'Eigenschaften'), knoten('p', 'leer', 'Objekt, Gruppenadresse oder Linie antippen.')); return; }
+        if (VS.art === 'link') {
+          const g = G(VS.g), o = TYPEN[g.typ].obj.filter(function (x) { return x[0] === VS.o; })[0], x = gaVon(VS.ga), l = g.obj[VS.o], i = l.indexOf(VS.ga);
+          if (i < 0) { VS = null; return eigen(); }
+          z.append(knoten('h3', '', 'Verknüpfung'));
+          z.append(knoten('p', '', g.name + ' · ' + o[1] + ' (' + o[2] + ')'), knoten('p', '', '↔ ' + gaText(x) + ' ' + x.name + ' (' + (x.dpt || 'DPT ?') + ')'));
+          z.append(knoten('p', 'hilfe', i === 0 ? 'Sendende Gruppenadresse dieses Objekts.' : 'Hört nur zu (Position ' + (i + 1) + ').'));
+          if (!passt(o[2], x.dpt)) z.append(knoten('p', 'hilfe', 'Datentyp passt nicht – das Telegramm wird falsch gedeutet.'));
+          if (i > 0) knopf('Als sendende festlegen', function () { l.splice(i, 1); l.unshift(VS.ga); aenderung(); meldV(gaText(x) + ' sendet jetzt für ' + o[1] + '.'); });
+          knopf('Trennen', trennen);
+        } else if (VS.art === 'ko') {
+          const g = G(VS.g), o = TYPEN[g.typ].obj.filter(function (x) { return x[0] === VS.o; })[0];
+          z.append(knoten('h3', '', o[1]), knoten('p', 'hilfe', g.name + ' · ' + (g.pa || 'ohne Adresse') + ' · DPT ' + o[2] + ' ' + DPT[o[2]].name));
+          z.append(knoten('h4', '', 'Flags'));
+          const fr = knoten('div', 'knopfreihe');
+          [['K', 'Kommunikation'], ['L', 'Lesen'], ['S', 'Schreiben'], ['Ü', 'Übertragen']].forEach(function (f) {
+            const an = (g.flags[o[0]] || '').indexOf(f[0]) >= 0, b = knopf(f[0] + ' ' + f[1], function () { const s2 = g.flags[o[0]] || ''; g.flags[o[0]] = FLAGS.filter(function (y) { return y === f[0] ? !an : s2.indexOf(y) >= 0; }).join(''); aenderung(); }, fr);
+            b.setAttribute('aria-pressed', an ? 'true' : 'false');
+          });
+          z.append(fr, knoten('h4', '', 'Gruppenadressen'));
+          const l = g.obj[o[0]];
+          if (!l.length) z.append(knoten('p', 'leer', 'Noch keine – auf eine Gruppenadresse ziehen.'));
+          l.forEach(function (id, i) { const x = gaVon(id), r = knoten('div', 'ed-liste'); r.append(knoten('span', '', (i === 0 ? 'S ' : '') + gaText(x) + ' ' + x.name)); knopf('×', function () { l.splice(i, 1); aenderung(); }, r).setAttribute('aria-label', gaText(x) + ' trennen'); z.append(r); });
+        } else {
+          const x = gaVon(VS.ga);
+          z.append(knoten('h3', '', gaText(x)));
+          const ln = knoten('label', '', 'Name'), ni = knoten('input'); ni.type = 'text'; ni.maxLength = 40; ni.value = x.name; ni.setAttribute('data-nicht-merken', ''); ni.addEventListener('change', function () { x.name = ni.value.replace(/[\u0000-\u001f]/g, '').slice(0, 40) || x.name; aenderung(); }); ln.append(ni); z.append(ln);
+          const ld = knoten('label', '', 'Datentyp'), sd = knoten('select'); sd.setAttribute('data-nicht-merken', '');
+          [['', '– offen –']].concat(Object.keys(DPT).map(function (d) { return [d, d + ' ' + DPT[d].name]; })).forEach(function (w) { const op = knoten('option', '', w[1]); op.value = w[0]; sd.append(op); });
+          sd.value = x.dpt; sd.addEventListener('change', function () { x.dpt = DPT[sd.value] ? sd.value : ''; aenderung(); }); ld.append(sd); z.append(ld);
+          const nutzer = []; P.geraete.forEach(function (g) { TYPEN[g.typ].obj.forEach(function (o) { const i = g.obj[o[0]].indexOf(x.id); if (i >= 0) nutzer.push(g.name + ' · ' + o[1] + (i === 0 ? ' (S)' : '')); }); });
+          z.append(knoten('h4', '', 'Verknüpfte Objekte'), knoten('p', nutzer.length ? '' : 'leer', nutzer.length ? nutzer.join('; ') : 'noch keine'));
+          knopf('Gruppenadresse löschen', gaLoeschen);
+        }
+        z.append(rk);
+      }
+      function trennen() { const g = G(VS.g), l = g.obj[VS.o], i = l.indexOf(VS.ga); if (i < 0) return false; l.splice(i, 1); VS = null; aenderung(); meldV('Verknüpfung getrennt.'); return true; }
+      function gaLoeschen() { const x = gaVon(VS.ga); P.geraete.forEach(function (g) { Object.keys(g.obj).forEach(function (k) { g.obj[k] = g.obj[k].filter(function (id) { return id !== x.id; }); }); }); P.ga.splice(P.ga.indexOf(x), 1); VS = null; aenderung(); meldV(gaText(x) + ' gelöscht und überall getrennt.'); return true; }
+      function filterAufbauen() { const s = $('vk-filter'), alt = s.value; while (s.options.length > 1) s.remove(1); P.geraete.forEach(function (g) { const o = knoten('option', '', g.name); o.value = g.id; s.append(o); }); s.value = G(alt) ? alt : ''; }
+      $('vk-filter').addEventListener('change', function () { aufbau(); A2.passen(); A2.neu(); });
+      $('vk-zoom-minus').addEventListener('click', function () { A2.zoom(1 / 1.25); });
+      $('vk-zoom-plus').addEventListener('click', function () { A2.zoom(1.25); });
+      $('vk-einpassen').addEventListener('click', function () { A2.passen(); A2.neu(); });
+      VV = Editor.verlauf({ holen: function () { return JSON.stringify(P); }, setzen: function (t) { const p = JSON.parse(t); if (!pruefen(p)) return; P = p; VS = null; aenderung(true, true); }, zurueck: $('vk-zurueck'), vor: $('vk-vor') });
+      Editor.tasten($('vk-app'), { zurueck: VV.zurueck, vor: VV.vor, esc: function () { VS = null; eigen(); }, loeschen: function () { const ae = document.activeElement; if (!VS || (ae !== vcv && !(ae && ae.closest && ae.closest('#vk-palette')))) return false; if (VS.art === 'link') return trennen(); if (VS.art === 'ga') return gaLoeschen(); return false; } });
+      Vollbild.einrichten({ app: $('vk-app'), zeichnen: $('vk-zeichnen'), leisten: [$('vk-leiste')], arbeit: $('vk-arbeit'), palette: $('vk-palette'), eigen: $('vk-eigen'), flaeche: $('vk-flaeche'), meldung: $('vk-meldung'), knopfIn: $('vk-leiste'), zoom: { minus: 'vk-zoom-minus', plus: 'vk-zoom-plus', passen: 'vk-einpassen' }, paletteName: 'Bausteine', schluessel: 'knx-simulator-vollbild', passenNachWechsel: true });
+      return {
+        neu: function (ohneVerlauf) { filterAufbauen(); aufbau(); eigen(); A2.neu(); if (!ohneVerlauf) VV.merke(); },
+        start: function () { filterAufbauen(); aufbau(); eigen(); VV.neu(); A2.setze(Math.max(0.6, Math.min(1, (A2.breite() - 10) / (GX + GW + 10))), 4, 4); },
+        zeichnen: function () { A2.neu(); }
+      };
+    })();
     function schleife(t) {
       schritt(t); zeichnen(t);
+      if (monitorNeu) VK.zeichnen();
       if (monitorNeu) { monitorNeu = false; monitorZeigen(); geraeteWerte(); }
       requestAnimationFrame(schleife);
     }
@@ -1020,7 +1261,7 @@
 
     laufzeitNeu(); groesseSetzen(); busKnopf();
     Array.prototype.forEach.call(document.querySelectorAll('#sim-wissen [data-tex]'), function (el) { Formel.setze(el, el.getAttribute('data-tex'), true); });
-    aenderung(); reiter('ga');
+    aenderung(); reiter('ga'); VK.start();
     window.addEventListener('resize', groesseSetzen);
     requestAnimationFrame(schleife);
     Teilen.lesen('anlage').then(function (p) {
