@@ -7,7 +7,7 @@ beschreibung: Einzel-, Gruppen- und Zentralkompensation, Kondensatoren in Stern 
 
 Name: ___  Datum: ___
 
-Formeln: $Q_C = P (\tan\varphi_1 - \tan\varphi_2)$ · Dreieck: $C_\Delta = \dfrac{Q_C}{3 \omega U^2}$ · Stern: $C_\text{Y} = \dfrac{Q_C}{\omega U^2} = 3\,C_\Delta$ · $\text{THD} = \dfrac{\sqrt{I_3^2 + I_5^2 + I_7^2 + \dots}}{I_1}$ · $f_\text{r} \approx f \sqrt{\dfrac{S_\text{k}}{Q_C}}$
+Formeln: $Q_C = P (\tan\varphi_1 - \tan\varphi_2)$; Dreieck: $C_\Delta = \dfrac{Q_C}{3 \omega U^2}$; Stern: $C_\text{Y} = \dfrac{Q_C}{\omega U^2} = 3\,C_\Delta$; $\text{THD} = \dfrac{\sqrt{I_3^2 + I_5^2 + I_7^2 + \dots}}{I_1}$; $f_\text{r} \approx f \sqrt{\dfrac{S_\text{k}}{Q_C}}$
 
 ## Aufgabe 1 – Kompensationsarten
 

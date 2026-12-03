@@ -7,7 +7,7 @@ beschreibung: Warum Blindleistung stört, Wirkfaktor und Blindarbeit, die drei L
 
 Name: ___  Datum: ___
 
-Formeln: $\cos\varphi = \dfrac{P}{S}$ · $Q = \sqrt{S^2 - P^2}$ · $Q_C = P \cdot (\tan\varphi_1 - \tan\varphi_2)$ · $C = \dfrac{Q_C}{2\pi f \cdot U^2}$
+Formeln: $\cos\varphi = \dfrac{P}{S}$; $Q = \sqrt{S^2 - P^2}$; $Q_C = P \cdot (\tan\varphi_1 - \tan\varphi_2)$; $C = \dfrac{Q_C}{2\pi f \cdot U^2}$
 
 ## Aufgabe 1 – Warum Blindleistung stört
 
