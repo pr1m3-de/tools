@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Formel-Baukasten: Formeln setzen, einsetzen und umstellen – Formeln &amp; Rechner</title>
+  <meta name="description" content="Formeln frei mit KaTeX setzen, mehrere Formeln zusammensetzen und ineinander einsetzen (ein- und ausklappbar), nach jeder Größe umstellen und Zahlen einsetzen – mit Symbolleiste, Rechenweg und Link zum Teilen.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <script src="../assets/basis.js"></script>
+  <style>
+    .fb-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .fb-zeile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; border: 1px solid var(--linie); border-radius: var(--rund); padding: 8px 10px; background: var(--flaeche2); }
+    .fb-zeile.haupt { border-color: var(--akzent); box-shadow: inset 4px 0 0 var(--akzent); }
+    .fb-zeile.aus { opacity: .55; }
+    .fb-zeile.fehler { border-color: var(--fehler); }
+    .fb-nr { font: 700 .85rem var(--zahl); color: var(--leise); min-width: 2.2em; }
+    .fb-zeile input[type=text] { font-family: var(--zahl); width: 100%; min-width: 0; }
+    .fb-vorschau { grid-column: 2 / 4; overflow-x: auto; min-height: 1.6em; }
+    .fb-vorschau .fehlertext { font-size: .85rem; }
+    .fb-steuer { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+    .fb-steuer button { min-width: 34px; padding: 4px 8px; }
+    .fb-steuer label { display: inline-flex; gap: 4px; align-items: center; font-size: .82rem; color: var(--leise); }
+    .fb-ergebnis { font-size: 1.25rem; padding: 12px 14px; border-radius: var(--rund); background: var(--ergebnis-flaeche); overflow-x: auto; margin: 8px 0; }
+    .fb-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+    .fb-chips button { font-family: var(--zahl); }
+    .fb-chips button[aria-pressed="true"] { background: var(--akzent); color: #fff; border-color: var(--akzent); }
+    .fb-chips button.zu { text-decoration: line-through; opacity: .7; }
+    .fb-schritt { margin: 4px 0; }
+    .fb-werte { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 8px; }
+    .fb-werte label { display: grid; gap: 2px; font-size: .88rem; }
+    .fb-werte input { font-family: var(--zahl); width: 100%; min-width: 0; box-sizing: border-box; }
+    .fb-chips label, .fb-chips select { max-width: 100%; min-width: 0; }
+    .fb-ergebnis.mehr { display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: center; }
+    @media (max-width: 640px) { .fb-zeile { grid-template-columns: auto minmax(0, 1fr); } .fb-steuer { grid-column: 1 / -1; justify-content: flex-start; } .fb-vorschau { grid-column: 1 / -1; } }
+    .kx-symbole { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+    .kx-symbole button { min-width: 40px; padding: 4px 6px; font-size: .95rem; }
+    .kx-symbole .gruppe-name { width: 100%; font-size: .75rem; color: var(--leise); text-transform: uppercase; letter-spacing: .05em; margin-top: 4px; }
+    #kx-eingabe { width: 100%; min-height: 110px; font: .95rem/1.5 var(--zahl); resize: vertical; }
+    .kx-ausgabe { font-size: 1.3rem; min-height: 3em; overflow-x: auto; padding: 10px; border: 1px dashed var(--linie-stark); border-radius: var(--rund); }
+    .zwei-spalten { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+    @media (max-width: 860px) { .zwei-spalten { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite">
+    <section class="held">
+      <h1><span class="unterstrichen">Formel-Baukasten</span></h1>
+      <p>Formeln frei setzen, mehrere Formeln zusammenstecken und ineinander einsetzen. Aus a² + b² = c² und a = d + e wird (d + e)² + b² = c². Jede Einsetzung lässt sich ein- und ausklappen. Danach nach jeder Größe umstellen und Zahlen einsetzen.</p>
+      <div class="fb-chips">
+        <button type="button" class="knopf" id="fb-teilen">Link kopieren</button>
+        <span class="hilfe" id="fb-teilen-meldung" role="status"></span>
+      </div>
+    </section>
+
+    <section class="tafel" aria-labelledby="h-formeln">
+      <h2 id="h-formeln">Formeln</h2>
+      <p class="hilfe">Eine Formel pro Zeile, als Text (<code>a^2+b^2=c^2</code>, <code>U = R*I</code>, <code>√x</code>) oder LaTeX (<code>\frac{U^2}{R}</code>). Die <b>Hauptformel</b> (◉) nimmt die anderen auf. Steht in einer Formel links nur eine Größe (<code>a = d + e</code>), wird sie direkt eingesetzt, sonst wird die Formel nach einer gemeinsamen Größe umgestellt.</p>
+      <ol class="fb-liste" id="fb-liste"></ol>
+      <div class="fb-chips">
+        <button type="button" class="knopf" id="fb-plus">+ Formel</button>
+        <label>Vorlage <select id="fb-vorlage" data-nicht-merken></select></label>
+        <label><input type="checkbox" id="fb-zusammen" checked> zusammenfassen</label>
+        <label><input type="checkbox" id="fb-aus"> ausmultiplizieren</label>
+      </div>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-gesamt">
+      <h2 id="h-gesamt">Zusammengesetzt</h2>
+      <div class="formelblock fb-ergebnis" id="fb-gesamt" aria-live="polite"></div>
+      <div class="fb-chips" id="fb-einsetzungen" aria-label="Einsetzungen ein- und ausklappen"></div>
+      <details id="fb-weg-k"><summary>Einsetzen Schritt für Schritt</summary><ol class="weg" id="fb-weg"></ol></details>
+      <div class="zwei-spalten" style="margin-top:12px">
+        <section aria-labelledby="h-nach">
+          <h3 id="h-nach">Umstellen nach</h3>
+          <div class="fb-chips" id="fb-nach" role="group" aria-label="Umstellen nach"></div>
+          <div class="formelblock fb-ergebnis" id="fb-geloest"></div>
+          <p class="hilfe" id="fb-bed"></p>
+          <details><summary>Rechenweg</summary><ol class="weg" id="fb-loesweg"></ol></details>
+          <p><a id="fb-zum-umstellen">Im Rechner „Gleichungen umstellen“ öffnen →</a></p>
+        </section>
+        <section aria-labelledby="h-zahlen">
+          <h3 id="h-zahlen">Zahlen einsetzen</h3>
+          <div class="fb-werte" id="fb-werte"></div>
+          <div class="formelblock fb-ergebnis" id="fb-zahl"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-katex">
+      <h2 id="h-katex">Freier KaTeX-Editor</h2>
+      <p class="hilfe">Beliebige Formeln setzen – Summen, Integrale, Matrizen, Fälle, Farben. Symbole antippen fügt sie an der Schreibmarke ein. „Als Formel übernehmen“ fügt sie oben ein, wenn sie sich rechnen lässt.</p>
+      <div class="kx-symbole" id="kx-symbole"></div>
+      <textarea id="kx-eingabe" spellcheck="false" autocapitalize="off" aria-label="LaTeX-Eingabe">\sum_{k=1}^{n} k = \frac{n(n+1)}{2} \qquad \int_0^1 x^2\,dx = \frac{1}{3}</textarea>
+      <div class="formelblock kx-ausgabe" id="kx-ausgabe" aria-live="polite"></div>
+      <div class="fb-chips">
+        <button type="button" class="knopf" id="kx-kopieren">LaTeX kopieren</button>
+        <button type="button" class="knopf" id="kx-uebernehmen">Als Formel übernehmen</button>
+        <label><input type="checkbox" id="kx-block" checked> abgesetzt (display)</label>
+        <span class="hilfe" id="kx-meldung" role="status"></span>
+      </div>
+    </section>
+
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div class="faq">
+        <details><summary>Wie setze ich eine Formel in eine andere ein?</summary><p>Beide Formeln eintragen, die aufnehmende als Hauptformel (◉) markieren. Steht in der anderen links nur eine Größe, etwa a = d + e, wird jedes a ersetzt. Über die Knöpfe unter „Zusammengesetzt“ lässt sich jede Einsetzung wieder einklappen.</p></details>
+        <details><summary>Was passiert, wenn keine Seite nur aus einer Größe besteht?</summary><p>Dann sucht der Baukasten eine Größe, die in beiden Formeln vorkommt, stellt die Nebenformel danach um und setzt das Ergebnis ein. Aus P = U · I und U = R · I wird so P = R · I².</p></details>
+        <details><summary>Welche Schreibweise versteht der Baukasten?</summary><p>Text mit + − * / ^, Klammern, √, ², sqrt(), ln(), lg(), exp(), sin() … sowie LaTeX mit \frac, \sqrt[n]{}, \cdot, Indizes wie U_{ges} und griechischen Buchstaben. Im freien KaTeX-Editor ist alles erlaubt, was KaTeX setzen kann – gerechnet wird aber nur mit den Formeln oben.</p></details>
+        <details><summary>Werden meine Formeln gespeichert?</summary><p>Ja, nur im Speicher deines Browsers. Mit „Link kopieren“ gibst du den Stand weiter; der Link enthält die Formeln komprimiert hinter dem #.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+
+  <script src="../assets/katex/katex.min.js"></script>
+  <script src="../assets/algebra.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const A = Algebra, $ = function (id) { return document.getElementById(id); };
+    const kn = function (tag, k, t) { const e = document.createElement(tag); if (k) e.className = k; if (t !== undefined) e.textContent = t; return e; };
+    const setze = function (el, tex, block) { Formel.setze(el, tex, block); };
+    const SPEICHER = 'formel-baukasten-1', MAX = 12;
+    const VORLAGEN = [
+      ['Pythagoras mit a = d + e', ['a^2 + b^2 = c^2', 'a = d + e'], 'b'],
+      ['Leistung aus Strom und Widerstand', ['P = U \\cdot I', 'U = R \\cdot I'], 'I'],
+      ['Kreisfläche aus Durchmesser', ['A = \\pi r^2', 'r = d/2'], 'd'],
+      ['Kinetische Energie aus Weg und Zeit', ['E = \\frac{1}{2} m v^2', 'v = s/t'], 't'],
+      ['Leitungswiderstand und Verlust', ['P_V = I^2 R', 'R = \\frac{2 l}{\\kappa A}', 'I = P/U'], 'A'],
+      ['Spannungsfall in %', ['u = \\frac{\\Delta U}{U} \\cdot 100', '\\Delta U = I R', 'R = \\frac{2 l}{\\kappa A}'], 'l'],
+      ['Wurf: Höhe aus Zeit', ['h = v_0 t - \\frac{1}{2} g t^2', 'v_0 = v \\sin(\\alpha)'], 'v']
+    ];
+    // ---------- Zustand ----------
+    let Z = { v: 1, formeln: [['a^2 + b^2 = c^2', true], ['a = d + e', true]], haupt: 0, zu: [], nach: 'b', werte: {} };
+    function pruefen(z) {
+      if (!z || typeof z !== 'object' || !Array.isArray(z.formeln)) return null;
+      const o = { v: 1, formeln: [], haupt: 0, zu: [], nach: '', werte: {} };
+      z.formeln.slice(0, MAX).forEach(function (f) { if (Array.isArray(f) && typeof f[0] === 'string') o.formeln.push([f[0].slice(0, 400), f[1] !== false]); });
+      if (!o.formeln.length) return null;
+      o.haupt = Number.isInteger(z.haupt) && z.haupt >= 0 && z.haupt < o.formeln.length ? z.haupt : 0;
+      (Array.isArray(z.zu) ? z.zu : []).slice(0, 40).forEach(function (v) { if (typeof v === 'string' && v.length <= 20) o.zu.push(v); });
+      o.nach = typeof z.nach === 'string' ? z.nach.slice(0, 20) : '';
+      if (z.werte && typeof z.werte === 'object') Object.keys(z.werte).slice(0, 40).forEach(function (k) { const w = z.werte[k]; if (k.length <= 20 && typeof w === 'string' && w.length <= 30) o.werte[k] = w; });
+      return o;
+    }
+    try { const g = pruefen(JSON.parse(localStorage.getItem(SPEICHER) || 'null')); if (g) Z = g; } catch (e) { /* Beispiel bleibt */ }
+    let uhr = 0;
+    const speichernJetzt = function () { try { localStorage.setItem(SPEICHER, JSON.stringify(Z)); } catch (e) { /* voll */ } };
+    const speichern = function () { clearTimeout(uhr); uhr = setTimeout(speichernJetzt, 300); };
+    window.addEventListener('pagehide', function () { clearTimeout(uhr); speichernJetzt(); });
+
+    // ---------- Liste ----------
+    let GEL = [];
+    function lesen() { GEL = Z.formeln.map(function (f) { try { const g = A.lies(f[0]); return A.istGleichung(g) ? g : { l: g, r: A.Z(0), term: true }; } catch (e) { return { fehler: e.message }; } }); }
+    function listeZeigen() {
+      const ol = $('fb-liste'); ol.textContent = '';
+      Z.formeln.forEach(function (f, i) {
+        const li = kn('li', 'fb-zeile' + (i === Z.haupt ? ' haupt' : '') + (f[1] ? '' : ' aus'));
+        const nr = kn('span', 'fb-nr', 'F' + (i + 1));
+        const inp = kn('input'); inp.type = 'text'; inp.value = f[0]; inp.setAttribute('aria-label', 'Formel F' + (i + 1)); inp.spellcheck = false; inp.setAttribute('autocapitalize', 'off');
+        const st = kn('div', 'fb-steuer');
+        const h = kn('button', 'knopf', i === Z.haupt ? '◉' : '○'); h.type = 'button'; h.title = 'Als Hauptformel'; h.setAttribute('aria-label', 'F' + (i + 1) + ' als Hauptformel'); h.setAttribute('aria-pressed', i === Z.haupt ? 'true' : 'false');
+        h.addEventListener('click', function () { Z.haupt = i; Z.formeln[i][1] = true; alles(); });
+        const an = kn('label'); const cb = kn('input'); cb.type = 'checkbox'; cb.checked = f[1]; cb.disabled = i === Z.haupt; cb.addEventListener('change', function () { Z.formeln[i][1] = cb.checked; alles(); }); an.append(cb, document.createTextNode('einsetzen'));
+        const hoch = kn('button', 'knopf-leise', '↑'); hoch.type = 'button'; hoch.setAttribute('aria-label', 'F' + (i + 1) + ' nach oben'); hoch.disabled = !i;
+        hoch.addEventListener('click', function () { tausche(i, i - 1); });
+        const weg = kn('button', 'knopf-leise', '×'); weg.type = 'button'; weg.setAttribute('aria-label', 'F' + (i + 1) + ' löschen'); weg.disabled = Z.formeln.length < 2;
+        weg.addEventListener('click', function () { Z.formeln.splice(i, 1); if (Z.haupt >= Z.formeln.length || Z.haupt === i) Z.haupt = 0; else if (Z.haupt > i) Z.haupt--; alles(); });
+        st.append(h, an, hoch, weg);
+        const vs = kn('div', 'formelblock fb-vorschau');
+        li.append(nr, inp, st, vs); ol.append(li);
+        inp.addEventListener('input', function () { Z.formeln[i][0] = inp.value.slice(0, 400); clearTimeout(inp.u); inp.u = setTimeout(function () { lesen(); vorschau(i); rechnen(); speichern(); }, 200); });
+        vorschau(i);
+      });
+    }
+    function vorschau(i) {
+      const li = $('fb-liste').children[i]; if (!li) return; const vs = li.querySelector('.fb-vorschau'); vs.textContent = '';
+      const g = GEL[i]; li.classList.toggle('fehler', !!(g && g.fehler));
+      if (!g) return; if (g.fehler) { vs.append(kn('span', 'fehlertext', 'Nicht lesbar: ' + g.fehler)); return; }
+      setze(vs, g.term ? A.tex(g.l) : A.tex(g), false);
+    }
+    function tausche(a, b) { const t = Z.formeln[a]; Z.formeln[a] = Z.formeln[b]; Z.formeln[b] = t; if (Z.haupt === a) Z.haupt = b; else if (Z.haupt === b) Z.haupt = a; alles(); }
+    $('fb-plus').addEventListener('click', function () { if (Z.formeln.length >= MAX) return; Z.formeln.push(['', true]); alles(); const ins = $('fb-liste').querySelectorAll('input[type=text]'); ins[ins.length - 1].focus(); });
+    VORLAGEN.forEach(function (v, i) { const o = kn('option', '', v[0]); o.value = i; $('fb-vorlage').append(o); });
+    $('fb-vorlage').insertBefore(new Option('– wählen –', '', true, true), $('fb-vorlage').firstChild);
+    $('fb-vorlage').addEventListener('change', function () { const v = VORLAGEN[+this.value]; if (!v) return; Z = { v: 1, formeln: v[1].map(function (t) { return [t, true]; }), haupt: 0, zu: [], nach: v[2], werte: {} }; this.value = ''; alles(); });
+    ['fb-zusammen', 'fb-aus'].forEach(function (id) { $(id).addEventListener('change', rechnen); });
+
+    // ---------- Einsetzen ----------
+    let GESAMT = null;
+    function einsetzen() {
+      const haupt = GEL[Z.haupt]; if (!haupt || haupt.fehler) return null;
+      let gl = { l: haupt.l, r: haupt.r }; const schritte = [], benutzt = {}, angebote = [];
+      for (let runde = 0; runde < 8; runde++) {
+        let neu = false;
+        GEL.forEach(function (f, i) {
+          if (i === Z.haupt || benutzt[i] || !f || f.fehler || f.term || !Z.formeln[i][1]) return;
+          const vsG = A.variablen(gl);
+          // Definition finden: einzelne Größe auf einer Seite, sonst gemeinsame Größe auflösen
+          let v = null, e = null;
+          if (f.l.t === 'v' && !A.enthaelt(f.r, f.l.n) && vsG.indexOf(f.l.n) >= 0) { v = f.l.n; e = f.r; }
+          else if (f.r.t === 'v' && !A.enthaelt(f.l, f.r.n) && vsG.indexOf(f.r.n) >= 0) { v = f.r.n; e = f.l; }
+          else {
+            const gemeinsam = A.variablen(f).filter(function (x) { return vsG.indexOf(x) >= 0 && Z.zu.indexOf(x) < 0; });
+            for (let k = 0; k < gemeinsam.length && !v; k++) { let r = null; try { r = A.loese(f, gemeinsam[k]); } catch (x) { r = null; } if (r && r.ok) { v = gemeinsam[k]; e = r.loesungen[0].r; } }
+          }
+          if (!v) return;
+          angebote.push({ v: v, e: e, i: i });
+          if (Z.zu.indexOf(v) >= 0) { benutzt[i] = true; return; }
+          const vorher = gl;
+          gl = { l: A.ersetze(gl.l, v, e), r: A.ersetze(gl.r, v, e) };
+          schritte.push({ v: v, e: e, i: i, vorher: vorher, nachher: gl }); benutzt[i] = true; neu = true;
+        });
+        if (!neu) break;
+      }
+      if ($('fb-aus').checked) gl = { l: A.ausmultiplizieren(gl.l), r: A.ausmultiplizieren(gl.r) };
+      else if ($('fb-zusammen').checked) gl = { l: A.vereinfache(gl.l), r: A.vereinfache(gl.r) };
+      return { gl: gl, schritte: schritte, angebote: angebote };
+    }
+    function rechnen() {
+      const z = $('fb-gesamt'); z.textContent = ''; GESAMT = einsetzen();
+      const ch = $('fb-einsetzungen'); ch.textContent = ''; const weg = $('fb-weg'); weg.textContent = '';
+      if (!GESAMT) { z.append(kn('span', 'fehlertext', 'Die Hauptformel ist nicht lesbar.')); loesen(); return; }
+      setze(z, A.tex(GESAMT.gl), true);
+      if (GESAMT.angebote.length) ch.append(kn('span', 'hilfe', 'Einsetzungen:'));
+      GESAMT.angebote.forEach(function (a) {
+        const zu = Z.zu.indexOf(a.v) >= 0, b = kn('button', 'knopf' + (zu ? ' zu' : '')); b.type = 'button'; b.setAttribute('aria-pressed', zu ? 'false' : 'true');
+        setze(b, A.tex(A.V(a.v)) + (zu ? '\\;\\text{▸}' : '\\to ' + A.tex(a.e)));
+        b.title = zu ? 'ausklappen: ' + a.v + ' einsetzen (aus F' + (a.i + 1) + ')' : 'einklappen: ' + a.v + ' wieder als Größe zeigen';
+        b.setAttribute('aria-label', b.title);
+        b.addEventListener('click', function () { const k = Z.zu.indexOf(a.v); if (k >= 0) Z.zu.splice(k, 1); else Z.zu.push(a.v); rechnen(); speichern(); });
+        ch.append(b);
+      });
+      GESAMT.schritte.forEach(function (s) {
+        const li = kn('li'); li.append(kn('div', 'titel', A.text({ l: A.V(s.v), r: s.e }) + ' aus F' + (s.i + 1) + ' einsetzen'));
+        const b = kn('div', 'rechnung'); setze(b, A.tex(s.vorher) + '\\;\\Rightarrow\\; ' + A.tex(s.nachher)); li.append(b); weg.append(li);
+      });
+      if (!GESAMT.schritte.length) weg.append(kn('li', 'hilfe', 'Nichts eingesetzt – keine gemeinsame Größe oder alles eingeklappt.'));
+      loesen();
+    }
+    function loesen() {
+      const ch = $('fb-nach'); ch.textContent = ''; $('fb-geloest').textContent = ''; $('fb-bed').textContent = ''; $('fb-loesweg').textContent = '';
+      if (!GESAMT) { werte(null); return; }
+      const vs = A.variablen(GESAMT.gl); if (vs.indexOf(Z.nach) < 0) Z.nach = vs.filter(function (v) { return !(GESAMT.gl.l.t === 'v' && GESAMT.gl.l.n === v); })[0] || vs[0] || '';
+      vs.forEach(function (v) { const b = kn('button', 'knopf'); b.type = 'button'; setze(b, A.tex(A.V(v))); b.setAttribute('aria-label', 'nach ' + v + ' umstellen'); b.setAttribute('aria-pressed', v === Z.nach ? 'true' : 'false'); b.addEventListener('click', function () { Z.nach = v; speichern(); loesen(); }); ch.append(b); });
+      let r = null; try { r = Z.nach ? A.loese(GESAMT.gl, Z.nach) : null; } catch (e) { r = null; }
+      if (!r || !r.ok) { $('fb-geloest').append(kn('span', 'fehlertext', r ? r.hinweis || 'Nicht umstellbar.' : '')); werte(null); return; }
+      $('fb-geloest').classList.toggle('mehr', r.loesungen.length > 1);
+      r.loesungen.forEach(function (l, i) { const d = kn('div'); setze(d, '\\htmlClass{ergebnis}{' + A.tex(r.loesungen.length > 1 ? { l: A.V(Z.nach + '_' + (i + 1)), r: l.r } : l) + '}', true); $('fb-geloest').append(d); });
+      $('fb-geloest').setAttribute('data-formel', r.loesungen.map(function (l) { return A.tex(l); }).join(' ; '));
+      $('fb-bed').textContent = r.bedingung ? 'Gilt für: ' + r.bedingung.replace(/\*/g, ' · ') : '';
+      r.schritte.forEach(function (s) { const li = kn('li'), b = kn('div', 'rechnung'); li.append(kn('div', 'titel', s.text)); setze(b, s.tex); li.append(b); if (s.regel) li.append(kn('div', 'hilfe', s.regel)); $('fb-loesweg').append(li); });
+      // Verweis auf die Umstell-Seite mit dieser Gleichung
+      $('fb-zum-umstellen').href = Teilen.urlSofort('gleichungen-umstellen.html', 'werte', JSON.stringify({ modi: [], werte: { '#gl-eingabe': A.text(GESAMT.gl), '#gl-nach': Z.nach } }));
+      werte(r);
+    }
+    function werte(r) {
+      const z = $('fb-werte'); z.textContent = ''; $('fb-zahl').textContent = '';
+      if (!r) return;
+      const vs = A.variablen(GESAMT.gl).filter(function (v) { return v !== Z.nach; });
+      vs.forEach(function (v) {
+        const l = kn('label'), s = kn('span'); setze(s, A.tex(A.V(v))); const i = kn('input'); i.type = 'text'; i.inputMode = 'decimal'; i.value = Z.werte[v] || ''; i.setAttribute('aria-label', 'Wert für ' + v);
+        i.addEventListener('input', function () { Z.werte[v] = i.value.slice(0, 30); speichern(); zahl(r); });
+        l.append(s, i); z.append(l);
+      });
+      zahl(r);
+    }
+    function zahl(r) {
+      const ziel = $('fb-zahl'); ziel.textContent = ''; const bel = {}, fehlt = [];
+      A.variablen(GESAMT.gl).forEach(function (v) { if (v === Z.nach) return; const w = Number(String(Z.werte[v] || '').trim().replace(',', '.').replace('−', '-')); if (String(Z.werte[v] || '').trim() === '' || !isFinite(w)) fehlt.push(v); else bel[v] = w; });
+      if (fehlt.length) { ziel.append(kn('span', 'hilfe', 'Noch einzutragen: ' + fehlt.join(', '))); return; }
+      setze(ziel, r.loesungen.map(function (l, i) { const w = A.wert(l.r, bel); const t = isFinite(w) ? (+w.toPrecision(6)).toLocaleString('de-DE', { maximumFractionDigits: 6 }).replace(/\./g, '\\,').replace(/,/g, '{,}').replace('−', '-') : '\\text{nicht definiert}'; return A.tex(A.V(r.loesungen.length > 1 ? Z.nach + '_' + (i + 1) : Z.nach)) + ' = \\htmlClass{ergebnis}{' + t + '}'; }).join(',\\quad '), true);
+    }
+    function alles() { lesen(); listeZeigen(); rechnen(); speichern(); }
+
+    // ---------- Freier KaTeX-Editor ----------
+    const SYMBOLE = [
+      ['Aufbau', [['\\frac{a}{b}', '\\frac{}{}', 6], ['x^{n}', '^{}', 2], ['x_{i}', '_{}', 2], ['\\sqrt{x}', '\\sqrt{}', 6], ['\\sqrt[n]{x}', '\\sqrt[]{}', 6], ['\\left( \\right)', '\\left(  \\right)', 7], ['\\overline{x}', '\\overline{}', 10], ['\\vec{F}', '\\vec{}', 5], ['\\hat{x}', '\\hat{}', 5], ['\\dot{x}', '\\dot{}', 5]]],
+      ['Operatoren', [['\\cdot', '\\cdot '], ['\\times', '\\times '], ['\\div', '\\div '], ['\\pm', '\\pm '], ['\\approx', '\\approx '], ['\\neq', '\\neq '], ['\\le', '\\le '], ['\\ge', '\\ge '], ['\\Rightarrow', '\\Rightarrow '], ['\\Leftrightarrow', '\\Leftrightarrow '], ['\\infty', '\\infty '], ['\\propto', '\\propto ']]],
+      ['Analysis', [['\\sum_{k=1}^{n}', '\\sum_{k=1}^{n} '], ['\\prod_{k=1}^{n}', '\\prod_{k=1}^{n} '], ['\\int_a^b', '\\int_{a}^{b} \\, dx', 12], ['\\oint', '\\oint '], ['\\lim_{x \\to 0}', '\\lim_{x \\to 0} '], ['\\frac{dy}{dx}', '\\frac{dy}{dx}'], ['\\frac{\\partial f}{\\partial x}', '\\frac{\\partial f}{\\partial x}'], ['\\nabla', '\\nabla '], ['\\Delta', '\\Delta ']]],
+      ['Griechisch', ['alpha', 'beta', 'gamma', 'delta', 'varepsilon', 'eta', 'vartheta', 'kappa', 'lambda', 'mu', 'pi', 'rho', 'sigma', 'tau', 'varphi', 'omega', 'Omega', 'Phi'].map(function (g) { return ['\\' + g, '\\' + g + ' ']; })],
+      ['Funktionen', [['\\sin', '\\sin '], ['\\cos', '\\cos '], ['\\tan', '\\tan '], ['\\ln', '\\ln '], ['\\lg', '\\lg '], ['\\log_a', '\\log_{} ', 2], ['e^{x}', 'e^{}', 1], ['|x|', '\\left|  \\right|', 8]]],
+      ['Strukturen', [['\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}', '\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}'], ['\\begin{cases}a&x>0\\\\b&x\\le0\\end{cases}', 'f(x) = \\begin{cases} a & x > 0 \\\\ b & x \\le 0 \\end{cases}'], ['\\text{Text}', '\\text{}', 1], ['\\color{#d9542c}{x}', '\\color{#d9542c}{}', 1], ['\\boxed{x}', '\\boxed{}', 1], ['\\underbrace{a}_{b}', '\\underbrace{}_{}', 4]]]
+    ];
+    SYMBOLE.forEach(function (g) {
+      $('kx-symbole').append(kn('span', 'gruppe-name', g[0]));
+      g[1].forEach(function (s) {
+        const b = kn('button', 'knopf'); b.type = 'button'; setze(b, s[0]); b.setAttribute('aria-label', 'einfügen: ' + s[1].trim()); b.title = s[1].trim();
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        b.addEventListener('click', function () { const ta = $('kx-eingabe'); ta.focus(); const a = ta.selectionStart, e = ta.selectionEnd; ta.setRangeText(s[1], a, e, 'end'); const zur = s[2] || 0; ta.setSelectionRange(a + s[1].length - zur, a + s[1].length - zur); kxZeigen(); });
+        $('kx-symbole').append(b);
+      });
+    });
+    function kxZeigen() {
+      const z = $('kx-ausgabe'), t = $('kx-eingabe').value.slice(0, 5000); z.textContent = '';
+      if (!window.katex) { z.textContent = t; return; }
+      try { window.katex.render(t || '\\text{(leer)}', z, { displayMode: $('kx-block').checked, throwOnError: true, strict: 'ignore', trust: false, maxSize: 20, maxExpand: 500 }); }
+      catch (e) { z.textContent = ''; z.append(kn('span', 'fehlertext', 'KaTeX: ' + String(e.message || e).replace(/^KaTeX parse error: /, ''))); }
+      try { localStorage.setItem(SPEICHER + '-tex', t); } catch (e) { /* egal */ }
+    }
+    try { const t = localStorage.getItem(SPEICHER + '-tex'); if (typeof t === 'string' && t) $('kx-eingabe').value = t.slice(0, 5000); } catch (e) { /* egal */ }
+    $('kx-eingabe').addEventListener('input', function () { clearTimeout(kxZeigen.u); kxZeigen.u = setTimeout(kxZeigen, 120); });
+    $('kx-block').addEventListener('change', kxZeigen);
+    $('kx-kopieren').addEventListener('click', function () { Teilen.kopieren($('kx-eingabe').value, function (t) { $('kx-meldung').textContent = t.replace(/Link/, 'LaTeX'); }); });
+    $('kx-uebernehmen').addEventListener('click', function () {
+      const t = $('kx-eingabe').value.trim();
+      try { A.lies(t); } catch (e) { $('kx-meldung').textContent = 'Damit kann nicht gerechnet werden (' + e.message + ') – nur zum Setzen.'; return; }
+      if (Z.formeln.length >= MAX) { $('kx-meldung').textContent = 'Höchstens ' + MAX + ' Formeln.'; return; }
+      Z.formeln.push([t.slice(0, 400), true]); alles(); $('kx-meldung').textContent = 'Als F' + Z.formeln.length + ' übernommen.'; $('h-formeln').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    // ---------- Teilen ----------
+    $('fb-teilen').addEventListener('click', function () { speichernJetzt(); Teilen.url('plan', Z).then(function (url) { Teilen.kopieren(url, function (t) { $('fb-teilen-meldung').textContent = t; setTimeout(function () { $('fb-teilen-meldung').textContent = ''; }, 5000); }); }); });
+    const vorher = Teilen.knopf($('fb-teilen').parentNode, SPEICHER, function (roh) { let g = null; try { g = pruefen(JSON.parse(roh)); } catch (e) { g = null; } if (g) { Z = g; speichernJetzt(); alles(); } }, 'Formeln');
+
+    alles(); kxZeigen();
+    Teilen.lesen('plan').then(function (roh) {
+      if (!roh) return; const g = pruefen(roh); if (!g) throw new Error('ungültig');
+      const gesichert = Teilen.sichern(SPEICHER, JSON.stringify(Z)); Z = g; speichernJetzt(); alles(); vorher.zeigen();
+      $('fb-teilen-meldung').textContent = 'Formeln aus dem Link übernommen.' + (gesichert ? ' Deine vorherigen sind gesichert.' : '');
+    }).catch(function () { $('fb-teilen-meldung').textContent = 'Der Link ist unvollständig oder beschädigt – es gelten deine gespeicherten Formeln.'; });
+  })();
+  </script>
+</body>
+</html>

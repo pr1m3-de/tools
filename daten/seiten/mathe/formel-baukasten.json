@@ -1,0 +1,19 @@
+{
+  "nr": 7,
+  "titel": "Formel-Baukasten: Formeln setzen, einsetzen und umstellen",
+  "gruppe": "Gleichungen und Funktionen",
+  "bereich": "Mathematik",
+  "themen": ["KaTeX", "LaTeX", "Formeleditor", "Einsetzen", "Substitution", "Formeln kombinieren", "Umstellen", "Gleichungssystem", "Formel setzen", "Symbole"],
+  "text": "Formeln frei mit KaTeX setzen, mehrere Formeln zusammensetzen und ineinander einsetzen (ein- und ausklappbar), nach jeder Größe umstellen und Zahlen einsetzen – mit Symbolleiste, Rechenweg und Link zum Teilen.",
+  "tex": "a^2 + b^2 = c^2,\\; a = d + e \\;\\Rightarrow\\; (d + e)^2 + b^2 = c^2",
+  "verwandt": ["mathe/brueche.html", "mathe/wurzeln.html"],
+  "fragen": [
+    ["Was bedeutet „einsetzen“ (Substitution)?", "Eine Größe durch den Term ersetzen, dem sie gleich ist", ["Zwei Formeln addieren", "Eine Größe weglassen", "Die Formel umdrehen"], "Aus a = d + e wird in a² + b² = c² überall a durch (d + e) ersetzt."],
+    ["Warum muss beim Einsetzen von d + e für a eine Klammer gesetzt werden?", "Weil sonst nur e quadriert würde", ["Weil Klammern schöner aussehen", "Weil d negativ sein kann", "Muss man nicht"], "(d + e)² ≠ d + e²."],
+    ["P = U · I und U = R · I. Was ergibt das Einsetzen?", "P = R · I²", ["P = R + I", "P = U² · R", "P = R / I"], "U durch R · I ersetzen: P = R · I · I."],
+    ["Wie schreibt man in LaTeX einen Bruch?", "\\frac{Zähler}{Nenner}", ["\\bruch(Z,N)", "Z // N", "\\over{Z}{N}"], "KaTeX setzt \\frac{a}{b} als Bruch."],
+    ["Wie schreibt man in LaTeX einen Index wie bei U_ges?", "U_{ges}", ["U^{ges}", "U.ges", "U[ges]"], "Unterstrich für tiefgestellt, Dach ^ für hochgestellt; geschweifte Klammern bei mehr als einem Zeichen."],
+    ["Was ist der Vorteil, Formeln vor dem Rechnen ineinander einzusetzen?", "Man erhält eine Formel direkt aus den gegebenen Größen und rundet nur einmal", ["Man spart sich die Einheiten", "Das Ergebnis wird größer", "Man braucht keine Zahlen mehr"], "Zwischenergebnisse und Rundungsfehler entfallen."],
+    ["Was ist A = π r² mit r = d/2 eingesetzt?", "A = π d² / 4", ["A = π d / 2", "A = 2 π d", "A = π d²"], "(d/2)² = d²/4."]
+  ]
+}
