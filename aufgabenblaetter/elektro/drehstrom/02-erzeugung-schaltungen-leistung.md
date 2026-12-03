@@ -7,7 +7,7 @@ beschreibung: Erzeugung im Drehstromgenerator, Strang- und Leiterspannung, Stern
 
 Name: ___  Datum: ___
 
-Stern: $U = \sqrt3 \cdot U_\text{Str}$, $I = I_\text{Str}$ · Dreieck: $U = U_\text{Str}$, $I = \sqrt3 \cdot I_\text{Str}$ · $P = \sqrt3 \cdot U \cdot I \cdot \cos\varphi$ · $I_\text{N} = \sqrt{I_1^2 + I_2^2 + I_3^2 - I_1 I_2 - I_2 I_3 - I_3 I_1}$
+Stern: $U = \sqrt3 \cdot U_\text{Str}$, $I = I_\text{Str}$; Dreieck: $U = U_\text{Str}$, $I = \sqrt3 \cdot I_\text{Str}$; $P = \sqrt3 \cdot U \cdot I \cdot \cos\varphi$; $I_\text{N} = \sqrt{I_1^2 + I_2^2 + I_3^2 - I_1 I_2 - I_2 I_3 - I_3 I_1}$
 
 ## Aufgabe 1 – Erzeugung
 
