@@ -1,0 +1,22 @@
+{
+  "nr": 475,
+  "titel": "Web-Werkstatt: Websites bauen mit Live-Vorschau",
+  "gruppe": "Webentwicklung",
+  "bereich": "IT und Netzwerk",
+  "themen": ["HTML", "CSS", "JavaScript", "Website", "Webentwicklung", "Code-Editor", "Live-Vorschau", "Konsole", "Responsive", "Flexbox", "Grid", "ZIP", "Landingpage", "Portfolio"],
+  "text": "Websites im Browser bauen: Code-Editor für HTML, CSS und JavaScript mit Farben, Vorschlägen und Fehlerhinweisen, Live-Vorschau für Handy, Tablet und Laptop, Konsole, Dateien und Ordner, Bilder, Vorlagen, ZIP-Import und -Export – alles lokal, ohne Server und ohne Anmeldung.",
+  "tex": "\\text{HTML} + \\text{CSS} + \\text{JS} = \\text{Website}",
+  "projektmappe": {"nr": 1185, "name": "Web-Werkstatt", "farbe": "#3B5BDB", "speicher": "web-werkstatt-1"},
+  "fragen": [
+    ["Wofür ist HTML zuständig?", "für Inhalt und Struktur der Seite", ["für das Aussehen", "für das Verhalten", "für die Datenbank"], "CSS gestaltet, JavaScript macht die Seite interaktiv."],
+    ["Wie bindet man eine CSS-Datei ein?", "<link rel=\"stylesheet\" href=\"stil.css\"> im head", ["<script src=\"stil.css\">", "<style src=\"stil.css\">", "<css>stil.css</css>"], "Die Datei liegt relativ zur HTML-Datei."],
+    ["Wo bindet man ein Skript am besten ein?", "mit <script src=\"…\"></script> am Ende des body (oder mit defer im head)", ["ganz am Anfang des head ohne defer", "in der CSS-Datei", "im title"], "Dann gibt es die HTML-Elemente schon, wenn das Skript läuft."],
+    ["Wozu dient <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">?", "Die Seite wird auf dem Handy in echter Breite statt verkleinert gezeigt.", ["Sie macht die Seite schneller.", "Sie bindet Schriften ein.", "Sie ist für Suchmaschinen nötig."], "Ohne Viewport rechnen Handys mit rund 980 px Breite und verkleinern alles."],
+    ["Warum braucht ein Bild ein alt-Attribut?", "Damit Screenreader und Suchmaschinen wissen, was es zeigt – und Text erscheint, wenn das Bild fehlt.", ["Damit es schneller lädt.", "Damit es größer wird.", "Weil sonst CSS nicht wirkt."], "Rein dekorative Bilder bekommen alt=\"\"."],
+    ["Was zeigt die Browser-Konsole?", "Ausgaben von console.log und Fehlermeldungen von JavaScript", ["den HTML-Quelltext", "die CSS-Farben", "die Internetgeschwindigkeit"], "Die Konsole ist das wichtigste Werkzeug zur Fehlersuche."],
+    ["Was bedeutet relativer Pfad „bilder/logo.png“?", "Ordner bilder neben der aktuellen HTML-Datei, darin logo.png", ["eine Adresse im Internet", "der Ordner bilder ganz oben auf der Festplatte", "eine Datei im Browser"], "../ geht einen Ordner nach oben."],
+    ["Welche Datei ist meist die Startseite einer Website?", "index.html", ["start.css", "main.js", "home.txt"], "Webserver liefern index.html aus, wenn nur der Ordner aufgerufen wird."],
+    ["Warum läuft die Vorschau abgeschottet (Sandbox)?", "Damit fremder Code nicht an Daten der Seite und des Browsers kommt", ["Damit sie schneller ist", "Damit CSS nicht wirkt", "Damit keine Bilder laden"], "Das gilt besonders für geteilte Projekte von anderen."],
+    ["Was braucht man zum Veröffentlichen einer statischen Website?", "einen Webspace oder Dienst für statische Seiten, auf den man die Dateien hochlädt", ["eine Datenbank", "PHP auf dem eigenen Rechner", "einen Router mit Portfreigabe"], "HTML, CSS, JS und Bilder genügen – kein Server-Programm nötig."]
+  ]
+}

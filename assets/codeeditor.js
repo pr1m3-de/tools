@@ -23,6 +23,8 @@
   function erstellen(ta, o) {
     o = o || {};
     const S = o.sprache || {};
+    // Sprachmodus aus CodeEditor.sprachen (z. B. html, css, js); ohne Modus: Strukturierter Text
+    let MOD = o.modus && window.CodeEditor.sprachen[o.modus] ? window.CodeEditor.sprachen[o.modus] : null;
     const SW = {}, TY = {}, FB = {}, FN = {};
     (S.schluessel || []).forEach(function (w) { SW[w.toUpperCase()] = 1; });
     (S.typen || []).forEach(function (w) { TY[w.toUpperCase()] = 1; });
@@ -61,6 +63,7 @@
     function zeilenTokens(text) {
       const zeilen = [[]]; let pos = 0, m;
       const push = function (t, k) { const teile = t.split('\n'); teile.forEach(function (x, i) { if (i) zeilen.push([]); if (x) zeilen[zeilen.length - 1].push([x, k]); }); };
+      if (MOD) { MOD.tokens(text).forEach(function (t) { push(t[0], t[1]); }); return zeilen; }
       RE.lastIndex = 0;
       while ((m = RE.exec(text))) {
         if (m.index > pos) push(text.slice(pos, m.index), '');
@@ -160,6 +163,12 @@
       ersetze(a, ta.selectionEnd, t, marke >= 0 ? a + marke : a + t.length);
     }
     function kommentar() {
+      if (MOD && MOD.kommentar && MOD.kommentar[1]) {   // Blockkommentar um die markierten Zeilen
+        const r = zeilenbereich(), t = ta.value.slice(r[0], r[1]), a = MOD.kommentar[0], b = MOD.kommentar[1], ind = einrueck(t);
+        const innen = t.trim();
+        const neuT = innen.indexOf(a) === 0 && innen.slice(-b.length) === b ? ind + innen.slice(a.length, innen.length - b.length).trim() : ind + a + ' ' + innen + ' ' + b;
+        return ersetze(r[0], r[1], neuT, r[0], r[0] + neuT.length);
+      }
       const r = zeilenbereich(), z = ta.value.slice(r[0], r[1]).split('\n');
       const alle = z.every(function (x) { return /^\s*\/\//.test(x) || !x.trim(); });
       const min = Math.min.apply(null, z.filter(function (x) { return x.trim(); }).map(function (x) { return einrueck(x).length; }).concat([999]));
@@ -181,6 +190,12 @@
     function verdoppeln() { const r = zeilenbereich(), block = ta.value.slice(r[0], r[1]); ersetze(r[1], r[1], '\n' + block, r[1] + 1 + (ta.selectionStart - r[0]), r[1] + 1 + (ta.selectionEnd - r[0])); }
     function zeileLoeschen() { const v = ta.value, r = zeilenbereich(); const b = r[1] < v.length ? r[1] + 1 : r[1], a = r[1] < v.length || r[0] === 0 ? r[0] : r[0] - 1; ersetze(a, b, '', a); }
     function enter() {
+      if (MOD) {
+        const v = ta.value, a = ta.selectionStart, zs = v.lastIndexOf('\n', a - 1) + 1, zeile = v.slice(zs, a), ind = einrueck(zeile), nach = v.slice(ta.selectionEnd, ta.selectionEnd + 40);
+        const auf = MOD.oeffnet(zeile), zwischen = MOD.zwischen && MOD.zwischen(zeile, nach);
+        if (zwischen) { const t = '\n' + ind + '  ' + '\n' + ind; return ersetze(a, ta.selectionEnd, t, a + ind.length + 3); }
+        return ersetze(a, ta.selectionEnd, '\n' + ind + (auf ? '  ' : ''));
+      }
       const v = ta.value, a = ta.selectionStart, zs = v.lastIndexOf('\n', a - 1) + 1, zeile = v.slice(zs, a);
       let ind = einrueck(zeile); const t = zeile.trim().replace(/\/\/.*$|\(\*.*?\*\)/g, '').trim(), U = t.toUpperCase();
       // passende Einrückung für END_…, ELSE, UNTIL in der aktuellen Zeile
@@ -193,6 +208,7 @@
       ersetze(a, ta.selectionEnd, '\n' + ind);
     }
     function formatieren() {
+      if (MOD) { if (!MOD.formatieren) return; const t2 = MOD.formatieren(ta.value); if (t2 !== ta.value) { const p = ta.selectionStart; ersetze(0, ta.value.length, t2, Math.min(p, t2.length)); } return; }
       const z = ta.value.split('\n'), aus = []; let lvl = 0, inKom = false; const stapel = [];
       const caseOben = function () { return stapel.length && stapel[stapel.length - 1].art === 'case'; };
       z.forEach(function (roh) {
@@ -221,6 +237,7 @@
     function alleWoerter() {
       const w = {}, add = function (n, art, info) { const k = n.toUpperCase(); if (!w[k]) w[k] = [n, art, info || '']; };
       (o.woerter ? o.woerter() : []).forEach(function (x) { add(x[0], x[1], x[2]); });
+      if (MOD) { (MOD.woerter || []).forEach(function (x) { add(x[0], x[1], x[2]); }); const l0 = Object.keys(w).map(function (k) { return w[k]; }); (o.vorlagen || []).forEach(function (v) { l0.push([v[0], 'Vorlage', v[1]]); }); return l0.concat(MOD.eigene ? MOD.eigene(ta.value).filter(function (x) { return !w[x.toUpperCase()]; }).map(function (x) { return [x, 'im Text', '']; }) : []); }
       // Deklarationen im Text
       const rx = /^\s*([A-Za-z_][\w]*(?:\s*,\s*[A-Za-z_][\w]*)*)\s*(?:AT\s+%?\S+\s*)?:\s*([A-Za-z_][\w]*(?:\[[^\]]*\])?(?:\s+OF\s+\w+)?)/gm; let m;
       const ohneKom = ta.value.replace(/\(\*[\s\S]*?\*\)|\/\*[\s\S]*?\*\//g, ' ');
@@ -234,7 +251,8 @@
       (o.vorlagen || []).forEach(function (v) { l.push([v[0], 'Vorlage', v[1]]); });
       return l;
     }
-    function wortVorMarke() { const v = ta.value, p = ta.selectionStart; let a = p; while (a > 0 && /[\w#%.]/.test(v[a - 1])) a--; const w = v.slice(a, p); return [a, w.indexOf('.') >= 0 ? null : w]; }
+    function wortVorMarke() { const v = ta.value, p = ta.selectionStart; let a = p;
+      if (MOD) { while (a > 0 && /[\w-]/.test(v[a - 1])) a--; return [a, v.slice(a, p)]; } while (a > 0 && /[\w#%.]/.test(v[a - 1])) a--; const w = v.slice(a, p); return [a, w.indexOf('.') >= 0 ? null : w]; }
     function vorschlagZeigen(erzwingen) {
       const wv = wortVorMarke(); if (wv[1] === null || (!erzwingen && wv[1].length < 2)) return vorschlagZu();
       if (istInKommentar(ta.selectionStart)) return vorschlagZu();
@@ -344,8 +362,20 @@
       if (e.altKey && (k === 'ArrowUp' || k === 'ArrowDown')) { e.preventDefault(); return zeilenSchieben(k === 'ArrowUp'); }
       if (e.shiftKey && e.altKey && (k === 'f' || k === 'F')) { e.preventDefault(); return formatieren(); }
       if (strg && (k === 's' || k === 'S')) { e.preventDefault(); if (o.speichern) o.speichern(); return; }
-      if (k === '(' && !strg) { const nachZ = ta.value[ta.selectionEnd]; if (ta.selectionStart === ta.selectionEnd && (!nachZ || /[\s;),]/.test(nachZ))) { e.preventDefault(); return ersetze(ta.selectionStart, ta.selectionEnd, '()', ta.selectionStart + 1); } }
-      if (k === ')' && ta.value[ta.selectionStart] === ')' && ta.selectionStart === ta.selectionEnd) { e.preventDefault(); ta.setSelectionRange(ta.selectionStart + 1, ta.selectionStart + 1); return neu(); }
+      if (MOD && !strg && !e.altKey) {
+        const s0 = ta.selectionStart, s1 = ta.selectionEnd, nachZ = ta.value[s1], sel = ta.value.slice(s0, s1);
+        const paar = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'", '`': '`' }[k];
+        if (paar && MOD.paare !== false) {
+          if (sel && sel.indexOf('\n') < 0) { e.preventDefault(); return ersetze(s0, s1, k + sel + paar, s0 + 1, s1 + 1); }
+          if ((k === '"' || k === "'" || k === '`') && nachZ === k) { e.preventDefault(); ta.setSelectionRange(s0 + 1, s0 + 1); return neu(); }
+          if (!nachZ || /[\s;),\]}>]/.test(nachZ)) { const vorZ = ta.value[s0 - 1]; if ((k === "'" || k === '"') && vorZ && /\w/.test(vorZ)) return; e.preventDefault(); return ersetze(s0, s1, k + paar, s0 + 1); }
+        }
+        if ((k === ')' || k === ']' || k === '}') && nachZ === k && s0 === s1) { e.preventDefault(); ta.setSelectionRange(s0 + 1, s0 + 1); return neu(); }
+        if (k === '}' && s0 === s1) { const zs = ta.value.lastIndexOf('\n', s0 - 1) + 1, vor = ta.value.slice(zs, s0); if (/^\s+$/.test(vor)) { e.preventDefault(); const neuInd = vor.slice(0, Math.max(0, vor.length - 2)); return ersetze(zs, s0, neuInd + '}', zs + neuInd.length + 1); } }
+        if (k === '>' && MOD.tagSchliessen && s0 === s1) { const zu = MOD.tagSchliessen(ta.value.slice(Math.max(0, s0 - 300), s0)); if (zu) { e.preventDefault(); return ersetze(s0, s1, '>' + zu, s0 + 1); } }
+      }
+      if (k === '(' && !strg && !MOD) { const nachZ = ta.value[ta.selectionEnd]; if (ta.selectionStart === ta.selectionEnd && (!nachZ || /[\s;),]/.test(nachZ))) { e.preventDefault(); return ersetze(ta.selectionStart, ta.selectionEnd, '()', ta.selectionStart + 1); } }
+      if (!MOD && k === ')' && ta.value[ta.selectionStart] === ')' && ta.selectionStart === ta.selectionEnd) { e.preventDefault(); ta.setSelectionRange(ta.selectionStart + 1, ta.selectionStart + 1); return neu(); }
       if (k === 'Escape' && !such.hidden) suchZu();
     });
     ta.addEventListener('input', function (e) {
@@ -362,6 +392,7 @@
 
     // ---------- Gliederung ----------
     function gliederung() {
+      if (MOD) return MOD.gliederung ? MOD.gliederung(ta.value) : [];
       const l = []; let inKom = false;
       ta.value.split('\n').forEach(function (z, i) {
         if (inKom) { if (/\*\)/.test(z)) inKom = false; return; }
@@ -380,8 +411,9 @@
       marken: function (l) { MARKEN = (l || []).filter(function (x) { return x && x.z > 0; }); neu(); },
       springe: springe, einfuegen: function (t) { einfuegen(t); }, formatieren: formatieren, suchen: suchen, gliederung: gliederung,
       online: function (an) { ONLINE = !!an; wurzel.classList.toggle('ce-online', ONLINE); neu(); }, istOnline: function () { return ONLINE; },
-      neu: neu, kommentar: kommentar
+      neu: neu, kommentar: kommentar,
+      modus: function (m) { MOD = m && window.CodeEditor.sprachen[m] ? window.CodeEditor.sprachen[m] : null; MARKEN = []; neu(); }
     };
   }
-  window.CodeEditor = { erstellen: erstellen };
+  window.CodeEditor = { erstellen: erstellen, sprachen: (window.CodeEditor && window.CodeEditor.sprachen) || {} };
 })();
