@@ -13,7 +13,13 @@
   <link rel="stylesheet" href="../assets/katex/katex.min.css">
   <link rel="stylesheet" href="../assets/stil.css">
   <link rel="stylesheet" href="../assets/rechner.css">
+  <link rel="stylesheet" href="../assets/vollbild.css">
+  <link rel="stylesheet" href="../assets/editor.css">
+  <link rel="stylesheet" href="../assets/codeeditor.css">
   <script src="../assets/basis.js"></script>
+  <script src="../assets/vollbild.js"></script>
+  <script src="../assets/editor.js"></script>
+  <script src="../assets/codeeditor.js"></script>
   <style>
     .wissen-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 12px; margin: 8px 0; }
     .wissen-karte { border: 1px solid var(--linie); border-left: 4px solid var(--farbe, var(--linie)); border-radius: var(--rund); padding: 10px 12px; background: var(--flaeche2); min-width: 0; }
@@ -29,9 +35,9 @@
     .sps-raster { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
     @media (max-width: 1000px) { .sps-raster { grid-template-columns: minmax(0, 1fr); } }
     .sps-raster > * { min-width: 0; }
-    .editor-rahmen { position: relative; border: 1.5px solid var(--linie); border-radius: var(--rund); background: var(--flaeche); overflow: hidden; }
-    #code { width: 100%; min-height: 360px; resize: vertical; border: 0; padding: 10px 10px 10px 46px; font-family: var(--technik); font-size: .9rem; line-height: 1.45; background: transparent; color: var(--text); tab-size: 2; white-space: pre; overflow: auto; box-sizing: border-box; display: block; }
-    #zeilen { position: absolute; left: 0; top: 0; width: 36px; padding: 10px 4px 0 0; text-align: right; font-family: var(--technik); font-size: .9rem; line-height: 1.45; color: var(--leise); pointer-events: none; white-space: pre; background: var(--flaeche2); height: 100%; box-sizing: border-box; overflow: hidden; }
+    .sps-alt-editor { position: relative; border: 1.5px solid var(--linie); border-radius: var(--rund); background: var(--flaeche); overflow: hidden; }
+    .sps-alt-code { width: 100%; min-height: 360px; resize: vertical; border: 0; padding: 10px 10px 10px 46px; font-family: var(--technik); font-size: .9rem; line-height: 1.45; background: transparent; color: var(--text); tab-size: 2; white-space: pre; overflow: auto; box-sizing: border-box; display: block; }
+    .sps-alt-zeilen { position: absolute; left: 0; top: 0; width: 36px; padding: 10px 4px 0 0; text-align: right; font-family: var(--technik); font-size: .9rem; line-height: 1.45; color: var(--leise); pointer-events: none; white-space: pre; background: var(--flaeche2); height: 100%; box-sizing: border-box; overflow: hidden; }
     .cpu { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
     .led { display: inline-flex; align-items: center; gap: 5px; font-family: var(--technik); font-weight: 700; font-size: .85rem; }
     .led i { width: 12px; height: 12px; border-radius: 50%; background: #9AA1A8; display: inline-block; box-shadow: inset 0 0 2px rgba(0,0,0,.4); }
@@ -53,6 +59,23 @@
     .io-feld .sig { font-family: var(--technik); font-weight: 700; }
     .io-feld .sig.eins { color: #2F9E44; }
     .io-feld input[type=range] { width: 100%; min-height: 30px; }
+    .sps-arbeit { grid-template-columns: 200px minmax(0, 1.25fr) minmax(300px, 1fr); }
+    .sps-arbeit .ed-eigen { max-height: none; }
+    .sps-code { display: flex; flex-direction: column; background: none; border: 0; overflow: visible; }
+    .sps-vorlage { min-height: 34px; padding: 3px 4px; }
+    .sps-tasten { margin: 8px 0; }
+    .sps-tasten summary { cursor: pointer; font-weight: 600; min-height: 30px; }
+    #uebersetzen.offen { border-color: #E67700; color: #E67700; font-weight: 700; }
+    .sps-gliederung { list-style: none; padding: 0; margin: 0 0 10px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: .8rem; }
+    .sps-gliederung li button { width: 100%; text-align: left; border: 0; background: none; color: var(--text); padding: 3px 4px; border-radius: 6px; cursor: pointer; font: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sps-gliederung li button:hover { background: var(--flaeche2); }
+    .sps-gliederung li.t1 button { padding-left: 16px; color: var(--leise); }
+    .sps-gliederung li b { color: #0E7C86; margin-right: 4px; }
+    .datei-knopf { border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); border-radius: 999px; padding: 5px 11px; font-size: .9rem; cursor: pointer; min-height: 34px; display: inline-flex; align-items: center; }
+    #sps-app.pl-voll .pl-eigen { width: min(520px, 40vw); }
+    #sps-app.pl-voll .sps-code .ce { flex: 1 1 auto; min-height: 0; }
+    @media (max-width: 1250px) { .sps-arbeit { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } .sps-arbeit .ed-palette { grid-column: 1 / -1; max-height: none; display: flex; gap: 14px; overflow-x: auto; align-items: flex-start; } .sps-arbeit .ed-palette h3 { display: none; } .sps-gliederung { flex: none; max-width: 260px; max-height: 160px; overflow: auto; margin: 0; } .sps-arbeit .ed-eigen { grid-column: auto; } }
+    @media (max-width: 860px) { .sps-arbeit { grid-template-columns: minmax(0, 1fr); } .sps-gliederung { display: none; } }
     #anlage { width: 100%; height: 300px; display: block; border-radius: var(--rund); background: var(--flaeche2); border: 1px solid var(--linie); touch-action: manipulation; }
     .beob { max-height: 340px; overflow: auto; border: 1px solid var(--linie); border-radius: var(--rund); }
     .beob table { width: 100%; border-collapse: collapse; font-family: var(--technik); font-size: .84rem; }
@@ -91,50 +114,85 @@
 
     <section class="tafel abstand" aria-labelledby="h-sim">
       <h2 id="h-sim">SPS-Simulator</h2>
-      <div class="sps-leiste">
+      <div id="sps-app" class="ed-app">
+      <section id="sps-zeichnen" aria-label="Programmieren und Simulieren">
+      <div class="sps-leiste ed-leiste" id="sps-l1">
         <label>Beispiel <select id="beispiel" data-nicht-merken></select></label>
-        <button type="button" class="knopf" id="laden">Laden</button>
+        <button type="button" id="laden">Laden</button>
         <label>Anlage <select id="anlageWahl" data-nicht-merken></select></label>
         <label>Zykluszeit <select id="zyklusZeit" data-nicht-merken><option value="10">10 ms</option><option value="20">20 ms</option><option value="100" selected>100 ms</option><option value="500">500 ms</option><option value="2000">2 s (zum Zuschauen)</option></select></label>
         <label>Analog-Rohwert <select id="roh" data-nicht-merken></select></label>
       </div>
+      <div class="sps-leiste ed-leiste" id="sps-l2">
+        <span class="gruppe-k">
+          <button type="button" id="uebersetzen" title="Übersetzen (Strg+Enter)">Übersetzen</button>
+          <button type="button" id="runStop" aria-pressed="false">▶ RUN</button>
+          <button type="button" id="einzel">Einzelzyklus</button>
+          <button type="button" id="kalt">Neustart (kalt)</button>
+        </span>
+        <span class="gruppe-k">
+          <button type="button" id="ed-zurueck" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>
+          <button type="button" id="ed-vor" title="Wiederholen (Strg+Y)" aria-label="Wiederholen">↷</button>
+          <button type="button" id="ed-suchen" title="Suchen (Strg+F), Ersetzen (Strg+H), Zeile (Strg+G)">Suchen</button>
+          <button type="button" id="ed-format" title="Einrückung ordnen (Umschalt+Alt+F)">Formatieren</button>
+          <button type="button" id="ed-kommentar" title="Zeilen aus- und einkommentieren (Strg+/)">// Kommentar</button>
+          <button type="button" id="ed-online" aria-pressed="false" title="Aktuelle Werte direkt im Programm anzeigen">Online-Ansicht</button>
+        </span>
+        <span class="gruppe-k">
+          <label class="datei-knopf" id="dateiKnopf" tabindex="0" role="button">Datei öffnen <input type="file" id="dateiOeffnen" accept=".st,.txt,.exp,.scl,text/plain" hidden data-nicht-merken></label>
+          <button type="button" id="dateiSpeichern">Als Datei speichern</button>
+          <button type="button" id="teilen">Link kopieren</button>
+        </span>
+        <span id="teilenMeldung" class="hilfe" role="status"></span>
+      </div>
       <p class="hilfe" id="beispielText"></p>
-      <div class="sps-raster">
-        <div>
-          <h3 class="zwischen">Programm (Strukturierter Text)</h3>
-          <div class="editor-rahmen"><div id="zeilen" aria-hidden="true"></div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="SPS-Programm in Strukturiertem Text" data-nicht-merken></textarea></div>
-          <div class="sps-leiste">
-            <button type="button" class="knopf" id="uebersetzen">Übersetzen</button>
-            <button type="button" class="knopf" id="runStop" aria-pressed="false">▶ RUN</button>
-            <button type="button" class="knopf-leise" id="einzel">Einzelzyklus</button>
-            <button type="button" class="knopf-leise" id="kalt">Neustart (kalt)</button>
-          </div>
-          <div class="sps-leiste">
-            <label class="knopf-leise datei-knopf">Datei öffnen (.st, .txt) <input type="file" id="dateiOeffnen" accept=".st,.txt,.exp,.scl,text/plain" hidden data-nicht-merken></label>
-            <button type="button" class="knopf-leise" id="dateiSpeichern">Als Datei speichern</button>
-            <button type="button" class="knopf-leise" id="teilen">Link kopieren</button>
-            <span id="teilenMeldung" class="hilfe" role="status"></span>
-          </div>
-          <p class="meldung-sps" id="meldung" role="status"></p>
-          <ul class="warnungen" id="warnungen" hidden aria-label="Warnungen des Übersetzers"></ul>
+      <div class="ed-arbeit sps-arbeit" id="sps-arbeit">
+        <div class="ed-palette" id="sps-palette" aria-label="Gliederung und Vorlagen">
+          <h3>Gliederung</h3>
+          <ul class="sps-gliederung" id="sps-gliederung"></ul>
+          <h3>Vorlagen</h3>
+          <div id="sps-vorlagen" class="ed-gruppen"></div>
         </div>
-        <div>
-          <h3 class="zwischen">CPU und Anlage</h3>
-          <div class="cpu">
-            <span class="led" id="ledRun"><i></i>RUN</span>
-            <span class="led rot" id="ledStop"><i></i>STOP</span>
-            <span class="led" id="ledSf"><i></i>Fehler</span>
-            <span class="led" id="ledForce"><i></i>Forcen</span>
-            <span class="hilfe" id="zyklusInfo"></span>
-          </div>
-          <div class="zyklus" aria-label="Phasen des SPS-Zyklus"><span id="ph1">1 Eingänge lesen (PAE)</span><span id="ph2">2 Programm abarbeiten</span><span id="ph3">3 Ausgänge schreiben (PAA)</span></div>
-          <canvas id="anlage" role="img" aria-label="Modell der gesteuerten Anlage"></canvas>
-          <h3 class="zwischen">Eingänge</h3>
-          <div class="io" id="eingaenge"></div>
-          <h3 class="zwischen">Ausgänge</h3>
-          <div class="io" id="ausgaenge"></div>
+        <div class="ed-flaeche sps-code" id="sps-flaeche">
+          <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="SPS-Programm in Strukturiertem Text" data-nicht-merken></textarea>
+        </div>
+        <div class="ed-eigen sps-anlage" id="sps-eigen">
+            <h3 class="zwischen">CPU und Anlage</h3>
+            <div class="cpu">
+              <span class="led" id="ledRun"><i></i>RUN</span>
+              <span class="led rot" id="ledStop"><i></i>STOP</span>
+              <span class="led" id="ledSf"><i></i>Fehler</span>
+              <span class="led" id="ledForce"><i></i>Forcen</span>
+              <span class="hilfe" id="zyklusInfo"></span>
+            </div>
+            <div class="zyklus" aria-label="Phasen des SPS-Zyklus"><span id="ph1">1 Eingänge lesen (PAE)</span><span id="ph2">2 Programm abarbeiten</span><span id="ph3">3 Ausgänge schreiben (PAA)</span></div>
+            <canvas id="anlage" role="img" aria-label="Modell der gesteuerten Anlage"></canvas>
+            <h3 class="zwischen">Eingänge</h3>
+            <div class="io" id="eingaenge"></div>
+            <h3 class="zwischen">Ausgänge</h3>
+            <div class="io" id="ausgaenge"></div>
         </div>
       </div>
+      </section>
+      <p class="meldung-sps" id="meldung" role="status"></p>
+      </div>
+      <ul class="warnungen" id="warnungen" hidden aria-label="Warnungen des Übersetzers"></ul>
+      <details class="sps-tasten">
+        <summary>Tastenkürzel im Editor</summary>
+        <div class="rahmen"><table class="tabelle"><tbody>
+          <tr><td>Strg+Leertaste</td><td>Vorschläge: Variablen, Symbole, Bausteine, Funktionen, Vorlagen (auch automatisch beim Tippen)</td></tr>
+          <tr><td>Strg+Enter / Strg+S</td><td>Übersetzen / Speichern und übersetzen</td></tr>
+          <tr><td>Tab, Umschalt+Tab</td><td>Einrücken, Ausrücken (auch mehrere Zeilen)</td></tr>
+          <tr><td>Enter</td><td>neue Zeile mit passender Einrückung; END_IF, ELSE, UNTIL rücken sich selbst aus</td></tr>
+          <tr><td>Strg+/</td><td>Zeilen aus- oder einkommentieren</td></tr>
+          <tr><td>Strg+D, Strg+Umschalt+K</td><td>Zeile verdoppeln, Zeile löschen</td></tr>
+          <tr><td>Alt+↑ / Alt+↓</td><td>Zeilen verschieben</td></tr>
+          <tr><td>Strg+F, Strg+H, F3, Strg+G</td><td>Suchen, Ersetzen, nächster Treffer, gehe zu Zeile</td></tr>
+          <tr><td>Umschalt+Alt+F</td><td>Formatieren (Einrückung ordnen)</td></tr>
+          <tr><td>Strg+Z / Strg+Y</td><td>Rückgängig / Wiederholen</td></tr>
+        </tbody></table></div>
+        <p class="hilfe">Fehler und Warnungen erscheinen schon beim Tippen rot bzw. orange am Zeilenrand; Zeilennummer antippen springt hin, die Statuszeile nennt die Meldung. „Online-Ansicht“ zeigt im RUN die aktuellen Werte hinter jeder Zeile.</p>
+      </details>
       <div class="sps-raster">
         <div>
           <h3 class="zwischen">Beobachten und Steuern</h3>
@@ -1625,23 +1683,19 @@
         let p = laden($('code').value);
         const erst = ZUORD.slice();
         if (zuordnungUebernehmen()) { p = laden($('code').value); ZUORD = erst.map(function (z) { return z.concat([true]); }); }
-        FEHLER = false; warnungenZeigen();
+        FEHLER = false; offenZeigen(false); warnungenZeigen(); CE.marken(WARN.map(function (w) { return { z: w[0], art: 'warn', text: w[1] }; }));
         const n = Object.keys(p.fb).length, f = Object.keys(p.fn).length;
         if (!still) meldung('Übersetzt: ' + p.prgs.length + ' Programm' + (p.prgs.length > 1 ? 'e' : '') + (n ? ', ' + n + ' Funktionsbaustein' + (n > 1 ? 'e' : '') : '') + (f ? ', ' + f + ' Funktion' + (f > 1 ? 'en' : '') : '') + ', ' + WARN.length + ' Warnung' + (WARN.length === 1 ? '' : 'en') + '. ' + (RUN ? 'Läuft.' : 'Mit „RUN“ starten.'));
         leds(); beobachten(); return true;
       } catch (e) {
         WARN = []; ZUORD = []; warnungenZeigen();
-        if (e instanceof Fehler) { meldung('Fehler in Zeile ' + e.zeile + ': ' + e.text, true); markiereZeile(e.zeile); }
+        if (e instanceof Fehler) { meldung('Fehler in Zeile ' + e.zeile + ': ' + e.text, true); CE.marken([{ z: e.zeile, art: 'fehler', text: e.text }]); markiereZeile(e.zeile); }
         else if (e instanceof Laufzeitfehler) meldung(e.text, true);
         else meldung('Interner Fehler beim Übersetzen.', true);
         PROG = null; stoppen(); FEHLER = true; leds(); beobachten(); return false;
       }
     }
-    function markiereZeile(z) {
-      const ta = $('code'), zeilen = ta.value.split('\n'); let pos = 0;
-      for (let i = 0; i < z - 1 && i < zeilen.length; i++) pos += zeilen[i].length + 1;
-      try { ta.focus(); ta.setSelectionRange(pos, pos + (zeilen[z - 1] || '').length); ta.scrollTop = Math.max(0, (z - 4) * parseFloat(getComputedStyle(ta).lineHeight || 20)); } catch (e) { /* egal */ }
-    }
+    function markiereZeile(z) { CE.springe(z); }
     function zyklus() {
       eingaengeBilden();
       Object.keys(PHYS_E).forEach(function (a) { PAE[a] = PHYS_E[a]; });
@@ -1667,13 +1721,75 @@
       if (zyklus()) { ausgaengeSchreiben(); setTimeout(function () { phasenZeigen(0.5); }, 100); setTimeout(function () { phasenZeigen(0.9); }, 220); setTimeout(function () { phasenZeigen(-1); }, 450); ioZeigen(); beobachten(); meldung('Ein Zyklus abgearbeitet (Zyklus ' + zyklen + ').'); }
     });
     $('uebersetzen').addEventListener('click', function () { if (uebersetzenKnopf()) speichern(); });
-    $('code').addEventListener('input', function () { zeilenNummern(); speichern(); });
-    $('code').addEventListener('scroll', function () { $('zeilen').scrollTop = $('code').scrollTop; });
-    $('code').addEventListener('keydown', function (e) {
-      if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); const ta = $('code'), a = ta.selectionStart; ta.value = ta.value.slice(0, a) + '  ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = a + 2; zeilenNummern(); speichern(); }
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (uebersetzenKnopf()) speichern(); }
+    // ---------- Code-Editor ----------
+    const VORLAGEN = [
+      ['IF … THEN', 'IF | THEN\n  \nEND_IF;'], ['IF … ELSE', 'IF | THEN\n  \nELSE\n  \nEND_IF;'], ['ELSIF', 'ELSIF | THEN\n  '],
+      ['CASE (Schrittkette)', 'CASE |Schritt OF\n  0: (* Grundstellung *)\n    IF Start THEN Schritt := 10; END_IF;\n  10: (* Schritt 1 *)\n    \n  ELSE\n    Schritt := 0;\nEND_CASE;'],
+      ['FOR-Schleife', 'FOR |i := 1 TO 10 DO\n  \nEND_FOR;'], ['WHILE', 'WHILE | DO\n  \nEND_WHILE;'], ['REPEAT', 'REPEAT\n  |\nUNTIL  END_REPEAT;'],
+      ['TON Einschaltverz.', 'T_Ein(IN := |, PT := T#3s);\n(* T_Ein.Q, T_Ein.ET *)'], ['TOF Ausschaltverz.', 'T_Aus(IN := |, PT := T#10s);'], ['TP Impuls', 'T_Imp(IN := |, PT := T#500ms);'],
+      ['CTU Zähler', 'Zaehler(CU := |, R := Reset, PV := 10);\n(* Zaehler.Q, Zaehler.CV *)'], ['R_TRIG Flanke', 'Flanke(CLK := |);\nIF Flanke.Q THEN\n  \nEND_IF;'],
+      ['Selbsthaltung', 'Motor := (Start OR Motor) AND NOT Stopp;|'], ['Selbsthaltung (SR)', 'Halt(S1 := Start|, R := Stopp);\nMotor := Halt.Q1;'],
+      ['Skalierung analog', 'Wert := INT_TO_REAL(%IW0) * 100.0 / 27648.0;|'],
+      ['VAR-Block', 'VAR\n  |\nEND_VAR'], ['VAR_INPUT/OUTPUT', 'VAR_INPUT\n  |Start : BOOL; (* Schließer *)\n  Stopp : BOOL; (* Öffner *)\nEND_VAR\nVAR_OUTPUT\n  Motor : BOOL;\nEND_VAR'],
+      ['PROGRAM', 'PROGRAM |Haupt\nVAR\n  \nEND_VAR\n  \nEND_PROGRAM'], ['FUNCTION_BLOCK', 'FUNCTION_BLOCK |Baustein\nVAR_INPUT\n  Ein : BOOL;\nEND_VAR\nVAR_OUTPUT\n  Aus : BOOL;\nEND_VAR\n  Aus := Ein;\nEND_FUNCTION_BLOCK'],
+      ['FUNCTION', 'FUNCTION |Skalieren : REAL\nVAR_INPUT\n  Roh : INT;\nEND_VAR\n  Skalieren := INT_TO_REAL(Roh) / 27648.0 * 100.0;\nEND_FUNCTION'],
+      ['Kommentarblock', '(* |\n *)']
+    ];
+    const ED_BAUSTEINE = {};
+    Object.keys(STD_FB).forEach(function (k) { ED_BAUSTEINE[k] = STD_FB[k].ein.join(', ') + ' → ' + STD_FB[k].aus.join(', '); });
+    const ED_FUNKTIONEN = {}; Object.keys(STD_FN).forEach(function (k) { ED_FUNKTIONEN[k] = STD_FN[k][0] === STD_FN[k][1] ? STD_FN[k][0] + ' Wert' + (STD_FN[k][0] > 1 ? 'e' : '') : STD_FN[k][0] + ' bis ' + STD_FN[k][1] + ' Werte'; });
+    ELEMENTAR.forEach(function (t) { ['BOOL', 'INT', 'REAL', 'DINT', 'TIME', 'STRING', 'WORD', 'BYTE'].forEach(function (z) { if (t !== z && t.length < 6) ED_FUNKTIONEN[t + '_TO_' + z] = 'Umwandlung'; }); });
+    function onlineWert(n) {
+      if (!PROG) return null;
+      const k = n.toLowerCase(), A = n.toUpperCase();
+      const aus = function (v, ty) { if (v === undefined || v === null || !ty || ty.k === 'fb' || ty.k === 'arr') return null; return [wertText(v, ty), art(ty) === 'b' ? !!v : null]; };
+      if (A[0] === '%') { if (PAE[A] !== undefined) return aus(PAE[A], adrTyp(A)); if (PAA[A] !== undefined) return aus(PAA[A], adrTyp(A)); if (/^%M/.test(A)) return aus(adrLesen(A), adrTyp(A)); return null; }
+      for (let i = 0; i < INST.length; i++) { const v = INST[i].u.scope[k]; if (v) return v.adr ? aus(adrLesen(v.adr), v.typ) : aus(INST[i].m[k], v.typ); }
+      const g = PROG.glob[k]; if (g) return g.adr ? aus(adrLesen(g.adr), g.typ) : aus(G[k], g.typ);
+      const a = Object.keys(SYMBOLE).filter(function (x) { return SYMBOLE[x].name.toLowerCase() === k; })[0];
+      if (a) return aus(a[1] === 'I' ? PAE[a] : PAA[a], adrTyp(a));
+      return null;
+    }
+    const CE = CodeEditor.erstellen($('code'), {
+      sprache: { schluessel: SW, typen: ELEMENTAR.concat(['ARRAY', 'OF']), bausteine: ED_BAUSTEINE, funktionen: ED_FUNKTIONEN },
+      woerter: function () { return Object.keys(SYMBOLE).map(function (a) { return [SYMBOLE[a].name, 'Symbol', a + (SYMBOLE[a].art ? ' · ' + SYMBOLE[a].art : '')]; }).concat(['%IX0.0', '%QX0.0', '%IW0', '%QW0', '%MX0.0', '%MW0'].map(function (a) { return [a, 'Adresse']; })); },
+      vorlagen: VORLAGEN, wert: onlineWert,
+      speichern: function () { speichernJetzt(); if (uebersetzenKnopf(true)) meldung('Gespeichert und übersetzt.'); },
+      uebersetzen: function () { if (uebersetzenKnopf()) speichern(); }
     });
-    function zeilenNummern() { const n = $('code').value.split('\n').length; let s = ''; for (let i = 1; i <= n; i++) s += i + '\n'; $('zeilen').textContent = s; $('zeilen').scrollTop = $('code').scrollTop; }
+    let pruefUhr = 0;
+    function liveMarken() {
+      const altW = WARN, altZ = ZUORD; let l = [];
+      try { uebersetzen($('code').value, SYMBOLE); l = WARN.map(function (w) { return { z: w[0], art: 'warn', text: w[1] }; }); }
+      catch (e) { if (e instanceof Fehler) l = [{ z: e.zeile, art: 'fehler', text: e.text }]; }
+      finally { WARN = altW; ZUORD = altZ; }
+      CE.marken(l);
+    }
+    function gliederungZeigen() {
+      const ul = $('sps-gliederung'); ul.textContent = '';
+      const l = CE.gliederung();
+      if (!l.length) ul.append(kn('li', 't1', 'Anweisungen ohne Bausteinrahmen'));
+      l.forEach(function (x) { const li = kn('li', 't' + x.tiefe), b = kn('button'); b.type = 'button'; b.append(kn('b', '', x.art === 'FUNCTION_BLOCK' ? 'FB' : x.art === 'FUNCTION' ? 'FC' : x.art === 'PROGRAM' ? 'PRG' : x.art === 'ORGANIZATION_BLOCK' ? 'OB' : x.art === 'VAR' ? '' : x.art === 'REGION' ? '#' : ''), document.createTextNode(x.name)); b.title = 'Zeile ' + x.z; b.addEventListener('click', function () { CE.springe(x.z); }); li.append(b); ul.append(li); });
+    }
+    function offenZeigen(an) { const b = $('uebersetzen'); b.textContent = an ? 'Übersetzen •' : 'Übersetzen'; b.classList.toggle('offen', an); b.title = an ? 'Programm geändert – noch nicht übersetzt (Strg+Enter)' : 'Übersetzen (Strg+Enter)'; }
+    $('code').addEventListener('input', function () { offenZeigen(true); speichern(); clearTimeout(pruefUhr); pruefUhr = setTimeout(function () { liveMarken(); gliederungZeigen(); }, 600); });
+    function zeilenNummern() { CE.neu(); gliederungZeigen(); liveMarken(); }
+    (function () {
+      const d = kn('div', 'ed-gruppe'), k = kn('div', 'ed-kacheln');
+      VORLAGEN.forEach(function (v) { const b = kn('button', 'ed-kachel sps-vorlage'); b.type = 'button'; b.title = 'An der Schreibmarke einfügen'; b.append(kn('span', '', v[0])); b.addEventListener('mousedown', function (e) { e.preventDefault(); }); b.addEventListener('click', function () { CE.einfuegen(v[1]); }); k.append(b); });
+      d.append(k); $('sps-vorlagen').append(d);
+    })();
+    $('ed-zurueck').addEventListener('mousedown', function (e) { e.preventDefault(); });
+    $('ed-vor').addEventListener('mousedown', function (e) { e.preventDefault(); });
+    $('ed-zurueck').addEventListener('click', function () { $('code').focus(); try { document.execCommand('undo'); } catch (e) { /* egal */ } CE.neu(); });
+    $('ed-vor').addEventListener('click', function () { $('code').focus(); try { document.execCommand('redo'); } catch (e) { /* egal */ } CE.neu(); });
+    $('ed-suchen').addEventListener('click', function () { CE.suchen(true); });
+    $('ed-format').addEventListener('click', function () { CE.formatieren(); meldung('Einrückung geordnet.'); });
+    $('ed-kommentar').addEventListener('mousedown', function (e) { e.preventDefault(); });
+    $('ed-kommentar').addEventListener('click', function () { CE.kommentar(); });
+    $('ed-online').addEventListener('click', function () { const an = !CE.istOnline(); CE.online(an); this.setAttribute('aria-pressed', an ? 'true' : 'false'); meldung(an ? 'Online-Ansicht: aktuelle Werte stehen direkt hinter den Zeilen.' + (RUN ? '' : ' Mit RUN oder Einzelzyklus ändern sie sich.') : 'Online-Ansicht aus.'); });
+    $('dateiKnopf').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('dateiOeffnen').click(); } });
+    Vollbild.einrichten({ app: $('sps-app'), zeichnen: $('sps-zeichnen'), leisten: [$('sps-l1'), $('sps-l2')], arbeit: $('sps-arbeit'), palette: $('sps-palette'), eigen: $('sps-eigen'), flaeche: $('sps-flaeche'), meldung: $('meldung'), knopfIn: $('sps-l2'), paletteName: 'Gliederung', schluessel: 'sps-vollbild' });
     function phasenZeigen(f) { ['ph1', 'ph2', 'ph3'].forEach(function (id, i) { $(id).className = f >= 0 && ((i === 0 && f < 0.25) || (i === 1 && f >= 0.25 && f < 0.75) || (i === 2 && f >= 0.75)) ? 'an' : ''; }); }
 
     function anlageSetzen(anlage, vorgabe, eigene) {
@@ -1742,7 +1858,7 @@
         $('zyklusInfo').textContent = 'Zyklus ' + zyklen + ' · Programm ' + zahl(letzteZyklusDauer, 2) + ' ms (max. ' + zahl(maxZyklus, 2) + ' ms)';
       } else Object.keys(FORCE).forEach(function (a) { if (a[1] === 'Q') PHYS_A[a] = FORCE[a]; });
       modellSchritt(dt);
-      if (t - beobUhr > 250) { beobUhr = t; ioZeigen(); beobachten(); }
+      if (t - beobUhr > 250) { beobUhr = t; ioZeigen(); beobachten(); if (CE.istOnline()) CE.neu(); }
       zeichnen(t);
       requestAnimationFrame(schleife);
     }
