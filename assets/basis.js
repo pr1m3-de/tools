@@ -456,7 +456,7 @@
       info = knoten('p', 'suche-info'); info.setAttribute('aria-live', 'polite');
       liste = knoten('ul', 'suche-liste');
       box.append(kopf, info, liste); dlg.append(box);
-      document.body.append(dlg);
+      (window.Ebene ? window.Ebene() : document.body).append(dlg);
       fokusFalle(dlg);
       feld.addEventListener('input', zeigen);
       zu.addEventListener('click', schliessen);
@@ -618,7 +618,7 @@
       const zu = knoten('button', 'suche-zu', 'Schließen'); zu.type = 'button';
       kopf.append(h, zu);
       const inhalt = knoten('div', 'daten-inhalt');
-      box.append(kopf, inhalt); dlg.append(box); document.body.append(dlg);
+      box.append(kopf, inhalt); dlg.append(box); (window.Ebene ? window.Ebene() : document.body).append(dlg);
       fokusFalle(dlg);
       zu.addEventListener('click', schliessen);
       dlg.addEventListener('click', function (ev) { if (ev.target === dlg) schliessen(); });
@@ -896,6 +896,9 @@
   // ---------- Rückfrage im Seitenfenster ----------
   // Ersatz für window.confirm: blockiert nichts und funktioniert auch in eingebetteten Browsern
   // (Apps, die Dialoge unterdrücken – dort lieferte confirm stillschweigend „Abbrechen“).
+  // Oberste sichtbare Ebene: im echten Vollbild nur das Vollbild-Element, sonst die Seite
+  window.Ebene = function () { return document.fullscreenElement || document.webkitFullscreenElement || document.body; };
+
   // Nachfrage(text, weiter, ohneFrage, jaText, abbruch): ruft weiter() nach „Ja“ auf, sonst abbruch(); mit ohneFrage === true sofort weiter().
   window.Nachfrage = function (text, weiter, ohneFrage, jaText, abbruch) {
     if (ohneFrage) { weiter(); return; }
@@ -905,7 +908,7 @@
     const ja = document.createElement('button'), nein = document.createElement('button'), leiste = document.createElement('div');
     ja.type = 'button'; nein.type = 'button'; ja.className = 'knopf-haupt'; nein.className = 'knopf'; leiste.className = 'nachfrage-knoepfe';
     ja.textContent = jaText || 'Ja, fortfahren'; nein.textContent = 'Abbrechen';
-    leiste.append(nein, ja); d.append(p, leiste); hg.append(d); document.body.append(hg);
+    leiste.append(nein, ja); d.append(p, leiste); hg.append(d); window.Ebene().append(hg);
     let offen = true;
     const zu = function (ok) {
       if (!offen) return; offen = false; hg.remove(); document.removeEventListener('keydown', taste, true);
