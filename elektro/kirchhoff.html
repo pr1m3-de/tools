@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kirchhoffsche Regeln: Knoten- und Maschenregel mit Netzwerk-Simulator – Formeln &amp; Rechner</title>
+  <meta name="description" content="Kirchhoffsche Regeln verstehen und anwenden: Knotenregel und Maschenregel mit Netzwerk-Simulator für vermaschte Schaltungen mit mehreren Quellen, Wheatstone-Brücke und Spannungs- und Stromteiler – alle Ströme und Spannungen mit Gleichungen, Rechenweg und Leistungsbilanz.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <script src="../assets/basis.js"></script>
+  <style>
+    .kh-buehne canvas { width: 100%; height: 400px; display: block; touch-action: manipulation; }
+    @media (max-width: 600px) { .kh-buehne canvas { height: 300px; } }
+    .kh-zweige { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 8px; }
+    .kh-zweig { border: 1px solid var(--linie); border-radius: var(--rund); padding: 8px 10px; background: var(--flaeche2); display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 4px 8px; align-items: center; }
+    .kh-zweig.gewaehlt { border-color: var(--akzent); box-shadow: inset 4px 0 0 var(--akzent); }
+    .kh-zweig b { font-family: var(--zahl); }
+    .kh-zweig label { display: grid; gap: 2px; font-size: .8rem; color: var(--leise); }
+    .kh-zweig input { width: 100%; min-width: 0; font-family: var(--zahl); box-sizing: border-box; }
+    .kh-zweig .strom { grid-column: 1 / -1; font: 600 .9rem var(--zahl); color: var(--ergebnis); }
+    .kh-gl { display: grid; gap: 6px; }
+    .kh-gl .zeile { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) auto; gap: 8px; align-items: center; border-bottom: 1px dashed var(--linie); padding: 3px 0; }
+    .kh-gl .nr { font: 700 .85rem var(--zahl); color: var(--leise); }
+    .kh-gl .ok { color: var(--ergebnis); font-weight: 700; } .kh-gl .nok { color: var(--fehler); font-weight: 700; }
+    .kh-gl .formelblock { overflow-x: auto; }
+    .kh-steuer { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+    .kh-steuer label, .kh-steuer select { max-width: 100%; min-width: 0; }
+    .teiler { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; }
+    .teiler section { border: 1px solid var(--linie); border-radius: var(--rund); padding: 10px 12px; background: var(--flaeche2); min-width: 0; }
+    .teiler label { display: grid; gap: 2px; font-size: .88rem; margin: 4px 0; }
+    .teiler input { font-family: var(--zahl); width: 100%; box-sizing: border-box; }
+    .samm { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+    .samm section { border: 1px solid var(--linie); border-radius: var(--rund); padding: 10px 12px; min-width: 0; }
+    .samm h3 { margin: 0 0 4px; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite" data-merken>
+    <section class="held">
+      <h1><span class="unterstrichen">Kirchhoffsche Regeln</span></h1>
+      <p>Knotenregel: Was in einen Knoten hineinfließt, fließt auch wieder hinaus. Maschenregel: Auf jedem geschlossenen Umlauf ist die Summe aller Spannungen null. Der Netzwerk-Simulator löst vermaschte Schaltungen mit mehreren Quellen, stellt alle Gleichungen mit Zahlen auf und prüft sie.</p>
+    </section>
+
+    <section class="tafel" aria-labelledby="h-netz">
+      <h2 id="h-netz">Netzwerk-Simulator</h2>
+      <div class="kh-steuer">
+        <label>Schaltung <select id="kh-schaltung"></select></label>
+        <button type="button" class="knopf" id="kh-richtung" aria-pressed="false">Elektronen zeigen</button>
+        <button type="button" class="knopf-leise" id="kh-beispiel">Beispielwerte</button>
+      </div>
+      <div class="kh-buehne"><canvas id="kh-bild" role="img" aria-label="Schaltplan mit Knoten, Zweigen, Strömen und Spannungen"></canvas></div>
+      <p class="hilfe">Zweig im Bild antippen, um ihn unten zu bearbeiten (auf schmalen Bildschirmen stehen die Werte dort). Pfeile zeigen die tatsächliche Stromrichtung (technisch: von + nach −), Zahlen an den Knoten sind die Potenziale gegen den Bezugsknoten ⏚.</p>
+      <h3>Zweige</h3>
+      <p class="hilfe">Jeder Zweig hat einen Widerstand und optional eine Spannungsquelle. Positive Quellenspannung treibt den Strom in Zählrichtung des Zweigs (Pfeil im Bild).</p>
+      <div class="kh-zweige" id="kh-zweige"></div>
+    </section>
+
+    <div class="rechnen">
+      <section class="tafel" aria-labelledby="h-knoten">
+        <h2 id="h-knoten">Knotenregel</h2>
+        <div class="formelblock" id="kh-knotenregel"></div>
+        <p class="hilfe" id="kh-knoten-hilfe"></p>
+        <div class="kh-gl" id="kh-knoten"></div>
+      </section>
+      <section class="tafel" aria-labelledby="h-maschen">
+        <h2 id="h-maschen">Maschenregel</h2>
+        <div class="formelblock" id="kh-maschenregel"></div>
+        <p class="hilfe" id="kh-maschen-hilfe"></p>
+        <div class="kh-gl" id="kh-maschen"></div>
+      </section>
+    </div>
+
+    <section class="tafel abstand" aria-labelledby="h-weg">
+      <h2 id="h-weg">So wird gerechnet</h2>
+      <ol class="weg" id="kh-weg"></ol>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-teiler">
+      <h2 id="h-teiler">Spannungs- und Stromteiler</h2>
+      <div class="teiler">
+        <section aria-labelledby="h-st">
+          <h3 id="h-st">Spannungsteiler (Reihenschaltung)</h3>
+          <label>U in V <input type="text" inputmode="decimal" id="st-u" value="24"></label>
+          <label>R₁ in Ω <input type="text" inputmode="decimal" id="st-r1" value="1000"></label>
+          <label>R₂ in Ω <input type="text" inputmode="decimal" id="st-r2" value="2200"></label>
+          <div class="formelblock" id="st-erg"></div>
+        </section>
+        <section aria-labelledby="h-it">
+          <h3 id="h-it">Stromteiler (Parallelschaltung)</h3>
+          <label>I in A <input type="text" inputmode="decimal" id="it-i" value="2"></label>
+          <label>R₁ in Ω <input type="text" inputmode="decimal" id="it-r1" value="10"></label>
+          <label>R₂ in Ω <input type="text" inputmode="decimal" id="it-r2" value="40"></label>
+          <div class="formelblock" id="it-erg"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-samm">
+      <h2 id="h-samm">Formelsammlung</h2>
+      <div class="samm formelsammlung" id="kh-sammlung"></div>
+    </section>
+
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div class="faq">
+        <details><summary>Wie viele Gleichungen braucht man?</summary><p>Bei k Knoten und z Zweigen: k − 1 unabhängige Knotengleichungen und z − k + 1 Maschengleichungen, zusammen z Gleichungen für z unbekannte Zweigströme. Die letzte Knotengleichung folgt aus den anderen.</p></details>
+        <details><summary>Was ist, wenn ein Strom negativ herauskommt?</summary><p>Dann fließt er gegen die angenommene Zählrichtung. Die Richtung darf man am Anfang beliebig wählen – das Vorzeichen des Ergebnisses korrigiert sie.</p></details>
+        <details><summary>Warum gelten die Regeln?</summary><p>Die Knotenregel folgt aus der Ladungserhaltung: In einem Knoten sammelt sich keine Ladung. Die Maschenregel folgt aus der Energieerhaltung: Wer einmal im Kreis läuft, kommt auf dasselbe Potenzial zurück.</p></details>
+        <details><summary>Gelten die Regeln auch bei Wechselstrom?</summary><p>Ja, für Augenblickswerte immer und für komplexe Effektivwerte (Zeiger) bei Sinusgrößen. Mit Beträgen allein darf man nicht addieren, weil die Phasen verschieden sind.</p></details>
+        <details><summary>Was rechnet der Simulator intern?</summary><p>Das Knotenpotenzialverfahren: Für jeden Knoten außer dem Bezugsknoten wird die Knotenregel mit I = (φₐ − φ_b + U) / R aufgestellt und das Gleichungssystem gelöst. Daraus folgen alle Zweigströme; die Maschengleichungen dienen als Probe.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+
+  <script src="../assets/katex/katex.min.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const $ = function (id) { return document.getElementById(id); };
+    const kn = function (tag, k, t) { const e = document.createElement(tag); if (k) e.className = k; if (t !== undefined) e.textContent = t; return e; };
+    const setze = function (el, tex, block) { Formel.setze(el, tex, block); };
+    const zahl = function (w, n) { if (!isFinite(w)) return '–'; if (Math.abs(w) < 1e-12) w = 0; return (+w.toPrecision(n || 4)).toLocaleString('de-DE', { maximumFractionDigits: 6 }); };
+    const tz = function (w, n) { return zahl(w, n).replace(/,/g, '{,}').replace(/\./g, '\\,').replace('−', '-'); };
+    const lies = function (t) { const w = Number(String(t).trim().replace(',', '.').replace('−', '-')); return String(t).trim() === '' ? NaN : w; };
+
+    // Schaltungen: Knoten [x, y, Name], Zweige [von, nach, R, U, Wegpunkte]; Strom zählt von → nach, U treibt in diese Richtung
+    const SCHALTUNGEN = [
+      { name: 'Zwei Quellen, drei Zweige', knoten: [[3, 0.5, 'A'], [3, 3.5, 'B']], bezug: 1,
+        zweige: [[1, 0, 10, 12, [[0, 3.5], [0, 0.5]]], [1, 0, 20, 0, []], [1, 0, 5, 6, [[6, 3.5], [6, 0.5]]]] },
+      { name: 'Wheatstone-Brücke', knoten: [[3, 0.5, 'A'], [0.8, 2.5, 'B'], [5.2, 2.5, 'C'], [3, 4.5, 'D']], bezug: 3,
+        zweige: [[0, 1, 100, 0, []], [0, 2, 220, 0, []], [1, 3, 150, 0, []], [2, 3, 270, 0, []], [1, 2, 50, 0, []], [3, 0, 1, 10, [[3, 5.3], [6.6, 5.3], [6.6, -0.2], [3, -0.2]]]] },
+      { name: 'Gemischte Schaltung', knoten: [[0, 0.5, 'A'], [3, 0.5, 'B'], [6, 0.5, 'C'], [3, 3.5, 'D']], bezug: 3,
+        zweige: [[3, 0, 0.5, 24, [[0, 3.5]]], [0, 1, 4, 0, []], [1, 3, 12, 0, []], [1, 2, 6, 0, []], [2, 3, 6, 0, [[6, 3.5]]]] },
+      { name: 'Drei Maschen, zwei Quellen', knoten: [[0, 0.5, 'A'], [2, 0.5, 'B'], [4, 0.5, 'C'], [6, 0.5, 'D'], [3, 3.5, 'E']], bezug: 4,
+        zweige: [[4, 0, 1, 12, [[0, 3.5]]], [0, 1, 4, 0, []], [1, 4, 10, 0, [[2, 3.5]]], [1, 2, 6, 0, []], [2, 4, 8, 0, [[4, 3.5]]], [2, 3, 3, 0, []], [4, 3, 2, 9, [[6, 3.5]]]] },
+      { name: 'Batterien parallel (Ausgleichsstrom)', knoten: [[3, 0.5, '+'], [3, 3.5, '−']], bezug: 1,
+        zweige: [[1, 0, 0.05, 12.6, [[0, 3.5], [0, 0.5]]], [1, 0, 0.08, 12.1, [[2, 3.5], [2, 0.5]]], [0, 1, 50, 0, [[6, 0.5], [6, 3.5]]]] }
+    ];
+    SCHALTUNGEN.forEach(function (s, i) { $('kh-schaltung').append(new Option(s.name, String(i))); });
+    let S = null, Z = [], ERG = null, WAHL = -1, ELEKTRONEN = false;
+
+    function laden(nr, beispiel) {
+      S = SCHALTUNGEN[nr] || SCHALTUNGEN[0];
+      if (beispiel || !Z.length || Z.nr !== nr) { Z = S.zweige.map(function (z) { return { R: z[2], U: z[3] }; }); Z.nr = nr; }
+      felder(); rechnen();
+    }
+    function felder() {
+      const box = $('kh-zweige'); box.textContent = '';
+      S.zweige.forEach(function (z, i) {
+        const d = kn('div', 'kh-zweig' + (i === WAHL ? ' gewaehlt' : '')); d.id = 'kh-z' + i;
+        const n = kn('b', '', 'Z' + (i + 1)); n.title = S.knoten[z[0]][2] + ' → ' + S.knoten[z[1]][2];
+        const lr = kn('label', '', 'R' + (i + 1) + ' in Ω'), ir = kn('input'); ir.type = 'text'; ir.inputMode = 'decimal'; ir.id = 'kh-r' + i; ir.value = String(Z[i].R).replace('.', ','); lr.append(ir);
+        const lu = kn('label', '', 'U' + (i + 1) + ' in V'), iu = kn('input'); iu.type = 'text'; iu.inputMode = 'decimal'; iu.id = 'kh-u' + i; iu.value = String(Z[i].U).replace('.', ','); lu.append(iu);
+        ir.addEventListener('input', function () { Z[i].R = lies(ir.value); rechnen(); }); iu.addEventListener('input', function () { Z[i].U = lies(iu.value); rechnen(); });
+        ir.addEventListener('focus', function () { waehle(i); }); iu.addEventListener('focus', function () { waehle(i); });
+        d.append(n, lr, lu, kn('div', 'strom')); box.append(d);
+      });
+    }
+    function waehle(i) { WAHL = i; Array.prototype.forEach.call($('kh-zweige').children, function (d, k) { d.classList.toggle('gewaehlt', k === i); }); }
+
+    // ---------- Lösen: Knotenpotenzialverfahren ----------
+    function loesen() {
+      const n = S.knoten.length, b = S.bezug, idx = [], fehler = [];
+      for (let k = 0, j = 0; k < n; k++) idx.push(k === b ? -1 : j++);
+      const m = n - 1, G = [], J = [];
+      for (let i = 0; i < m; i++) { G.push(new Array(m).fill(0)); J.push(0); }
+      S.zweige.forEach(function (z, i) {
+        const R = Z[i].R, U = Z[i].U;
+        if (!(R > 0) || R > 1e9) fehler.push('R' + (i + 1) + ' muss größer als 0 und höchstens 10⁹ Ω sein');
+        if (!isFinite(U) || Math.abs(U) > 1e6) fehler.push('U' + (i + 1) + ' muss eine Zahl bis ±10⁶ V sein');
+      });
+      if (fehler.length) return { fehler: fehler };
+      // I = (φa − φb + U)/R ; Knoten a: −I abfließend… Knotenregel: Σ abfließende Ströme = 0
+      S.zweige.forEach(function (z, i) {
+        const a = idx[z[0]], c = idx[z[1]], g = 1 / Z[i].R, q = Z[i].U / Z[i].R;
+        if (a >= 0) { G[a][a] += g; if (c >= 0) G[a][c] -= g; J[a] -= q; }
+        if (c >= 0) { G[c][c] += g; if (a >= 0) G[c][a] -= g; J[c] += q; }
+      });
+      const phi = gauss(G, J); if (!phi) return { fehler: ['Das Netz ist nicht eindeutig lösbar (getrennte Teile?)'] };
+      const P = S.knoten.map(function (k, i) { return i === b ? 0 : phi[idx[i]]; });
+      const I = S.zweige.map(function (z, i) { return (P[z[0]] - P[z[1]] + Z[i].U) / Z[i].R; });
+      return { phi: P, I: I };
+    }
+    function gauss(A, y) {
+      const n = y.length, M = A.map(function (r, i) { return r.slice().concat([y[i]]); });
+      for (let c = 0; c < n; c++) {
+        let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+        if (Math.abs(M[p][c]) < 1e-14) return null;
+        const t = M[c]; M[c] = M[p]; M[p] = t;
+        for (let r = 0; r < n; r++) { if (r === c) continue; const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+      }
+      return M.map(function (r, i) { return r[n] / r[i]; });
+    }
+    // Maschen über einen Spannbaum: jeder Zweig außerhalb des Baums schließt eine Masche
+    function maschen() {
+      const n = S.knoten.length, eltern = new Array(n).fill(-2), ezweig = new Array(n).fill(-1), baum = {};
+      eltern[0] = -1; const q = [0];
+      while (q.length) { const k = q.shift(); S.zweige.forEach(function (z, i) { const o = z[0] === k ? z[1] : z[1] === k ? z[0] : -1; if (o >= 0 && eltern[o] === -2) { eltern[o] = k; ezweig[o] = i; baum[i] = 1; q.push(o); } }); }
+      const pfad = function (k) { const p = []; while (eltern[k] >= 0) { p.push([ezweig[k], k]); k = eltern[k]; } return p; }; // [Zweig, Knoten unten]
+      const liste = [];
+      S.zweige.forEach(function (z, i) {
+        if (baum[i]) return;
+        // Umlauf: z[0] → z[1] über Zweig i, dann von z[1] durch den Baum zurück nach z[0]
+        const a = pfad(z[1]), c = pfad(z[0]), inA = {}; a.forEach(function (x) { inA[x[0]] = 1; });
+        const gemeinsam = {}; c.forEach(function (x) { if (inA[x[0]]) gemeinsam[x[0]] = 1; });
+        const teile = [[i, 1]];
+        a.forEach(function (x) { if (gemeinsam[x[0]]) return; const zz = S.zweige[x[0]]; teile.push([x[0], zz[1] === x[1] ? -1 : 1]); }); // aufwärts vom Knoten: gegen Zählrichtung, wenn Zweig zum Knoten zeigt
+        c.slice().reverse().forEach(function (x) { if (gemeinsam[x[0]]) return; const zz = S.zweige[x[0]]; teile.push([x[0], zz[1] === x[1] ? 1 : -1]); });
+        liste.push(teile);
+      });
+      return liste;
+    }
+
+    // ---------- Anzeige ----------
+    function rechnen() {
+      ERG = loesen();
+      const kz = $('kh-knoten'), mz = $('kh-maschen'), weg = $('kh-weg'); kz.textContent = ''; mz.textContent = ''; weg.textContent = '';
+      Array.prototype.forEach.call($('kh-zweige').children, function (d, i) { d.querySelector('.strom').textContent = ERG.I ? 'I' + (i + 1) + ' = ' + zahl(ERG.I[i]) + ' A, U_R = ' + zahl(ERG.I[i] * Z[i].R) + ' V' : ''; });
+      if (ERG.fehler) { const p = kn('p', 'fehlertext', ERG.fehler.join('; ')); kz.append(p); return; }
+      const k = S.knoten.length, zz = S.zweige.length;
+      $('kh-knoten-hilfe').textContent = k + ' Knoten → ' + (k - 1) + ' unabhängige Knotengleichungen (die letzte folgt aus den anderen). Abfließende Ströme positiv.';
+      // Knoten
+      S.knoten.forEach(function (kk, j) {
+        const sym = [], num = []; let summe = 0;
+        S.zweige.forEach(function (z, i) { const v = z[0] === j ? 1 : z[1] === j ? -1 : 0; if (!v) return; sym.push((v < 0 ? '- ' : (sym.length ? '+ ' : '')) + 'I_{' + (i + 1) + '}'); num.push((v < 0 ? '- ' : (num.length ? '+ ' : '')) + '\\left(' + tz(ERG.I[i]) + '\\right)'); summe += v * ERG.I[i]; });
+        const zl = kn('div', 'zeile'); zl.append(kn('span', 'nr', 'K ' + kk[2]));
+        const f = kn('div', 'formelblock'); setze(f, sym.join(' ') + ' = ' + num.join(' ') + '\\,\\text{A} = ' + tz(summe, 3) + '\\,\\text{A}'); zl.append(f);
+        zl.append(kn('span', Math.abs(summe) < 1e-9 * Math.max(1, Math.abs(ERG.I[0])) ? 'ok' : 'nok', Math.abs(summe) < 1e-6 ? '✓' : '✗'));
+        kz.append(zl);
+      });
+      // Maschen
+      const ms = maschen();
+      $('kh-maschen-hilfe').textContent = zz + ' Zweige − ' + k + ' Knoten + 1 = ' + ms.length + ' unabhängige Masche(n). Umlauf in Pfeilrichtung des ersten Zweigs; Spannungsabfall R·I positiv, Quellen negativ.';
+      ms.forEach(function (m, n) {
+        const sym = [], num = []; let summe = 0;
+        m.forEach(function (t) {
+          const i = t[0], v = t[1], R = Z[i].R, U = Z[i].U, I = ERG.I[i];
+          sym.push((v < 0 ? '- ' : (sym.length ? '+ ' : '')) + 'R_{' + (i + 1) + '} I_{' + (i + 1) + '}'); num.push((v < 0 ? '- ' : (num.length ? '+ ' : '')) + tz(R) + '\\cdot\\left(' + tz(I) + '\\right)');
+          summe += v * R * I;
+          if (U) { sym.push((v > 0 ? '- ' : '+ ') + 'U_{' + (i + 1) + '}'); num.push((v > 0 ? '- ' : '+ ') + tz(Math.abs(U)).replace(/^/, U < 0 ? '(-' : '') + (U < 0 ? ')' : '')); summe -= v * U; }
+        });
+        const zl = kn('div', 'zeile'); zl.append(kn('span', 'nr', 'M' + (n + 1)));
+        const f = kn('div', 'formelblock'); setze(f, sym.join(' ') + ' = 0 \\qquad ' + num.join(' ') + ' = ' + tz(summe, 3)); zl.append(f);
+        zl.append(kn('span', Math.abs(summe) < 1e-6 ? 'ok' : 'nok', Math.abs(summe) < 1e-6 ? '✓' : '✗'));
+        mz.append(zl);
+      });
+      // Rechenweg
+      const li = function (titel, tex) { const l = kn('li'), b = kn('div', 'rechnung'); l.append(kn('div', 'titel', titel)); setze(b, tex); l.append(b); weg.append(l); };
+      li('Zweigstrom aus den Knotenpotenzialen (Ohm + Quelle im Zweig)', 'I_k = \\frac{\\varphi_{\\text{von}} - \\varphi_{\\text{nach}} + U_k}{R_k}');
+      li('Bezugsknoten ' + S.knoten[S.bezug][2] + ' auf 0 V setzen, Knotenregel für die übrigen ' + (k - 1) + ' Knoten lösen', S.knoten.map(function (x, j) { return '\\varphi_{\\mathrm{' + (x[2] === '−' ? 'M' : x[2] === '+' ? 'P' : x[2]) + '}} = ' + tz(ERG.phi[j]) + '\\,\\text{V}'; }).join(',\\; '));
+      S.zweige.forEach(function (z, i) { li('Zweig ' + (i + 1) + ' (' + S.knoten[z[0]][2] + ' → ' + S.knoten[z[1]][2] + ')', 'I_{' + (i + 1) + '} = \\frac{' + tz(ERG.phi[z[0]]) + ' - \\left(' + tz(ERG.phi[z[1]]) + '\\right) + ' + tz(Z[i].U) + '}{' + tz(Z[i].R) + '}\\,\\text{A} = \\htmlClass{ergebnis}{' + tz(ERG.I[i]) + '\\,\\text{A}}'); });
+      let pq = 0, pr = 0; S.zweige.forEach(function (z, i) { pq += Z[i].U * ERG.I[i]; pr += ERG.I[i] * ERG.I[i] * Z[i].R; });
+      li('Leistungsbilanz: abgegebene Quellenleistung = Wärme in den Widerständen', '\\sum U_k I_k = ' + tz(pq) + '\\,\\text{W} \\qquad \\sum I_k^2 R_k = \\htmlClass{ergebnis}{' + tz(pr) + '\\,\\text{W}}');
+    }
+
+    // ---------- Zeichnen ----------
+    const cv = $('kh-bild'), cx = cv.getContext('2d'); let MASS = null;
+    function geometrie(w, h) {
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      const nimm = function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); };
+      S.knoten.forEach(nimm); S.zweige.forEach(function (z) { z[4].forEach(nimm); });
+      const rand = 46, s = Math.min((w - 2 * rand) / Math.max(1, x1 - x0), (h - 2 * rand) / Math.max(1, y1 - y0));
+      const ox = (w - s * (x1 - x0)) / 2 - s * x0, oy = (h - s * (y1 - y0)) / 2 - s * y0;
+      return { s: s, p: function (q) { return [ox + q[0] * s, oy + q[1] * s]; } };
+    }
+    function zweigPunkte(z) { return [S.knoten[z[0]]].concat(z[4]).concat([S.knoten[z[1]]]).map(MASS.p); }
+    function laengsterAbschnitt(pts) { let best = 0, bi = 0; for (let i = 0; i < pts.length - 1; i++) { const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); if (l > best) { best = l; bi = i; } } return bi; }
+    function zeichne(t) {
+      const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = cv.clientHeight || 400;
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h); if (!S) return;
+      MASS = geometrie(w, h);
+      const T = Thema.farbe('--text'), L = Thema.farbe('--leise'), AK = Thema.farbe('--akzent'), ER = Thema.farbe('--ergebnis'), KA = Thema.farbe('--kalt'), FL = Thema.farbe('--flaeche'), LI = Thema.farbe('--linie-stark');
+      const fs = w < 500 ? 11 : 13, zf = getComputedStyle(document.body).getPropertyValue('--zahl') || 'monospace';
+      const spaeter = [];
+      const text = function (t, x, y) { const st = [cx.fillStyle, cx.font, cx.textAlign]; spaeter.push(function () { cx.fillStyle = st[0]; cx.font = st[1]; cx.textAlign = st[2]; textJetzt(t, x, y); }); };
+      const textJetzt = function (t, x, y) { const m = cx.measureText(t), al = cx.textAlign, x0 = al === 'center' ? x - m.width / 2 : al === 'right' ? x - m.width : x; const f = cx.fillStyle; cx.globalAlpha = 0.85; cx.fillStyle = FL; cx.fillRect(x0 - 2, y - fs + 1, m.width + 4, fs + 3); cx.globalAlpha = 1; cx.fillStyle = f; cx.fillText(t, x, y); };
+      const imax = ERG && ERG.I ? Math.max.apply(null, ERG.I.map(Math.abs).concat([1e-9])) : 1;
+      S.zweige.forEach(function (z, i) {
+        const pts = zweigPunkte(z), I = ERG && ERG.I ? ERG.I[i] : 0, gew = i === WAHL;
+        cx.strokeStyle = gew ? AK : T; cx.lineWidth = gew ? 3 : 2; cx.lineJoin = 'round';
+        cx.beginPath(); pts.forEach(function (p, k) { if (k) cx.lineTo(p[0], p[1]); else cx.moveTo(p[0], p[1]); }); cx.stroke();
+        // Bauteile auf dem längsten Abschnitt
+        const k = laengsterAbschnitt(pts), a = pts[k], b = pts[k + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
+        const mitQuelle = Z[i].U && isFinite(Z[i].U), rl = Math.min(46, len * 0.3), rb = Math.min(16, rl * 0.38);
+        const mR = mitQuelle ? [a[0] + ux * len * 0.68, a[1] + uy * len * 0.68] : [a[0] + ux * len * 0.5, a[1] + uy * len * 0.5];
+        cx.save(); cx.translate(mR[0], mR[1]); cx.rotate(Math.atan2(uy, ux));
+        cx.fillStyle = FL; cx.fillRect(-rl / 2, -rb / 2, rl, rb); cx.strokeRect(-rl / 2, -rb / 2, rl, rb); cx.restore();
+        if (mitQuelle) {
+          const mQ = [a[0] + ux * len * 0.3, a[1] + uy * len * 0.3], r = Math.min(15, len * 0.12);
+          cx.fillStyle = FL; cx.beginPath(); cx.arc(mQ[0], mQ[1], r, 0, 7); cx.fill(); cx.stroke();
+          // Quellenpfeil in Treibrichtung (Zählrichtung bei U > 0)
+          const sgn = Z[i].U > 0 ? 1 : -1; cx.save(); cx.translate(mQ[0], mQ[1]); cx.rotate(Math.atan2(uy, ux) + (sgn < 0 ? Math.PI : 0));
+          cx.beginPath(); cx.moveTo(-r * 0.6, 0); cx.lineTo(r * 0.6, 0); cx.moveTo(r * 0.6, 0); cx.lineTo(r * 0.15, -r * 0.35); cx.moveTo(r * 0.6, 0); cx.lineTo(r * 0.15, r * 0.35); cx.stroke(); cx.restore();
+          cx.fillStyle = AK; cx.font = '600 ' + fs + 'px ' + zf; cx.textAlign = 'center';
+          cx.textAlign = Math.abs(uy) > 0.7 ? (-uy > 0 ? 'left' : 'right') : 'center'; text(zahl(Math.abs(Z[i].U), 3) + ' V', mQ[0] - uy * (r + 5), mQ[1] + ux * (r + 5) + (Math.abs(uy) > 0.7 ? fs / 3 : fs));
+        }
+        // Beschriftung
+        // Beschriftung seitlich neben dem Bauteil; auf schmalen Bildern nur kurz
+        const nx = -uy, ny = ux, eng = w < 560, beschrift = function (t, seite, farbe, fett) {
+          const d = rb / 2 + 6, x = mR[0] + seite * nx * d, y = mR[1] + seite * ny * d;
+          cx.fillStyle = farbe; cx.font = (fett ? '600 ' : '') + fs + 'px ' + zf;
+          if (Math.abs(nx) > 0.3) { cx.textAlign = seite * nx > 0 ? 'left' : 'right'; text(t, x, y + fs / 3); }
+          else { cx.textAlign = 'center'; text(t, x, y + (seite * ny > 0 ? fs : -4)); }
+        };
+        beschrift(eng ? 'R' + (i + 1) : 'R' + (i + 1) + ' = ' + zahl(Z[i].R, 3) + ' Ω', 1, gew ? AK : L, false);
+        if (ERG && ERG.I && !eng) beschrift('I' + (i + 1) + ' = ' + zahl(Math.abs(I), 3) + ' A', -1, ER, true);
+        // Stromrichtungspfeil und bewegte Ladungen
+        if (ERG && ERG.I && Math.abs(I) > 1e-12) {
+          const dir = (I > 0 ? 1 : -1) * (ELEKTRONEN ? -1 : 1);
+          const segs = []; let ges = 0; for (let s = 0; s < pts.length - 1; s++) { const l = Math.hypot(pts[s + 1][0] - pts[s][0], pts[s + 1][1] - pts[s][1]); segs.push(l); ges += l; }
+          const punktAuf = function (d) { d = ((d % ges) + ges) % ges; for (let s = 0; s < segs.length; s++) { if (d <= segs[s]) { const f = d / segs[s]; return [pts[s][0] + (pts[s + 1][0] - pts[s][0]) * f, pts[s][1] + (pts[s + 1][1] - pts[s][1]) * f]; } d -= segs[s]; } return pts[pts.length - 1]; };
+          const tempo = 18 + 70 * Math.abs(I) / imax, abst = 26;
+          cx.fillStyle = ELEKTRONEN ? KA : AK;
+          for (let d = 0; d < ges; d += abst) { const p = punktAuf(d + dir * (t / 1000) * tempo); cx.beginPath(); cx.arc(p[0], p[1], 2.6, 0, 7); cx.fill(); }
+          // Pfeil am Abschnittsende
+          const pf = [a[0] + ux * len * (mitQuelle ? 0.9 : 0.82), a[1] + uy * len * (mitQuelle ? 0.9 : 0.82)], ri = Math.atan2(uy, ux) + ((I > 0) ? 0 : Math.PI);
+          cx.save(); cx.translate(pf[0], pf[1]); cx.rotate(ri); cx.fillStyle = ER; cx.beginPath(); cx.moveTo(8, 0); cx.lineTo(-5, -6); cx.lineTo(-5, 6); cx.closePath(); cx.fill(); cx.restore();
+        }
+      });
+      S.knoten.forEach(function (k, j) {
+        const p = MASS.p(k); cx.fillStyle = T; cx.beginPath(); cx.arc(p[0], p[1], 5, 0, 7); cx.fill();
+        cx.font = '700 ' + fs + 'px system-ui, sans-serif'; cx.textAlign = 'left'; cx.fillStyle = T; text(k[2] + (j === S.bezug ? ' ⏚' : ''), p[0] + 8, p[1] - 8);
+        if (ERG && ERG.phi && w >= 560) { cx.font = fs + 'px ' + zf; cx.fillStyle = L; cx.font = (fs - 1) + 'px ' + zf; text('φ = ' + zahl(ERG.phi[j], 3) + ' V', p[0] + 8, p[1] + fs + 4); }
+      });
+      spaeter.forEach(function (f) { f(); });
+      if (ERG && ERG.fehler) { cx.fillStyle = Thema.farbe('--fehler'); cx.font = '600 14px system-ui'; cx.textAlign = 'center'; cx.fillText(ERG.fehler[0], w / 2, 18); }
+      cx.strokeStyle = LI;
+    }
+    (function schleife(t) { zeichne(t || 0); requestAnimationFrame(schleife); })();
+    cv.addEventListener('click', function (e) {
+      if (!MASS) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = -1, bd = 24;
+      S.zweige.forEach(function (z, i) { const pts = zweigPunkte(z); for (let k = 0; k < pts.length - 1; k++) { const a = pts[k], b = pts[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1, f = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l2)), d = Math.hypot(a[0] + f * dx - x, a[1] + f * dy - y); if (d < bd) { bd = d; best = i; } } });
+      if (best >= 0) { waehle(best); const el = $('kh-r' + best); el.focus({ preventScroll: true }); el.select(); }
+    });
+    $('kh-schaltung').addEventListener('change', function () { WAHL = -1; laden(+this.value, true); });
+    $('kh-beispiel').addEventListener('click', function () { laden(+$('kh-schaltung').value, true); });
+    $('kh-richtung').addEventListener('click', function () { ELEKTRONEN = !ELEKTRONEN; this.setAttribute('aria-pressed', ELEKTRONEN ? 'true' : 'false'); this.textContent = ELEKTRONEN ? 'Technische Stromrichtung' : 'Elektronen zeigen'; });
+
+    // ---------- Teiler ----------
+    function teiler() {
+      const U = lies($('st-u').value), R1 = lies($('st-r1').value), R2 = lies($('st-r2').value);
+      $('st-erg').textContent = '';
+      if ([U, R1, R2].every(isFinite) && R1 > 0 && R2 > 0) setze($('st-erg'), 'U_2 = U \\cdot \\frac{R_2}{R_1 + R_2} = ' + tz(U) + '\\,\\text{V} \\cdot \\frac{' + tz(R2) + '}{' + tz(R1) + ' + ' + tz(R2) + '} = \\htmlClass{ergebnis}{' + tz(U * R2 / (R1 + R2)) + '\\,\\text{V}},\\quad U_1 = \\htmlClass{ergebnis}{' + tz(U * R1 / (R1 + R2)) + '\\,\\text{V}}', true);
+      else $('st-erg').append(kn('p', 'fehlertext', 'Widerstände größer als 0 eintragen.'));
+      const I = lies($('it-i').value), r1 = lies($('it-r1').value), r2 = lies($('it-r2').value);
+      $('it-erg').textContent = '';
+      if ([I, r1, r2].every(isFinite) && r1 > 0 && r2 > 0) setze($('it-erg'), 'I_1 = I \\cdot \\frac{R_2}{R_1 + R_2} = ' + tz(I) + '\\,\\text{A} \\cdot \\frac{' + tz(r2) + '}{' + tz(r1) + ' + ' + tz(r2) + '} = \\htmlClass{ergebnis}{' + tz(I * r2 / (r1 + r2)) + '\\,\\text{A}},\\quad I_2 = \\htmlClass{ergebnis}{' + tz(I * r1 / (r1 + r2)) + '\\,\\text{A}}', true);
+      else $('it-erg').append(kn('p', 'fehlertext', 'Widerstände größer als 0 eintragen.'));
+    }
+    ['st-u', 'st-r1', 'st-r2', 'it-i', 'it-r1', 'it-r2'].forEach(function (id) { $(id).addEventListener('input', teiler); });
+
+    // ---------- Formelsammlung ----------
+    const SAMM = [
+      ['Knotenregel (1. Kirchhoffsches Gesetz)', '\\sum_{k} I_k = 0 \\qquad \\sum I_{\\text{zu}} = \\sum I_{\\text{ab}}', 'Ladungserhaltung: In einem Knoten sammelt sich keine Ladung.'],
+      ['Maschenregel (2. Kirchhoffsches Gesetz)', '\\sum_{k} U_k = 0 \\qquad \\sum U_{q} = \\sum R_k I_k', 'Energieerhaltung: Auf einem geschlossenen Umlauf ist die Summe der Spannungen null.'],
+      ['Anzahl der Gleichungen', 'k - 1 \\text{ Knotengleichungen},\\quad z - k + 1 \\text{ Maschengleichungen}', 'k Knoten, z Zweige: zusammen z Gleichungen für z Zweigströme.'],
+      ['Zweigstrom mit Quelle', 'I = \\frac{\\varphi_a - \\varphi_b + U_q}{R}', 'Grundlage des Knotenpotenzialverfahrens.'],
+      ['Reihenschaltung', 'R_{\\text{ges}} = R_1 + R_2 + \\dots \\qquad I = \\text{konst.}', 'Gleicher Strom, Spannungen addieren sich.'],
+      ['Parallelschaltung', '\\frac{1}{R_{\\text{ges}}} = \\frac{1}{R_1} + \\frac{1}{R_2} + \\dots \\qquad U = \\text{konst.}', 'Gleiche Spannung, Ströme addieren sich. Für zwei: R = R₁R₂ / (R₁ + R₂).'],
+      ['Spannungsteiler', '\\frac{U_2}{U} = \\frac{R_2}{R_1 + R_2}', 'Nur unbelastet; eine Last parallel zu R₂ verkleinert U₂.'],
+      ['Stromteiler', '\\frac{I_1}{I} = \\frac{R_2}{R_1 + R_2} \\qquad \\frac{I_1}{I_2} = \\frac{R_2}{R_1}', 'Der kleinere Widerstand führt den größeren Strom.'],
+      ['Brückenabgleich', '\\frac{R_1}{R_2} = \\frac{R_3}{R_4} \\;\\Rightarrow\\; I_{\\text{Brücke}} = 0', 'Messprinzip der Wheatstone-Brücke.'],
+      ['Leistungsbilanz', '\\sum U_{q,k} I_k = \\sum I_k^2 R_k', 'Abgegebene Quellenleistung wird in den Widerständen zu Wärme.']
+    ];
+    SAMM.forEach(function (f) { const s = kn('section'); s.append(kn('h3', '', f[0])); const b = kn('div', 'formelblock'); b.title = f[0]; setze(b, f[1], true); s.append(b, kn('p', 'hilfe', f[2])); $('kh-sammlung').append(s); });
+    setze($('kh-knotenregel'), '\\sum_{k} I_k = 0', true); setze($('kh-maschenregel'), '\\sum_{k} U_k = 0', true);
+
+    laden(0, true); teiler();
+  })();
+  </script>
+</body>
+</html>

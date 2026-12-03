@@ -1,0 +1,23 @@
+{
+  "nr": 1390,
+  "titel": "Kirchhoffsche Regeln: Knoten- und Maschenregel",
+  "gruppe": "Grundlagen",
+  "bereich": "Elektrotechnik",
+  "themen": ["Kirchhoff", "Knotenregel", "Maschenregel", "Netzwerkanalyse", "Knotenpotenzialverfahren", "Maschenstromverfahren", "Wheatstone-Brücke", "Spannungsteiler", "Stromteiler", "Reihenschaltung", "Parallelschaltung", "Leistungsbilanz"],
+  "text": "Kirchhoffsche Regeln verstehen und anwenden: Knotenregel und Maschenregel mit Netzwerk-Simulator für vermaschte Schaltungen mit mehreren Quellen, Wheatstone-Brücke und Spannungs- und Stromteiler – alle Ströme und Spannungen mit Gleichungen, Rechenweg und Leistungsbilanz.",
+  "tex": "\\sum I = 0 \\qquad \\sum U = 0",
+  "verwandt": ["elektro/ohmsches-gesetz.html", "elektro/grundgroessen.html"],
+  "projektmappe": {"nr": 1390, "name": "Kirchhoffsche Regeln", "farbe": "#2B7BB9"},
+  "fragen": [
+    ["Was besagt die Knotenregel?", "Die Summe der zufließenden Ströme ist gleich der Summe der abfließenden.", ["Die Summe aller Spannungen ist null.", "Der Strom ist überall gleich groß.", "Die Spannung teilt sich im Verhältnis der Widerstände."], "Folgt aus der Ladungserhaltung."],
+    ["Was besagt die Maschenregel?", "Auf einem geschlossenen Umlauf ist die Summe aller Spannungen null.", ["In jedem Knoten ist die Stromsumme null.", "Die Spannung ist überall gleich.", "Die Leistung ist in jedem Zweig gleich."], "Folgt aus der Energieerhaltung."],
+    ["In einen Knoten fließen 3 A und 2 A, heraus fließen 4 A und I. Wie groß ist I?", "1 A", ["9 A", "5 A", "−1 A"], "3 + 2 = 4 + I ⇒ I = 1 A."],
+    ["Wie viele unabhängige Knotengleichungen hat ein Netz mit 4 Knoten?", "3", ["4", "2", "5"], "k − 1; die letzte folgt aus den anderen."],
+    ["Ein Netz hat 4 Knoten und 6 Zweige. Wie viele unabhängige Maschen?", "3", ["2", "6", "4"], "z − k + 1 = 6 − 4 + 1 = 3."],
+    ["Ein berechneter Zweigstrom ist negativ. Was bedeutet das?", "Er fließt gegen die angenommene Zählrichtung.", ["Die Rechnung ist falsch.", "Der Widerstand ist negativ.", "Es fließt kein Strom."], "Die Zählrichtung darf man frei wählen."],
+    ["Unbelasteter Spannungsteiler: U = 12 V, R₁ = 1 kΩ, R₂ = 2 kΩ. Wie groß ist U₂?", "8 V", ["4 V", "6 V", "12 V"], "U₂ = 12 V · 2/(1 + 2) = 8 V."],
+    ["Stromteiler: I = 3 A auf R₁ = 10 Ω und R₂ = 20 Ω parallel. Wie groß ist I₁?", "2 A", ["1 A", "1,5 A", "3 A"], "I₁ = 3 A · 20/(10 + 20) = 2 A; der kleinere Widerstand bekommt mehr Strom."],
+    ["Wann ist eine Wheatstone-Brücke abgeglichen?", "Wenn R₁/R₂ = R₃/R₄ – dann fließt im Brückenzweig kein Strom.", ["Wenn alle Widerstände gleich groß sind", "Wenn die Speisespannung null ist", "Wenn der Brückenstrom maximal ist"], "Gleiche Teilerverhältnisse ergeben gleiche Potenziale."],
+    ["Zwei Batterien mit 12,6 V und 12,1 V werden parallel geschaltet. Was passiert?", "Ein Ausgleichsstrom fließt von der volleren in die leerere Batterie.", ["Nichts, die Spannungen addieren sich.", "Die Spannung steigt auf 24,7 V.", "Beide Batterien laden sich gegenseitig voll."], "Der Strom wird nur durch die kleinen Innenwiderstände begrenzt – deshalb Batterien nur mit gleichem Ladezustand parallel schalten."]
+  ]
+}
