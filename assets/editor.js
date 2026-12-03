@@ -136,7 +136,7 @@
       if (!start) return;
       if (!geist && Math.hypot(ev.clientX - start[0], ev.clientY - start[1]) > 8) {
         geist = document.createElement('div'); geist.className = 'ed-geist'; geist.textContent = knopf.getAttribute('data-name') || knopf.textContent;
-        document.body.append(geist);
+        (window.Ebene ? window.Ebene() : document.body).append(geist);
       }
       if (geist) { geist.style.left = ev.clientX + 'px'; geist.style.top = ev.clientY + 'px'; ev.preventDefault(); }
     });
