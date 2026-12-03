@@ -1,0 +1,22 @@
+{
+  "nr": 6,
+  "titel": "Gleichungen umstellen",
+  "gruppe": "Gleichungen und Funktionen",
+  "bereich": "Mathematik",
+  "themen": ["Gleichungen", "Umstellen", "Äquivalenzumformung", "Formeln umstellen", "Waage", "Potenzen", "Wurzeln", "Logarithmus", "Brüche", "Quadratische Gleichung", "Mitternachtsformel", "pq-Formel", "Betrag", "Umkehrfunktion"],
+  "text": "Gleichungen und Formeln richtig umstellen – Schritt für Schritt mit Rechenweg, Waage-Simulator zum Selbst-Umformen und allen Rechenarten: Strich- und Punktrechnung, Brüche, Potenzen, Wurzeln, Logarithmen, e-Funktion, Betrag und quadratische Gleichungen.",
+  "tex": "a x + b = c \\;\\Leftrightarrow\\; x = \\frac{c - b}{a}",
+  "verwandt": ["mathe/brueche.html", "mathe/wurzeln.html"],
+  "fragen": [
+    ["Was ist die Grundregel beim Umstellen?", "Was man auf einer Seite macht, macht man auch auf der anderen.", ["Man darf nur die linke Seite ändern.", "Man vertauscht einfach Plus und Minus.", "Man rechnet von innen nach außen."], "Wie bei einer Waage bleibt die Gleichung nur dann im Gleichgewicht."],
+    ["2x + 3 = 11. Was ist der erste Schritt nach x?", "auf beiden Seiten 3 abziehen", ["durch 2 teilen, nur links", "beide Seiten mit 3 multiplizieren", "die Wurzel ziehen"], "Umgekehrt zum Ausrechnen: zuerst Strich, dann Punkt. 2x = 8, x = 4."],
+    ["P = U²/R nach U umgestellt:", "U = √(P · R)", ["U = P · R²", "U = √P / R", "U = P / R²"], "Mal R, dann Wurzel. Bei Spannungen meist nur die positive Lösung."],
+    ["Was ist die Umkehrung von eˣ?", "ln x", ["lg x", "x²", "1/x"], "ln(eˣ) = x; für 10ˣ ist es lg."],
+    ["aˣ = b nach x:", "x = ln b / ln a", ["x = b / a", "x = b^(1/a)", "x = a / ln b"], "Logarithmieren holt den Exponenten herunter: x · ln a = ln b."],
+    ["Wie viele Lösungen hat x² = 9?", "zwei: 3 und −3", ["eine: 3", "keine", "unendlich viele"], "(−3)² = 9."],
+    ["1/R = 1/R₁ + 1/R₂ nach R:", "R = R₁R₂ / (R₁ + R₂)", ["R = R₁ + R₂", "R = 1/R₁ + 1/R₂", "R = R₁ − R₂"], "Rechts erst zusammenfassen, dann den Kehrwert bilden."],
+    ["Warum darf man nicht durch x teilen, wenn x = 0 sein kann?", "Weil durch 0 teilen nicht erlaubt ist und Lösungen verloren gehen.", ["Weil x dann negativ wird.", "Weil das Ergebnis zu groß wird.", "Das darf man immer."], "Aus x² = 3x wird sonst x = 3, die Lösung x = 0 fehlt."],
+    ["√(x + 1) = 3 nach x:", "x = 8", ["x = 2", "x = √3 − 1", "x = 10"], "Quadrieren: x + 1 = 9."],
+    ["Was macht man, wenn x zweimal vorkommt (ax + bx = c)?", "x ausklammern: x(a + b) = c, dann teilen", ["Einmal durch x teilen", "Die Wurzel ziehen", "Nichts – es geht nicht"], "x = c / (a + b)."]
+  ]
+}

@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gleichungen umstellen – Formeln &amp; Rechner</title>
+  <meta name="description" content="Gleichungen und Formeln richtig umstellen – Schritt für Schritt mit Rechenweg, Waage-Simulator zum Selbst-Umformen und allen Rechenarten: Strich- und Punktrechnung, Brüche, Potenzen, Wurzeln, Logarithmen, e-Funktion, Betrag und quadratische Gleichungen.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <script src="../assets/basis.js"></script>
+  <style>
+    .gl-eingabe { display: grid; gap: 8px; }
+    .gl-eingabe input[type=text] { font: 1.05rem var(--zahl); padding: 10px 12px; width: 100%; }
+    .gl-vorschau { min-height: 2.6em; font-size: 1.15rem; }
+    .gl-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .gl-chips button { min-width: 44px; font-family: var(--zahl); }
+    .gl-chips button[aria-pressed="true"] { background: var(--akzent); color: #fff; border-color: var(--akzent); }
+    .gl-fehler { color: var(--fehler); min-height: 1.2em; margin: 0; font-size: .92rem; }
+    .gl-ergebnis { font-size: 1.25rem; padding: 10px 14px; border-radius: var(--rund); background: var(--ergebnis-flaeche); margin: 10px 0 6px; overflow-x: auto; }
+    .gl-ergebnis:empty { display: none; }
+    .gl-bed { font-size: .9rem; color: var(--leise); margin: 0 0 8px; }
+    .weg .regel { font-size: .8rem; color: var(--leise); }
+    .gl-ergebnis.mehr { display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: center; }
+    .gl-werte { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 8px; margin-top: 6px; }
+    .gl-werte label { display: grid; gap: 2px; font-size: .88rem; }
+    .gl-werte input { font-family: var(--zahl); }
+    .sim-gl { font-size: 1.35rem; text-align: center; min-height: 2.4em; overflow-x: auto; }
+    .sim-buehne { position: relative; }
+    .sim-buehne canvas { width: 100%; height: 230px; display: block; }
+    .sim-ops { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0; }
+    .sim-ops button { min-width: 48px; font-family: var(--zahl); }
+    .sim-term { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }
+    .sim-term input { width: 11em; font-family: var(--zahl); }
+    .sim-status { text-align: center; font-weight: 600; min-height: 1.4em; margin: 6px 0; }
+    .sim-status.gut { color: var(--ergebnis); } .sim-status.schlecht { color: var(--fehler); }
+    .sim-verlauf { max-height: 320px; overflow: auto; }
+    .ueb-aufgabe { font-size: 1.25rem; overflow-x: auto; }
+    .ueb-zeile { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .ueb-zeile label, .ueb-zeile select { max-width: 100%; min-width: 0; }
+    .ueb-nach { margin: 0; color: var(--leise); }
+    .ueb-zeile input { flex: 1 1 14em; font-family: var(--zahl); min-width: 0; }
+    .fehlerliste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 10px; }
+    .fehlerliste article { border: 1px solid var(--linie); border-left: 4px solid var(--fehler); border-radius: var(--rund); padding: 10px 12px; background: var(--flaeche2); min-width: 0; }
+    .fehlerliste h3 { margin: 0 0 4px; font-size: 1rem; }
+    .fehlerliste .formelblock { font-size: .95rem; }
+    .gruppe-sammlung { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 14px; }
+    .gruppe-sammlung section { border: 1px solid var(--linie); border-radius: var(--rund); padding: 10px 12px; background: var(--flaeche2); min-width: 0; }
+    .gruppe-sammlung h3 { margin: 0 0 6px; font-size: 1.02rem; }
+    .gruppe-sammlung .formelblock { margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite" data-merken>
+    <section class="held">
+      <h1><span class="unterstrichen">Gleichungen umstellen</span></h1>
+      <p>Jede Formel nach jeder Größe auflösen – mit Rechenweg, Regel zu jedem Schritt und Bedingungen. Auf der Waage selbst umformen: Was links passiert, passiert auch rechts. Dazu alle Rechenarten mit ihren Umkehrungen und Übungsaufgaben.</p>
+    </section>
+
+    <section class="tafel" aria-labelledby="h-umstellen">
+      <h2 id="h-umstellen">Gleichung umstellen</h2>
+      <div class="gl-eingabe">
+        <label for="gl-eingabe">Gleichung (Text oder LaTeX), z. B. <code>P = U^2/R</code>, <code>a²+b²=c²</code>, <code>\frac{1}{R}=\frac{1}{R_1}+\frac{1}{R_2}</code></label>
+        <input type="text" id="gl-eingabe" value="P = U^2/R" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <input type="hidden" id="gl-nach" value="U">
+        <div class="formelblock gl-vorschau" id="gl-vorschau" aria-live="polite"></div>
+        <p class="gl-fehler" id="gl-fehler" role="status"></p>
+        <div class="gl-chips" id="gl-chips" role="group" aria-label="Umstellen nach"></div>
+        <label class="gl-chips">Beispiele <select id="gl-beispiel" data-nicht-merken></select></label>
+      </div>
+      <div class="formelblock gl-ergebnis" id="gl-ergebnis" aria-live="polite"></div>
+      <p class="gl-bed" id="gl-bed"></p>
+      <div class="rechnen">
+        <section aria-labelledby="h-gl-weg">
+          <h3 id="h-gl-weg">Rechenweg</h3>
+          <ol class="weg" id="gl-weg"></ol>
+          <div class="knopfreihe" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button type="button" class="knopf" id="gl-in-sim">Auf der Waage selbst umstellen</button>
+            <button type="button" class="knopf-leise" id="gl-link">Link zu dieser Umstellung kopieren</button>
+            <span class="hilfe" id="gl-link-meldung" role="status"></span>
+          </div>
+        </section>
+        <section aria-labelledby="h-gl-werte" data-nicht-merken>
+          <h3 id="h-gl-werte">Zahlen einsetzen</h3>
+          <p class="hilfe">Bekannte Größen eintragen – das Ergebnis wird sofort berechnet.</p>
+          <div class="gl-werte" id="gl-werte"></div>
+          <div class="formelblock gl-ergebnis" id="gl-zahl" aria-live="polite"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-sim">
+      <h2 id="h-sim">Waage: selbst umformen</h2>
+      <p class="hilfe">Eine Gleichung ist eine Waage im Gleichgewicht. Jede Umformung wird auf <b>beide</b> Seiten angewendet – dann bleibt sie im Gleichgewicht. Die Zahlen unter den Schalen sind ein Beispiel, für das die Gleichung stimmt. Ziel: <span id="sim-ziel">x</span> steht allein links.</p>
+      <div class="formelblock sim-gl" id="sim-gl" aria-live="polite"></div>
+      <div class="sim-buehne"><canvas id="sim-waage" role="img" aria-label="Waage mit linker und rechter Seite der Gleichung"></canvas></div>
+      <p class="sim-status" id="sim-status" role="status"></p>
+      <div class="sim-term" data-nicht-merken>
+        <label for="sim-term">Term</label><input type="text" id="sim-term" placeholder="z. B. 3, R, 2a" autocomplete="off" spellcheck="false">
+        <label>Ziel <select id="sim-nach"></select></label>
+      </div>
+      <div class="sim-ops" id="sim-ops" aria-label="Umformungen"></div>
+      <div class="sim-ops">
+        <button type="button" class="knopf" id="sim-tipp">Tipp</button>
+        <button type="button" class="knopf" id="sim-zurueck">↶ Rückgängig</button>
+        <button type="button" class="knopf-leise" id="sim-neu">Von vorn</button>
+      </div>
+      <details open><summary>Verlauf</summary><ol class="weg sim-verlauf" id="sim-verlauf"></ol></details>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-ueben">
+      <h2 id="h-ueben">Üben</h2>
+      <div class="ueb-zeile" data-nicht-merken>
+        <label>Stufe <select id="ueb-stufe"><option value="0">leicht: lineare Gleichungen</option><option value="1" selected>mittel: Formeln aus Technik und Physik</option><option value="2">schwer: Potenzen, Wurzeln, Logarithmen, quadratisch</option></select></label>
+        <button type="button" class="knopf-haupt" id="ueb-neu">Neue Aufgabe</button>
+        <span class="hilfe" id="ueb-stand"></span>
+      </div>
+      <div class="formelblock ueb-aufgabe" id="ueb-aufgabe"></div>
+      <p class="ueb-nach" id="ueb-nach"></p>
+      <div class="ueb-zeile" data-nicht-merken>
+        <input type="text" id="ueb-antwort" placeholder="Deine Lösung, z. B. U = sqrt(P*R)" autocomplete="off" spellcheck="false" aria-label="Deine Lösung">
+        <button type="button" class="knopf" id="ueb-pruefen">Prüfen</button>
+        <button type="button" class="knopf-leise" id="ueb-loesung">Lösung zeigen</button>
+      </div>
+      <div class="formelblock" id="ueb-vorschau"></div>
+      <p class="sim-status" id="ueb-meldung" role="status"></p>
+      <ol class="weg" id="ueb-weg"></ol>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-sammlung">
+      <h2 id="h-sammlung">Rechenarten und ihre Umkehrung</h2>
+      <p class="hilfe">Umstellen heißt: die Rechenart, die an der gesuchten Größe hängt, durch ihre Umkehrung rückgängig machen – von außen nach innen, also in umgekehrter Reihenfolge wie beim Ausrechnen (zuerst Strich, dann Punkt, dann Potenz, zuletzt Klammer und Funktion).</p>
+      <div class="gruppe-sammlung formelsammlung" id="sammlung"></div>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-fehler">
+      <h2 id="h-fehler">Typische Fehler</h2>
+      <div class="fehlerliste" id="fehlerliste"></div>
+    </section>
+
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div class="faq">
+        <details><summary>In welcher Reihenfolge stellt man um?</summary><p>Umgekehrt zum Ausrechnen. Beim Ausrechnen von 2x² + 3 kommt zuerst die Potenz, dann das Mal, dann das Plus. Beim Umstellen nach x also zuerst −3, dann :2, dann die Wurzel.</p></details>
+        <details><summary>Warum bekommt man beim Wurzelziehen zwei Lösungen?</summary><p>Weil (−3)² = 9 und 3² = 9. Aus x² = 9 folgt x = 3 oder x = −3. Bei physikalischen Größen wie Länge oder Widerstand fällt die negative Lösung meist weg – man muss es aber begründen.</p></details>
+        <details><summary>Darf man durch eine Variable teilen?</summary><p>Nur, wenn sie nicht 0 ist. Deshalb stehen beim Rechenweg Bedingungen wie „R ≠ 0“. Wer x · (x − 2) = 0 durch x teilt, verliert die Lösung x = 0.</p></details>
+        <details><summary>Wie stellt man nach einer Größe im Exponenten um?</summary><p>Mit dem Logarithmus: aus aˣ = b wird x = ln b / ln a. Bei eˣ genügt ln, bei 10ˣ der Zehnerlogarithmus lg.</p></details>
+        <details><summary>Was tun, wenn die Größe zweimal vorkommt?</summary><p>Alles mit der Größe auf eine Seite bringen, ausmultiplizieren und ausklammern: a·x + b·x = c ⇒ x = c / (a + b). Kommt sie als x und x² vor, hilft die Mitternachtsformel. Steckt sie in verschiedenen Funktionen (x + eˣ = 5), gibt es keine geschlossene Lösung – dann numerisch.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+
+  <script src="../assets/katex/katex.min.js"></script>
+  <script src="../assets/algebra.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const A = Algebra, $ = function (id) { return document.getElementById(id); };
+    const kn = function (tag, k, t) { const e = document.createElement(tag); if (k) e.className = k; if (t !== undefined) e.textContent = t; return e; };
+    const setze = function (el, tex, block) { Formel.setze(el, tex, block); };
+    const zahl = function (w) { if (!isFinite(w)) return isNaN(w) ? 'nicht definiert' : (w > 0 ? '∞' : '−∞'); const a = Math.abs(w); return (a !== 0 && (a < 1e-4 || a >= 1e9) ? w.toExponential(3).replace('.', ',') : (+w.toPrecision(6)).toLocaleString('de-DE', { maximumFractionDigits: 6 })).replace('-', '−'); };
+    const BEISPIELE = [
+      ['Leistung P = U²/R', 'P = U^2/R', 'U'], ['Ohmsches Gesetz', 'U = R \\cdot I', 'I'], ['Satz des Pythagoras', 'a^2 + b^2 = c^2', 'b'],
+      ['Parallelschaltung', '\\frac{1}{R} = \\frac{1}{R_1} + \\frac{1}{R_2}', 'R_2'], ['Weg mit Beschleunigung', 's = v_0 t + \\frac{1}{2} a t^2', 't'],
+      ['Kinetische Energie', 'E = \\frac{1}{2} m v^2', 'v'], ['Pendel', 'T = 2 \\pi \\sqrt{l/g}', 'g'], ['Radioaktiver Zerfall', 'N = N_0 e^{-\\lambda t}', 't'],
+      ['Zinseszins', 'K = K_0 (1 + p)^n', 'n'], ['Schallpegel', 'L = 10 \\lg(P/P_0)', 'P'], ['Lineare Gleichung', '3x - 5 = 2x + 4', 'x'],
+      ['Quadratische Gleichung', 'x^2 - 5x + 6 = 0', 'x'], ['Betrag', '|x - 2| = 5', 'x'], ['Kugelvolumen', 'V = \\frac{4}{3} \\pi r^3', 'r'],
+      ['Widerstand eines Leiters', 'R = \\frac{\\rho l}{A}', 'A'], ['Kondensator laden', 'u = U_0 (1 - e^{-t/τ})', 't'], ['Winkel', '\\sin(\\alpha) = a/c', 'α']
+    ];
+    BEISPIELE.forEach(function (b, i) { const o = kn('option', '', b[0]); o.value = i; $('gl-beispiel').append(o); });
+    $('gl-beispiel').insertBefore(new Option('– wählen –', '', true, true), $('gl-beispiel').firstChild);
+
+    // ---------- 1. Umstellen ----------
+    let GL = null, LOES = null;
+    function nachChips() {
+      const z = $('gl-chips'); z.textContent = ''; z.append(kn('span', 'hilfe', 'Umstellen nach'));
+      if (!GL) return;
+      const vs = A.variablen(GL); let nach = $('gl-nach').value;
+      if (vs.indexOf(nach) < 0) { nach = vs.filter(function (v) { return !(GL.l.t === 'v' && GL.l.n === v); })[0] || vs[0] || ''; $('gl-nach').value = nach; }
+      vs.forEach(function (v) {
+        const b = kn('button', 'knopf'); b.type = 'button'; setze(b, A.tex(A.V(v))); b.setAttribute('aria-label', 'nach ' + v + ' umstellen'); b.setAttribute('aria-pressed', v === nach ? 'true' : 'false');
+        b.addEventListener('click', function () { $('gl-nach').value = v; $('gl-nach').dispatchEvent(new Event('input', { bubbles: true })); });
+        z.append(b);
+      });
+    }
+    function umstellen() {
+      const roh = $('gl-eingabe').value; $('gl-fehler').textContent = ''; GL = null;
+      try { const g = A.lies(roh); GL = A.istGleichung(g) ? g : { l: g, r: A.Z(0) }; if (!A.istGleichung(g)) $('gl-fehler').textContent = 'Kein „=“ gefunden – gelesen als Term = 0.'; }
+      catch (e) { $('gl-fehler').textContent = 'Nicht lesbar: ' + e.message; }
+      if (GL && A.variablen(GL).length > 12) { $('gl-fehler').textContent = 'Höchstens 12 verschiedene Größen.'; GL = null; }
+      $('gl-vorschau').textContent = ''; if (GL) setze($('gl-vorschau'), A.tex(GL), true);
+      nachChips(); zeigeLoesung();
+    }
+    function zeigeLoesung() {
+      const weg = $('gl-weg'); weg.textContent = ''; $('gl-ergebnis').textContent = ''; $('gl-bed').textContent = ''; LOES = null;
+      if (!GL) { wertefelder(); return; }
+      const n = $('gl-nach').value; if (!n) return;
+      Array.prototype.forEach.call($('gl-chips').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('aria-label') === 'nach ' + n + ' umstellen' ? 'true' : 'false'); });
+      let r; try { r = A.loese(GL, n); } catch (e) { r = { ok: false, schritte: [], hinweis: 'Fehler beim Umstellen: ' + e.message }; }
+      r.schritte.forEach(function (s, i) {
+        const li = kn('li'), b = kn('div', 'rechnung'); li.append(kn('div', 'titel', s.text)); setze(b, s.tex, false); li.append(b); if (s.regel) li.append(kn('div', 'regel', s.regel)); weg.append(li);
+      });
+      if (!r.ok) { $('gl-fehler').textContent = r.hinweis || 'Umstellen nicht möglich.'; wertefelder(); return; }
+      LOES = r;
+      $('gl-ergebnis').classList.toggle('mehr', r.loesungen.length > 1);
+      r.loesungen.forEach(function (l, i) { const d = kn('div'); setze(d, '\\htmlClass{ergebnis}{' + A.tex(r.loesungen.length > 1 ? { l: A.V(l.l.n + '_' + (i + 1)), r: l.r } : l) + '}', true); $('gl-ergebnis').append(d); });
+      $('gl-ergebnis').setAttribute('data-formel', r.loesungen.map(function (l) { return A.tex(l); }).join(' ; '));
+      $('gl-bed').textContent = r.bedingung ? 'Gilt für: ' + r.bedingung.replace(/\*/g, ' · ') : '';
+      wertefelder();
+    }
+    // Zahlen einsetzen
+    const WERTE = {};
+    function wertefelder() {
+      const z = $('gl-werte'); z.textContent = ''; $('gl-zahl').textContent = '';
+      if (!GL || !LOES) return;
+      const n = $('gl-nach').value, vs = A.variablen(GL).filter(function (v) { return v !== n; });
+      vs.forEach(function (v) {
+        const l = kn('label'), s = kn('span'); setze(s, A.tex(A.V(v))); const i = kn('input'); i.type = 'text'; i.inputMode = 'decimal'; i.value = WERTE[v] !== undefined ? WERTE[v] : ''; i.setAttribute('aria-label', 'Wert für ' + v); i.setAttribute('data-nicht-merken', '');
+        i.addEventListener('input', function () { WERTE[v] = i.value.slice(0, 30); rechne(); });
+        l.append(s, i); z.append(l);
+      });
+      rechne();
+    }
+    function rechne() {
+      const ziel = $('gl-zahl'); ziel.textContent = ''; if (!LOES) return;
+      const n = $('gl-nach').value, bel = {}; let fehlt = [];
+      A.variablen(GL).forEach(function (v) { if (v === n) return; const t = String(WERTE[v] || '').trim().replace(',', '.').replace('−', '-'); const w = t === '' ? NaN : Number(t); if (!isFinite(w)) fehlt.push(v); else bel[v] = w; });
+      if (fehlt.length) { ziel.append(kn('span', 'hilfe', 'Noch einzutragen: ' + fehlt.join(', '))); return; }
+      const t = LOES.loesungen.map(function (l, i) { const w = A.wert(l.r, bel); return A.tex(A.V(LOES.loesungen.length > 1 ? n + '_' + (i + 1) : n)) + ' = \\htmlClass{ergebnis}{' + zahl(w).replace(/\s/g, '\\,').replace('−', '-').replace(/,/g, '{,}').replace('nicht definiert', '\\text{nicht definiert}') + '}'; });
+      setze(ziel, t.join('\\qquad '), true);
+    }
+    $('gl-eingabe').addEventListener('input', function () { clearTimeout(umstellen.u); umstellen.u = setTimeout(umstellen, 150); });
+    $('gl-nach').addEventListener('input', zeigeLoesung);
+    $('gl-beispiel').addEventListener('change', function () { const b = BEISPIELE[+this.value]; if (!b) return; $('gl-eingabe').value = b[1]; $('gl-nach').value = b[2]; umstellen(); this.value = ''; });
+    $('gl-link').addEventListener('click', function () {
+      const werte = { '#gl-eingabe': $('gl-eingabe').value, '#gl-nach': $('gl-nach').value };
+      Teilen.url('werte', { modi: [], werte: werte }).then(function (url) { Teilen.kopieren(url, function (t) { $('gl-link-meldung').textContent = t; setTimeout(function () { $('gl-link-meldung').textContent = ''; }, 5000); }); });
+    });
+    $('gl-in-sim').addEventListener('click', function () { if (!GL) return; simStart(GL, $('gl-nach').value); $('h-sim').scrollIntoView({ behavior: 'smooth' }); });
+
+    // ---------- 2. Waage ----------
+    const SIM = { start: null, gl: null, nach: 'x', verlauf: [], bel: {}, anim: 0, animText: '', t0: 0 };
+    const OPKNOEPFE = [['+', '+ Term', 'Term addieren'], ['-', '− Term', 'Term abziehen'], ['*', '· Term', 'mit Term multiplizieren'], ['/', ': Term', 'durch Term teilen'], ['^', 'hoch Term', 'hoch Term nehmen'], ['sqrt', '√', 'Quadratwurzel ziehen'], ['wurzel', 'ⁿ√ (Term = n)', 'n-te Wurzel ziehen'], ['kehrwert', '1/…', 'Kehrwert'], ['ln', 'ln', 'natürlichen Logarithmus'], ['lg', 'lg', 'Zehnerlogarithmus'], ['exp', 'e^…', 'e hoch'], ['zehnhoch', '10^…', '10 hoch'], ['aus', 'ausmultiplizieren', 'ausmultiplizieren und zusammenfassen'], ['tausch', '⇄ Seiten', 'Seiten tauschen']];
+    OPKNOEPFE.forEach(function (o) { const b = kn('button', 'knopf', o[1]); b.type = 'button'; b.title = o[2]; b.setAttribute('aria-label', o[2]); b.addEventListener('click', function () { simOp(o[0]); }); $('sim-ops').append(b); });
+    function belegungFinden(gl, n) {
+      // Zahlen, für die die Gleichung stimmt: alle außer n frei wählen, n daraus ausrechnen
+      const vs = A.variablen(gl); let r = null; try { r = A.loese(gl, n); } catch (e) { r = null; }
+      for (let versuch = 0; versuch < 30; versuch++) {
+        const bel = {}; vs.forEach(function (v, i) { if (v !== n) bel[v] = [2, 3, 5, 4, 1.5, 6, 8, 2.5][(i + versuch) % 8] + (versuch > 8 ? versuch / 7 : 0); });
+        if (r && r.ok) { const w = A.wert(r.loesungen[0].r, bel); if (isFinite(w)) { bel[n] = w; if (Math.abs(A.wert(gl.l, bel) - A.wert(gl.r, bel)) < 1e-6 * Math.max(1, Math.abs(A.wert(gl.l, bel)))) return bel; } }
+      }
+      const bel = {}; vs.forEach(function (v, i) { bel[v] = 2 + i; }); return bel;
+    }
+    function simStart(gl, nach) {
+      SIM.start = gl; SIM.gl = gl; SIM.verlauf = []; SIM.nach = nach || A.variablen(gl)[0] || 'x'; SIM.bel = belegungFinden(gl, SIM.nach);
+      const s = $('sim-nach'); s.textContent = ''; A.variablen(gl).forEach(function (v) { const o = kn('option', '', v); o.value = v; s.append(o); }); s.value = SIM.nach;
+      simZeigen('');
+    }
+    function fertig() { return SIM.gl.l.t === 'v' && SIM.gl.l.n === SIM.nach && !A.enthaelt(SIM.gl.r, SIM.nach); }
+    function simZeigen(meldung, schlecht) {
+      $('sim-gl').textContent = ''; setze($('sim-gl'), A.tex(SIM.gl), true); $('sim-ziel').textContent = SIM.nach;
+      const v = $('sim-verlauf'); v.textContent = '';
+      const li0 = kn('li'), b0 = kn('div', 'rechnung'); li0.append(kn('div', 'titel', 'Start')); setze(b0, A.tex(SIM.start)); li0.append(b0); v.append(li0);
+      SIM.verlauf.forEach(function (s) { const li = kn('li'), b = kn('div', 'rechnung'); li.append(kn('div', 'titel', s.text)); setze(b, s.roh + ' \\quad\\Rightarrow\\quad ' + A.tex(s.gl)); li.append(b); v.append(li); });
+      const st = $('sim-status');
+      if (fertig()) { st.textContent = '✓ Geschafft: ' + SIM.nach + ' steht allein. ' + (SIM.verlauf.length ? SIM.verlauf.length + ' Schritt(e).' : ''); st.className = 'sim-status gut'; }
+      else { st.textContent = meldung || ''; st.className = 'sim-status' + (schlecht ? ' schlecht' : ''); }
+    }
+    function simOp(op) {
+      if (!SIM.gl) return;
+      const term = $('sim-term').value.trim();
+      try {
+        const neu = A.wende(SIM.gl, op, term);
+        const name = { '+': '+ ' + term + ' auf beiden Seiten', '-': '− ' + term + ' auf beiden Seiten', '*': 'beide Seiten · ' + term, '/': 'beide Seiten : ' + term, '^': 'beide Seiten hoch ' + term, sqrt: 'Wurzel auf beiden Seiten', wurzel: term + '. Wurzel auf beiden Seiten', kehrwert: 'Kehrwert beider Seiten', ln: 'ln auf beiden Seiten', lg: 'lg auf beiden Seiten', exp: 'e hoch beide Seiten', zehnhoch: '10 hoch beide Seiten', aus: 'Ausmultiplizieren und zusammenfassen', tausch: 'Seiten tauschen' }[op];
+        const gl = { l: neu.l, r: neu.r };
+        SIM.verlauf.push({ text: name, gl: gl, vorher: SIM.gl, roh: neu.roh ? A.tex(neu.roh) : A.tex(SIM.gl) });
+        SIM.gl = gl; SIM.anim = 1; SIM.t0 = performance.now(); SIM.animText = { '+': '+' + term, '-': '−' + term, '*': '·' + term, '/': ':' + term, '^': '^' + term, sqrt: '√', wurzel: term + '√', kehrwert: '1/…', ln: 'ln', lg: 'lg', exp: 'e^', zehnhoch: '10^', aus: '( )', tausch: '⇄' }[op];
+        let warn = '';
+        const l = A.wert(gl.l, SIM.bel), r = A.wert(gl.r, SIM.bel);
+        if (!isFinite(l) || !isFinite(r)) warn = 'Achtung: für die Beispielzahlen ist eine Seite jetzt nicht definiert (z. B. Wurzel oder Logarithmus einer negativen Zahl).';
+        if (op === 'sqrt' || op === 'wurzel' && /^\d*[02468]$/.test(term)) warn = warn || 'Hinweis: Beim Wurzelziehen geht die negative Lösung verloren (x² = 9 hat auch x = −3). Das Ergebnis enthält deshalb |…|.';
+        if (op === '^' && /^\d*[02468]$/.test(term)) warn = 'Hinweis: Quadrieren kann Scheinlösungen erzeugen – am Ende die Probe machen.';
+        simZeigen(warn, !!warn && !/^Hinweis/.test(warn));
+        $('sim-term').value = '';
+      } catch (e) { $('sim-status').textContent = e.message; $('sim-status').className = 'sim-status schlecht'; }
+    }
+    $('sim-term').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); simOp('-'); } });
+    $('sim-zurueck').addEventListener('click', function () { const s = SIM.verlauf.pop(); if (s) { SIM.gl = s.vorher; simZeigen('Rückgängig gemacht.'); } });
+    $('sim-neu').addEventListener('click', function () { simStart(SIM.start, SIM.nach); });
+    $('sim-nach').addEventListener('change', function () { SIM.nach = this.value; SIM.bel = belegungFinden(SIM.start, SIM.nach); simZeigen(''); });
+    $('sim-tipp').addEventListener('click', function () {
+      if (fertig()) return simZeigen('');
+      let r = null; try { r = A.loese(SIM.gl, SIM.nach); } catch (e) { r = null; }
+      const s = r && r.schritte[1];
+      simZeigen(s ? 'Tipp: ' + s.text + (s.regel ? '  (' + s.regel + ')' : '') : 'Hier gibt es keinen einfachen nächsten Schritt.');
+    });
+    // Zeichnen
+    const cv = $('sim-waage'), cx = cv.getContext('2d');
+    function zeichne(jetzt) {
+      const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = cv.clientHeight || 230;
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h);
+      const T = Thema.farbe('--text'), L = Thema.farbe('--leise'), AK = Thema.farbe('--akzent'), ER = Thema.farbe('--ergebnis'), FE = Thema.farbe('--fehler'), FL = Thema.farbe('--flaeche2'), LI = Thema.farbe('--linie-stark');
+      if (!SIM.gl) return;
+      const lw = A.wert(SIM.gl.l, SIM.bel), rw = A.wert(SIM.gl.r, SIM.bel), ok = isFinite(lw) && isFinite(rw) && Math.abs(lw - rw) <= 1e-6 * Math.max(1, Math.abs(lw));
+      const t = (jetzt - SIM.t0) / 900, a = SIM.anim && t < 1 ? Math.sin(t * Math.PI) * 0.07 * Math.exp(-t * 2) : 0;
+      if (SIM.anim && t >= 1) SIM.anim = 0;
+      const winkel = (ok ? 0 : 0.12) + a * Math.sin(t * 9) + Math.sin(jetzt / 900) * 0.004;
+      const bw = Math.min(110, w * 0.26), mx = w / 2, my = 70, arm = Math.min(w * 0.36, 260, w / 2 - bw / 2 - 14);
+      // Ständer
+      cx.strokeStyle = LI; cx.lineWidth = 6; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(mx, my); cx.lineTo(mx, h - 26); cx.moveTo(mx - 50, h - 22); cx.lineTo(mx + 50, h - 22); cx.stroke();
+      // Balken
+      const dx = Math.cos(winkel) * arm, dy = Math.sin(winkel) * arm;
+      cx.strokeStyle = T; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(mx - dx, my - dy); cx.lineTo(mx + dx, my + dy); cx.stroke();
+      cx.fillStyle = ok ? ER : FE; cx.beginPath(); cx.moveTo(mx, my - 4); cx.lineTo(mx - 9, my + 12); cx.lineTo(mx + 9, my + 12); cx.closePath(); cx.fill();
+      // Schalen
+      [[-1, lw, 'links'], [1, rw, 'rechts']].forEach(function (s) {
+        const px = mx + s[0] * dx, py = my + s[0] * dy, sy = py + 70;
+        cx.strokeStyle = L; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(px, py); cx.lineTo(px - bw / 2, sy); cx.moveTo(px, py); cx.lineTo(px + bw / 2, sy); cx.stroke();
+        cx.fillStyle = FL; cx.strokeStyle = T; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(px - bw / 2 - 6, sy); cx.quadraticCurveTo(px, sy + 26, px + bw / 2 + 6, sy); cx.closePath(); cx.fill(); cx.stroke();
+        cx.fillStyle = T; cx.font = '600 14px ' + getComputedStyle(document.body).getPropertyValue('--zahl'); cx.textAlign = 'center';
+        cx.fillText(zahl(s[1]), px, sy + 42); cx.fillStyle = L; cx.font = '12px system-ui, sans-serif'; cx.fillText(s[2], px, sy + 58);
+        // fallende Umformung
+        if (SIM.anim && t < 0.6) { const f = t / 0.6; cx.fillStyle = AK; cx.font = '700 16px ' + getComputedStyle(document.body).getPropertyValue('--zahl'); cx.fillText(SIM.animText, px, 10 + f * (sy - 14)); }
+      });
+      cx.fillStyle = ok ? ER : FE; cx.font = '600 13px system-ui, sans-serif'; cx.textAlign = 'center';
+      cx.fillText(ok ? 'im Gleichgewicht: links = rechts' : 'Seiten für die Beispielzahlen ungleich oder nicht definiert', mx, h - 6);
+    }
+    (function schleife(z) { zeichne(z || 0); requestAnimationFrame(schleife); })();
+
+    // ---------- 3. Üben ----------
+    const vz = function (n) { return n < 0 ? '- ' + -n : '+ ' + n; };
+    const zz = function (a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }, nz = function (a, b) { let x = 0; while (!x) x = zz(a, b); return x; };
+    const AUFGABEN = [
+      [function () { const a = nz(2, 9), x = zz(-9, 9), b = zz(-20, 20); return [a + 'x ' + vz(b) + ' = ' + (a * x + b), 'x']; },
+       function () { const a = nz(2, 6), x = a * zz(-6, 9), b = zz(1, 12); return ['x/' + a + ' - ' + b + ' = ' + (x / a - b), 'x']; },
+       function () { const a = nz(2, 6), b = zz(-8, 8), x = zz(-6, 9); return [a + '(x ' + vz(b) + ') = ' + a * (x + b), 'x']; },
+       function () { const a = zz(3, 9), c = zz(1, a - 1), x = zz(-6, 9), b = zz(-10, 10), d = (a - c) * x + b; return [a + 'x ' + vz(b) + ' = ' + (c === 1 ? '' : c) + 'x ' + vz(d), 'x']; }],
+      [function () { return [['U = R \\cdot I', 'R'], ['P = U \\cdot I', 'I'], ['P = U^2/R', 'U'], ['P = I^2 R', 'I'], ['s = v t', 't'], ['F = m a', 'm'], ['A = \\pi r^2', 'r'], ['E = \\frac{1}{2} m v^2', 'v'], ['\\rho = m/V', 'V'], ['R = \\rho l/A', 'l'], ['\\frac{1}{R} = \\frac{1}{R_1} + \\frac{1}{R_2}', 'R_1'], ['W = P t', 'P'], ['Q = C U', 'C'], ['X_L = 2 \\pi f L', 'f'], ['p = F/A', 'A'], ['\\eta = P_{ab}/P_{zu}', 'P_{zu}'], ['V = l b h', 'b']][zz(0, 16)]; }],
+      [function () { return [['x^2 - 7x + 10 = 0', 'x'], ['2x^2 = 50', 'x'], ['e^{2x} = 7', 'x'], ['3 \\cdot 2^x = 24', 'x'], ['\\ln(x) + 2 = 5', 'x'], ['\\sqrt{x + 3} = 4', 'x'], ['10^{x} = 0{,}01', 'x'], ['u = U_0 e^{-t/τ}', 't'], ['K = K_0 (1 + p)^n', 'n'], ['V = \\frac{4}{3} \\pi r^3', 'r'], ['T = 2 \\pi \\sqrt{l/g}', 'l'], ['x^2 + 2x - 15 = 0', 'x'], ['L = 20 \\lg(U/U_0)', 'U'], ['f = \\frac{1}{2 \\pi \\sqrt{L C}}', 'C']][zz(0, 13)]; }]
+    ];
+    let UEB = null, richtig = 0, gesamt = 0;
+    function neueAufgabe(still) {
+      const st = +$('ueb-stufe').value, l = AUFGABEN[st], a = l[zz(0, l.length - 1)]();
+      const gl = A.lies(a[0].replace('{,}', '.')); UEB = { gl: gl, nach: a[1].replace(/[{}]/g, ''), loes: A.loese(gl, a[1].replace(/[{}]/g, '')) };
+      const z = $('ueb-aufgabe'); z.textContent = ''; setze(z, A.tex(gl), true); $('ueb-nach').textContent = ''; $('ueb-nach').append(document.createTextNode('Nach ')); const nv = kn('span'); setze(nv, A.tex(A.V(UEB.nach))); $('ueb-nach').append(nv, document.createTextNode(' umstellen.'));
+      $('ueb-antwort').value = ''; $('ueb-meldung').textContent = ''; $('ueb-weg').textContent = ''; $('ueb-vorschau').textContent = ''; if (still !== true) $('ueb-antwort').focus();
+    }
+    $('ueb-neu').addEventListener('click', function () { neueAufgabe(); });
+    $('ueb-antwort').addEventListener('input', function () { const z = $('ueb-vorschau'); z.textContent = ''; try { setze(z, A.tex(A.lies(this.value)), true); } catch (e) { /* noch unvollständig */ } });
+    $('ueb-antwort').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('ueb-pruefen').click(); } });
+    $('ueb-pruefen').addEventListener('click', function () {
+      if (!UEB) return neueAufgabe(true); const m = $('ueb-meldung');
+      let x; try { x = A.lies($('ueb-antwort').value); } catch (e) { m.textContent = 'Nicht lesbar: ' + e.message; m.className = 'sim-status schlecht'; return; }
+      let rechts = x;
+      if (A.istGleichung(x)) { if (x.l.t === 'v' && x.l.n === UEB.nach) rechts = x.r; else if (x.r.t === 'v' && x.r.n === UEB.nach) rechts = x.l; else { m.textContent = 'Links soll nur ' + UEB.nach + ' stehen.'; m.className = 'sim-status schlecht'; return; } }
+      if (A.enthaelt(rechts, UEB.nach)) { m.textContent = UEB.nach + ' steht noch auf der rechten Seite.'; m.className = 'sim-status schlecht'; return; }
+      const loes = UEB.loes.ok ? UEB.loes.loesungen : [];
+      const treffer = loes.filter(function (l) { return A.gleichwertig(l.r, rechts); }).length;
+      gesamt++;
+      if (treffer) { richtig++; m.textContent = '✓ Richtig!' + (loes.length > 1 ? ' Es gibt ' + loes.length + ' Lösungen – siehe Rechenweg.' : ''); m.className = 'sim-status gut'; }
+      else { m.textContent = '✗ Stimmt noch nicht. Probe mit Zahlen: deine Lösung erfüllt die Gleichung nicht.'; m.className = 'sim-status schlecht'; }
+      $('ueb-stand').textContent = richtig + ' von ' + gesamt + ' richtig';
+      if (treffer && loes.length > 1) zeigeUebWeg();
+    });
+    function zeigeUebWeg() { const w = $('ueb-weg'); w.textContent = ''; if (!UEB) return; UEB.loes.schritte.forEach(function (s) { const li = kn('li'), b = kn('div', 'rechnung'); li.append(kn('div', 'titel', s.text)); setze(b, s.tex); li.append(b); if (s.regel) li.append(kn('div', 'regel', s.regel)); w.append(li); }); if (UEB.loes.ok) { const li = kn('li'), b = kn('div', 'rechnung'); li.append(kn('div', 'titel', 'Ergebnis' + (UEB.loes.bedingung ? ' (' + UEB.loes.bedingung + ')' : ''))); setze(b, UEB.loes.loesungen.map(function (l) { return '\\htmlClass{ergebnis}{' + A.tex(l) + '}'; }).join('\\qquad ')); li.append(b); w.append(li); } }
+    $('ueb-loesung').addEventListener('click', function () { if (!UEB) neueAufgabe(); zeigeUebWeg(); });
+
+    // ---------- 4. Formelsammlung ----------
+    const SAMMLUNG = [
+      ['Strichrechnung', [['Addition ↔ Subtraktion', 'x + a = b \\;\\Leftrightarrow\\; x = b - a', 'Was addiert ist, wird auf beiden Seiten abgezogen – und umgekehrt.'], ['Subtraktion', 'x - a = b \\;\\Leftrightarrow\\; x = b + a', 'Steht x hinter dem Minus (a − x = b), erst + x, dann − b: x = a − b.']]],
+      ['Punktrechnung', [['Multiplikation ↔ Division', 'a \\cdot x = b \\;\\Leftrightarrow\\; x = \\frac{b}{a}\\quad (a \\neq 0)', 'Durch den Faktor teilen – nie durch 0.'], ['Division', '\\frac{x}{a} = b \\;\\Leftrightarrow\\; x = a \\cdot b', 'Mit dem Nenner malnehmen.'], ['x im Nenner', '\\frac{a}{x} = b \\;\\Leftrightarrow\\; x = \\frac{a}{b}', 'Mit x malnehmen, dann durch b teilen – oder Kehrwert beider Seiten.']]],
+      ['Brüche', [['Über Kreuz', '\\frac{a}{b} = \\frac{c}{d} \\;\\Leftrightarrow\\; a d = b c', 'Beide Seiten mit b · d malnehmen.'], ['Kehrwert', '\\frac{1}{x} = \\frac{1}{a} + \\frac{1}{b} \\;\\Leftrightarrow\\; x = \\frac{a b}{a + b}', 'Erst rechts auf den Hauptnenner bringen, dann den Kehrwert bilden – nicht einzeln!']]],
+      ['Potenzen', [['Potenz ↔ Wurzel', 'x^n = a \\;\\Leftrightarrow\\; x = \\sqrt[n]{a} = a^{1/n}', 'Bei geradem n: x = ±ⁿ√a (a ≥ 0).'], ['Quadrat', 'x^2 = a \\;\\Leftrightarrow\\; x = \\pm\\sqrt{a}', 'Zwei Lösungen, eine, oder keine (a < 0).'], ['Potenzgesetze', 'a^m \\cdot a^n = a^{m+n},\\quad (a^m)^n = a^{m n},\\quad a^{-n} = \\frac{1}{a^n}', 'Damit lassen sich Terme vor dem Umstellen zusammenfassen.']]],
+      ['Wurzeln', [['Wurzel ↔ Quadrat', '\\sqrt{x} = a \\;\\Leftrightarrow\\; x = a^2\\quad (a \\ge 0)', 'Quadrieren kann Scheinlösungen erzeugen: Probe machen.'], ['n-te Wurzel', '\\sqrt[n]{x} = a \\;\\Leftrightarrow\\; x = a^n', 'Mit n potenzieren.']]],
+      ['Exponent und Logarithmus', [['Exponent ↔ Logarithmus', 'a^x = b \\;\\Leftrightarrow\\; x = \\log_a b = \\frac{\\ln b}{\\ln a}', 'Gilt für a > 0, a ≠ 1, b > 0.'], ['e-Funktion', 'e^x = b \\;\\Leftrightarrow\\; x = \\ln b', 'ln ist die Umkehrung von eˣ.'], ['Zehnerpotenz', '10^x = b \\;\\Leftrightarrow\\; x = \\lg b', 'Pegel in dB: L = 10 lg(P/P₀) ⇔ P = P₀ · 10^(L/10).'], ['Logarithmus ↔ Potenz', '\\ln x = b \\;\\Leftrightarrow\\; x = e^b', 'Auf beiden Seiten e hoch.'], ['Logarithmengesetze', '\\ln(a b) = \\ln a + \\ln b,\\quad \\ln\\frac{a}{b} = \\ln a - \\ln b,\\quad \\ln a^n = n \\ln a', 'Damit holt man Exponenten nach vorn.']]],
+      ['Winkelfunktionen und Betrag', [['Sinus ↔ Arkussinus', '\\sin x = a \\;\\Leftrightarrow\\; x = \\arcsin a', 'Hauptwert; weitere Lösungen periodisch. Nur für −1 ≤ a ≤ 1.'], ['Tangens', '\\tan x = a \\;\\Leftrightarrow\\; x = \\arctan a', 'Im Dreieck: Winkel aus Gegen- und Ankathete.'], ['Betrag', '|x| = a \\;\\Leftrightarrow\\; x = a \\;\\lor\\; x = -a\\quad (a \\ge 0)', 'Zwei Fälle getrennt weiterrechnen.']]],
+      ['Mehrfaches Vorkommen', [['Ausklammern', 'a x + b x = c \\;\\Leftrightarrow\\; x = \\frac{c}{a + b}', 'Alle x-Terme auf eine Seite, x ausklammern, teilen.'], ['Mitternachtsformel', 'a x^2 + b x + c = 0 \\;\\Leftrightarrow\\; x_{1,2} = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}', 'Diskriminante b² − 4ac entscheidet über die Zahl der Lösungen.'], ['pq-Formel', 'x^2 + p x + q = 0 \\;\\Leftrightarrow\\; x_{1,2} = -\\frac{p}{2} \\pm \\sqrt{\\left(\\frac{p}{2}\\right)^2 - q}', 'Erst durch a teilen, damit vor x² eine 1 steht.'], ['Binomische Formeln', '(a \\pm b)^2 = a^2 \\pm 2ab + b^2,\\quad (a+b)(a-b) = a^2 - b^2', 'Zum Ausmultiplizieren und Faktorisieren.']]]
+    ];
+    SAMMLUNG.forEach(function (g) {
+      const s = kn('section'); s.append(kn('h3', '', g[0]));
+      g[1].forEach(function (f) { const b = kn('div', 'formelblock'); b.title = f[0]; setze(b, f[1], true); s.append(kn('strong', '', f[0]), b, kn('p', '', f[2])); });
+      $('sammlung').append(s);
+    });
+    const FEHLER = [
+      ['Nur eine Seite umgeformt', '2x + 3 = 7 \\;\\not\\Rightarrow\\; 2x = 7 + 3', 'Abziehen auf beiden Seiten: 2x = 7 − 3.'],
+      ['Einzeln den Kehrwert genommen', '\\frac{1}{R} = \\frac{1}{R_1} + \\frac{1}{R_2} \\;\\not\\Rightarrow\\; R = R_1 + R_2', 'Erst zusammenfassen: R = R₁R₂ / (R₁ + R₂).'],
+      ['Wurzel aus einer Summe', '\\sqrt{a^2 + b^2} \\neq a + b', 'Wurzel und Plus vertragen sich nicht: √(9+16) = 5, nicht 7.'],
+      ['Durch 0 oder die Unbekannte geteilt', 'x^2 = 3x \\;\\not\\Rightarrow\\; x = 3', 'Lösung x = 0 geht verloren. Besser: x(x − 3) = 0.'],
+      ['Negative Lösung vergessen', 'x^2 = 16 \\;\\Rightarrow\\; x = \\pm 4', 'Bei Längen oft nur +4 sinnvoll – aber begründen.'],
+      ['Minus vor der Klammer', '5 - (x - 2) = 5 - x + 2', 'Das Minus dreht beide Vorzeichen in der Klammer.'],
+      ['Bruch falsch gekürzt', '\\frac{a + b}{a} \\neq b', 'Aus Summen nicht kürzen: (a + b)/a = 1 + b/a.'],
+      ['Logarithmus einer Summe', '\\ln(a + b) \\neq \\ln a + \\ln b', 'Das gilt nur für Produkte: ln(a·b) = ln a + ln b.']
+    ];
+    FEHLER.forEach(function (f) { const a = kn('article'); a.append(kn('h3', '', f[0])); const b = kn('div', 'formelblock'); setze(b, f[1], false); a.append(b, kn('p', 'hilfe', f[2])); $('fehlerliste').append(a); });
+
+    // ---------- Start ----------
+    umstellen(); simStart(A.lies('3x + 4 = 19'), 'x'); neueAufgabe(true);
+    document.addEventListener('themawechsel', function () { /* Waage zeichnet ohnehin laufend */ });
+  })();
+  </script>
+</body>
+</html>
