@@ -266,7 +266,7 @@
   <tr>
     <td class="label">Kritisch:</td>
     <td colspan="2"><label class="inline"><input id="r-a-risiko-4" type="radio" name="a-risiko"> Kritisch – sofortiger Handlungsbedarf</label></td>
-    <td><label class="inline">Prüfplakette: <input id="r-a-plakette-1" type="radio" name="a-plakette"> ja <input id="r-a-plakette-2" type="radio" name="a-plakette"> nein</label></td>
+    <td><span class="inline" role="radiogroup" aria-label="Prüfplakette">Prüfplakette: <label class="inline"><input id="r-a-plakette-1" type="radio" name="a-plakette"> ja</label> <label class="inline"><input id="r-a-plakette-2" type="radio" name="a-plakette"> nein</label></span></td>
   </tr>
 </table></div>
 
@@ -283,8 +283,8 @@
   <div class="sig-box">
     <label><strong>Auftraggeber:</strong></label>
     <div style="display:flex;gap:8px;margin-bottom:8px;">
-      <input type="text" id="a-ort-ag" placeholder="Ort" style="flex:1;">
-      <input type="date" id="a-datum-ag" style="flex:1;">
+      <input type="text" id="a-ort-ag" placeholder="Ort" aria-label="Ort (Auftraggeber)" style="flex:1;">
+      <input type="date" id="a-datum-ag" aria-label="Datum (Auftraggeber)" style="flex:1;">
     </div>
     <canvas id="a-sig-ag" class="signature" width="350" height="100"></canvas>
     <div class="sig-buttons">
@@ -295,8 +295,8 @@
   <div class="sig-box">
     <label><strong>Prüfer/in:</strong></label>
     <div style="display:flex;gap:8px;margin-bottom:8px;">
-      <input type="text" id="a-ort-pruefer" placeholder="Ort" style="flex:1;">
-      <input type="date" id="a-datum-pruefer" style="flex:1;">
+      <input type="text" id="a-ort-pruefer" placeholder="Ort" aria-label="Ort (Prüfer)" style="flex:1;">
+      <input type="date" id="a-datum-pruefer" aria-label="Datum (Prüfer)" style="flex:1;">
     </div>
     <canvas id="a-sig-pruefer" class="signature" width="350" height="100"></canvas>
     <div class="sig-buttons">
@@ -553,8 +553,8 @@
   <div class="sig-box">
     <label><strong>Auftraggeber:</strong></label>
     <div style="display:flex;gap:8px;margin-bottom:8px;">
-      <input type="text" id="pt-ort-ag" placeholder="Ort" style="flex:1;">
-      <input type="date" id="pt-datum-ag" style="flex:1;">
+      <input type="text" id="pt-ort-ag" placeholder="Ort" aria-label="Ort (Auftraggeber)" style="flex:1;">
+      <input type="date" id="pt-datum-ag" aria-label="Datum (Auftraggeber)" style="flex:1;">
     </div>
     <canvas id="pt-sig-ag" class="signature" width="350" height="100"></canvas>
     <div class="sig-buttons">
@@ -565,8 +565,8 @@
   <div class="sig-box">
     <label><strong>Prüfer/in:</strong></label>
     <div style="display:flex;gap:8px;margin-bottom:8px;">
-      <input type="text" id="pt-ort-pruefer" placeholder="Ort" style="flex:1;">
-      <input type="date" id="pt-datum-pruefer" style="flex:1;">
+      <input type="text" id="pt-ort-pruefer" placeholder="Ort" aria-label="Ort (Prüfer)" style="flex:1;">
+      <input type="date" id="pt-datum-pruefer" aria-label="Datum (Prüfer)" style="flex:1;">
     </div>
     <canvas id="pt-sig-pruefer" class="signature" width="350" height="100"></canvas>
     <div class="sig-buttons">
