@@ -8,7 +8,8 @@
  *                 tipp, loesung: { 'index.html': '…' } }]
  * })
  * Texte: Absätze durch Leerzeile, Zeilen mit „- “ werden Listen, `code` und **fett** werden ausgezeichnet.
- * Helfer im Prüfcode: $(sel), $$(sel), txt(el), stil(el, eigenschaft), quelle(el[, attribut]) = Pfad wie im Code geschrieben.
+ * Helfer im Prüfcode: $(sel), $$(sel), txt(el), stil(el, eigenschaft), quelle(el[, attribut]) = Pfad wie im Code geschrieben,
+ *   regeln() = alle CSS-Regeln flach (auch in @media).
  * Prüfcode läuft in der abgeschotteten Vorschau (WebVorschau.pruefe) und gibt true oder einen Hinweistext zurück.
  * Braucht: basis.js, codeeditor.js, websprachen.js, webvorschau.js (und codeeditor.css, editor.css).
  */
@@ -34,7 +35,7 @@
   }
 
   // kleine Helfer für den Prüfcode: $('h1'), $$('li'), txt(element), stil(element, 'color')
-  const HELFER = "var $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }, txt = function (e) { return e ? e.textContent.replace(/\\s+/g, ' ').trim() : ''; }, stil = function (e, p) { return e ? getComputedStyle(e).getPropertyValue(p) : ''; }, quelle = function (e, a) { a = a || 'src'; return e ? e.getAttribute('data-original-' + a) || e.getAttribute(a) || '' : ''; };\n";
+  const HELFER = "var $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }, txt = function (e) { return e ? e.textContent.replace(/\\s+/g, ' ').trim() : ''; }, stil = function (e, p) { return e ? getComputedStyle(e).getPropertyValue(p) : ''; }, quelle = function (e, a) { a = a || 'src'; return e ? e.getAttribute('data-original-' + a) || e.getAttribute(a) || '' : ''; }, regeln = function () { var r = []; Array.prototype.forEach.call(document.styleSheets, function (b) { try { (function geh(l) { Array.prototype.forEach.call(l, function (q) { r.push(q); if (q.cssRules) geh(q.cssRules); }); })(b.cssRules); } catch (x) { /* fremd */ } }); return r; };\n";
   function starten(o) {
     const L = o.lektionen, ids = L.map(function (l) { return l.id; });
     // ---------- Zustand ----------
