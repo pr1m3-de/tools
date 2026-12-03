@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Originalgleichungen und vereinfachte Formeln im Vergleich – Formeln &amp; Rechner</title>
+  <meta name="description" content="Woher die Schulformeln kommen: über 100 Formeln aus Elektrotechnik, Mechanik, Wärme, Schwingungen, Astronomie, Quanten, Relativität und Mathematik neben ihrer allgemeinen Originalgleichung – mit allen Annahmen, die zur Vereinfachung nötig sind.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <script src="../assets/basis.js"></script>
+  <style>
+    .og-filter { display: grid; gap: 8px; margin-bottom: 10px; }
+    .og-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .og-chips button[aria-pressed="true"] { background: var(--akzent); color: #fff; border-color: var(--akzent); }
+    .og-filter input[type=search] { width: 100%; box-sizing: border-box; }
+    .og-zahl { color: var(--leise); font-size: .9rem; }
+    .og-liste { display: grid; gap: 12px; }
+    .og-karte { border: 1px solid var(--linie); border-radius: var(--rund); padding: 10px 14px 12px; background: var(--flaeche2); min-width: 0; }
+    .og-karte h3 { margin: 0 0 2px; font-size: 1.05rem; }
+    .og-karte .bereich { font-size: .78rem; color: var(--leise); text-transform: uppercase; letter-spacing: .04em; }
+    .og-vergleich { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px 12px; align-items: stretch; margin-top: 8px; }
+    .og-seite { border-radius: 10px; padding: 8px 10px; min-width: 0; }
+    .og-seite.original { background: var(--flaeche); border: 1px dashed var(--linie-stark); }
+    .og-seite.einfach { background: var(--ergebnis-flaeche); }
+    .og-seite .kopf { font-size: .78rem; color: var(--leise); margin: 0 0 4px; }
+    .og-seite .formelblock { overflow-x: auto; margin: 0; }
+    .og-seite p { margin: 4px 0 0; font-size: .82rem; color: var(--leise); }
+    .og-pfeil { display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: var(--akzent); }
+    .og-annahmen { margin: 8px 0 0; padding-left: 1.2em; font-size: .9rem; }
+    .og-annahmen li { margin: 2px 0; }
+    .og-fuss { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 6px; font-size: .85rem; }
+    .og-art { display: inline-block; font-size: .75rem; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--linie-stark); color: var(--leise); }
+    .og-arten { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 10px; }
+    .og-arten button { text-align: left; border: 1px solid var(--linie); border-radius: var(--rund); background: var(--flaeche2); padding: 10px 12px; color: var(--text); cursor: pointer; font: inherit; }
+    .og-arten button[aria-pressed="true"] { border-color: var(--akzent); box-shadow: inset 4px 0 0 var(--akzent); }
+    .og-arten b { display: block; margin-bottom: 2px; }
+    .og-arten span { font-size: .88rem; color: var(--leise); }
+    .og-ausgeblendet .og-annahmen { display: none; }
+    @media (max-width: 700px) { .og-seite .formelblock { font-size: .86em; } .og-vergleich { grid-template-columns: minmax(0, 1fr); } .og-pfeil { transform: rotate(90deg); height: 1.4em; } }
+    @media print { .og-filter, .og-arten { display: none; } .og-karte { break-inside: avoid; } }
+  </style>
+</head>
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite">
+    <section class="held">
+      <h1><span class="unterstrichen">Originalgleichungen</span> und vereinfachte Formeln</h1>
+      <p>Fast jede Formel aus Schule und Ausbildung ist ein Sonderfall einer allgemeineren Gleichung. Hier stehen beide nebeneinander: links die Originalgleichung, rechts die vereinfachte Formel, darunter die Annahmen, unter denen die Vereinfachung gilt. Wer die Annahmen kennt, weiß, wann die einfache Formel nicht mehr reicht.</p>
+    </section>
+
+    <section class="tafel" aria-labelledby="h-arten">
+      <h2 id="h-arten">Wie vereinfacht wird</h2>
+      <div class="og-arten" id="og-arten"></div>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-vergleich">
+      <h2 id="h-vergleich">Vergleich</h2>
+      <div class="og-filter">
+        <div class="og-chips" id="og-bereiche" role="group" aria-label="Bereich"></div>
+        <input type="search" id="og-suche" placeholder="Suchen, z. B. Pendel, Effektivwert, Kepler" aria-label="Formeln durchsuchen" data-nicht-merken>
+        <div class="og-chips">
+          <label><input type="checkbox" id="og-annahmen-an" checked> Annahmen zeigen</label>
+          <span class="og-zahl" id="og-zahl" role="status"></span>
+        </div>
+      </div>
+      <div class="og-liste formelsammlung" id="og-liste"></div>
+    </section>
+
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div class="faq">
+        <details><summary>Sind die vereinfachten Formeln falsch?</summary><p>Nein. Sie sind innerhalb ihrer Annahmen genau genug – oft auf Bruchteile eines Prozents. Falsch wird es erst, wenn man sie außerhalb anwendet: das Pendel mit 60° Ausschlag, ½ m v² bei 90 % der Lichtgeschwindigkeit oder P = U · I bei Strom mit Phasenverschiebung.</p></details>
+        <details><summary>Woran erkenne ich, dass eine Formel vereinfacht ist?</summary><p>An festen Zahlen (√2, 4,44, 9549, 13,6 eV), an fehlenden Zeitabhängigkeiten (Q = I · t statt Integral), an Großbuchstaben für Effektivwerte und an Wörtern wie „ideal“, „lang“, „klein“ oder „homogen“ in der Herleitung.</p></details>
+        <details><summary>Warum ist das Integral die „Originalform“?</summary><p>Viele Größen ändern sich mit der Zeit oder dem Ort. Das Integral summiert alle kleinen Anteile auf. Ist die Größe konstant, wird aus dem Integral ein einfaches Produkt: ∫ i dt = I · t.</p></details>
+        <details><summary>Was heißt „Grenzfall“?</summary><p>Eine allgemeine Formel geht in eine einfachere über, wenn eine Größe sehr klein oder sehr groß wird: Für v ≪ c wird aus der relativistischen Energie (γ − 1) m c² die bekannte ½ m v², für h ≪ R aus −G M m / r die Lageenergie m g h.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+
+  <script src="../assets/katex/katex.min.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const $ = function (id) { return document.getElementById(id); };
+    const kn = function (tag, k, t) { const e = document.createElement(tag); if (k) e.className = k; if (t !== undefined) e.textContent = t; return e; };
+    const ARTEN = {
+      konstant: ['Konstant statt veränderlich', 'Integral oder Ableitung wird zum Produkt oder Quotienten, weil sich eine Größe nicht ändert.'],
+      sinus: ['Sinus und Effektivwert', 'Augenblickswerte werden bei reiner Sinusform zu Effektiv- und Scheitelwerten.'],
+      klein: ['Kleine Größe vernachlässigt', 'Taylor-Näherung: sin x ≈ x, (1 + x)ⁿ ≈ 1 + n x, ein Summand fällt weg.'],
+      grenzfall: ['Grenzfall', 'v ≪ c, h ≪ R, A → ∞: die allgemeine Formel geht in die bekannte über.'],
+      symmetrie: ['Symmetrie und Geometrie', 'Langer Leiter, lange Spule, homogenes Feld, symmetrisches Netz: Integrale werden einfach.'],
+      ideal: ['Ideales Bauteil', 'Keine Verluste, keine Streuung, unendliche Verstärkung oder Permeabilität.'],
+      einheit: ['Zahlenwertgleichung', 'Konstanten und Einheiten werden in eine feste Zahl gezogen (9549, 4,44, 13,6 eV).']
+    };
+    const BEREICHE = ['Elektrotechnik', 'Mechanik', 'Wärme und Stoffe', 'Schwingungen und Licht', 'Gravitation und Kosmos', 'Atom und Quanten', 'Relativität', 'Mathematik'];
+    // [Bereich, Art, Name, Originalgesetz, Original-TeX, vereinfacht-TeX, Annahmen (;), Seite]
+    const D = [
+      // ---------- Elektrotechnik ----------
+      ['Elektrotechnik', 'konstant', 'Ladung', 'Ladung als Zeitintegral des Stroms', 'Q = \\int_{t_1}^{t_2} i(t)\\,dt', 'Q = I \\cdot t', 'Strom konstant während der Zeit t', 'elektro/grundgroessen.html'],
+      ['Elektrotechnik', 'konstant', 'Elektrische Arbeit', 'Arbeit als Integral der Augenblicksleistung', 'W = \\int u(t)\\, i(t)\\,dt', 'W = P \\cdot t', 'Leistung konstant (Gleichstrom oder Mittelwert über viele Perioden)', 'elektro/grundgroessen.html'],
+      ['Elektrotechnik', 'symmetrie', 'Ohmsches Gesetz', 'Ohmsches Gesetz in lokaler Form', '\\vec J = \\gamma \\cdot \\vec E', 'U = R \\cdot I', 'Homogener Leiter mit konstantem Querschnitt; Leitfähigkeit unabhängig von Feldstärke und Temperatur (linearer Widerstand)', 'elektro/ohmsches-gesetz.html'],
+      ['Elektrotechnik', 'symmetrie', 'Leiterwiderstand', 'Widerstand als Integral über die Leiterlänge', 'R = \\int_0^l \\frac{dx}{\\gamma(x)\\, A(x)}', 'R = \\frac{\\rho \\cdot l}{A}', 'Querschnitt und Material über die ganze Länge gleich; Gleichstrom (kein Skineffekt)', 'elektro/grundgroessen.html'],
+      ['Elektrotechnik', 'klein', 'Widerstand bei Erwärmung', 'Temperaturabhängigkeit mit quadratischem Glied', 'R_\\vartheta = R_{20}\\,\\left(1 + \\alpha\\,\\Delta\\vartheta + \\beta\\,\\Delta\\vartheta^2\\right)', 'R_\\text{w} = R_\\text{k} \\cdot (1 + \\alpha \\cdot \\Delta\\vartheta)', 'Temperaturänderung so klein, dass β · Δϑ² vernachlässigbar ist (bei Kupfer bis etwa 200 °C)', 'elektro/grundgroessen.html'],
+      ['Elektrotechnik', 'symmetrie', 'Stromdichte', 'Strom als Fluss der Stromdichte', 'I = \\iint_A \\vec J \\cdot d\\vec A', 'J = \\frac{I}{A}', 'Strom gleichmäßig über den Querschnitt verteilt, senkrecht zur Fläche', 'elektro/grundgroessen.html'],
+      ['Elektrotechnik', 'konstant', 'Elektrische Leistung', 'Mittelwert der Augenblicksleistung', 'P = \\frac{1}{T}\\int_0^T u(t)\\, i(t)\\,dt', 'P = U \\cdot I', 'Gleichstrom, oder Wechselstrom an rein ohmscher Last mit Effektivwerten', 'elektro/ohmsches-gesetz.html'],
+      ['Elektrotechnik', 'konstant', 'Knotenregel', 'Kontinuitätsgleichung (Ladungserhaltung)', '\\oint_A \\vec J \\cdot d\\vec A = -\\frac{dQ}{dt}', '\\sum I_k = 0', 'Im Knoten wird keine Ladung gespeichert (quasistationär)', 'elektro/ohmsches-gesetz.html'],
+      ['Elektrotechnik', 'konstant', 'Maschenregel', 'Induktionsgesetz (Maxwell) für den Umlauf', '\\oint \\vec E \\cdot d\\vec s = -\\frac{d\\Phi}{dt}', '\\sum U_k = 0', 'Kein sich ändernder Magnetfluss durch die Masche; Felder nur in den Bauteilen (konzentrierte Bauelemente)', 'elektro/ohmsches-gesetz.html'],
+      ['Elektrotechnik', 'symmetrie', 'Magnetfeld eines langen Leiters', 'Durchflutungsgesetz (Ampère–Maxwell)', '\\oint \\vec B \\cdot d\\vec s = \\mu_0 \\left(I + \\varepsilon_0 \\frac{d\\Phi_E}{dt}\\right)', 'B = \\frac{\\mu_0 \\cdot I}{2 \\pi \\cdot r}', 'Unendlich langer, gerader Leiter (Feldlinien sind Kreise); kein Verschiebungsstrom; Umgebung Luft', 'elektro/elektromagnetismus.html'],
+      ['Elektrotechnik', 'symmetrie', 'Magnetfeld einer langen Spule', 'Durchflutungsgesetz', '\\oint \\vec H \\cdot d\\vec s = N \\cdot I', 'B = \\mu_0 \\cdot \\mu_\\text{r} \\cdot \\frac{N \\cdot I}{l}', 'Spule lang gegen ihren Durchmesser; Feld innen homogen, außen vernachlässigt; μr konstant (keine Sättigung)', 'elektro/elektromagnetismus.html'],
+      ['Elektrotechnik', 'symmetrie', 'Kraft auf einen Leiter', 'Kraft auf ein Stromelement', 'd\\vec F = I \\cdot d\\vec l \\times \\vec B', 'F = B \\cdot I \\cdot l \\cdot z', 'Gerade Leiter senkrecht zu einem homogenen Feld; z gleich durchflossene Leiter', 'elektro/elektromagnetismus.html'],
+      ['Elektrotechnik', 'symmetrie', 'Lorentzkraft', 'Lorentzkraft mit elektrischem und magnetischem Feld', '\\vec F = q \\left(\\vec E + \\vec v \\times \\vec B\\right)', 'F_\\text{L} = q \\cdot v \\cdot B', 'Kein elektrisches Feld; Geschwindigkeit senkrecht zum Magnetfeld', 'elektro/elektromagnetismus.html'],
+      ['Elektrotechnik', 'symmetrie', 'Magnetischer Fluss', 'Fluss als Flächenintegral', '\\Phi = \\iint_A \\vec B \\cdot d\\vec A', '\\Phi = B \\cdot A \\cdot \\cos\\alpha', 'Homogenes Feld über eine ebene Fläche', 'elektro/elektromagnetismus.html'],
+      ['Elektrotechnik', 'konstant', 'Induktionsgesetz', 'Faradaysches Gesetz (Maxwell)', '\\oint \\vec E \\cdot d\\vec s = -\\frac{d}{dt}\\iint \\vec B \\cdot d\\vec A', 'u_\\text{i} = -N \\cdot \\frac{\\Delta \\Phi}{\\Delta t}', 'Gleicher Fluss durch alle N Windungen; Fluss ändert sich gleichmäßig (Differenzen statt Ableitung)', 'elektro/elektromagnetismus.html'],
+      ['Elektrotechnik', 'symmetrie', 'Bewegter Leiter', 'Bewegungsinduktion', 'u_\\text{i} = \\oint \\left(\\vec v \\times \\vec B\\right) \\cdot d\\vec l', 'u_\\text{i} = B \\cdot l \\cdot v', 'Gerader Leiter, Bewegung, Feld und Leiter stehen senkrecht aufeinander; homogenes Feld', 'elektro/elektromagnetismus.html'],
+      ['Elektrotechnik', 'sinus', 'Generator', 'Induktion in einer rotierenden Spule', 'u(t) = -N \\frac{d}{dt}\\left(B A \\cos\\omega t\\right) = N B A \\omega \\sin\\omega t', '\\hat{u} = N \\cdot B \\cdot A \\cdot \\omega', 'Konstante Drehzahl im homogenen Feld; nur der Scheitelwert wird betrachtet', 'elektro/elektromagnetismus.html'],
+      ['Elektrotechnik', 'symmetrie', 'Plattenkondensator', 'Kapazität aus Feldintegralen (Gauß)', 'C = \\frac{\\oint \\vec D \\cdot d\\vec A}{\\int \\vec E \\cdot d\\vec s}', 'C = \\frac{\\varepsilon_0 \\cdot \\varepsilon_\\text{r} \\cdot A}{d}', 'Plattenabstand klein gegen die Plattengröße (Randfeld vernachlässigt); Dielektrikum füllt den Raum ganz', 'elektro/kondensator.html'],
+      ['Elektrotechnik', 'symmetrie', 'Elektrische Feldstärke', 'Feld als Gradient des Potenzials', '\\vec E = -\\nabla\\varphi', 'E = \\frac{U}{d}', 'Homogenes Feld zwischen parallelen Platten', 'elektro/kondensator.html'],
+      ['Elektrotechnik', 'ideal', 'Energie im Kondensator', 'Feldenergie im Volumen', 'W = \\tfrac{1}{2}\\iiint \\vec E \\cdot \\vec D\\,dV = \\int_0^Q u\\,dq', 'W = \\tfrac{1}{2} \\cdot C \\cdot U^2', 'Kapazität unabhängig von der Spannung (lineares Dielektrikum)', 'elektro/kondensator.html'],
+      ['Elektrotechnik', 'konstant', 'Kondensator laden', 'Differenzialgleichung des RC-Glieds', 'R C \\frac{du_C}{dt} + u_C = u(t)', 'u_C = U \\cdot \\left(1 - e^{-t/\\tau}\\right)', 'Spannung springt bei t = 0 auf einen konstanten Wert U; Kondensator anfangs leer; R und C konstant', 'elektro/kondensator.html'],
+      ['Elektrotechnik', 'konstant', 'Kondensator entladen', 'Differenzialgleichung des RC-Glieds', 'R C \\frac{du_C}{dt} + u_C = 0', 'u_C = U_0 \\cdot e^{-t/\\tau}', 'Entladung über konstanten Widerstand ab Anfangsspannung U₀', 'elektro/kondensator.html'],
+      ['Elektrotechnik', 'sinus', 'Kapazitiver Blindwiderstand', 'Strom-Spannungs-Beziehung am Kondensator', 'i = C \\cdot \\frac{du}{dt}', 'X_C = \\frac{1}{\\omega \\cdot C}', 'Sinusförmige Spannung, eingeschwungener Zustand; nur Beträge (90° Phasenverschiebung getrennt)', 'elektro/wechselstrom.html'],
+      ['Elektrotechnik', 'sinus', 'Induktiver Blindwiderstand', 'Strom-Spannungs-Beziehung an der Spule', 'u = L \\cdot \\frac{di}{dt}', 'X_L = \\omega \\cdot L', 'Sinusförmiger Strom, eingeschwungener Zustand; Wicklungswiderstand vernachlässigt', 'elektro/wechselstrom.html'],
+      ['Elektrotechnik', 'sinus', 'Effektivwert', 'Quadratischer Mittelwert', 'U = \\sqrt{\\frac{1}{T}\\int_0^T u^2(t)\\,dt}', 'U = \\frac{\\hat{u}}{\\sqrt{2}}', 'Rein sinusförmige Spannung ohne Oberschwingungen und ohne Gleichanteil', 'elektro/wechselstrom.html'],
+      ['Elektrotechnik', 'sinus', 'Gleichrichtwert', 'Mittelwert des Betrags', '\\bar{U} = \\frac{1}{T}\\int_0^T |u(t)|\\,dt', '\\bar{U} = \\frac{2}{\\pi} \\cdot \\hat{U}_\\text{a}', 'Sinusform, Zweiweggleichrichtung ohne Glättung', 'elektro/halbleiter.html'],
+      ['Elektrotechnik', 'sinus', 'Wirkleistung bei Wechselstrom', 'Mittelwert der Augenblicksleistung', 'P = \\frac{1}{T}\\int_0^T u(t)\\, i(t)\\,dt', 'P = U \\cdot I \\cdot \\cos\\varphi', 'Spannung und Strom sinusförmig mit gleicher Frequenz (keine Oberschwingungen)', 'elektro/wechselstrom.html'],
+      ['Elektrotechnik', 'sinus', 'Scheinleistung', 'Leistungsdreieck mit Verzerrungsblindleistung', 'S^2 = P^2 + Q^2 + D^2', 'S = \\sqrt{P^2 + Q^2}', 'Keine Oberschwingungen (D = 0), z. B. ohne Netzteile, Frequenzumrichter, LED-Treiber', 'elektro/wechselstrom.html'],
+      ['Elektrotechnik', 'sinus', 'Impedanz der Reihenschaltung', 'Komplexer Widerstand', '\\underline{Z} = R + j\\left(\\omega L - \\frac{1}{\\omega C}\\right)', 'Z = \\sqrt{R^2 + (X_L - X_C)^2}', 'Nur der Betrag; ideale Bauteile (L ohne Wicklungswiderstand, C ohne Verluste)', 'elektro/wechselstrom.html'],
+      ['Elektrotechnik', 'ideal', 'Resonanzfrequenz', 'Bedingung: Blindanteil der Impedanz null', '\\operatorname{Im}\\underline{Z}(\\omega_0) = 0', 'f_0 = \\frac{1}{2\\pi\\sqrt{L \\cdot C}}', 'Verlustfreie Bauteile; beim realen Parallelkreis mit Spulenwiderstand liegt die Resonanz etwas tiefer', 'elektro/wechselstrom.html'],
+      ['Elektrotechnik', 'sinus', 'Tiefpass', 'Komplexe Übertragungsfunktion', '\\frac{\\underline{U}_\\text{a}}{\\underline{U}_\\text{e}} = \\frac{1}{1 + j\\omega R C}', '\\frac{U_\\text{a}}{U_\\text{e}} = \\frac{1}{\\sqrt{1 + (f / f_\\text{g})^2}}', 'Nur Betrag; Ausgang unbelastet; sinusförmige Eingangsspannung', 'elektro/wechselstrom.html'],
+      ['Elektrotechnik', 'symmetrie', 'Verkettungsfaktor', 'Differenz zweier Strangspannungszeiger', '\\underline{U}_{12} = \\underline{U}_1 - \\underline{U}_2', 'U = \\sqrt{3} \\cdot U_\\text{Str}', 'Symmetrisches Netz: gleiche Beträge, 120° Phasenabstand', 'elektro/drehstrom.html'],
+      ['Elektrotechnik', 'symmetrie', 'Drehstromleistung', 'Summe der Strangleistungen', 'P = \\sum_{k=1}^{3} U_{\\text{Str},k}\\, I_{\\text{Str},k} \\cos\\varphi_k', 'P = \\sqrt{3} \\cdot U \\cdot I \\cdot \\cos\\varphi', 'Symmetrische Last in allen drei Strängen, symmetrische Spannungen, Sinusform', 'elektro/drehstrom.html'],
+      ['Elektrotechnik', 'sinus', 'Neutralleiterstrom', 'Zeigersumme der Leiterströme', '\\underline{I}_\\text{N} = \\underline{I}_1 + \\underline{I}_2 + \\underline{I}_3', 'I_\\text{N} = \\sqrt{I_1^2 + I_2^2 + I_3^2 - I_1 I_2 - I_2 I_3 - I_3 I_1}', 'Rein ohmsche Lasten (Ströme in Phase mit ihren Strangspannungen); symmetrische Spannungen; keine Oberschwingungen', 'elektro/drehstrom.html'],
+      ['Elektrotechnik', 'einheit', 'Drehmoment aus Leistung', 'Leistung bei Drehung', 'P = M \\cdot \\omega = M \\cdot 2\\pi n', 'M = \\frac{9\\,549 \\cdot P}{n}', 'Zahlenwertgleichung: P in kW, n in 1/min, M in Nm (9549 = 60 000 / 2π)', 'elektro/drehfeldmaschinen.html'],
+      ['Elektrotechnik', 'einheit', 'Synchrone Drehzahl', 'Drehfelddrehzahl in Umdrehungen je Sekunde', 'n_0 = \\frac{f}{p}', 'n_0 = \\frac{60 \\cdot f}{p}', 'Drehzahl in 1/min statt 1/s', 'elektro/drehfeldmaschinen.html'],
+      ['Elektrotechnik', 'ideal', 'Synchronmaschine', 'Drehmoment mit Reluktanzanteil', 'M = \\frac{3 U U_\\text{p}}{\\omega X_d}\\sin\\vartheta + \\frac{3 U^2}{2\\omega}\\left(\\frac{1}{X_q} - \\frac{1}{X_d}\\right)\\sin 2\\vartheta', 'M = M_\\text{k} \\cdot \\sin\\vartheta', 'Vollpolmaschine (X_d = X_q, Reluktanzanteil fällt weg); Ständerwiderstand vernachlässigt', 'elektro/drehfeldmaschinen.html'],
+      ['Elektrotechnik', 'symmetrie', 'Drehfeld aus drei Strängen', 'Überlagerung der Strangdurchflutungen', '\\Theta(\\alpha, t) = \\sum_{k=0}^{2} \\hat{\\Theta} \\cos\\!\\left(\\omega t - \\tfrac{2\\pi k}{3}\\right) \\cos\\!\\left(\\alpha - \\tfrac{2\\pi k}{3}\\right)', '\\Theta_\\text{res} = \\tfrac{3}{2} \\cdot \\hat{\\Theta}_\\text{Strang}', 'Sinusförmig verteilte Wicklungen, symmetrische Ströme; Oberwellen der Wicklung vernachlässigt', 'elektro/drehfeldmaschinen.html'],
+      ['Elektrotechnik', 'klein', 'Brummspannung', 'Entladung des Ladekondensators', '\\Delta U = \\hat{U}\\left(1 - e^{-\\Delta t / (R C)}\\right),\\quad \\Delta t \\approx \\frac{1}{2f}', '\\Delta U = \\frac{I}{2 \\cdot f \\cdot C}', 'Kleine Welligkeit (Entladung linear angenähert, e^{−x} ≈ 1 − x); Ladezeit vernachlässigt; Zweiweggleichrichter', 'elektro/halbleiter.html'],
+      ['Elektrotechnik', 'ideal', 'Diode im Gleichrichter', 'Shockley-Kennlinie', 'I = I_\\text{S} \\cdot \\left(e^{U/(n U_\\text{T})} - 1\\right)', '\\hat{U}_\\text{a} = \\hat{U} - 2 \\cdot U_\\text{F},\\quad U_\\text{F} \\approx 0{,}7\\,\\text{V}', 'Durchlassspannung als konstant angenommen (Ströme im üblichen Bereich, Silizium)', 'elektro/halbleiter.html'],
+      ['Elektrotechnik', 'ideal', 'Transformator: Spannungen', 'Spannungsgleichungen mit Widerstand und Streuung', 'u_1 = R_1 i_1 + L_{\\sigma 1}\\frac{di_1}{dt} + N_1 \\frac{d\\Phi}{dt}', '\\ddot{u} = \\frac{U_1}{U_2} = \\frac{N_1}{N_2}', 'Wicklungswiderstände und Streuung vernachlässigt (idealer Transformator, gut im Leerlauf)', 'elektro/transformator.html'],
+      ['Elektrotechnik', 'ideal', 'Transformator: Ströme', 'Durchflutung im Kern', 'N_1 i_1 - N_2 i_2 = \\Phi \\cdot R_\\text{m}', '\\ddot{u} = \\frac{I_2}{I_1}', 'Magnetisierungsstrom vernachlässigt (Kern mit sehr großer Permeabilität, R_m → 0)', 'elektro/transformator.html'],
+      ['Elektrotechnik', 'einheit', 'Transformator-Hauptgleichung', 'Induktionsgesetz für die Windung', 'u = N \\frac{d\\Phi}{dt},\\quad \\Phi = \\hat{B} A_\\text{Fe} \\sin\\omega t', 'U = 4{,}44 \\cdot f \\cdot N \\cdot \\hat{B} \\cdot A_\\text{Fe}', 'Sinusform; Flussdichte im ganzen Kern gleich; 4,44 = 2π / √2', 'elektro/transformator.html'],
+      ['Elektrotechnik', 'ideal', 'Stromwandler', 'Durchflutungsgleichgewicht mit Magnetisierung', 'N_1 \\underline{I}_1 = N_2 \\underline{I}_2 + N_1 \\underline{I}_\\mu', 'I_1 \\cdot N_1 = I_2 \\cdot N_2', 'Magnetisierungsstrom vernachlässigt (Bürde im zulässigen Bereich)', 'elektro/kleintransformatoren.html'],
+      ['Elektrotechnik', 'ideal', 'Transistor', 'Ebers-Moll-Modell', 'I_C = \\alpha_F I_\\text{ES}\\left(e^{U_{BE}/U_T} - 1\\right) - I_\\text{CS}\\left(e^{U_{BC}/U_T} - 1\\right)', 'I_C = B \\cdot I_B', 'Aktiver Bereich (Basis-Kollektor-Diode gesperrt); Stromverstärkung als konstant angenommen', 'elektro/transistor-opv.html'],
+      ['Elektrotechnik', 'grenzfall', 'Invertierender Verstärker', 'Verstärkung mit endlicher Leerlaufverstärkung A₀', 'V = -\\frac{R_2}{R_1} \\cdot \\frac{1}{1 + \\frac{1}{A_0}\\left(1 + \\frac{R_2}{R_1}\\right)}', 'V = -\\frac{R_2}{R_1}', 'Idealer OPV: A₀ → ∞ (praktisch 10⁵ und mehr)', 'elektro/transistor-opv.html'],
+      ['Elektrotechnik', 'grenzfall', 'Nichtinvertierender Verstärker', 'Verstärkung mit endlicher Leerlaufverstärkung A₀', 'V = \\frac{1 + \\frac{R_2}{R_1}}{1 + \\frac{1}{A_0}\\left(1 + \\frac{R_2}{R_1}\\right)}', 'V = 1 + \\frac{R_2}{R_1}', 'Idealer OPV: A₀ → ∞', 'elektro/transistor-opv.html'],
+      ['Elektrotechnik', 'konstant', 'Klemmenspannung des Akkus', 'Ersatzschaltung mit RC-Glied', 'U_\\text{K}(t) = U_0(\\text{SoC}, \\vartheta) - I R_0 - I R_1 \\left(1 - e^{-t/\\tau}\\right)', 'U_\\text{K} = U_0 - I \\cdot R_\\text{i}', 'Eingeschwungen (t ≫ τ, R_i = R₀ + R₁); Leerlaufspannung konstant über die betrachtete Zeit', 'elektro/akku-laden-entladen.html'],
+      ['Elektrotechnik', 'konstant', 'Energie des Akkus', 'Integral der Spannung über die Ladung', 'W = \\int_0^{C} U_\\text{K}(Q)\\,dQ', 'W = U_\\text{N} \\cdot C', 'Mittlere Spannung während der Entladung gleich der Nennspannung', 'elektro/akku-laden-entladen.html'],
+      ['Elektrotechnik', 'konstant', 'Ladezeit', 'Zeitintegral über den Ladestrom', 't = \\int_{\\text{SoC}_1}^{\\text{SoC}_2} \\frac{C\\,d\\,\\text{SoC}}{\\eta\\, I(t)}', 't \\approx \\frac{C \\cdot \\Delta\\text{SoC}}{I \\cdot \\eta}', 'Konstanter Ladestrom (CC-Phase); langsame Konstantspannungsphase am Ende vernachlässigt', 'elektro/akku-laden-entladen.html'],
+      // ---------- Mechanik ----------
+      ['Mechanik', 'konstant', 'Grundgesetz der Dynamik', 'Kraft als Impulsänderung (Newton)', '\\vec F = \\frac{d\\vec p}{dt}', 'F = m \\cdot a', 'Masse konstant (nicht bei Raketen oder Förderbändern); v ≪ c', 'mechanik/energie-impuls.html'],
+      ['Mechanik', 'grenzfall', 'Gewichtskraft', 'Gravitationsgesetz', 'F = G \\cdot \\frac{m \\cdot M_\\text{E}}{(R_\\text{E} + h)^2}', 'F_\\text{G} = m \\cdot g', 'Höhe klein gegen den Erdradius (h ≪ 6371 km); g ≈ 9,81 m/s² (ohne Fliehkraft und Abplattung)', 'mechanik/kraefte.html'],
+      ['Mechanik', 'grenzfall', 'Lageenergie', 'Potenzielle Energie im Gravitationsfeld', 'E_\\text{pot} = -\\frac{G M_\\text{E} m}{R_\\text{E} + h} + \\frac{G M_\\text{E} m}{R_\\text{E}}', 'E_\\text{pot} = m g h', 'h ≪ R_E (Taylor-Näherung 1/(R + h) ≈ (1 − h/R)/R)', 'mechanik/energie-impuls.html'],
+      ['Mechanik', 'grenzfall', 'Bewegungsenergie', 'Relativistische kinetische Energie', 'E_\\text{kin} = (\\gamma - 1)\\, m c^2', 'E_\\text{kin} = \\tfrac{1}{2} m v^2', 'v ≪ c (γ ≈ 1 + v²/(2c²)); unter 10 % der Lichtgeschwindigkeit Fehler unter 1 %', 'mechanik/energie-impuls.html'],
+      ['Mechanik', 'grenzfall', 'Impuls', 'Relativistischer Impuls', '\\vec p = \\gamma\\, m \\vec v', 'p = m \\cdot v', 'v ≪ c (γ ≈ 1)', 'mechanik/energie-impuls.html'],
+      ['Mechanik', 'ideal', 'Fallgeschwindigkeit', 'Energiebilanz mit Reibung', '\\tfrac{1}{2} m v^2 = m g h - W_\\text{Reibung}', 'v = \\sqrt{2 g h}', 'Keine Reibung und kein Luftwiderstand; Start aus der Ruhe', 'mechanik/energie-impuls.html'],
+      ['Mechanik', 'konstant', 'Bremsweg', 'Bewegungsgleichung mit veränderlicher Verzögerung', 's_\\text{B} = \\int_0^{t_\\text{B}} v(t)\\,dt,\\quad \\frac{dv}{dt} = -a(t)', 's_\\text{B} = \\frac{v^2}{2 \\cdot a}', 'Verzögerung während der ganzen Bremsung konstant', 'mechanik/anhalteweg.html'],
+      ['Mechanik', 'einheit', 'Faustformel Bremsweg', 'Bremsweg bei konstanter Verzögerung', 's_\\text{B} = \\frac{v^2}{2 a}', 's_\\text{B} = \\left(\\frac{v}{10}\\right)^2', 'v in km/h, s in m; entspricht a ≈ 3,86 m/s² (normale Bremsung, nicht Vollbremsung)', 'mechanik/anhalteweg.html'],
+      ['Mechanik', 'ideal', 'Verzögerung durch Haftreibung', 'Kräftebilanz beim Bremsen', 'm a = \\mu\\, m g \\cos\\alpha \\pm m g \\sin\\alpha + \\tfrac{1}{2}\\rho c_w A v^2', 'a = \\mu \\cdot g', 'Ebene Straße, Luftwiderstand vernachlässigt, alle Räder bremsen an der Haftgrenze', 'mechanik/anhalteweg.html'],
+      ['Mechanik', 'ideal', 'Wurfbahn', 'Bewegungsgleichung mit Luftwiderstand', 'm \\frac{d\\vec v}{dt} = m \\vec g - k\\,|\\vec v|\\,\\vec v', 'y = h + v_0 \\sin\\alpha \\cdot t - \\tfrac{1}{2} g t^2', 'Kein Luftwiderstand; g konstant; ebene Erde', 'mechanik/wurf.html'],
+      ['Mechanik', 'symmetrie', 'Wurfweite', 'Bahngleichung für beliebige Abwurfhöhe', 'x = \\frac{v_0 \\cos\\alpha}{g}\\left(v_0 \\sin\\alpha + \\sqrt{v_0^2 \\sin^2\\alpha + 2 g h}\\right)', 'x = \\frac{v_0^2 \\cdot \\sin(2\\alpha)}{g}', 'Abwurf und Aufprall auf gleicher Höhe (h = 0); ohne Luftwiderstand', 'mechanik/wurf.html'],
+      ['Mechanik', 'konstant', 'Fahrwiderstand', 'Fahrwiderstand mit Beschleunigung', 'F_\\text{W} = m g (c_r \\cos\\alpha + \\sin\\alpha) + \\tfrac{1}{2}\\rho c_w A v^2 + e_i\\, m a', 'F_\\text{W} = m g (c_r \\cos\\alpha + \\sin\\alpha) + \\tfrac{1}{2} \\rho\\, c_w A\\, v^2', 'Gleichförmige Fahrt (a = 0); kein Wind', 'mechanik/gangschaltung.html'],
+      ['Mechanik', 'symmetrie', 'Hebelgesetz', 'Momentengleichgewicht', '\\sum \\vec M = \\sum \\vec r_i \\times \\vec F_i = 0', 'F_1 \\cdot l_1 = F_2 \\cdot l_2', 'Kräfte stehen senkrecht auf dem Hebel (sonst Hebelarm = l · sin α); Hebel in Ruhe', 'mechanik/flaschenzug-anschlagmittel.html'],
+      ['Mechanik', 'ideal', 'Flaschenzug', 'Energiebilanz mit Wirkungsgrad', 'F \\cdot s \\cdot \\eta_\\text{ges} = G \\cdot h,\\quad s = n \\cdot h', 'F = \\frac{G}{n}', 'Reibungsfreie Rollen (η = 1), masselose Seile und Rollen', 'mechanik/flaschenzug-anschlagmittel.html'],
+      ['Mechanik', 'symmetrie', 'Resultierende zweier Kräfte', 'Kosinussatz im Kräfteparallelogramm', 'F = \\sqrt{F_1^2 + F_2^2 + 2 F_1 F_2 \\cos\\alpha}', 'F = \\sqrt{F_1^2 + F_2^2}', 'Kräfte stehen senkrecht zueinander (α = 90°)', 'mechanik/kraefte.html'],
+      ['Mechanik', 'ideal', 'Reibungskraft', 'Reibung allgemein (geschwindigkeits- und flächenabhängig)', 'F_\\text{R} = \\mu(v, p, \\vartheta) \\cdot F_\\text{N}', 'F_\\text{R} = \\mu \\cdot F_\\text{N}', 'Coulombsche Reibung: trockene Flächen, μ unabhängig von Fläche und Geschwindigkeit', 'mechanik/kraefte.html'],
+      ['Mechanik', 'ideal', 'Drehmoment am Getriebeabtrieb', 'Leistungsbilanz mit Verlusten', 'M_2 \\omega_2 = \\eta \\cdot M_1 \\omega_1', 'M_2 = M_1 \\cdot i', 'Verlustfreies Getriebe (η = 1), i = ω₁/ω₂', 'mechanik/zahnradgetriebe.html'],
+      ['Mechanik', 'konstant', 'Kraftstoß', 'Impulsänderung als Zeitintegral der Kraft', '\\Delta p = \\int F(t)\\,dt', 'F \\cdot \\Delta t = \\Delta p', 'Konstante Kraft – oder F als mittlere Kraft während des Stoßes', 'mechanik/energie-impuls.html'],
+      // ---------- Wärme ----------
+      ['Wärme und Stoffe', 'konstant', 'Wärme beim Erwärmen', 'Wärme mit temperaturabhängiger Wärmekapazität', 'Q = m \\int_{\\vartheta_1}^{\\vartheta_2} c(\\vartheta)\\,d\\vartheta', 'Q = c \\cdot m \\cdot \\Delta\\vartheta', 'c im Temperaturbereich konstant; kein Phasenübergang', 'physik/aggregatzustaende.html'],
+      ['Wärme und Stoffe', 'ideal', 'Mischungstemperatur', 'Energiebilanz mit Verlusten', 'c_1 m_1 (\\vartheta_1 - \\vartheta_\\text{m}) = c_2 m_2 (\\vartheta_\\text{m} - \\vartheta_2) + Q_\\text{Verlust}', '\\vartheta_\\text{m} = \\frac{c_1 m_1 \\vartheta_1 + c_2 m_2 \\vartheta_2}{c_1 m_1 + c_2 m_2}', 'Keine Wärmeverluste an Gefäß und Umgebung; kein Phasenübergang', 'physik/aggregatzustaende.html'],
+      ['Wärme und Stoffe', 'symmetrie', 'Wärmeleitung', 'Fouriersches Gesetz', '\\vec q = -\\lambda \\cdot \\nabla\\vartheta', '\\Phi = \\frac{\\lambda \\cdot A \\cdot \\Delta\\vartheta}{d}', 'Stationär, ebene Wand, Wärmestrom nur senkrecht zur Wand, λ konstant', 'physik/waermeuebertragung.html'],
+      ['Wärme und Stoffe', 'konstant', 'Konvektion', 'Örtlicher Wärmeübergang', '\\Phi = \\iint_A h(x)\\,\\left(\\vartheta_\\text{W}(x) - \\vartheta_\\infty\\right)\\,dA', '\\Phi = h \\cdot A \\cdot \\Delta\\vartheta', 'Mittlerer Wärmeübergangskoeffizient h und gleiche Wandtemperatur über die ganze Fläche', 'physik/waermeuebertragung.html'],
+      ['Wärme und Stoffe', 'konstant', 'Stefan-Boltzmann-Gesetz', 'Plancksches Strahlungsgesetz über alle Wellenlängen integriert', 'P = A \\pi \\int_0^\\infty \\frac{2 h c^2}{\\lambda^5} \\frac{d\\lambda}{e^{h c/(\\lambda k T)} - 1}', 'P = \\sigma A T^4', 'Schwarzer Strahler, gleichmäßige Oberflächentemperatur; beim grauen Körper zusätzlich ε', 'physik/sterne-strahlung.html'],
+      ['Wärme und Stoffe', 'konstant', 'Wiensches Verschiebungsgesetz', 'Maximum der Planck-Kurve', '\\frac{\\partial B_\\lambda}{\\partial \\lambda} = 0', '\\lambda_\\text{max} \\cdot T = 2{,}898 \\cdot 10^{-3}\\,\\text{m K}', 'Schwarzer Strahler; Lösung der transzendenten Gleichung als feste Zahl', 'physik/waermeuebertragung.html'],
+      ['Wärme und Stoffe', 'konstant', 'Druck', 'Druck als Kraft je Flächenelement', 'p = \\frac{dF_\\perp}{dA}', 'p = \\frac{F}{A}', 'Kraft gleichmäßig über die Fläche verteilt und senkrecht dazu', 'physik/druck-auftrieb.html'],
+      ['Wärme und Stoffe', 'konstant', 'Schweredruck', 'Hydrostatische Grundgleichung', '\\frac{dp}{dz} = -\\rho(z) \\cdot g(z)', 'p = \\rho \\cdot g \\cdot h', 'Inkompressible Flüssigkeit (ρ konstant), g konstant; nicht für die Luft (dort Barometrische Höhenformel)', 'physik/druck-auftrieb.html'],
+      ['Wärme und Stoffe', 'konstant', 'Auftrieb', 'Druckkraft über die Oberfläche des Körpers', '\\vec F_A = -\\oint_A p\\, d\\vec A', 'F_A = \\rho_\\text{Fl} \\cdot g \\cdot V', 'Ruhende Flüssigkeit mit konstanter Dichte (folgt mit dem Satz von Gauß)', 'physik/druck-auftrieb.html'],
+      // ---------- Schwingungen und Licht ----------
+      ['Schwingungen und Licht', 'klein', 'Fadenpendel', 'Bewegungsgleichung des mathematischen Pendels', '\\ddot{\\theta} + \\frac{g}{l} \\sin\\theta = 0', 'T = 2\\pi \\sqrt{\\frac{l}{g}}', 'Kleine Auslenkung (sin θ ≈ θ; bei 10° Fehler 0,2 %, bei 30° 1,7 %); Punktmasse an masselosem Faden; ohne Dämpfung', 'physik/schwingungen-wellen.html'],
+      ['Schwingungen und Licht', 'ideal', 'Federpendel', 'Gedämpfte Schwingungsgleichung', 'm \\ddot{x} + b \\dot{x} + D x = 0', 'T = 2\\pi \\sqrt{\\frac{m}{D}}', 'Keine Dämpfung (b = 0); masselose Feder; lineares Federgesetz', 'physik/schwingungen-wellen.html'],
+      ['Schwingungen und Licht', 'klein', 'Gedämpfte Schwingung', 'Lösung der Schwingungsgleichung', '\\ddot{x} + 2\\delta \\dot{x} + \\omega_0^2 x = 0', 'x(t) = \\hat{x} \\cdot e^{-\\delta t} \\cos(\\omega_d t)', 'Schwache Dämpfung (δ < ω₀, Schwingfall), Start aus der Ruhe mit Phase vernachlässigt', 'physik/schwingungen-wellen.html'],
+      ['Schwingungen und Licht', 'symmetrie', 'Wellengleichung', 'Wellengleichung', '\\frac{\\partial^2 y}{\\partial t^2} = c^2 \\frac{\\partial^2 y}{\\partial x^2}', 'c = \\lambda \\cdot f', 'Harmonische Welle y = ŷ sin(kx − ωt) mit c = ω/k; keine Dispersion', 'physik/schwingungen-wellen.html'],
+      ['Schwingungen und Licht', 'klein', 'Schallgeschwindigkeit in Luft', 'Schall im idealen Gas', 'c = \\sqrt{\\frac{\\kappa R T}{M}}', 'c \\approx 331{,}3\\,\\tfrac{\\text{m}}{\\text{s}} \\cdot \\sqrt{1 + \\frac{\\vartheta}{273{,}15\\,°\\text{C}}}', 'Trockene Luft als ideales Gas (κ = 1,4, M = 29 g/mol); Feuchte vernachlässigt', 'physik/schwingungen-wellen.html'],
+      ['Schwingungen und Licht', 'klein', 'Doppler-Effekt bei kleiner Geschwindigkeit', 'Doppler-Effekt für Schall', 'f\' = f \\cdot \\frac{c + v_B}{c - v_Q}', 'f\' \\approx f \\cdot \\left(1 + \\frac{v_B + v_Q}{c}\\right)', 'Geschwindigkeiten klein gegen die Schallgeschwindigkeit; Bewegung auf der Verbindungslinie', 'physik/schwingungen-wellen.html'],
+      ['Schwingungen und Licht', 'symmetrie', 'Reflexion bei senkrechtem Einfall', 'Fresnelsche Formeln', 'R_\\perp = \\left(\\frac{n_1 \\cos\\alpha - n_2 \\cos\\beta}{n_1 \\cos\\alpha + n_2 \\cos\\beta}\\right)^2', 'R = \\left(\\frac{n_1 - n_2}{n_1 + n_2}\\right)^2', 'Senkrechter Einfall (α = β = 0); nicht absorbierende Stoffe', 'physik/optik.html'],
+      ['Schwingungen und Licht', 'grenzfall', 'Ebener Spiegel', 'Abbildungsgleichung', '\\frac{1}{f} = \\frac{1}{g} + \\frac{1}{b}', 'b = g', 'Ebener Spiegel: Brennweite unendlich (1/f = 0); Betrag der virtuellen Bildweite', 'physik/optik.html'],
+      ['Schwingungen und Licht', 'klein', 'Streifenabstand am Doppelspalt', 'Gangunterschied am Doppelspalt', 'd \\sin\\alpha_k = k \\lambda,\\quad y_k = L \\tan\\alpha_k', '\\Delta y = \\frac{\\lambda L}{d}', 'Kleine Winkel (sin α ≈ tan α ≈ α); Schirm weit entfernt (L ≫ d)', 'physik/welle-teilchen.html'],
+      // ---------- Gravitation und Kosmos ----------
+      ['Gravitation und Kosmos', 'grenzfall', '3. Keplersches Gesetz', 'Newtonsche Form', '\\frac{T^2}{a^3} = \\frac{4\\pi^2}{G\\,(M + m)}', '\\frac{T_1^2}{T_2^2} = \\frac{a_1^3}{a_2^3}', 'Gleicher Zentralkörper; Masse der Planeten klein gegen die der Sonne (m ≪ M)', 'physik/astronomie.html'],
+      ['Gravitation und Kosmos', 'symmetrie', 'Kreisbahngeschwindigkeit', 'Vis-viva-Gleichung', 'v^2 = G M \\left(\\frac{2}{r} - \\frac{1}{a}\\right)', 'v = \\sqrt{\\frac{G M}{r}}', 'Kreisbahn (a = r); Satellitenmasse vernachlässigbar', 'physik/gravitation-raumfahrt.html'],
+      ['Gravitation und Kosmos', 'symmetrie', 'Bahngeschwindigkeit', 'Geschwindigkeit auf der Ellipse', 'v^2 = G M \\left(\\frac{2}{r} - \\frac{1}{a}\\right)', 'v = \\frac{2 \\pi \\cdot r}{T}', 'Kreisbahn mit gleichförmiger Bewegung (bei der Erde e = 0,017, Abweichung ±1,7 %)', 'physik/astronomie.html'],
+      ['Gravitation und Kosmos', 'symmetrie', 'Keplerellipse als Kreis', 'Bahngleichung (Kegelschnitt)', 'r = \\frac{a\\,(1 - e^2)}{1 + e \\cos\\nu}', 'r = a', 'Kreisbahn (Exzentrizität e = 0)', 'physik/astronomie.html'],
+      ['Gravitation und Kosmos', 'ideal', 'Raketengleichung', 'Impulsbilanz mit Schwerkraft und Luftwiderstand', 'm \\frac{dv}{dt} = -v_\\text{aus}\\frac{dm}{dt} - m g - F_\\text{L}', '\\Delta v = v_\\text{aus} \\cdot \\ln\\frac{m_0}{m_1}', 'Ohne Schwerefeld und Luftwiderstand (Ziolkowski); konstante Ausströmgeschwindigkeit', 'physik/gravitation-raumfahrt.html'],
+      ['Gravitation und Kosmos', 'klein', 'Hubble-Gesetz mit Rotverschiebung', 'Relativistischer Doppler-Effekt', '1 + z = \\sqrt{\\frac{1 + v/c}{1 - v/c}}', 'v \\approx c \\cdot z', 'Kleine Rotverschiebung (z ≪ 1, etwa bis z = 0,1); kosmologisch ist die Rotverschiebung eine Dehnung des Raums (1 + z = 1/a), die Doppler-Form ist nur eine Näherung für kleine z', 'physik/kosmologie.html'],
+      ['Gravitation und Kosmos', 'ideal', 'Hubble-Zeit als Weltalter', 'Weltalter aus der Friedmann-Gleichung', 't_0 = \\int_0^1 \\frac{da}{a\\, H(a)}', 't_\\text{H} = \\frac{1}{H_0}', 'Konstante Ausdehnungsgeschwindigkeit (leeres Universum); real ergibt die Rechnung 13,8 statt 14,4 Mrd. Jahre', 'physik/kosmologie.html'],
+      ['Gravitation und Kosmos', 'klein', 'Gravitative Rotverschiebung', 'Frequenzverhältnis in der Schwarzschild-Metrik', '\\frac{f_\\infty}{f_r} = \\sqrt{1 - \\frac{r_\\text{S}}{r}}', '\\frac{\\Delta f}{f} \\approx \\frac{g\\,h}{c^2}', 'Schwaches Feld (r ≫ r_S) und kleine Höhenunterschiede (h ≪ r)', 'physik/relativitaet.html'],
+      ['Gravitation und Kosmos', 'symmetrie', 'Gravitative Zeitdilatation', 'Schwarzschild-Metrik', 'ds^2 = -\\left(1 - \\frac{r_\\text{S}}{r}\\right) c^2 dt^2 + \\frac{dr^2}{1 - r_\\text{S}/r} + r^2 d\\Omega^2', '\\Delta t_r = \\Delta t_\\infty \\sqrt{1 - \\frac{r_\\text{S}}{r}}', 'Ruhender Beobachter (dr = dΩ = 0); kugelsymmetrische, nicht rotierende Masse', 'physik/relativitaet.html'],
+      // ---------- Atom und Quanten ----------
+      ['Atom und Quanten', 'symmetrie', 'Energiestufen im Atom', 'Schrödinger-Gleichung mit Coulomb-Potenzial', '-\\frac{\\hbar^2}{2\\mu}\\nabla^2\\psi - \\frac{Z e^2}{4\\pi\\varepsilon_0 r}\\psi = E\\,\\psi', 'E_n = -13{,}6\\,\\text{eV} \\cdot \\frac{Z^2}{n^2}', 'Ein Elektron (wasserstoffähnlich); Kern unendlich schwer; ohne Feinstruktur und Spin', 'physik/atom-spektrum.html'],
+      ['Atom und Quanten', 'grenzfall', 'Rydberg-Konstante', 'Rydberg-Konstante mit Mitbewegung des Kerns', 'R_M = \\frac{R_\\infty}{1 + m_e / M}', 'R_\\text{H} \\approx R_\\infty = 1{,}097 \\cdot 10^7\\,\\text{m}^{-1}', 'Kern viel schwerer als das Elektron (Unterschied beim Wasserstoff 0,05 %)', 'physik/atom-spektrum.html'],
+      ['Atom und Quanten', 'grenzfall', 'Elektronenwellenlänge', 'de-Broglie mit relativistischem Impuls', '\\lambda = \\frac{h}{\\sqrt{2 m_e e U \\left(1 + \\frac{e U}{2 m_e c^2}\\right)}}', '\\lambda = \\frac{h}{\\sqrt{2 m_e e U}}', 'Beschleunigungsspannung klein gegen 511 kV (unter 10 kV Fehler unter 0,5 %)', 'physik/welle-teilchen.html'],
+      ['Atom und Quanten', 'symmetrie', 'Teilchen im Kasten', 'Zeitunabhängige Schrödinger-Gleichung', '-\\frac{\\hbar^2}{2m}\\frac{d^2\\psi}{dx^2} + V(x)\\,\\psi = E\\,\\psi', 'E_n = \\frac{n^2 h^2}{8 m L^2}', 'V = 0 im Kasten, unendlich hohe Wände (ψ = 0 am Rand); eindimensional', 'physik/schroedinger.html'],
+      ['Atom und Quanten', 'konstant', 'Stationäre Zustände', 'Zeitabhängige Schrödinger-Gleichung', 'i\\hbar\\frac{\\partial \\Psi}{\\partial t} = -\\frac{\\hbar^2}{2m}\\frac{\\partial^2 \\Psi}{\\partial x^2} + V(x)\\,\\Psi', '-\\frac{\\hbar^2}{2m} \\frac{d^2\\psi}{dx^2} + V(x)\\,\\psi = E\\,\\psi', 'Potenzial hängt nicht von der Zeit ab; Ansatz Ψ = ψ(x) · e^{−iEt/ħ}', 'physik/schroedinger.html'],
+      ['Atom und Quanten', 'grenzfall', 'Tunnelwahrscheinlichkeit', 'Exakte Transmission durch eine Rechteckbarriere', 'T = \\left(1 + \\frac{V_0^2 \\sinh^2(\\kappa a)}{4 E (V_0 - E)}\\right)^{-1}', 'T \\approx \\frac{16 E (V_0 - E)}{V_0^2}\\, e^{-2\\kappa a}', 'Dicke oder hohe Barriere (κ a ≫ 1, sinh x ≈ eˣ/2)', 'physik/schroedinger.html'],
+      ['Atom und Quanten', 'konstant', 'Zerfallsgesetz', 'Zerfall als Differenzialgleichung', '\\frac{dN}{dt} = -\\lambda \\cdot N', 'N(t) = N_0 \\cdot e^{-\\lambda t}', 'Zerfallskonstante zeitlich konstant; große Teilchenzahl (statistisch)', 'physik/radioaktivitaet.html'],
+      ['Atom und Quanten', 'ideal', 'Abschirmung', 'Schwächung mit Streustrahlung (Aufbaufaktor B)', 'I = B(\\mu d) \\cdot I_0 \\cdot e^{-\\mu d}', 'I = I_0 \\cdot \\left(\\tfrac{1}{2}\\right)^{d/d_{1/2}}', 'Schmaler Strahl: gestreute Strahlung erreicht den Messort nicht (B = 1); einheitliche Energie', 'physik/radioaktivitaet.html'],
+      // ---------- Relativität ----------
+      ['Relativität', 'grenzfall', 'Ruheenergie', 'Energie-Impuls-Beziehung', 'E^2 = (p c)^2 + (m c^2)^2', 'E_0 = m c^2', 'Körper in Ruhe (p = 0)', 'physik/relativitaet.html'],
+      ['Relativität', 'grenzfall', 'Geschwindigkeitsaddition', 'Relativistische Addition', 'u = \\frac{v + w}{1 + v w / c^2}', 'u = v + w', 'Beide Geschwindigkeiten klein gegen c (Galilei-Addition)', 'physik/relativitaet.html'],
+      ['Relativität', 'klein', 'Zeitdilatation bei kleiner Geschwindigkeit', 'Lorentzfaktor', '\\gamma = \\frac{1}{\\sqrt{1 - v^2/c^2}}', '\\gamma \\approx 1 + \\frac{v^2}{2 c^2}', 'v ≪ c (Taylor-Näherung); z. B. für Uhren in Flugzeugen und Satelliten', 'physik/relativitaet.html'],
+      // ---------- Mathematik ----------
+      ['Mathematik', 'symmetrie', 'Gleichnamige Brüche addieren', 'Addition beliebiger Brüche', '\\frac{a}{b} + \\frac{c}{d} = \\frac{a d + c b}{b d}', '\\frac{a}{n} + \\frac{b}{n} = \\frac{a + b}{n}', 'Gleicher Nenner (b = d = n); danach kürzen', 'mathe/brueche.html'],
+      ['Mathematik', 'symmetrie', 'Quadratwurzel', 'n-te Wurzel', '\\sqrt[n]{a} = w \\iff w^n = a', '\\sqrt{a} = w \\iff w^2 = a', 'n = 2; a ≥ 0 und w ≥ 0', 'mathe/wurzeln.html'],
+      ['Mathematik', 'klein', 'Wurzel im Kopf', 'Binomische Reihe', '\\sqrt[n]{b^n + \\Delta} = b\\left(1 + \\frac{\\Delta}{b^n}\\right)^{1/n} = b\\left(1 + \\frac{\\Delta}{n b^n} - \\frac{(n-1)\\Delta^2}{2 n^2 b^{2n}} \\pm \\dots\\right)', '\\sqrt[n]{a} \\approx b + \\frac{a - b^n}{n\\,b^{n-1}}', 'Δ = a − bⁿ klein gegen bⁿ; nur das lineare Glied', 'mathe/wurzeln.html'],
+      ['Mathematik', 'symmetrie', 'Newton-Verfahren für Wurzeln', 'Allgemeines Newton-Verfahren', 'x_{k+1} = x_k - \\frac{f(x_k)}{f\'(x_k)}', 'x_{k+1} = \\frac{(n-1)\\,x_k + \\frac{a}{x_k^{\\,n-1}}}{n}', 'Für f(x) = xⁿ − a mit f′(x) = n xⁿ⁻¹', 'mathe/wurzeln.html'],
+      ['Mathematik', 'symmetrie', 'Zylinder mit h = d', 'Zylindervolumen', 'V = \\frac{\\pi d^2}{4} \\cdot h', 'V = \\frac{\\pi d^3}{4}', 'Höhe gleich Durchmesser', 'mathe/wurzeln-koerper.html'],
+      ['Mathematik', 'symmetrie', 'Dezimalzahl', 'Stellenwertsystem zur Basis b', 'x = \\sum_{k} z_k \\cdot b^k', '3{,}47 = 3 + \\frac{4}{10} + \\frac{7}{100}', 'Basis b = 10 (Zehnersystem)', 'mathe/dezimalzahlen.html']
+    ];
+
+    // ---------- Anzeige ----------
+    let BEREICH = '', ART = '', SUCHE = '';
+    function bereiche() {
+      const z = $('og-bereiche'); z.textContent = '';
+      [''].concat(BEREICHE).forEach(function (b) { const n = b ? D.filter(function (d) { return d[0] === b; }).length : D.length; const k = kn('button', 'knopf', (b || 'Alle') + ' (' + n + ')'); k.type = 'button'; k.setAttribute('aria-pressed', b === BEREICH ? 'true' : 'false'); k.addEventListener('click', function () { BEREICH = b; bereiche(); zeigen(); }); z.append(k); });
+    }
+    function arten() {
+      const z = $('og-arten'); z.textContent = '';
+      Object.keys(ARTEN).forEach(function (a) { const k = kn('button'); k.type = 'button'; k.setAttribute('aria-pressed', a === ART ? 'true' : 'false'); k.append(kn('b', '', ARTEN[a][0] + ' (' + D.filter(function (d) { return d[1] === a; }).length + ')'), kn('span', '', ARTEN[a][1])); k.addEventListener('click', function () { ART = ART === a ? '' : a; arten(); zeigen(); if (ART) $('h-vergleich').scrollIntoView({ behavior: 'smooth' }); }); z.append(k); });
+    }
+    const KARTEN = [];
+    function aufbauen() {
+      const liste = $('og-liste');
+      D.forEach(function (d) {
+        const k = kn('article', 'og-karte'); k.append(kn('div', 'bereich', d[0]), kn('h3', '', d[2]));
+        const v = kn('div', 'og-vergleich');
+        const o = kn('div', 'og-seite original'); o.append(kn('p', 'kopf', 'Original')); const of = kn('div', 'formelblock'); of.title = d[2] + ' (allgemein)'; Formel.setze(of, d[4], true); o.append(of, kn('p', '', d[3]));
+        const e = kn('div', 'og-seite einfach'); e.append(kn('p', 'kopf', 'Vereinfacht')); const ef = kn('div', 'formelblock'); ef.title = d[2]; Formel.setze(ef, d[5], true); e.append(ef, kn('p', '', 'Sonderfall: ' + ARTEN[d[1]][0]));
+        v.append(o, kn('div', 'og-pfeil', '→'), e); k.append(v);
+        const ul = kn('ul', 'og-annahmen'); d[6].split(';').forEach(function (a) { ul.append(kn('li', '', a.trim())); }); k.append(ul);
+        const f = kn('div', 'og-fuss'); f.append(kn('span', 'og-art', ARTEN[d[1]][0])); const a = kn('a', '', 'Zur Seite →'); a.href = '../' + d[7]; f.append(a); k.append(f);
+        k.suche = (d.slice(0, 4).join(' ') + ' ' + d[6]).toLowerCase();
+        liste.append(k); KARTEN.push([k, d]);
+      });
+    }
+    function zeigen() {
+      let n = 0;
+      KARTEN.forEach(function (x) { const d = x[1], an = (!BEREICH || d[0] === BEREICH) && (!ART || d[1] === ART) && (!SUCHE || x[0].suche.indexOf(SUCHE) >= 0); x[0].hidden = !an; if (an) n++; });
+      $('og-zahl').textContent = n + ' von ' + D.length + ' Formeln' + (ART ? ' · ' + ARTEN[ART][0] : '');
+    }
+    $('og-suche').addEventListener('input', function () { SUCHE = this.value.trim().toLowerCase().slice(0, 60); zeigen(); });
+    $('og-annahmen-an').addEventListener('change', function () { $('og-liste').classList.toggle('og-ausgeblendet', !this.checked); });
+    bereiche(); arten(); aufbauen(); zeigen();
+  })();
+  </script>
+</body>
+</html>

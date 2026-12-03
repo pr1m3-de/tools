@@ -1,0 +1,20 @@
+{
+  "nr": 745,
+  "titel": "Originalgleichungen und vereinfachte Formeln im Vergleich",
+  "gruppe": "Schwingungen und Licht",
+  "bereich": "Physik",
+  "themen": ["Originalgleichung", "Vereinfachung", "Näherung", "Grenzfall", "Herleitung", "Annahmen", "Maxwell", "Integral", "Effektivwert", "Kleinwinkelnäherung", "Ideales Bauteil", "Formelherkunft"],
+  "text": "Woher die Schulformeln kommen: über 100 Formeln aus Elektrotechnik, Mechanik, Wärme, Schwingungen, Astronomie, Quanten, Relativität und Mathematik neben ihrer allgemeinen Originalgleichung – mit allen Annahmen, die zur Vereinfachung nötig sind.",
+  "tex": "\\ddot\\theta + \\tfrac{g}{l}\\sin\\theta = 0 \\;\\to\\; T = 2\\pi\\sqrt{l/g}",
+  "verwandt": ["elektro/ohmsches-gesetz.html", "physik/schwingungen-wellen.html", "physik/relativitaet.html"],
+  "fragen": [
+    ["Unter welcher Annahme gilt T = 2π√(l/g) für das Fadenpendel?", "kleine Auslenkung (sin θ ≈ θ)", ["großer Faden", "schwere Masse", "keine Erdanziehung"], "Bei 30° ist die echte Periode schon 1,7 % länger."],
+    ["Wann gilt E_kin = ½ m v²?", "wenn v klein gegen die Lichtgeschwindigkeit ist", ["immer", "nur bei Elektronen", "nur im Vakuum"], "Allgemein: E_kin = (γ − 1) m c²."],
+    ["Woraus folgt U = √3 · U_Str?", "aus der Zeigerdifferenz im symmetrischen Drehstromnetz", ["aus dem Ohmschen Gesetz", "aus der Maschenregel ohne Phasen", "aus dem Effektivwert"], "Nur bei gleichen Beträgen und 120° Phasenabstand."],
+    ["Was ist die allgemeine Form von Q = I · t?", "Q = ∫ i(t) dt", ["Q = I / t", "Q = C · U", "Q = ½ C U²"], "Bei konstantem Strom wird das Integral zum Produkt."],
+    ["Warum gilt U = û/√2 nicht für jede Wechselspannung?", "Weil der Faktor √2 nur für reine Sinusform gilt", ["Weil û immer kleiner ist", "Weil der Effektivwert nur für Gleichstrom definiert ist", "Er gilt immer"], "Allgemein: U = √(1/T ∫ u² dt)."],
+    ["Wann darf man F_G = m · g statt des Gravitationsgesetzes nehmen?", "nahe der Erdoberfläche (h ≪ Erdradius)", ["nur im Weltraum", "nur für kleine Massen", "nur bei Bewegung"], "g ändert sich erst in großen Höhen merklich."],
+    ["Was bedeutet „idealer Operationsverstärker“?", "Leerlaufverstärkung unendlich groß", ["Verstärkung genau 1", "kein Rauschen", "Ausgangsspannung null"], "Dann gilt V = −R₂/R₁ exakt."],
+    ["Welche Annahme steckt in p = ρ · g · h?", "Dichte und g sind konstant (inkompressible Flüssigkeit)", ["Die Flüssigkeit bewegt sich", "Es gibt keinen Luftdruck", "Die Dichte nimmt mit der Tiefe zu"], "Für die Luft gilt das nicht – dort nimmt die Dichte mit der Höhe ab."]
+  ]
+}
