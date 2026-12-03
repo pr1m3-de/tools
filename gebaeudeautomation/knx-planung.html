@@ -13,7 +13,11 @@
   <link rel="stylesheet" href="../assets/katex/katex.min.css">
   <link rel="stylesheet" href="../assets/stil.css">
   <link rel="stylesheet" href="../assets/rechner.css">
+  <link rel="stylesheet" href="../assets/vollbild.css">
+  <link rel="stylesheet" href="../assets/editor.css">
   <script src="../assets/basis.js"></script>
+  <script src="../assets/vollbild.js"></script>
+  <script src="../assets/editor.js"></script>
   <style>
     .wissen-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 12px; margin: 8px 0; }
     .wissen-karte { border: 1px solid var(--linie); border-left: 4px solid var(--farbe, var(--linie)); border-radius: var(--rund); padding: 10px 12px; background: var(--flaeche2); min-width: 0; }
@@ -33,9 +37,11 @@
     .topo-leiste label, .topo-form label, .planer-raster label, .werkstatt-feld { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; max-width: 100%; }
     .topo-leiste select, .topo-leiste input, .topo-form input, .topo-form select, .planer-raster input, .planer-raster select, .werkstatt-feld input, .topo-kasten input, .topo-kasten select {
       padding: 6px 8px; border: 1.5px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); color: var(--text); font: inherit; max-width: 100%; min-width: 0; }
-    .topo-raster { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .topo-arbeit { grid-template-columns: 170px minmax(0, 1fr) 330px; }
+    .topo-arbeit .ed-eigen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; padding: 0; border: 0; background: none; }
+    @media (max-width: 1100px) { .topo-arbeit { grid-template-columns: 160px minmax(0, 1fr); } .topo-arbeit .ed-eigen { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); } }
+    @media (max-width: 700px) { .topo-arbeit { grid-template-columns: minmax(0, 1fr); } }
     .topo-bild-rahmen { min-width: 0; border: 1px solid var(--linie); border-radius: var(--rund); overflow: hidden; background: var(--flaeche2); }
-    #topoBild { width: 100%; display: block; height: 400px; touch-action: manipulation; }
     .topo-seite { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 12px; min-width: 0; align-items: start; }
     .topo-kasten { border: 1px solid var(--linie); border-radius: var(--rund); padding: 10px 12px; background: var(--flaeche2); min-width: 0; }
     .topo-h { margin: 0 0 6px; font-size: 1.02rem; }
@@ -251,7 +257,9 @@
     <section class="tafel abstand" id="topo" aria-labelledby="h-topo">
       <h2 id="h-topo">Topologie-Simulator</h2>
       <p>Baue die Anlage aus Bereichen und Linien auf, sende Gruppentelegramme und verfolge, welcher Koppler sie weiterleitet oder sperrt. Jede Linie zeigt Geräte, Spannungsversorgung und Buslast. Tippe eine Linie an, um sie zu bearbeiten.</p>
-      <div class="topo-leiste">
+      <div id="t-app" class="ed-app">
+      <section id="t-zeichnen" aria-label="Topologie bearbeiten">
+      <div class="topo-leiste ed-leiste" id="t-leiste">
         <label>Vorlage <select id="tVorlage" data-nicht-merken>
           <option value="efh">Einfamilienhaus (1 Linie)</option>
           <option value="mfh">Mehrfamilienhaus (4 Linien)</option>
@@ -259,14 +267,25 @@
           <option value="gross">Großes Objekt (6 Bereiche)</option>
           <option value="rechner">aus dem Planungsrechner oben</option>
         </select></label>
-        <button type="button" class="knopf" id="tLaden">Laden</button>
+        <button type="button" id="tLaden">Laden</button>
+        <span class="gruppe-k">
+          <button type="button" id="t-zurueck" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>
+          <button type="button" id="t-vor" title="Wiederholen (Strg+Y)" aria-label="Wiederholen">↷</button>
+          <button type="button" id="t-zoom-minus" aria-label="Verkleinern">−</button>
+          <button type="button" id="t-zoom-plus" aria-label="Vergrößern">+</button>
+          <button type="button" id="t-einpassen" title="Alles einpassen">Einpassen</button>
+        </span>
         <label>Bereichslinie <select id="tBackbone" data-nicht-merken><option value="ip">KNX IP mit IP-Routern</option><option value="tp">KNX TP mit Bereichskopplern</option></select></label>
         <label>Koppler <select id="tModus" data-nicht-merken><option value="filter">filtern (Filtertabelle)</option><option value="alle">alles weiterleiten</option><option value="sperren">alles sperren</option></select></label>
         <label>linienübergreifend <input id="tQ" inputmode="decimal" size="3" data-nicht-merken> %</label>
       </div>
-      <div class="topo-raster">
-        <div class="topo-bild-rahmen"><canvas id="topoBild" role="img" aria-label="Topologie der Anlage mit Bereichslinie, Bereichskopplern, Hauptlinien, Linienkopplern und Linien; zeigt Geräte, Spannungsversorgung, Buslast und laufende Telegramme"></canvas></div>
-        <div class="topo-seite">
+      <div class="ed-arbeit topo-arbeit" id="t-arbeit">
+        <div class="ed-palette" id="t-palette" aria-label="Bausteine">
+          <h3>Bausteine</h3>
+          <div id="t-kacheln" class="ed-gruppen"></div>
+        </div>
+        <div class="ed-flaeche" id="t-flaeche"><canvas id="topoBild" tabindex="0" role="img" aria-label="Topologie der Anlage mit Bereichslinie, Bereichskopplern, Hauptlinien, Linienkopplern und Linien; zeigt Geräte, Spannungsversorgung, Buslast und laufende Telegramme"></canvas></div>
+        <div class="topo-seite ed-eigen" id="t-eigen">
           <div class="topo-kasten" id="tLinie"></div>
           <div class="topo-kasten">
             <h3 class="topo-h">Gruppentelegramm senden</h3>
@@ -289,13 +308,15 @@
           </div>
         </div>
       </div>
+      </section>
+      <p class="topo-meldung" id="tStatus" role="status"></p>
+      </div>
       <h3 class="zwischen">Buslast und Material</h3>
       <div id="tLast"></div>
       <div class="topo-zeile">
         <button type="button" class="knopf" id="tTeilen">Link mit dieser Anlage kopieren</button>
         <span id="tTeilenMeldung" class="hilfe" role="status"></span>
       </div>
-      <p class="topo-meldung" id="tStatus" role="status"></p>
     </section>
 
     <section class="tafel abstand" id="ga-planer" aria-labelledby="h-ga-planer">
@@ -724,7 +745,7 @@
     function TX(t, x, y, a, g, fett, farbe) { cx.font = (fett ? '700 ' : '') + g + 'px ' + (F('--technik') || 'sans-serif'); cx.textAlign = a || 'left'; cx.textBaseline = 'middle'; cx.fillStyle = farbe || F('--text'); cx.fillText(t, x, y); }
     function kurz(t, w, g, fett) { cx.font = (fett ? '700 ' : '') + g + 'px ' + (F('--technik') || 'sans-serif'); if (cx.measureText(t).width <= w) return t; while (t.length > 1 && cx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
     function aufbau() {
-      BB = cv.clientWidth || 600;
+      BB = Math.max(240, cv.clientWidth || 600);
       const bbX = 14, akX = 36, spX = 64, gap = 12, minW = 168;
       const proZeile = Math.max(1, Math.floor((BB - spX - 10 + gap) / (minW + gap)));
       const bw = Math.min(240, Math.floor((BB - spX - 10 - (proZeile - 1) * gap) / proZeile)), bh = 104;
@@ -744,8 +765,6 @@
         pos.b.push(ab);
       });
       HH = Math.max(220, y + 4);
-      const d = Math.min(2, window.devicePixelRatio || 1);
-      cv.style.height = HH + 'px'; cv.width = Math.round(BB * d); cv.height = Math.round(HH * d); cx.setTransform(d, 0, 0, d, 0, 0);
       POS = pos;
     }
     function kasten(x, y, w, h, rand, text, farbe) {
@@ -757,7 +776,6 @@
     function zeichnen(ms) {
       if (!POS) return;
       const s = ms / 1000, viele = anzLinien() > 1, mehrB = P.bereiche.length > 1, LA = last();
-      cx.clearRect(0, 0, BB, HH);
       const at = ANIM ? s - ANIM.start : 99;
       // Bereichslinie
       const letzteAy = POS.b[POS.b.length - 1].ay;
@@ -841,7 +859,7 @@
     const gaText = function (g) { return g.h + '/' + g.m + '/' + g.u; };
     const lName = function (k) { const t = k.split('.'); return (+t[0] + 1) + '.' + (+t[1] + 1); };
     function senden(gi) {
-      const g = P.ga[gi]; if (!g) return;
+      const g = P.ga[gi]; if (!g) return; aktivGA = gi;
       const teil = [g.s].concat(g.e), drin = function (k) { return teil.indexOf(k) >= 0; };
       const aussen = function (k) { return teil.some(function (x) { return x !== k; }); };
       const bereichAussen = function (a) { return teil.some(function (x) { return +x.split('.')[0] !== a; }); };
@@ -1045,8 +1063,10 @@
 
     // ---------- Ablauf ----------
     function status(t, schlecht) { $('tStatus').textContent = t; $('tStatus').className = 'topo-meldung ' + (schlecht ? 'schlecht' : 'gut'); }
-    function neu(layout) {
+    let V = null;
+    function neu(layout, ohneVerlauf) {
       speichern(); if (layout) aufbau();
+      if (V && !ohneVerlauf) V.merke();
       $('tBackbone').value = P.bb; $('tModus').value = P.modus; $('tQ').value = String(P.q).replace('.', ',');
       linieZeigen(); gaListe(-1); formAufbauen(); lastZeigen();
     }
@@ -1055,24 +1075,189 @@
       if (art === 'rechner' && window.KNXPlanung && KNXPlanung.rechne(KNXPlanung.werte()).zuViel) return status('Der Planungsrechner ergibt mehr als 15 Bereiche – so geht es nicht.', true);
       P = pruefen(vorlage(art)); gewaehlt = '0.0'; ANIM = null; bearbeite = -1;
       $('tProt').innerHTML = ''; $('tProt').append(kn('li', 'leise', 'Noch kein Telegramm gesendet. Drücke ▶ bei einer Gruppenadresse.'));
-      neu(true); status('Vorlage geladen: ' + $('tVorlage').selectedOptions[0].textContent + '.');
+      neu(true); A.setze(1, 0, 0); status('Vorlage geladen: ' + $('tVorlage').selectedOptions[0].textContent + '.');
     });
     $('tBackbone').addEventListener('change', function () { P.bb = $('tBackbone').value === 'tp' ? 'tp' : 'ip'; neu(); });
     $('tModus').addEventListener('change', function () { const v = $('tModus').value; P.modus = ['filter', 'alle', 'sperren'].indexOf(v) >= 0 ? v : 'filter'; neu(); });
     $('tQ').addEventListener('change', function () { P.q = zahlIn($('tQ').value.replace(',', '.'), 0, 100, P.q); neu(); });
-    cv.addEventListener('click', function (ev) {
+    // ---------- Editor: Ziehen, Verbinden, Bausteine ----------
+    let JETZT = 0, ZIEHT = null, aktivGA = -1;
+    const A = Editor.ansicht({ cv: cv, zeichne: function () { zeichnen(JETZT); ziehenZeichnen(); }, rahmen: function () { return [0, 0, BB, HH]; }, min: 0.3, max: 2.5 });
+    function linieBei(w) {
+      if (!POS) return null;
+      for (let a = 0; a < POS.b.length; a++) for (let j = 0; j < POS.b[a].linien.length; j++) { const p = POS.b[a].linien[j]; if (w[0] >= p.x && w[0] <= p.x + POS.bw && w[1] >= p.y && w[1] <= p.y + POS.bh) return [a, j]; }
+      return null;
+    }
+    function bereichBei(w) { if (!POS) return -1; for (let a = 0; a < POS.b.length; a++) { const y = POS.b[a].ay; if (Math.abs(w[1] - y) <= 14 && w[0] >= POS.bbX - 8) return a; } return -1; }
+    cv.lagePlan = function () { return POS ? JSON.parse(JSON.stringify(POS)) : null; };
+    const griffPunkt = function (p) { return [p.x + POS.bw, p.y + POS.bh / 2]; };
+    function griffBei(w) {
+      if (!POS) return null; const r = Math.max(10, 16 / A.s());
+      for (let a = 0; a < POS.b.length; a++) for (let j = 0; j < POS.b[a].linien.length; j++) { const g = griffPunkt(POS.b[a].linien[j]); if (Math.hypot(g[0] - w[0], g[1] - w[1]) <= r) return [a, j]; }
+      return null;
+    }
+    function ziehenZeichnen() {
       if (!POS) return;
-      const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
-      POS.b.forEach(function (ab, a) { ab.linien.forEach(function (p, j) { if (x >= p.x && x <= p.x + POS.bw && y >= p.y && y <= p.y + POS.bh) { gewaehlt = a + '.' + j; linieZeigen(); } }); });
+      // Griffe zum Verbinden
+      P.bereiche.forEach(function (b, a) { b.linien.forEach(function (l, j) { const g = griffPunkt(POS.b[a].linien[j]); cx.fillStyle = F('--flaeche'); cx.strokeStyle = LILA; cx.lineWidth = 2; cx.beginPath(); cx.arc(g[0], g[1], 7, 0, 2 * Math.PI); cx.fill(); cx.stroke(); TX('→', g[0], g[1] + 0.5, 'center', 10, true, LILA); }); });
+      const z = ZIEHT; if (!z || !z.bewegt || !z.bis) return;
+      const akz = F('--akzent');
+      if (z.art === 'ga') {
+        const p = POS.b[z.von[0]].linien[z.von[1]], g = griffPunkt(p);
+        cx.strokeStyle = LILA; cx.lineWidth = 3; cx.setLineDash([7, 5]); cx.beginPath(); cx.moveTo(g[0], g[1]); cx.lineTo(z.bis[0], z.bis[1]); cx.stroke(); cx.setLineDash([]);
+      }
+      if (z.ziel) {
+        cx.strokeStyle = z.art === 'ga' ? LILA : akz; cx.lineWidth = 3;
+        if (z.ziel[0] === 'linie') { const p = POS.b[z.ziel[1]].linien[z.ziel[2]]; cx.strokeRect(p.x - 4, p.y - 4, POS.bw + 8, POS.bh + 8); }
+        else { const y = POS.b[z.ziel[1]].ay; cx.strokeRect(POS.spX - 2, y - 14, BB - POS.spX - 4, 28); }
+      }
+      if (z.art === 'linie' || z.art === 'bereich' || z.art === 'palette') {
+        const t = z.art === 'linie' ? (z.von[0] + 1) + '.' + (z.von[1] + 1) + ' ' + P.bereiche[z.von[0]].linien[z.von[1]].name : z.art === 'bereich' ? 'Bereich ' + (z.von + 1) + ' · ' + P.bereiche[z.von].name : z.text;
+        cx.globalAlpha = 0.85; cx.fillStyle = akz; cx.fillRect(z.bis[0] - 70, z.bis[1] - 14, 140, 28); cx.globalAlpha = 1;
+        TX(kurz(t, 130, 12, true), z.bis[0], z.bis[1], 'center', 12, true, '#fff');
+      }
+    }
+    // Linien und Bereiche umstellen; Adressen und Gruppenadressen ziehen mit
+    function umstellen(aktion) {
+      const alt = new Map();
+      P.bereiche.forEach(function (b, a) { b.linien.forEach(function (l, j) { alt.set(l, a + '.' + j); }); });
+      const gt = gewaehlt.split('.'), gewObj = P.bereiche[+gt[0]] && P.bereiche[+gt[0]].linien[+gt[1]];
+      const ergebnis = aktion();
+      if (ergebnis === false) return false;
+      P.bereiche = P.bereiche.filter(function (b) { return b.linien.length; });
+      const neuK = {};
+      let neuGew = '0.0';
+      P.bereiche.forEach(function (b, a) { b.linien.forEach(function (l, j) { if (alt.has(l)) neuK[alt.get(l)] = a + '.' + j; if (l === gewObj) neuGew = a + '.' + j; }); });
+      P.ga = P.ga.map(function (g) { const s = neuK[g.s]; if (!s) return null; return { h: g.h, m: g.m, u: g.u, name: g.name, s: s, e: g.e.map(function (k) { return neuK[k]; }).filter(function (k) { return k; }) }; }).filter(function (g) { return g; });
+      gewaehlt = typeof ergebnis === 'string' ? ergebnis : neuGew; ANIM = null; bearbeite = -1; aktivGA = -1;
+      neu(true); return true;
+    }
+    function linieVerschieben(von, ziel) {
+      return umstellen(function () {
+        const l = P.bereiche[von[0]].linien[von[1]];
+        const zb = ziel[0] === 'linie' ? P.bereiche[ziel[1]] : P.bereiche[ziel[1]];
+        if (zb !== P.bereiche[von[0]] && zb.linien.length >= LMAX) { status('Höchstens 15 Linien je Bereich.', true); return false; }
+        if (P.bereiche[von[0]].linien.length === 1 && P.bereiche.length === 1) return false;
+        const zielLinie = ziel[0] === 'linie' ? zb.linien[ziel[2]] : null;
+        P.bereiche[von[0]].linien.splice(von[1], 1);
+        let idx = zielLinie ? zb.linien.indexOf(zielLinie) : zb.linien.length;
+        if (zielLinie && (ziel[1] !== von[0] || ziel[2] > von[1])) idx++;
+        zb.linien.splice(Math.max(0, idx), 0, l);
+        const neuA = P.bereiche.filter(function (b) { return b.linien.length; }).indexOf(zb);
+        return neuA + '.' + zb.linien.indexOf(l);
+      });
+    }
+    function bereichVerschieben(von, nach) {
+      if (von === nach) return false;
+      return umstellen(function () { const b = P.bereiche.splice(von, 1)[0]; P.bereiche.splice(nach, 0, b); });
+    }
+    function freieGA() { for (let m = 0; m < 8; m++) for (let u = 1; u < 256; u++) if (!P.ga.some(function (g) { return g.h === 1 && g.m === m && g.u === u; })) return [1, m, u]; return null; }
+    function telegrammweg(von, nach) {
+      const s = von[0] + '.' + von[1], t = nach[0] + '.' + nach[1];
+      let i = aktivGA >= 0 && P.ga[aktivGA] && P.ga[aktivGA].s === s ? aktivGA : -1;
+      if (i >= 0) {
+        if (P.ga[i].e.indexOf(t) >= 0) { status(gaText(P.ga[i]) + ' hat Linie ' + lName(t) + ' schon als Empfänger.'); senden(i); return; }
+        P.ga[i].e.push(t); neu(); aktivGA = i; senden(i); status('Linie ' + lName(t) + ' empfängt jetzt auch ' + gaText(P.ga[i]) + '.'); return;
+      }
+      if (P.ga.length >= 60) return status('Höchstens 60 Gruppenadressen.', true);
+      const f = freieGA(); if (!f) return status('Keine freie Gruppenadresse in Hauptgruppe 1.', true);
+      P.ga.push({ h: f[0], m: f[1], u: f[2], name: 'Linie ' + lName(s) + ' → ' + lName(t), s: s, e: s === t ? [t] : [t] });
+      i = P.ga.length - 1; neu(); aktivGA = i; senden(i);
+      status('Neue Gruppenadresse ' + gaText(P.ga[i]) + ' von Linie ' + lName(s) + ' an ' + lName(t) + '. Weiter ziehen fügt Empfänger hinzu.');
+    }
+    cv.addEventListener('pointerdown', function (ev) {
+      if (ev.button || A.gesten()) { ZIEHT = null; return; }
+      cv.focus({ preventScroll: true });
+      const w = A.welt(ev), g = griffBei(w), l = linieBei(w), b = bereichBei(w);
+      if (g) ZIEHT = { art: 'ga', von: g };
+      else if (l) ZIEHT = { art: 'linie', von: l };
+      else if (b >= 0) ZIEHT = { art: 'bereich', von: b };
+      else ZIEHT = { art: 'pan', x: ev.clientX, y: ev.clientY };
+      ZIEHT.start = w; ZIEHT.bewegt = false;
+      try { cv.setPointerCapture(ev.pointerId); } catch (x) { /* egal */ }
     });
-    cv.addEventListener('mousemove', function (ev) {
-      if (!POS) return;
-      const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
-      cv.style.cursor = POS.b.some(function (ab) { return ab.linien.some(function (p) { return x >= p.x && x <= p.x + POS.bw && y >= p.y && y <= p.y + POS.bh; }); }) ? 'pointer' : 'default';
+    cv.addEventListener('pointermove', function (ev) {
+      const w = A.welt(ev);
+      if (!ZIEHT) { cv.style.cursor = griffBei(w) ? 'crosshair' : linieBei(w) || bereichBei(w) >= 0 ? 'grab' : 'default'; return; }
+      if (A.gesten()) { ZIEHT = null; return; }
+      if (!ZIEHT.bewegt && Math.hypot(w[0] - ZIEHT.start[0], w[1] - ZIEHT.start[1]) * A.s() < 6) return;
+      ZIEHT.bewegt = true;
+      if (ZIEHT.art === 'pan') { A.verschiebe(ev.clientX - ZIEHT.x, ev.clientY - ZIEHT.y); ZIEHT.x = ev.clientX; ZIEHT.y = ev.clientY; return; }
+      ZIEHT.bis = w;
+      const l = linieBei(w), b = bereichBei(w);
+      if (ZIEHT.art === 'ga') ZIEHT.ziel = l ? ['linie', l[0], l[1]] : null;
+      else if (ZIEHT.art === 'bereich') ZIEHT.ziel = b >= 0 ? ['bereich', b] : l ? ['bereich', l[0]] : null;
+      else ZIEHT.ziel = l ? ['linie', l[0], l[1]] : b >= 0 ? ['bereich', b] : null;
     });
+    function ziehenEnde(abbruch) {
+      const z = ZIEHT; ZIEHT = null; if (!z || abbruch) return;
+      if (z.art === 'pan') return;
+      if (!z.bewegt) {
+        if (z.art === 'linie' || z.art === 'ga') { gewaehlt = z.von[0] + '.' + z.von[1]; linieZeigen(); }
+        else if (z.art === 'bereich') { gewaehlt = z.von + '.0'; linieZeigen(); }
+        return;
+      }
+      if (!z.ziel) return;
+      if (z.art === 'ga') telegrammweg(z.von, [z.ziel[1], z.ziel[2]]);
+      else if (z.art === 'linie') { if (!(z.ziel[0] === 'linie' && z.ziel[1] === z.von[0] && z.ziel[2] === z.von[1]) && linieVerschieben(z.von, z.ziel)) status('Linie verschoben – Adressen und Gruppenadressen sind angepasst.'); }
+      else if (z.art === 'bereich') { if (bereichVerschieben(z.von, z.ziel[1])) status('Bereich verschoben – Adressen sind angepasst.'); }
+    }
+    cv.addEventListener('pointerup', function () { ziehenEnde(false); });
+    cv.addEventListener('pointercancel', function () { ziehenEnde(true); });
+    // Bausteine
+    const BAUSTEINE = [
+      ['linie', 'Linie', '+', 'Auf einen Bereich oder hinter eine Linie ziehen'],
+      ['bereich', 'Bereich', '▭', 'Neuen Bereich mit einer Linie anlegen'],
+      ['geraete', '10 Busgeräte', '+10', 'Auf eine Linie ziehen: 10 Geräte mehr'],
+      ['lv', 'Linienverstärker', 'LV', 'Auf eine Linie ziehen: ein Segment mehr (TP-64)']
+    ];
+    function bausteinAblegen(art, ziel) {
+      const gt = gewaehlt.split('.');
+      const zl = ziel && ziel[0] === 'linie' ? [ziel[1], ziel[2]] : ziel && ziel[0] === 'bereich' ? null : [+gt[0], +gt[1]];
+      const za = ziel ? ziel[1] : +gt[0];
+      if (art === 'bereich') {
+        if (P.bereiche.length >= LMAX) return status('Höchstens 15 Bereiche.', true);
+        P.bereiche.push({ name: 'Bereich ' + (P.bereiche.length + 1), linien: [linie('Linie 1', 30, 3)] }); gewaehlt = (P.bereiche.length - 1) + '.0'; neu(true);
+        return status('Bereich ' + P.bereiche.length + ' angelegt.');
+      }
+      if (art === 'linie') {
+        const b = P.bereiche[za]; if (!b) return;
+        if (b.linien.length >= LMAX) return status('Höchstens 15 Linien je Bereich.', true);
+        const neuL = linie('Linie ' + (b.linien.length + 1), 30, 3);
+        umstellen(function () { const pos = zl && zl[0] === za ? zl[1] + 1 : b.linien.length; b.linien.splice(pos, 0, neuL); return za + '.' + pos; });
+        return status('Linie ' + gewaehlt.split('.').map(function (x) { return +x + 1; }).join('.') + ' eingefügt.');
+      }
+      if (!zl) return status('Auf eine Linie ziehen.', true);
+      const l = P.bereiche[zl[0]] && P.bereiche[zl[0]].linien[zl[1]]; if (!l) return;
+      gewaehlt = zl[0] + '.' + zl[1];
+      if (art === 'geraete') { if (l.n >= 300) return status('Höchstens 300 Geräte je Linie.', true); l.n = Math.min(300, l.n + 10); neu(); return status('Linie ' + lName(gewaehlt) + ': jetzt ' + l.n + ' Busgeräte.'); }
+      if (art === 'lv') { if (l.med === 'tp256') return status('TP-256 braucht keinen Linienverstärker.', true); if (l.vs >= 3) return status('Höchstens 3 Linienverstärker je Linie.', true); l.vs++; neu(); return status('Linie ' + lName(gewaehlt) + ': ' + l.vs + ' Linienverstärker, ' + (l.vs + 1) + ' Segmente.'); }
+    }
+    (function () {
+      const d = kn('div', 'ed-gruppe'); d.append(kn('h4', '', 'Topologie'));
+      const k = kn('div', 'ed-kacheln');
+      BAUSTEINE.forEach(function (bs) {
+        const b2 = kn('button', 'ed-kachel'); b2.type = 'button'; b2.setAttribute('data-name', bs[1]); b2.title = bs[3] + ' (antippen: an der gewählten Linie)';
+        b2.append(kn('b', '', bs[2]), kn('span', '', bs[1]));
+        b2.addEventListener('click', function () { if (b2.getAttribute('data-gezogen')) return; bausteinAblegen(bs[0], null); });
+        Editor.palettenZiehen(b2, cv, function (ev) { const w = A.welt(ev), l = linieBei(w), b = bereichBei(w); bausteinAblegen(bs[0], l ? ['linie', l[0], l[1]] : b >= 0 ? ['bereich', b] : bs[0] === 'bereich' ? null : null); });
+        k.append(b2);
+      });
+      d.append(k);
+      const tipp = kn('ul', 'ed-tipps');
+      ['Linie ziehen: umsortieren oder in einen anderen Bereich legen.', 'Bereichszeile ziehen: Bereiche umsortieren.', '→ am Linienrand auf eine andere Linie ziehen: Telegrammweg (Gruppenadresse) anlegen.', 'Entf löscht die gewählte Linie, Strg+Z macht rückgängig.'].forEach(function (t) { tipp.append(kn('li', '', t)); });
+      d.append(tipp);
+      $('t-kacheln').append(d);
+    })();
     let breite = 0;
-    window.addEventListener('resize', function () { if (cv.clientWidth !== breite) { breite = cv.clientWidth; aufbau(); } });
-    function schleife(t) { if (cv.clientWidth && cv.clientWidth !== breite) { breite = cv.clientWidth; aufbau(); } zeichnen(t); requestAnimationFrame(schleife); }
+    function schleife(t) { JETZT = t; if (cv.clientWidth && cv.clientWidth !== breite) { breite = cv.clientWidth; aufbau(); } A.neu(); requestAnimationFrame(schleife); }
+    // Rückgängig, Tasten, Ansicht, Vollbild
+    V = Editor.verlauf({ holen: function () { return JSON.stringify(P); }, setzen: function (t) { const p = pruefen(JSON.parse(t)); if (!p) return; P = p; ANIM = null; bearbeite = -1; aktivGA = -1; neu(true, true); }, zurueck: $('t-zurueck'), vor: $('t-vor') });
+    Editor.tasten($('t-app'), { zurueck: V.zurueck, vor: V.vor, loeschen: function () { if ((document.activeElement !== cv && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('.ed-palette')))) return false; if (anzLinien() <= 1) { status('Die letzte Linie bleibt.', true); return true; } const t = gewaehlt.split('.'); entfernen(+t[0], +t[1]); status('Linie gelöscht.'); return true; } });
+    $('t-zoom-minus').addEventListener('click', function () { A.zoom(1 / 1.25); });
+    $('t-zoom-plus').addEventListener('click', function () { A.zoom(1.25); });
+    $('t-einpassen').addEventListener('click', function () { A.passen(); A.neu(); });
+    Vollbild.einrichten({ app: $('t-app'), zeichnen: $('t-zeichnen'), leisten: [$('t-leiste')], arbeit: $('t-arbeit'), palette: $('t-palette'), eigen: $('t-eigen'), flaeche: $('t-flaeche'), meldung: $('tStatus'), knopfIn: $('t-leiste'), zoom: { minus: 't-zoom-minus', plus: 't-zoom-plus', passen: 't-einpassen' }, paletteName: 'Bausteine', schluessel: 'knx-topologie-vollbild', passenNachWechsel: true });
     // Teilen
     $('tTeilen').addEventListener('click', function () { Teilen.url('anlage', P).then(function (url) { Teilen.kopieren(url, function (t) { $('tTeilenMeldung').textContent = t; setTimeout(function () { $('tTeilenMeldung').textContent = ''; }, 5000); }); }); });
     const vorherKnopf = Teilen.knopf($('tTeilen').parentNode, SPEICHER, function (roh) {
@@ -1081,7 +1266,7 @@
       P = p; gewaehlt = '0.0'; ANIM = null; neu(true); status('Vorherige Anlage wiederhergestellt.');
     }, 'Anlage');
 
-    aufbau(); neu();
+    aufbau(); neu(); V.neu(); A.setze(1, 0, 0);
     requestAnimationFrame(schleife);
     Teilen.lesen('anlage').then(function (roh) {
       if (!roh) return;
