@@ -1,0 +1,24 @@
+{
+  "nr": 465,
+  "titel": "WLAN-Sensing: Personen per Funk erkennen",
+  "gruppe": "Netzwerk",
+  "bereich": "IT und Netzwerk",
+  "auchIn": ["Gebäudeautomation"],
+  "status": "beta",
+  "themen": ["WLAN-Sensing", "Wi-Fi Sensing", "CSI", "Channel State Information", "BFI", "Beamforming", "KI", "Personenerkennung", "Präsenzerkennung", "Datenschutz", "IEEE 802.11bf", "Doppler", "OFDM"],
+  "text": "WLAN-Sensing verstehen: Wie Menschen das Funkfeld verändern, was Channel State Information (CSI) und Beamforming Feedback (BFI) verraten, wie KI daraus Bewegung, Atmung und sogar Personen erkennt – mit Simulation, Forschungsstand, Anwendungen und Datenschutz.",
+  "tex": "\\Delta\\varphi = \\frac{4\\pi \\Delta x}{\\lambda}",
+  "verwandt": ["it/wlan.html", "gebaeudeautomation/smart-home.html"],
+  "fragen": [
+    ["Warum kann WLAN Personen ohne Kamera erkennen?", "Jeder Körper verändert durch Größe, Statur und Bewegung das Funkfeld auf eigene Weise.", ["Weil jeder Mensch ein Funksignal aussendet.", "Weil der Router Fotos macht.", "Weil das Smartphone die Person meldet."], "Reflexion, Abschattung und Streuung am Körper erzeugen ein charakteristisches Muster."],
+    ["Was ist CSI?", "die Messung von Stärke und Phase je Unterträger am Empfänger", ["ein Verschlüsselungsverfahren", "die WLAN-Kanalnummer", "ein Smartphone-Sensor"], "Channel State Information – ein feiner Fingerabdruck des Funkkanals."],
+    ["Warum ist BFI besonders heikel?", "Die Beamforming-Rückmeldung wird unverschlüsselt gesendet und lässt sich mitlesen.", ["Sie ist immer verschlüsselt.", "Sie funktioniert nur mit Kamera.", "Sie gibt es nur bei 2,4 GHz."], "Forschende am KIT nutzten genau diese Daten mit handelsüblicher Hardware."],
+    ["Hilft es, das eigene Smartphone auszuschalten?", "Nein, die Messung nutzt das Funkfeld anderer Geräte.", ["Ja, dann ist man unsichtbar.", "Ja, aber nur nachts.", "Nur bei 5 GHz."], "Der Körper verändert die Verbindungen zwischen Router und anderen Geräten."],
+    ["Wie hoch war die Trefferquote in der KIT-Studie (BFId)?", "nahezu 100 %", ["rund 50 %", "rund 75 %", "unter 10 %"], "197 Teilnehmende, vorgestellt auf der ACM CCS 2025."],
+    ["Welche Wellenlänge hat WLAN bei 5,2 GHz?", "rund 5,8 cm", ["rund 58 cm", "rund 5,8 mm", "rund 1,2 m"], "λ = c / f = 3·10⁸ m/s / 5,2·10⁹ Hz ≈ 0,058 m."],
+    ["Wie stark ändert 5 mm Brustkorbbewegung die Phase bei 5,2 GHz?", "rund 1,1 rad", ["rund 0,01 rad", "rund 10 rad", "gar nicht"], "Δφ = 4π·Δx/λ = 4π·0,005/0,058 ≈ 1,1 rad – deshalb lässt sich Atmung messen."],
+    ["Welche Anwendung von WLAN-Sensing ist sinnvoll und datenschutzarm?", "Präsenzerkennung für Licht und Heizung ohne Kamera", ["Kunden im Laden heimlich wiedererkennen", "Passanten verfolgen", "Gespräche mithören"], "Ohne Personenbezug ist die reine Präsenzerkennung unkritischer."],
+    ["Welcher Standard soll WLAN-Sensing regeln?", "IEEE 802.11bf", ["IEEE 802.3af", "IEEE 802.15.4", "IEEE 802.1Q"], "Forschende fordern dort Schutz- und Datenschutzmechanismen."],
+    ["Wie groß ist der Unterträgerabstand bei klassischem WLAN-OFDM?", "312,5 kHz", ["20 MHz", "1 MHz", "3,125 kHz"], "Bei 20 MHz Kanalbreite ergeben sich 52 bis 56 nutzbare Unterträger; Wi-Fi 6 nutzt 78,125 kHz."]
+  ]
+}
