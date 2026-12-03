@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Heizlast des Gebäudes: Wie viel Heizleistung braucht das Haus? – Formeln &amp; Rechner</title>
+  <meta name="description" content="Heizlast eines ganzen Hauses berechnen: jedes Bauteil mit Fläche, U-Wert und Grenze (Außenluft, Erdreich, Keller, Dachboden, Nachbar), Wärmebrücken, Luftdichtheit n50, Windlage, Lüftungsanlage mit Wärmerückgewinnung, Aufheizen, Warmwasser und Sperrzeiten – verglichen mit Verbrauchsmethode und Schnellschätzung, mit Heizgerade und Jahresbedarf.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <script src="../assets/basis.js"></script>
+</head>
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+  <main class="seite" data-rechner data-merken></main>
+  <div id="seitenfuss" data-wurzel="../"></div>
+  <script src="../assets/katex/katex.min.js"></script>
+  <script src="../assets/rechner.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const bewegungAus = false;
+    const R = Rechner, z = R.zahl, tz = R.tz, E = R.E;
+
+    // Norm-Außentemperaturen (Richtwerte nach DIN/TS 12831-1, gerundet) und Gradtagszahl G20/15 (Mittel, Kd)
+    const ORTE = [
+      ['-8|8000|10.5|3100', 'Nordseeinseln, Küste ≈ −8 °C'], ['-10|8000|9.8|3300', 'Hamburg, Bremen, Köln, Düsseldorf ≈ −10 °C'], ['-10|8001|10.5|3200', 'Freiburg, Oberrhein ≈ −10 °C'],
+      ['-12|8000|9.6|3500', 'Frankfurt, Hannover, Stuttgart, Mannheim ≈ −12 °C'], ['-14|8000|9.4|3650', 'Berlin, Leipzig, Dresden, Nürnberg ≈ −14 °C'], ['-14|8001|8.8|3800', 'Kassel, Erfurt, Würzburg ≈ −14 °C'],
+      ['-16|8000|8.7|3900', 'München, Augsburg, Regensburg ≈ −16 °C'], ['-18|8000|7.5|4300', 'Mittelgebirge, Alpenvorland ≈ −18 °C'], ['frei', 'eigene Werte']
+    ];
+    const GRENZEN = [
+      ['aussen', 'Außenluft'], ['erdreich', 'Erdreich'], ['erdreich-gw', 'Erdreich, Grundwasser < 1 m'],
+      ['keller-ohne', 'unbeheizter Keller ohne Fenster/Türen (b 0,5)'], ['keller-mit', 'unbeheizter Keller mit Fenstern/Türen (b 0,8)'],
+      ['dach-gedaemmt', 'unbeheizter Dachraum, Dach gedämmt (b 0,7)'], ['dach-offen', 'unbeheizter Dachraum, Dach ungedämmt (b 0,9)'],
+      ['nebenraum', 'unbeheizter Raum, eine Außenwand (b 0,4)'], ['garage', 'Garage, Treppenhaus mit Außentür (b 0,6)'],
+      ['nachbar', 'beheiztes Nachbarhaus / andere Wohnung']
+    ];
+    const B_U = { 'keller-ohne': 0.5, 'keller-mit': 0.8, 'dach-gedaemmt': 0.7, 'dach-offen': 0.9, nebenraum: 0.4, garage: 0.6 };
+    const ARTEN = [['wand', 'Außenwand'], ['fenster', 'Fenster'], ['tuer', 'Tür'], ['dach', 'Dach, Dachschräge'], ['decke', 'oberste Geschossdecke'], ['boden', 'Bodenplatte, Kellerdecke'], ['trennwand', 'Haustrennwand, Wohnungswand']];
+    const TRANSPARENT = { fenster: 1, tuer: 1 };
+    // typische U-Werte nach Baualter: Wand, Fenster, Tür, Dach, Decke, Boden
+    const BAUALTER = { alt: [1.4, 2.8, 3.0, 1.0, 0.9, 1.0], b78: [0.8, 2.7, 2.5, 0.5, 0.5, 0.8], b95: [0.5, 1.6, 2.0, 0.3, 0.3, 0.5], b02: [0.3, 1.3, 1.6, 0.2, 0.2, 0.35], neu: [0.2, 0.95, 1.2, 0.14, 0.14, 0.25], ph: [0.12, 0.75, 0.8, 0.1, 0.1, 0.15] };
+    const SPEZ = { alt: 140, b78: 95, b95: 65, b02: 45, neu: 30, ph: 12 };
+    const TRAEGER = [['gas', 'Erdgas (kWh)'], ['oel', 'Heizöl (Liter, 10 kWh/l)'], ['fluessiggas', 'Flüssiggas (Liter, 6,6 kWh/l)'], ['pellets', 'Pellets (kg, 4,8 kWh/kg)'], ['holz', 'Scheitholz (Raummeter Buche, 1 900 kWh/rm)'], ['strom', 'Strom (kWh, Direktheizung)'], ['fern', 'Fernwärme (kWh)'], ['wp', 'Wärmepumpe (kWh Strom)']];
+    const KWH_JE = { gas: 1, oel: 10, fluessiggas: 6.6, pellets: 4.8, holz: 1900, strom: 1, fern: 1, wp: 1 };
+
+    function teil(name, art, grenze, A, U) { return { name: name, art: art, grenze: grenze, A: A, U: U }; }
+    const BEISPIEL = {
+      ort: '-12|8000|9.6|3500', te: -12, hoehe: 0, tme: 9.6, gt: 3500, ti: 20, tn: 15,
+      typ: 'efh', af: 150, V: 375, geschosse: 2, baualter: 'b95',
+      teile: [
+        teil('Außenwand Nord', 'wand', 'aussen', 48, 0.5), teil('Außenwand Süd', 'wand', 'aussen', 38, 0.5), teil('Außenwand Ost/West', 'wand', 'aussen', 82, 0.5),
+        teil('Fenster Süd', 'fenster', 'aussen', 16, 1.6), teil('Fenster übrige', 'fenster', 'aussen', 14, 1.6), teil('Haustür', 'tuer', 'aussen', 2.5, 2.0),
+        teil('Dachschräge', 'dach', 'aussen', 85, 0.3), teil('Kehlbalkendecke', 'decke', 'dach-gedaemmt', 20, 0.3), teil('Kellerdecke', 'boden', 'keller-mit', 80, 0.5)
+      ],
+      wb: '0.1', n50: 3, abschirmung: '0.02', anlage: 'keine', nAnl: 0.4, eta: 80, nmin: 0.5, frh: '0',
+      personen: 4, wwLiter: 40, wwPausch: 'rechnen', sperr: 0, zuschlag: 0,
+      traeger: 'gas', verbrauch: 22000, wwDrin: 'ja', nutzung: 90, vbh: 2000
+    };
+
+    const S = R.seite({
+      titel: 'Heizlast des Gebäudes',
+      einleitung: 'Wie viel Heizleistung braucht das Haus am kältesten Tag? Drei Wege nebeneinander: die Norm-Heizlast aus allen Bauteilen und der Lüftung nach DIN EN 12831-1, die Rückrechnung aus dem bisherigen Verbrauch und die Schnellschätzung nach Baualter. Dazu Warmwasser, Sperrzeiten, Heizgerade und Jahresbedarf. Für einzelne Räume und Heizkörper gibt es den Rechner „Heizlast und Heizkörper“.',
+      hilfe: 'Flächen in m² (Außenmaße), U-Werte in W/(m²·K). Wandflächen ohne Fenster und Türen eintragen. Jedes Bauteil bekommt seine Grenze: Außenluft, Erdreich, unbeheizter Raum oder beheizter Nachbar.',
+      gruppen: [
+        { titel: 'Standort und Klima', farbe: '#2B7BB9', felder: [
+          { k: 'ort', name: 'Region (füllt Klimawerte)', wahl: ORTE, bei: function (e, v, setze) { if (v !== 'frei') { const p = v.split('|'); setze({ te: +p[0], tme: +p[2], gt: +p[3] }); } } },
+          { k: 'te', tex: '\\theta_\\text{e}', name: 'Norm-Außentemperatur', e: '°C', min: -30, max: 5, bei: frei('ort') },
+          { k: 'hoehe', name: 'Höhe über dem Bezugsort', e: 'm', min: -200, max: 2000, hilfe: 'Grob 0,5 K kälter je 100 m höher. 0 lassen, wenn die Norm-Außentemperatur für den Ort bekannt ist.' },
+          { k: 'tme', tex: '\\theta_\\text{m,e}', name: 'Jahresmittel der Außentemperatur', e: '°C', min: 0, max: 15, bei: frei('ort'), hilfe: 'für den Wärmeverlust über das Erdreich' },
+          { k: 'gt', tex: 'G_{20/15}', name: 'Gradtagszahl', e: 'Kd', min: 1000, max: 6000, bei: frei('ort'), hilfe: 'für den Jahresbedarf; Deutschland meist 3 200 bis 4 300 Kd' }
+        ] },
+        { titel: 'Gebäude', farbe: '#B5533C', felder: [
+          { k: 'typ', name: 'Gebäudeart', wahl: [['efh', 'Einfamilienhaus freistehend'], ['dhh', 'Doppelhaushälfte'], ['rh', 'Reihenmittelhaus'], ['mfh', 'Mehrfamilienhaus'], ['whg', 'Wohnung im Mehrfamilienhaus']] },
+          { k: 'af', tex: 'A_\\text{N}', name: 'beheizte Wohnfläche', e: 'm²', min: 10, max: 5000 },
+          { k: 'V', tex: 'V', name: 'beheiztes Luftvolumen', e: 'm³', min: 20, max: 20000, hilfe: 'Innenmaß: Wohnfläche × lichte Raumhöhe (≈ 2,5 m)' },
+          { k: 'geschosse', name: 'Geschosse (für die Windlast)', e: '', min: 1, max: 30, ganz: true },
+          { k: 'ti', tex: '\\theta_\\text{int}', name: 'mittlere Raumtemperatur', e: '°C', min: 15, max: 26, hilfe: 'Norm: 20 °C für Wohnräume, Bad 24 °C – im Mittel des Hauses meist 20 bis 21 °C' },
+          { k: 'tn', tex: '\\theta_\\text{Nachbar}', name: 'Temperatur beheizter Nachbar', e: '°C', min: 0, max: 25, hilfe: 'für Haustrennwände und Wohnungsdecken; oft 15 °C angesetzt' },
+          { k: 'baualter', name: 'Baualter (füllt U-Werte der Liste)', wahl: [['alt', 'vor 1978, unsaniert'], ['b78', '1978 bis 1994'], ['b95', '1995 bis 2001'], ['b02', '2002 bis 2015'], ['neu', 'ab 2016, Neubau'], ['ph', 'Passivhausniveau'], ['frei', 'eigene U-Werte']],
+            bei: function (e, v, setze) { const u = BAUALTER[v]; if (!u) return; const idx = { wand: 0, fenster: 1, tuer: 2, dach: 3, decke: 4, boden: 5, trennwand: 0 }; setze({ teile: e.teile.map(function (t) { return Object.assign({}, t, { U: u[idx[t.art]] }); }) }); } }
+        ] },
+        { titel: 'Bauteile', farbe: '#0E6B6A', liste: { k: 'teile', zeile: 'Bauteil', max: 60, kopieren: true,
+          neu: function (i) { return teil('Bauteil ' + (i + 1), 'wand', 'aussen', 10, 0.5); },
+          spalten: [
+            { k: 'name', name: 'Name', text: true, breit: true }, { k: 'art', name: 'Art', wahl: ARTEN, text: true, breit: true },
+            { k: 'grenze', name: 'grenzt an', wahl: GRENZEN, text: true, breit: true },
+            { k: 'A', name: 'Fläche', e: 'm²', min: 0, max: 10000 }, { k: 'U', name: 'U-Wert', e: 'W/(m²K)', min: 0.05, max: 6 }
+          ] } },
+        { titel: 'Wärmebrücken und Luft', farbe: '#6E6FA6', felder: [
+          { k: 'wb', name: 'Wärmebrückenzuschlag ΔU', wahl: [['0', 'keiner (schon im U-Wert)'], ['0.03', '0,03 – optimiert, Passivhaus'], ['0.05', '0,05 – nach Beiblatt 2'], ['0.1', '0,10 – ohne Nachweis (Standard)'], ['0.15', '0,15 – Innendämmung, viele Anschlüsse']], hilfe: 'wird auf alle nicht transparenten Bauteile aufgeschlagen' },
+          { k: 'n50', tex: 'n_{50}', name: 'Luftdichtheit (Blower-Door)', e: '1/h', min: 0.2, max: 15, hilfe: 'Passivhaus 0,6 · Neubau mit Test 1,5 · Neubau ohne Test 3 · Bestand 4 bis 6 · sehr undicht 8 bis 10' },
+          { k: 'abschirmung', name: 'Windlage', wahl: [['0.03', 'frei, ungeschützt (e 0,03)'], ['0.02', 'normal, einzelne Bäume (e 0,02)'], ['0.01', 'geschützt, Stadtmitte (e 0,01)']] },
+          { k: 'nmin', tex: 'n_\\text{min}', name: 'hygienischer Mindestluftwechsel', e: '1/h', min: 0, max: 2, hilfe: 'Wohnräume 0,5 1/h' },
+          { k: 'anlage', name: 'Lüftungsanlage', wahl: [['keine', 'keine (Fensterlüftung)'], ['abluft', 'Abluftanlage'], ['wrg', 'Zu- und Abluft mit Wärmerückgewinnung']] },
+          { k: 'nAnl', tex: 'n_\\text{Anl}', name: 'Luftwechsel der Anlage', e: '1/h', min: 0, max: 3, wenn: function (e) { return e.anlage !== 'keine'; } },
+          { k: 'eta', tex: '\\eta_\\text{WRG}', name: 'Wärmebereitstellungsgrad', e: '%', min: 0, max: 95, wenn: function (e) { return e.anlage === 'wrg'; } },
+          { k: 'frh', name: 'Aufheizleistung nach Absenkung', wahl: [['0', 'ohne (durchgehend beheizt, Wärmepumpe)'], ['6', 'kurze Absenkung, 6 W/m²'], ['11', 'Nachtabsenkung 8 h, 11 W/m²'], ['22', 'Wochenend- oder lange Absenkung, 22 W/m²']] }
+        ] },
+        { titel: 'Warmwasser, Sperrzeiten, Zuschlag', farbe: '#E4572E', felder: [
+          { k: 'personen', name: 'Personen im Haushalt', e: '', min: 0, max: 200, ganz: true },
+          { k: 'wwLiter', name: 'Warmwasser je Person und Tag (60 °C)', e: 'l', min: 0, max: 200, hilfe: 'sparsam 25 l, normal 40 l, hoch 60 l' },
+          { k: 'wwPausch', name: 'Warmwasser-Zuschlag', wahl: [['rechnen', 'aus Tagesbedarf über 8 h Ladezeit'], ['pausch', 'pauschal 0,25 kW je Person'], ['keiner', 'keiner (eigener Speicher, Durchlauferhitzer)']] },
+          { k: 'sperr', name: 'Sperrzeiten des Netzbetreibers', e: 'h/Tag', min: 0, max: 8, hilfe: 'bei Wärmepumpentarif oft 3 × 2 h; die Tagesenergie muss in weniger Stunden kommen' },
+          { k: 'zuschlag', name: 'Sicherheitszuschlag', e: '%', min: 0, max: 50, hilfe: 'Norm: keiner. Nur bei unsicheren Angaben, sonst taktet die Anlage.' }
+        ] },
+        { titel: 'Verbrauchsmethode (zum Vergleich)', farbe: '#6B7785', felder: [
+          { k: 'traeger', name: 'bisherige Heizung', wahl: TRAEGER },
+          { k: 'verbrauch', name: 'Verbrauch pro Jahr (Mittel aus 3 Jahren)', e: 'Einheit', min: 0, max: 10000000 },
+          { k: 'wwDrin', name: 'Warmwasser im Verbrauch enthalten', wahl: [['ja', 'ja'], ['nein', 'nein']] },
+          { k: 'nutzung', tex: '\\eta_\\text{a}', name: 'Jahresnutzungsgrad bzw. Arbeitszahl', e: '%', min: 30, max: 600, hilfe: 'Brennwert 90 bis 95 %, alter Kessel 70 bis 80 %, Wärmepumpe JAZ 3,5 = 350 %' },
+          { k: 'vbh', tex: 'b_\\text{VH}', name: 'Vollbenutzungsstunden', e: 'h/a', min: 800, max: 4000, hilfe: 'Heizung allein in Deutschland meist 1 800 bis 2 400 h' }
+        ] }
+      ],
+      beispiel: BEISPIEL,
+      rechne: rechne,
+      ergebnis: ergebnis,
+      weg: weg,
+      weiter: [
+        { pfad: 'waermepumpe.html', titel: 'Wärmepumpe für diese Heizlast auslegen', text: function (r) { return 'übernimmt Φ_HL = ' + z(r.PHL / 1000, 2) + ' kW'; }, werte: function (r) { return r.PHL > 0 ? { PHL: Math.round(r.PHL / 10) / 100 } : null; } },
+        { pfad: 'u-wert.html', titel: 'U-Wert eines Bauteils aus Schichten bestimmen', text: function () { return 'für genauere U-Werte'; } },
+        { pfad: 'heizlast.html', titel: 'Heizlast je Raum und Heizkörpergröße', text: function () { return 'raumweise Verteilung'; } }
+      ],
+      sammlung: [
+        ['Norm-Heizlast des Gebäudes', '\\Phi_\\text{HL} = \\Phi_\\text{T} + \\Phi_\\text{V} + \\Phi_\\text{RH}', 'DIN EN 12831-1 mit DIN/TS 12831-1; ohne innere und solare Gewinne'],
+        ['Transmission gegen außen', '\\Phi_\\text{T,e} = \\sum A_k\\,(U_k + \\Delta U_\\text{WB})\\,(\\theta_\\text{int} - \\theta_\\text{e})', 'Wärmebrückenzuschlag nur auf nicht transparente Bauteile'],
+        ['Transmission über unbeheizte Räume', '\\Phi_\\text{T,u} = \\sum A_k\\,(U_k + \\Delta U_\\text{WB})\\,b_u\\,(\\theta_\\text{int} - \\theta_\\text{e})', 'b_u: Temperaturfaktor des unbeheizten Raums (0,4 bis 0,9)'],
+        ['Transmission über das Erdreich', '\\Phi_\\text{T,g} = f_{g1} \\cdot f_{g2} \\cdot A \\cdot U \\cdot G_w \\cdot (\\theta_\\text{int} - \\theta_\\text{e}),\\quad f_{g2} = \\frac{\\theta_\\text{int} - \\theta_\\text{m,e}}{\\theta_\\text{int} - \\theta_\\text{e}}', 'f_g1 = 1,45 (Jahresschwankung), G_w = 1,15 bei hohem Grundwasser'],
+        ['Transmission zum beheizten Nachbarn', '\\Phi_\\text{T,n} = A \\cdot U \\cdot (\\theta_\\text{int} - \\theta_\\text{Nachbar})', 'nur, wenn der Nachbar kühler beheizt ist'],
+        ['Infiltration', '\\dot V_\\text{inf} = 2 \\cdot V \\cdot n_{50} \\cdot e \\cdot \\varepsilon', 'e: Windlage, ε: Höhenkorrektur (1,0 bis 10 m, 1,2 bis 30 m, 1,5 darüber)'],
+        ['Lüftungswärmeverlust', '\\Phi_\\text{V} = 0{,}34 \\cdot \\dot V \\cdot (\\theta_\\text{int} - \\theta_\\text{e}),\\quad \\dot V = \\max(\\dot V_\\text{inf},\\, n_\\text{min} V)', 'mit Anlage: V̇ = V̇_inf + V̇_Anl · (1 − η_WRG)'],
+        ['Warmwasser je Tag', 'Q_\\text{WW} = n_P \\cdot V_\\text{P} \\cdot 1{,}163\\,\\tfrac{\\text{Wh}}{\\text{l·K}} \\cdot (60 - 10)\\,\\text{K}', 'Zuschlag = Q_WW / Ladezeit'],
+        ['Sperrzeiten', '\\Phi_\\text{Erz} = (\\Phi_\\text{HL} + \\Phi_\\text{WW}) \\cdot \\frac{24}{24 - t_\\text{Sperr}}', 'die Tagesenergie muss in den freien Stunden kommen'],
+        ['Verbrauchsmethode', '\\Phi_\\text{HL} \\approx \\frac{B \\cdot H_\\text{i} \\cdot \\eta_\\text{a} - Q_\\text{WW,a}}{b_\\text{VH}}', 'B Brennstoffmenge, H_i Energieinhalt, b_VH Vollbenutzungsstunden'],
+        ['Jahresheizwärmebedarf (Gradtagsverfahren)', 'Q_\\text{H} \\approx H \\cdot G_{20/15} \\cdot 24\\,\\tfrac{\\text{h}}{\\text{d}},\\quad H = \\frac{\\Phi_\\text{T} + \\Phi_\\text{V}}{\\theta_\\text{int} - \\theta_\\text{e}}', 'Näherung ohne Gewinne über der Heizgrenze von 15 °C'],
+        ['Heizgerade', '\\Phi(\\theta_\\text{a}) = \\Phi_\\text{HL} \\cdot \\frac{\\theta_\\text{HG} - \\theta_\\text{a}}{\\theta_\\text{HG} - \\theta_\\text{e}}', 'θ_HG Heizgrenztemperatur, hier 15 °C (innere und solare Gewinne)']
+      ],
+      quellen: 'Grundlagen: DIN EN 12831-1:2017 mit DIN/TS 12831-1:2020 (Gebäudeheizlast), DIN 4108 Beiblatt 2 (Wärmebrücken), VDI 4645 (Wärmepumpen: Warmwasser, Sperrzeiten), VDI 3807 (Gradtagszahlen, Verbrauchskennwerte). Die Klimawerte sind gerundete Richtwerte – für den Nachweis zählt die Norm-Außentemperatur des genauen Orts. Für Förderung und Nachweis nach GEG ist eine raumweise Berechnung durch Fachleute nötig.',
+      bild: {
+        titel: 'Heizgerade und Verlustanteile', label: 'Heizleistung über der Außentemperatur mit Norm-Heizlast, Erzeugerleistung und Aufteilung der Verluste', animiert: !bewegungAus,
+        hoehe: function (B) { return B < 560 ? 520 : 320; },
+        zeichne: zeichne,
+        hinweis: function () { return 'Der Punkt wandert durchs Jahr: Je kälter es draußen ist, desto mehr Leistung braucht das Haus. Ab 15 °C reichen innere und solare Gewinne.'; }
+      }
+    });
+    function frei(k) { return function (e, v, setze) { const o = {}; o[k] = 'frei'; setze(o); }; }
+
+    function rechne(e) {
+      const r = { teile: [], fehler: [], hinweise: [] };
+      const te = e.te - (e.hoehe > 0 ? e.hoehe * 0.005 : 0), dt = e.ti - te;
+      r.te = te; r.dt = dt;
+      if (dt <= 0) r.fehler.push('Die Raumtemperatur muss über der Norm-Außentemperatur liegen.');
+      const wb = +e.wb;
+      let T = 0, Tg = 0, Tu = 0, Tn = 0, Te = 0, H = 0, Aopak = 0, Afen = 0, Ages = 0;
+      e.teile.forEach(function (q) {
+        const opak = !TRANSPARENT[q.art], Uk = q.U + (opak ? wb : 0);
+        let f = 1, art = 'außen', P;
+        if (q.grenze === 'erdreich' || q.grenze === 'erdreich-gw') {
+          const fg2 = dt > 0 ? (e.ti - e.tme) / dt : 0, gw = q.grenze === 'erdreich-gw' ? 1.15 : 1;
+          f = 1.45 * fg2 * gw; art = 'Erdreich'; P = q.A * Uk * f * dt; Tg += P;
+        } else if (B_U[q.grenze] !== undefined) { f = B_U[q.grenze]; art = 'unbeheizt'; P = q.A * Uk * f * dt; Tu += P; }
+        else if (q.grenze === 'nachbar') { f = dt > 0 ? Math.max(0, e.ti - e.tn) / dt : 0; art = 'Nachbar'; P = q.A * Uk * f * dt; Tn += P; }
+        else { P = q.A * Uk * dt; Te += P; }
+        const Hk = q.A * Uk * f;
+        r.teile.push({ q: q, Uk: Uk, f: f, art: art, H: Hk, P: P });
+        T += P; H += Hk; Ages += q.A; if (opak) Aopak += q.A; else Afen += q.A;
+      });
+      r.T = T; r.Te = Te; r.Tg = Tg; r.Tu = Tu; r.Tn = Tn; r.HT = H; r.Ages = Ages; r.Afen = Afen;
+      // Lüftung
+      const eps = e.geschosse <= 3 ? 1.0 : e.geschosse <= 10 ? 1.2 : 1.5;
+      r.eps = eps;
+      r.Vinf = 2 * e.V * e.n50 * (+e.abschirmung) * eps;
+      r.Vmin = e.nmin * e.V;
+      if (e.anlage === 'keine') { r.Vv = Math.max(r.Vinf, r.Vmin); }
+      else if (e.anlage === 'abluft') { r.Vv = Math.max(r.Vinf, e.nAnl * e.V, r.Vmin); }
+      else { r.Vanl = e.nAnl * e.V; r.Vv = r.Vinf + r.Vanl * (1 - e.eta / 100); if (r.Vanl < r.Vmin) r.hinweise.push('Die Anlage liefert weniger als den Mindestluftwechsel – Luftmenge prüfen.'); }
+      r.HV = 0.34 * r.Vv; r.V = r.HV * dt;
+      r.RH = (+e.frh) * e.af;
+      r.PHL = Math.max(0, r.T + r.V + r.RH);
+      r.spez = r.PHL / e.af;
+      // Warmwasser
+      r.Qww = e.personen * e.wwLiter * 1.163 * 50; // Wh/Tag
+      r.Pww = e.wwPausch === 'rechnen' ? r.Qww / 8 : e.wwPausch === 'pausch' ? 250 * e.personen : 0;
+      r.fSperr = 24 / (24 - e.sperr);
+      r.PErz = (r.PHL + r.Pww) * r.fSperr * (1 + e.zuschlag / 100);
+      // Jahresbedarf (Gradtage)
+      r.H = dt > 0 ? (r.T + r.V) / dt : 0;
+      r.QH = r.H * e.gt * 24 / 1000; // kWh/a
+      r.QHspez = r.QH / e.af;
+      r.vbhNorm = r.PHL > 0 ? r.QH * 1000 / r.PHL : NaN;
+      // Verbrauchsmethode
+      const brutto = e.verbrauch * KWH_JE[e.traeger];
+      r.nutz = brutto * e.nutzung / 100;
+      r.wwJahr = e.wwDrin === 'ja' ? r.Qww * 365 / 1000 * 1.25 : 0; // mit Speicher- und Zirkulationsverlusten
+      r.heizJahr = Math.max(0, r.nutz - r.wwJahr);
+      r.PVerb = r.heizJahr * 1000 / e.vbh;
+      // Schnellschätzung
+      r.PSchaetz = (SPEZ[e.baualter] || SPEZ.b95) * e.af;
+      if (r.Afen / Math.max(1, Ages) > 0.4) r.hinweise.push('Sehr hoher Fensteranteil – Flächen prüfen.');
+      if (e.V < e.af * 2) r.hinweise.push('Das Luftvolumen ist klein für die Wohnfläche (unter 2 m Raumhöhe).');
+      return r;
+    }
+    function klasse(s) { return s < 20 ? 'Passivhausniveau' : s < 40 ? 'sehr gut gedämmt' : s < 60 ? 'gut gedämmt' : s < 90 ? 'teilsaniert' : s < 130 ? 'unsaniert' : 'sehr hoher Bedarf'; }
+    function ergebnis(r, e, H) {
+      r.fehler.forEach(function (t) { H.meldung(t, true); });
+      r.hinweise.forEach(function (t) { H.meldung(t); });
+      const abw = r.PVerb > 0 ? (r.PHL - r.PVerb) / r.PVerb * 100 : NaN;
+      if (isFinite(abw) && Math.abs(abw) > 30) H.meldung('Norm-Heizlast und Verbrauchsmethode weichen um ' + z(abw, 0) + ' % ab. Üblich: Die Norm liegt 10 bis 30 % höher, weil sie ohne Gewinne und mit dem kältesten Tag rechnet. Größere Abweichungen: Flächen, U-Werte, Verbrauch oder Vollbenutzungsstunden prüfen.');
+      if (e.hoehe > 0) H.meldung('Norm-Außentemperatur wegen der Höhe auf ' + z(r.te, 1) + ' °C abgesenkt.');
+      H.urteil(null, z(r.spez, 0) + ' W/m² · ' + klasse(r.spez));
+      H.kacheln([
+        [z(r.PHL / 1000, 2) + ' kW', 'Norm-Heizlast (DIN EN 12831-1)', '#E4572E'],
+        [z(r.spez, 0) + ' W/m²', 'bezogen auf ' + z(e.af, 0) + ' m² Wohnfläche', '#F2A541'],
+        [z(r.T / 1000, 2) + ' kW', 'Transmission (' + z(r.T / r.PHL * 100, 0) + ' %)', '#B5533C'],
+        [z(r.V / 1000, 2) + ' kW', 'Lüftung (' + z(r.V / r.PHL * 100, 0) + ' %)', '#6E6FA6'],
+        r.RH > 0 ? [z(r.RH / 1000, 2) + ' kW', 'Aufheizen', '#6B7785'] : null,
+        [z(r.PErz / 1000, 2) + ' kW', 'Leistung des Wärmeerzeugers (mit Warmwasser' + (e.sperr > 0 ? ', Sperrzeit' : '') + ')', '#0E6B6A'],
+        [z(r.PVerb / 1000, 2) + ' kW', 'Verbrauchsmethode', '#6B7785'],
+        [z(r.PSchaetz / 1000, 1) + ' kW', 'Schnellschätzung nach Baualter', '#6B7785'],
+        [z(r.QH, 0) + ' kWh/a', 'Wärmeverlust pro Jahr ohne Gewinne (Gradtage), ' + z(r.QHspez, 0) + ' kWh/(m²a)', '#2B7BB9']
+      ]);
+      H.tabelle('Bauteile', ['Bauteil', 'Grenze', 'A', 'U + ΔU', 'f', 'H', 'Φ', 'Anteil'],
+        r.teile.map(function (x) { return [x.q.name, x.art, z(x.q.A, 1) + ' m²', z(x.Uk, 2), z(x.f, 2), z(x.H, 1) + ' W/K', z(x.P, 0) + ' W', z(x.P / r.PHL * 100, 1) + ' %']; })
+          .concat([['Lüftung', z(r.Vv, 0) + ' m³/h', '', '', '', z(r.HV, 1) + ' W/K', z(r.V, 0) + ' W', z(r.V / r.PHL * 100, 1) + ' %']])
+          .concat(r.RH > 0 ? [['Aufheizen', '', '', '', '', '', z(r.RH, 0) + ' W', z(r.RH / r.PHL * 100, 1) + ' %']] : [])
+          .concat([['Summe', '', z(r.Ages, 0) + ' m²', '', '', z(r.HT + r.HV, 1) + ' W/K', z(r.PHL, 0) + ' W', '100 %']]),
+        { zahl: [2, 3, 4, 5, 6, 7], klasse: function (i) { return i === r.teile.length + 1 + (r.RH > 0 ? 1 : 0) ? 'summe' : ''; }, fuss: 'H = Wärmeverlust je Kelvin Temperaturunterschied. f ist der Temperaturfaktor der Grenze (1 gegen Außenluft).' });
+      H.tabelle('Drei Methoden im Vergleich', ['Methode', 'Heizlast', 'W/m²', 'Grundlage'], [
+        ['Norm-Heizlast', z(r.PHL / 1000, 2) + ' kW', z(r.spez, 0), 'Bauteile, Lüftung, kältester Tag'],
+        ['Verbrauch', z(r.PVerb / 1000, 2) + ' kW', z(r.PVerb / e.af, 0), z(r.heizJahr, 0) + ' kWh/a Heizwärme ÷ ' + z(e.vbh, 0) + ' h'],
+        ['Schätzung', z(r.PSchaetz / 1000, 1) + ' kW', z(SPEZ[e.baualter] || SPEZ.b95, 0), 'typischer Wert für das Baualter']
+      ], { zahl: [1, 2] });
+    }
+    function weg(r, e) {
+      const W = '\\,\\text{W}', st = [];
+      st.push(['Temperaturdifferenz', '\\Delta\\theta = \\theta_\\text{int} - \\theta_\\text{e} = ' + tz(e.ti) + ' - (' + tz(r.te, 1) + ') = ' + E(tz(r.dt, 1) + '\\,\\text{K}')]);
+      const x = r.teile[0];
+      if (x) st.push(['Erstes Bauteil „' + x.q.name + '“', '\\Phi = A \\cdot (U + \\Delta U) \\cdot f \\cdot \\Delta\\theta = ' + tz(x.q.A, 1) + ' \\cdot ' + tz(x.Uk, 2) + ' \\cdot ' + tz(x.f, 2) + ' \\cdot ' + tz(r.dt, 1) + ' = ' + E(tz(x.P, 0) + W)]);
+      const g = r.teile.filter(function (t) { return t.art === 'Erdreich'; })[0];
+      if (g) st.push(['Erdreich: Temperaturfaktor', 'f = 1{,}45 \\cdot \\frac{' + tz(e.ti) + ' - ' + tz(e.tme, 1) + '}{' + tz(r.dt, 1) + '}' + (g.q.grenze === 'erdreich-gw' ? ' \\cdot 1{,}15' : '') + ' = ' + E(tz(g.f, 3))]);
+      st.push(['Transmission gesamt', '\\Phi_\\text{T} = \\sum \\Phi_k = ' + tz(r.Te, 0) + '_\\text{außen} + ' + tz(r.Tu, 0) + '_\\text{unbeheizt} + ' + tz(r.Tg, 0) + '_\\text{Erdreich} + ' + tz(r.Tn, 0) + '_\\text{Nachbar} = ' + E(tz(r.T, 0) + W)]);
+      st.push(['Infiltration', '\\dot V_\\text{inf} = 2 \\cdot ' + tz(e.V, 0) + ' \\cdot ' + tz(e.n50, 1) + ' \\cdot ' + tz(+e.abschirmung, 2) + ' \\cdot ' + tz(r.eps, 1) + ' = ' + E(tz(r.Vinf, 1) + '\\,\\tfrac{\\text{m}^3}{\\text{h}}')]);
+      st.push(['Maßgebender Luftvolumenstrom', e.anlage === 'wrg' ? '\\dot V = ' + tz(r.Vinf, 1) + ' + ' + tz(r.Vanl, 1) + ' \\cdot (1 - ' + tz(e.eta / 100, 2) + ') = ' + E(tz(r.Vv, 1) + '\\,\\tfrac{\\text{m}^3}{\\text{h}}') : '\\dot V = \\max(' + tz(r.Vinf, 1) + ',\\; ' + tz(r.Vmin, 1) + (e.anlage === 'abluft' ? ',\\; ' + tz(e.nAnl * e.V, 1) : '') + ') = ' + E(tz(r.Vv, 1) + '\\,\\tfrac{\\text{m}^3}{\\text{h}}')]);
+      st.push(['Lüftungswärmeverlust', '\\Phi_\\text{V} = 0{,}34 \\cdot ' + tz(r.Vv, 1) + ' \\cdot ' + tz(r.dt, 1) + ' = ' + E(tz(r.V, 0) + W)]);
+      if (r.RH > 0) st.push(['Aufheizleistung', '\\Phi_\\text{RH} = ' + tz(+e.frh) + '\\,\\tfrac{\\text{W}}{\\text{m}^2} \\cdot ' + tz(e.af, 0) + '\\,\\text{m}^2 = ' + E(tz(r.RH, 0) + W)]);
+      st.push(['Norm-Heizlast', '\\Phi_\\text{HL} = ' + tz(r.T, 0) + ' + ' + tz(r.V, 0) + ' + ' + tz(r.RH, 0) + ' = ' + E(tz(r.PHL / 1000, 2) + '\\,\\text{kW}')]);
+      if (r.Pww > 0) st.push(['Warmwasser', 'Q_\\text{WW} = ' + tz(e.personen) + ' \\cdot ' + tz(e.wwLiter) + '\\,\\text{l} \\cdot 1{,}163 \\cdot 50\\,\\text{K} = ' + tz(r.Qww / 1000, 2) + '\\,\\tfrac{\\text{kWh}}{\\text{d}} \\Rightarrow \\Phi_\\text{WW} = ' + E(tz(r.Pww, 0) + W)]);
+      st.push(['Wärmeerzeuger', '\\Phi_\\text{Erz} = (' + tz(r.PHL, 0) + ' + ' + tz(r.Pww, 0) + ') \\cdot \\frac{24}{24 - ' + tz(e.sperr) + '}' + (e.zuschlag > 0 ? ' \\cdot ' + tz(1 + e.zuschlag / 100, 2) : '') + ' = ' + E(tz(r.PErz / 1000, 2) + '\\,\\text{kW}')]);
+      st.push(['Jahresheizwärmebedarf', 'Q_\\text{H} = ' + tz(r.H, 1) + '\\,\\tfrac{\\text{W}}{\\text{K}} \\cdot ' + tz(e.gt, 0) + '\\,\\text{Kd} \\cdot 24\\,\\tfrac{\\text{h}}{\\text{d}} = ' + E(tz(r.QH, 0) + '\\,\\tfrac{\\text{kWh}}{\\text{a}}')]);
+      st.push(['Verbrauchsmethode', '\\Phi = \\frac{' + tz(e.verbrauch, 0) + ' \\cdot ' + tz(KWH_JE[e.traeger], 1) + ' \\cdot ' + tz(e.nutzung / 100, 2) + ' - ' + tz(r.wwJahr, 0) + '}{' + tz(e.vbh, 0) + '}\\,\\text{kW} = ' + E(tz(r.PVerb / 1000, 2) + '\\,\\text{kW}')]);
+      return st;
+    }
+    function zeichne(cx, B, H, t, r, e) {
+      const Z = R.Z, schmal = B < 560;
+      // Heizgerade
+      const gb = schmal ? B - 60 : B * 0.58 - 60, gh = schmal ? 230 : H - 70, x0 = 48, y0 = 26;
+      const ta = Math.floor(Math.min(r.te, -20) / 5) * 5, tb = 20, pmax = Math.max(r.PErz, r.PHL, 1000) / 1000 * 1.15;
+      const A = Z.achsen(cx, x0, y0, gb, gh, ta, tb, 0, Math.ceil(pmax), { xSchritt: 5, ySchritt: Math.max(1, Math.ceil(pmax / 5)), xName: 'Außentemperatur in °C', yName: 'Leistung in kW' });
+      const HG = 15, P = function (ta2) { return Math.max(0, r.PHL / 1000 * (HG - ta2) / (HG - r.te)); };
+      cx.strokeStyle = '#E4572E'; cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(A.X(ta), A.Y(P(ta))); cx.lineTo(A.X(HG), A.Y(0)); cx.lineTo(A.X(tb), A.Y(0)); cx.stroke();
+      cx.setLineDash([6, 4]); cx.strokeStyle = '#0E6B6A'; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(A.X(ta), A.Y(r.PErz / 1000)); cx.lineTo(A.X(tb), A.Y(r.PErz / 1000)); cx.stroke();
+      cx.strokeStyle = '#6B7785'; cx.beginPath(); cx.moveTo(A.X(ta), A.Y(r.PVerb / 1000)); cx.lineTo(A.X(tb), A.Y(r.PVerb / 1000)); cx.stroke(); cx.setLineDash([]);
+      Z.text(cx, 'Erzeuger ' + z(r.PErz / 1000, 1) + ' kW', A.X(tb) - 4, A.Y(r.PErz / 1000) - 8, 'right', 11, false, '#0E6B6A');
+      Z.text(cx, 'Verbrauch ' + z(r.PVerb / 1000, 1) + ' kW', A.X(tb) - 4, A.Y(r.PVerb / 1000) + 9, 'right', 11, false, '#6B7785');
+      cx.fillStyle = '#E4572E'; cx.beginPath(); cx.arc(A.X(r.te), A.Y(r.PHL / 1000), 5, 0, 7); cx.fill();
+      Z.text(cx, 'Heizlast ' + z(r.PHL / 1000, 2) + ' kW bei ' + z(r.te, 0) + ' °C', A.X(r.te) + 10, A.Y(r.PHL / 1000) + 14, 'left', 11);
+      // wandernder Punkt durchs Jahr (Außentemperatur als Kosinus über 12 s)
+      const ph = (t / 12000) % 1, taJahr = (r.te + HG + 10) / 2 - ((HG + 10 - r.te) / 2) * Math.cos(ph * 2 * Math.PI) * 0.95;
+      const pj = P(taJahr); cx.fillStyle = Z.waerme(pj / Math.max(0.1, r.PHL / 1000)); cx.beginPath(); cx.arc(A.X(taJahr), A.Y(pj), 6, 0, 7); cx.fill();
+      Z.text(cx, z(taJahr, 0) + ' °C → ' + z(pj, 1) + ' kW', A.X(taJahr), A.Y(pj) - 14, 'center', 11, false);
+      // Aufteilung der Verluste als Balken
+      const teile = [['außen', r.Te, '#B5533C'], ['unbeheizt', r.Tu, '#C9822B'], ['Erdreich', r.Tg, '#7A5C3E'], ['Nachbar', r.Tn, '#9A8C7A'], ['Lüftung', r.V, '#6E6FA6'], ['Aufheizen', r.RH, '#6B7785']].filter(function (s) { return s[1] > 0.5; });
+      const bx = schmal ? 20 : B * 0.62, by = schmal ? y0 + gh + 50 : 30, bb = schmal ? B - 40 : B * 0.36, bh = schmal ? 170 : H - 60;
+      Z.text(cx, 'Wohin die Wärme geht', bx, by - 12, 'left', 12);
+      let yy = by + 8; const n = teile.length, hz = Math.min(28, (bh - 10) / Math.max(1, n) - 6);
+      teile.forEach(function (s) {
+        const w = Math.max(2, s[1] / r.PHL * (bb - 120));
+        cx.fillStyle = s[2]; cx.fillRect(bx + 72, yy, w, hz);
+        Z.text(cx, s[0], bx + 66, yy + hz / 2, 'right', 11, false);
+        Z.text(cx, z(s[1] / r.PHL * 100, 0) + ' %', bx + 78 + w, yy + hz / 2, 'left', 11);
+        // Wärmepfeile laufen nach rechts
+        cx.fillStyle = 'rgba(255,255,255,.55)';
+        for (let j = 0; j < 3; j++) { const p = ((t / 1800 + j / 3) % 1), xp = bx + 72 + p * Math.max(0, w - 8); cx.beginPath(); cx.moveTo(xp, yy + 4); cx.lineTo(xp + 6, yy + hz / 2); cx.lineTo(xp, yy + hz - 4); cx.closePath(); cx.fill(); }
+        yy += hz + 6;
+      });
+    }
+  })();
+  </script>
+</body>
+</html>
