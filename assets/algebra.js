@@ -99,8 +99,9 @@
         return F(n, a);
       }
       i += m[0].length;
-      const name = m[1] + (m[2] ? '_' + m[2].replace(/[{}]/g, '') : '');
-      if (name === 'e' && !m[2]) return V('e');
+      let name = m[1] + (m[2] ? '_' + m[2].replace(/[{}]/g, '') : '');
+      if (m[1] === 'Δ' && !m[2]) { leer(); const m2 = /^([A-Za-zα-ωϑϱφ])(?:_(\{[^{}]{1,12}\}|[A-Za-z0-9]))?/.exec(q.slice(i)); if (m2 && !/^(sin|cos|tan|ln|lg|log|exp|sqrt|abs)/.test(q.slice(i))) { i += m2[0].length; name = 'Δ' + m2[1] + (m2[2] ? '_' + m2[2].replace(/[{}]/g, '') : ''); } }
+      if (name === 'e' && !m[2]) { leer(); if (q[i] === '^') { i++; leer(); let b; if (q[i] === '{' || q[i] === '(') b = gruppe(); else if (q[i] === '-') { i++; b = NEG(potenz()); } else b = potenz(); return F('exp', b); } }
       return V(name);
     }
     function betragsFn(a) { return a; }
@@ -150,7 +151,7 @@
     return 0;
   }
   function variablen(a) {
-    const m = {}, geh = function (x) { if (!x) return; if (x.t === 'v') { if (x.n !== 'e' && x.n !== 'π') m[x.n] = 1; } else if (x.k) x.k.forEach(geh); else { if (x.a) geh(x.a); if (x.b) geh(x.b); if (x.g) geh(x.g); } };
+    const m = {}, geh = function (x) { if (!x) return; if (x.t === 'v') { if (x.n !== 'π') m[x.n] = 1; } else if (x.k) x.k.forEach(geh); else { if (x.a) geh(x.a); if (x.b) geh(x.b); if (x.g) geh(x.g); } };
     if (istGl(a)) { geh(a.l); geh(a.r); } else geh(a);
     return Object.keys(m).sort(function (x, y) { return x.localeCompare(y); });
   }
@@ -185,7 +186,7 @@
     b = b || {};
     switch (a.t) {
       case 'z': return a.w;
-      case 'v': if (Object.prototype.hasOwnProperty.call(b, a.n)) return +b[a.n]; if (a.n === 'e') return Math.E; if (a.n === 'π') return Math.PI; return NaN;
+      case 'v': if (Object.prototype.hasOwnProperty.call(b, a.n)) return +b[a.n]; if (a.n === 'π') return Math.PI; return NaN;
       case '+': return a.k.reduce(function (s, x) { return s + wert(x, b); }, 0);
       case '*': return a.k.reduce(function (s, x) { return s * wert(x, b); }, 1);
       case '^': { const x = wert(a.a, b), y = wert(a.b, b); if (x < 0 && Math.abs(y) < 1 && Math.abs(y) > 0) { const f = bruch(y); if (f && f[1] % 2 === 1) return (f[0] % 2 ? -1 : 1) * Math.pow(-x, y); } return Math.pow(x, y); }
@@ -213,6 +214,11 @@
   function fnVereinfachen(n, x) {
     if (x.t === 'z') { const w = wert(F(n, x)); if (istGanz(w) && isFinite(w)) return Z(Math.round(w)); if (n === 'sqrt' && x.w > 0) { const f = bruch(x.w); if (f) { /* teilweise Wurzel ziehen: √12 = 2√3 */ let aussen = 1, innen = f[0] * f[1]; for (let k = Math.floor(Math.sqrt(innen)); k > 1; k--) if (innen % (k * k) === 0) { aussen = k; innen /= k * k; break; } if (aussen > 1 || f[1] > 1) return produktVereinfachen([Z(aussen / f[1]), F('sqrt', Z(innen))]); } } }
     if (n === 'sqrt' && x.t === '^' && x.b.t === 'z' && x.b.w === 2) return F('abs', x.a);
+    if (n === 'sqrt' && x.t === '*') {
+      const raus = [], drin = [];
+      x.k.forEach(function (f) { if (f.t === '^' && f.b.t === 'z' && istGanz(f.b.w) && f.b.w % 2 === 0 && f.b.w > 0) raus.push(f.b.w === 2 ? F('abs', f.a) : POT(f.a, Z(f.b.w / 2))); else drin.push(f); });
+      if (raus.length) return produktVereinfachen(raus.concat([F('sqrt', drin.length === 1 ? drin[0] : P(drin))]));
+    }
     if (n === 'ln' && x.t === 'v' && x.n === 'e') return Z(1);
     if (n === 'ln' && x.t === 'f' && x.n === 'exp') return x.a;
     if (n === 'ln' && x.t === '^' && x.a.t === 'v' && x.a.n === 'e') return x.b;
@@ -229,6 +235,7 @@
       if (b.t === 'z') { const w = Math.pow(b.w, e.w); if (istGanz(w) && Math.abs(w) < 1e12) return Z(Math.round(w)); if (e.w === -1 || e.w < 0 && istGanz(-e.w)) { /* 2^-1 bleibt als Bruch */ return POT(b, e); } const f = bruch(w); if (f && f[1] <= 100 && istGanz(e.w)) return P([Z(f[0]), POT(Z(f[1]), Z(-1))]); }
       if (b.t === '^' && b.b.t === 'z' && (istGanz(e.w) || b.b.w > 0 && b.b.w % 2 === 1 || b.b.w * e.w !== 1)) { const ne = b.b.w * e.w; if (ne === 1 && b.b.w % 2 === 0) return F('abs', b.a); return potenzVereinfachen(b.a, Z(ne)); }
       if (b.t === 'f' && b.n === 'sqrt' && e.w === 2) return b.a;
+      if (e.w === -0.5 && (b.t === '*' || b.t === '^')) return fnVereinfachen('sqrt', potenzVereinfachen(b, Z(-1)));
       if (b.t === 'w' && b.g.t === 'z' && e.w === b.g.w) return b.a;
       if (b.t === '*' && istGanz(e.w)) return produktVereinfachen(b.k.map(function (x) { return potenzVereinfachen(x, e); }));
     }
@@ -263,11 +270,14 @@
       aus.push(e.t === 'z' && e.w === 1 ? b : potenzVereinfachen(b, e));
     });
     // Reihenfolge: Zahl, Variablen alphabetisch, dann Rest
-    aus.sort(function (x, y) { return rang(x) - rang(y) || schluessel(x).localeCompare(schluessel(y)); });
+    aus.sort(function (x, y) { return rang(x) - rang(y) || schluessel(faktorZerlegen(x)[0]).localeCompare(schluessel(faktorZerlegen(y)[0])); });
+    // negatives Vorzeichen in eine einzelne Summe ziehen: −(u − U₀) = U₀ − u
+    const summen = aus.filter(function (x) { return x.t === '+'; });
+    if (c < 0 && summen.length === 1) { const i = aus.indexOf(summen[0]); aus[i] = summeVereinfachen(summen[0].k.map(function (x) { return produktVereinfachen([Z(-1), x]); })); c = -c; }
     if (c !== 1 || !aus.length) aus.unshift(Z(c));
     return aus.length === 1 ? aus[0] : P(aus);
   }
-  const rang = function (x) { const b = faktorZerlegen(x)[0], e = faktorZerlegen(x)[1]; if (e.t === 'z' && e.w < 0) return 5; return b.t === 'v' ? 1 : b.t === 'f' ? 3 : b.t === '+' ? 4 : 2; };
+  const rang = function (x) { const b = faktorZerlegen(x)[0], e = faktorZerlegen(x)[1]; if (e.t === 'z' && e.w < 0) return 5; return b.t === 'v' ? (b.n === 'π' ? 0.5 : 1) : b.t === 'f' ? (b.n === 'abs' ? 2.5 : 3) : b.t === '+' ? 4 : 2; };
   function koeffTeil(x) { // Term -> [Zahl, Rest]
     if (x.t === 'z') return [x.w, null];
     if (x.t === '*' && x.k[0].t === 'z') return [x.k[0].w, x.k.length === 2 ? x.k[1] : P(x.k.slice(1))];
@@ -279,7 +289,7 @@
     flach.forEach(function (x) { const kr = koeffTeil(x); if (!kr[1]) { c += kr[0]; return; } const key = schluessel(kr[1]); if (!t[key]) { t[key] = [0, kr[1]]; ord.push(key); } t[key][0] += kr[0]; });
     const aus = [];
     ord.forEach(function (key) { const w = t[key][0]; if (Math.abs(w) < 1e-14) return; aus.push(w === 1 ? t[key][1] : produktVereinfachen([Z(w), t[key][1]])); });
-    aus.sort(function (x, y) { return grad(y) - grad(x); });
+    aus.sort(function (x, y) { return (vorzeichenAb(x) ? 1 : 0) - (vorzeichenAb(y) ? 1 : 0) || grad(y) - grad(x); });
     if (Math.abs(c) > 1e-14 || !aus.length) aus.push(Z(c));
     return aus.length === 1 ? aus[0] : S(aus);
   }
@@ -348,6 +358,7 @@
     return null;
   }
   function texVar(n) {
+    if (n.length > 1 && n[0] === 'Δ') return '\\Delta ' + texVar(n.slice(1));
     const m = /^(.)(?:_(.+))?$/.exec(n); if (!m) return n;
     const b = GRIECH_TEX[m[1]] ? GRIECH_TEX[m[1]] + ' ' : m[1];
     return (m[2] ? b.trim() + '_{' + (m[2].length > 1 ? '\\mathrm{' + m[2] + '}' : m[2]) + '}' : b.trim());
@@ -372,8 +383,10 @@
         a.k.forEach(function (x, i) {
           if (x.t === '^' && x.b.t === 'z' && x.b.w < 0) unten.push(x.b.w === -1 ? x.a : POT(x.a, Z(-x.b.w)));
           else if (i === 0 && x.t === 'z' && x.w === -1) vz = '-';
+          else if (i === 0 && x.t === 'z' && !istGanz(x.w) && bruch(x.w) && bruch(x.w)[1] <= 1000 && Math.abs(bruch(x.w)[0]) <= 100 && a.k.length > 1) { const f = bruch(x.w); if (f[0] < 0) vz = '-'; if (Math.abs(f[0]) !== 1) oben.push(Z(Math.abs(f[0]))); unten.push(Z(f[1])); }
           else oben.push(x);
         });
+        unten.sort(function (x, y) { return (x.t === 'z' ? 0 : 1) - (y.t === 'z' ? 0 : 1); });
         if (unten.length) { s = vz + '\\frac{' + texProdukt(oben.length ? oben : [Z(1)], 0) + '}{' + texProdukt(unten, 0) + '}'; p = vz ? 1.5 : 3; }
         else { s = vz + texProdukt(oben, vz ? 2.5 : 2); p = vz ? 1.5 : 2; }
         break;
@@ -404,7 +417,7 @@
       const t = tex(x, x.t === 'z' && i === 0 ? 1.5 : 2.5);
       if (i === 0) { s = t; return; }
       const vorher = k[i - 1];
-      const punkt = x.t === 'z' || /^[\d{\\-]/.test(t) && !/^\\(left|sqrt|frac|alpha|beta|gamma|delta|varepsilon|epsilon|eta|theta|lambda|mu|nu|pi|rho|varrho|sigma|tau|varphi|phi|omega|Omega|Delta|Phi|ln|lg|sin|cos|tan)/.test(t) || vorher.t === 'v' && x.t === 'v' && (vorher.n.length > 1 || x.n.length > 1) || vorher.t === 'f' || vorher.t === '+' && x.t !== '+';
+      const punkt = x.t === 'z' || /^[\d-]/.test(t) || vorher.t === 'v' && x.t === 'v' && (vorher.n.length > 1 && vorher.n.indexOf('_') > 0 || x.n.length > 1 && x.n[0] !== 'Δ' && x.n.indexOf('_') < 0) || vorher.t === 'f' && vorher.n !== 'sqrt' && vorher.n !== 'abs' || vorher.t === '+' && x.t !== '+';
       s += punkt ? ' \\cdot ' + t : ' ' + t;
     });
     return eltern > 2 && k.length > 1 ? s : s;
