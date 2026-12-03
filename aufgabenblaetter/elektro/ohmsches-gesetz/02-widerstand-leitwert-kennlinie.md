@@ -7,7 +7,7 @@ beschreibung: Widerstand und Leitwert als Kehrwerte, Messreihen bei festem Wider
 
 Name: ___  Datum: ___
 
-Formeln: $R = \dfrac{U}{I}$, $U = R \cdot I$, $I = \dfrac{U}{R}$ · $G = \dfrac{1}{R}$ in Siemens, $1\ \text{S} = \tfrac{1}{\Omega}$
+Formeln: $R = \dfrac{U}{I}$, $U = R \cdot I$, $I = \dfrac{U}{R}$; $G = \dfrac{1}{R}$ in Siemens, $1\ \text{S} = \tfrac{1}{\Omega}$
 
 ## Aufgabe 1 – Was ist Widerstand?
 
