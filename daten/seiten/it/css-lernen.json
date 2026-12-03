@@ -1,0 +1,20 @@
+{
+  "nr": 477,
+  "titel": "CSS lernen: Kurs mit Code-Editor und Live-Vorschau",
+  "gruppe": "Webentwicklung",
+  "bereich": "IT und Netzwerk",
+  "themen": ["CSS", "Lernen", "Kurs", "Webentwicklung", "Selektoren", "Box-Modell", "Flexbox", "Grid", "Responsive", "Media Queries", "Variablen", "Dunkelmodus", "Hover", "Position"],
+  "text": "CSS Schritt für Schritt lernen: 13 Lektionen von der ersten Regel bis zum fertigen Design – Selektoren, Farben, Einheiten, Box-Modell, Schrift, Flexbox, Grid, Responsive Design, Übergänge, Positionierung und Variablen. Mit Code-Editor, Live-Vorschau und automatischer Prüfung.",
+  "tex": "\\texttt{h1 \\{ color: teal; \\}}",
+  "verwandt": ["it/web-werkstatt.html"],
+  "fragen": [
+    ["Wofür steht CSS?", "Cascading Style Sheets", ["Computer Style System", "Creative Site Styling", "Colored Sheet Syntax"], "„Cascading“: Mehrere Regeln überlagern sich nach festen Vorrangregeln."],
+    ["Welcher Selektor wählt alle Elemente mit class=\"hinweis\"?", ".hinweis", ["#hinweis", "hinweis", "*hinweis"], "Punkt für Klassen, Raute für ids."],
+    ["Was bewirkt box-sizing: border-box?", "padding und border zählen zur angegebenen Breite", ["Die Box bekommt einen Rahmen", "Der Außenabstand fällt weg", "Die Box wird zum Flex-Container"], "Eine Box mit width: 300px ist dann wirklich 300px breit."],
+    ["Wie zentriert man ein Element waagerecht und senkrecht im Elternelement?", "Eltern: display: flex; justify-content: center; align-items: center;", ["text-align: center am Element", "margin: auto auto", "vertical-align: middle"], "Alternative: display: grid; place-items: center;"],
+    ["Was bedeutet grid-template-columns: repeat(3, 1fr)?", "drei gleich breite Spalten", ["drei Zeilen", "eine Spalte mit 3fr", "drei Pixel breite Spalten"], "fr ist ein Anteil vom freien Platz."],
+    ["Wofür ist @media (max-width: 600px)?", "Regeln, die nur bis 600px Fensterbreite gelten", ["Bilder auf 600px begrenzen", "Seite höchstens 600px breit", "Druckansicht"], "So passt sich die Seite an Handys an."],
+    ["Was ist 1rem bei Standardeinstellungen?", "16px", ["10px", "12px", "1 % der Breite"], "rem bezieht sich auf die Schriftgröße des html-Elements."],
+    ["Wie nutzt man eine CSS-Variable --akzent?", "color: var(--akzent);", ["color: $akzent;", "color: --akzent;", "color: @akzent;"], "Definiert z. B. in :root { --akzent: #e07a1f; }."]
+  ]
+}
