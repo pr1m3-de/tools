@@ -13,7 +13,11 @@
   <link rel="stylesheet" href="../assets/katex/katex.min.css">
   <link rel="stylesheet" href="../assets/stil.css">
   <link rel="stylesheet" href="../assets/rechner.css">
+  <link rel="stylesheet" href="../assets/vollbild.css">
+  <link rel="stylesheet" href="../assets/editor.css">
   <script src="../assets/basis.js"></script>
+  <script src="../assets/vollbild.js"></script>
+  <script src="../assets/editor.js"></script>
   <style>
     .wissen-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 12px; margin: 8px 0; }
     .wissen-karte { border: 1px solid var(--linie); border-left: 4px solid var(--farbe, var(--linie)); border-radius: var(--rund); padding: 10px 12px; background: var(--flaeche2); min-width: 0; }
@@ -58,7 +62,6 @@
     .prio-feld .w { font-family: var(--technik); font-weight: 700; }
     .pv { font-family: var(--technik); font-size: 1.4rem; font-weight: 700; }
     .sim-raster > * { min-width: 0; }
-    #hausbild { width: 100%; max-width: 100%; height: 340px; display: block; border-radius: var(--rund); margin: 6px 0 4px; touch-action: manipulation; }
     .meldung-sim { min-height: 1.4em; font-weight: 600; margin: 6px 0 0; }
     .meldung-sim.schlecht { color: #C0392B; }
     .meldung-sim.gut { color: #2F9E44; }
@@ -67,7 +70,6 @@
     .sim-raster { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 18px; margin-top: 18px; align-items: start; }
     @media (max-width: 1000px) { .sim-raster { grid-template-columns: minmax(0, 1fr); } }
     .protokoll-rahmen { max-height: 560px; }
-    #hausbild { height: 460px; }
     .raum-gruppe { margin-top: 12px; }
     .raum-gruppe > summary { cursor: pointer; font-weight: 700; min-height: 30px; }
     .editor { margin-top: 14px; border: 1px solid var(--linie); border-radius: var(--rund); padding: 8px 12px; background: var(--flaeche2); }
@@ -93,7 +95,9 @@
 
     <section class="tafel abstand" aria-labelledby="h-haus">
       <h2 id="h-haus">Dein Smart Home</h2>
-      <div class="uhr">
+      <div id="sh-app" class="ed-app">
+      <section id="sh-zeichnen" aria-label="Haus bearbeiten">
+      <div class="uhr ed-leiste" id="sh-uhr">
         <span class="zeit" id="zeit" aria-live="off">06:00</span>
         <button type="button" class="knopf" id="lauf" aria-pressed="true">❚❚ Pause</button>
         <label>Tempo <select id="tempo" data-nicht-merken><option value="1">1 min/s</option><option value="5" selected>5 min/s</option><option value="20">20 min/s</option><option value="60">1 h/s</option></select></label>
@@ -102,8 +106,28 @@
         <button type="button" class="knopf" id="vorlageLaden">Laden</button>
       </div>
       <p class="hilfe" id="sonneText"></p>
-      <canvas id="hausbild" role="img" aria-label="Haus im Schnitt mit allen Räumen und Geräten, Sonne oder Mond und PV-Anlage; zeigt alle Zustände"></canvas>
-      <p class="hilfe">Ins Bild tippen schaltet Geräte und Sensoren direkt. Unten jedes Gerät mit Reglern; unter „Räume und Geräte“ baust du dein eigenes Zuhause.</p>
+      <div class="ed-leiste" id="sh-leiste">
+        <button type="button" id="sh-modus" aria-pressed="false" title="Aus: Antippen bedient Geräte. Ein: Antippen wählt zum Bearbeiten.">Bearbeiten</button>
+        <span class="gruppe-k">
+          <button type="button" id="sh-zurueck" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>
+          <button type="button" id="sh-vor" title="Wiederholen (Strg+Y)" aria-label="Wiederholen">↷</button>
+          <button type="button" id="sh-zoom-minus" aria-label="Verkleinern">−</button>
+          <button type="button" id="sh-zoom-plus" aria-label="Vergrößern">+</button>
+          <button type="button" id="sh-einpassen" title="Alles einpassen">Einpassen</button>
+        </span>
+      </div>
+      <div class="ed-arbeit" id="sh-arbeit">
+        <div class="ed-palette" id="sh-palette" aria-label="Geräte und Räume">
+          <h3>Geräte</h3>
+          <div id="sh-kacheln" class="ed-gruppen"></div>
+        </div>
+        <div class="ed-flaeche" id="sh-flaeche"><canvas id="hausbild" tabindex="0" role="img" aria-label="Haus im Schnitt mit allen Räumen und Geräten, Sonne oder Mond und PV-Anlage; zeigt alle Zustände. Geräte und Räume lassen sich verschieben."></canvas></div>
+        <div class="ed-eigen" id="sh-eigen" aria-live="polite"></div>
+      </div>
+      </section>
+      <p class="ed-meldung" id="sh-meldung" role="status"></p>
+      </div>
+      <p class="hilfe">Ins Bild tippen schaltet Geräte und Sensoren direkt. Geräte aus der Leiste in einen Raum ziehen, Geräte und Räume verschieben, Wände ziehen ändert die Raumbreite. Unten jedes Gerät mit Reglern.</p>
       <div id="ents"></div>
       <details class="editor" id="editor">
         <summary>Räume und Geräte bearbeiten</summary>
@@ -376,7 +400,7 @@
       if (!p || typeof p !== 'object' || p.v !== 2 || !Array.isArray(p.raeume) || !Array.isArray(p.geraete) || !Array.isArray(p.regeln)) return null;
       if (!p.raeume.length || p.raeume.length > LIMIT.raeume || p.geraete.length > LIMIT.geraete || p.regeln.length > LIMIT.regeln) return null;
       const o = { v: 2, raeume: [], geraete: [], regeln: [] }, rid = {}, gid = {};
-      p.raeume.forEach(function (r) { if (!r || !/^r\d{1,3}$/.test(r.id) || rid[r.id]) return; rid[r.id] = 1; o.raeume.push({ id: r.id, name: text(r.name, 24) || 'Raum', gs: Math.round(zahlIn(r.gs, -1, 3, 0)) }); });
+      p.raeume.forEach(function (r) { if (!r || !/^r\d{1,3}$/.test(r.id) || rid[r.id]) return; rid[r.id] = 1; o.raeume.push({ id: r.id, name: text(r.name, 24) || 'Raum', gs: Math.round(zahlIn(r.gs, -1, 3, 0)), b: Math.round(zahlIn(r.b, 0.4, 4, 1) * 20) / 20 }); });
       if (!o.raeume.length) return null;
       p.geraete.forEach(function (g) { if (!g || !/^g\d{1,3}$/.test(g.id) || gid[g.id] || ARTEN.indexOf(g.art) < 0) return; gid[g.id] = 1; o.geraete.push({ id: g.id, art: g.art, name: text(g.name, 30) || ART[g.art].name, raum: rid[g.raum] ? g.raum : '' }); });
       const def = function (id) { if (gid[id]) return ART[o.geraete.filter(function (g) { return g.id === id; })[0].art]; const u = UMGEBUNG.filter(function (x) { return x[0] === id; })[0]; return u ? u[2] : null; };
@@ -572,7 +596,8 @@
     }
 
     // ---------- Hausbild ----------
-    const cv = $('hausbild'), cx = cv.getContext('2d');
+    const cv = $('hausbild');
+    let cx = cv.getContext('2d');
     let BB = 600, HH = 460, ziele = [], LAY = null;
     function F(n) { return Thema.farbe(n); }
     const mischen = function (a, b, f) { const h = function (s, i) { return parseInt(s.slice(1 + 2 * i, 3 + 2 * i), 16); }; return 'rgb(' + [0, 1, 2].map(function (i) { return Math.round(h(a, i) + (h(b, i) - h(a, i)) * f); }).join(',') + ')'; };
@@ -582,15 +607,19 @@
     function glut(x, y, r, s) { if (s <= 0) return; const g = cx.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, 'rgba(255,214,110,' + (0.8 * s) + ')'); g.addColorStop(1, 'rgba(255,214,110,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, 2 * Math.PI); cx.fill(); }
     const IW = 46, IH = 50;
     function layout() {
-      BB = cv.clientWidth || 600;
+      BB = Math.max(300, cv.clientWidth || 600);
       const rand = 10, hx0 = rand, hx1 = BB - rand, hb = hx1 - hx0;
       const stufen = []; P.raeume.forEach(function (r) { if (stufen.indexOf(r.gs) < 0) stufen.push(r.gs); }); stufen.sort(function (a, b) { return b - a; });
       const oben = stufen.filter(function (g) { return g >= 0; }), unten = stufen.filter(function (g) { return g < 0; });
       const geraeteIn = function (rid) { return P.geraete.filter(function (g) { return g.raum === rid; }); };
+      const raum = {};
+      stufen.forEach(function (gs) {
+        const rs = P.raeume.filter(function (r) { return r.gs === gs; }), summe = rs.reduce(function (t, r) { return t + (r.b || 1); }, 0);
+        let x = hx0; rs.forEach(function (r) { const w = hb * (r.b || 1) / summe; raum[r.id] = { x: x, w: w }; x += w; });
+      });
       const hoehe = function (gs) {
-        const rs = P.raeume.filter(function (r) { return r.gs === gs; }), w = hb / Math.max(1, rs.length);
-        const proZ = Math.max(1, Math.floor((w - 8) / IW));
-        return Math.max(96, 26 + Math.max.apply(null, rs.map(function (r) { return Math.ceil(Math.max(1, geraeteIn(r.id).length) / proZ); })) * IH + 6);
+        const rs = P.raeume.filter(function (r) { return r.gs === gs; });
+        return Math.max(96, 26 + Math.max.apply(null, rs.map(function (r) { const proZ = Math.max(1, Math.floor((raum[r.id].w - 8) / IW)); return Math.ceil(Math.max(1, geraeteIn(r.id).length) / proZ); })) * IH + 6);
       };
       const himmel = 56, dach = Math.min(70, BB * 0.12);
       let y = himmel + dach;
@@ -603,15 +632,13 @@
       let allgY = null;
       if (allg.length) { const proZ = Math.max(1, Math.floor((hb - 16) / IW)); allgY = y + 8; y = allgY + 22 + Math.ceil(allg.length / proZ) * IH + 4; }
       HH = Math.max(300, y + 8);
-      const d = Math.min(2, window.devicePixelRatio || 1);
-      cv.style.height = HH + 'px'; cv.width = Math.round(BB * d); cv.height = Math.round(HH * d); cx.setTransform(d, 0, 0, d, 0, 0);
-      LAY = { hx0: hx0, hx1: hx1, hb: hb, himmel: himmel, dach: dach, boden: boden, stock: stock, oben: oben, allg: allg, allgY: allgY };
+      Object.keys(raum).forEach(function (id) { const r = raumVon(id), st = stock[r.gs]; raum[id].y = st.y; raum[id].h = st.h; });
+      LAY = { hx0: hx0, hx1: hx1, hb: hb, himmel: himmel, dach: dach, boden: boden, stock: stock, oben: oben, unten: unten, allg: allg, allgY: allgY, raum: raum };
     }
     function zeichnen(ms) {
       if (!LAY) layout();
       const B = BB, H = HH, s = ms / 1000, L = LAY;
       ziele = [];
-      cx.clearRect(0, 0, B, H);
       const so = sonne(), daemmer = Math.max(0, Math.min(1, so.tag * 4));
       const himmelU = L.boden;
       const him = cx.createLinearGradient(0, 0, 0, himmelU);
@@ -632,9 +659,9 @@
       TX('PV ' + zahl(Z.u_pv, 0) + ' W · außen ' + zahl(Z.u_aussen, 1) + ' °C · ' + zahl(Z.u_hell, 0) + ' lx', 10, 14, 'left', 11, true, daemmer > 0.5 ? '#13243F' : '#F2F0D8');
       // Räume
       Object.keys(L.stock).forEach(function (gk) {
-        const gs = +gk, st = L.stock[gk], rs = P.raeume.filter(function (r) { return r.gs === gs; }), w = L.hb / Math.max(1, rs.length);
-        rs.forEach(function (r, i) {
-          const x = L.hx0 + i * w, y = st.y, h = st.h;
+        const gs = +gk, rs = P.raeume.filter(function (r) { return r.gs === gs; });
+        rs.forEach(function (r) {
+          const q = L.raum[r.id], x = q.x, y = q.y, h = q.h, w = q.w;
           const lichter = P.geraete.filter(function (g) { return g.raum === r.id && (g.art === 'licht' || g.art === 'dimmer'); });
           const hell = lichter.reduce(function (m, g) { return Math.max(m, g.art === 'dimmer' ? Z[g.id] / 100 : Z[g.id] ? 1 : 0); }, 0);
           cx.fillStyle = F('--flaeche') || '#fff'; cx.fillRect(x, y, w, h);
@@ -645,6 +672,7 @@
           if (imRaum(r.id, 'rauch').some(function (g) { return Z[g.id]; })) for (let k = 0; k < 6; k++) { const f = (s * 0.35 + k / 6) % 1; cx.fillStyle = 'rgba(120,120,120,' + (0.4 * (1 - f)) + ')'; cx.beginPath(); cx.arc(x + w * (0.15 + 0.7 * ((k * 0.37) % 1)), y + h - 8 - f * (h - 20), 6 + f * 10, 0, 2 * Math.PI); cx.fill(); }
           if (imRaum(r.id, 'wasser').some(function (g) { return Z[g.id]; })) { cx.fillStyle = 'rgba(60,140,230,.35)'; cx.fillRect(x + 2, y + h - 7 - Math.sin(s * 2) * 1.5, w - 4, 7); }
           cx.strokeStyle = F('--text'); cx.lineWidth = 2; cx.strokeRect(x, y, w, h);
+          if (SEL && SEL.art === 'raum' && SEL.id === r.id) { cx.strokeStyle = F('--akzent'); cx.lineWidth = 3; cx.setLineDash([6, 4]); cx.strokeRect(x + 3, y + 3, w - 6, h - 6); cx.setLineDash([]); }
           const tt = T[r.id] !== undefined ? ' · ' + zahl(Math.round(T[r.id] * 10) / 10, 1) + ' °C' : '';
           TX(kurz(r.name + (imRaum(r.id, 'temperatur').length || imRaum(r.id, 'heizung').length ? tt : ''), w - 10, 11, true), x + 5, y + 11, 'left', 11, true, F('--text'));
           const gs2 = P.geraete.filter(function (g) { return g.raum === r.id; }), proZ = Math.max(1, Math.floor((w - 8) / IW));
@@ -755,15 +783,206 @@
       if (d.typ === 'bin') return d.an === 'ein' || d.an === 'an' ? g.name.split(' ')[0] + ' ' + (v ? d.an : d.aus) : v ? d.an : d.aus;
       return zahl(v, d.e === '°C' ? 1 : 0) + (d.e ? ' ' + d.e.replace('% zu', '%') : '');
     }
-    cv.addEventListener('click', function (e) {
-      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-      for (let i = ziele.length - 1; i >= 0; i--) { const z = ziele[i]; if (x >= z[0] && x <= z[0] + z[2] && y >= z[1] && y <= z[1] + z[3]) { bedienen(z[4]); return; } }
+    // ---------- Editor: Ansicht, Ziehen, Bausteine, Eigenschaften ----------
+    let JETZT = 0, ZIEHT = null, SEL = null, BEARB = false, V = null;
+    const A = Editor.ansicht({ cv: cv, zeichne: function () { zeichnen(JETZT); editorZeichnen(); }, rahmen: function () { return [0, 0, BB, HH]; }, min: 0.3, max: 2.5 });
+    cv.lagePlan = function () { return LAY ? JSON.parse(JSON.stringify({ raum: LAY.raum, stock: LAY.stock, ziele: ziele, boden: LAY.boden })) : null; };
+    function meld(t, schlecht) { const m = $('sh-meldung'); m.textContent = t; m.className = 'ed-meldung ' + (schlecht ? 'schlecht' : 'gut'); clearTimeout(meld.u); meld.u = setTimeout(function () { m.textContent = ''; }, 6000); }
+    const geraetVon = function (id) { return P.geraete.filter(function (g) { return g.id === id; })[0]; };
+    function geraetBei(w) { for (let i = ziele.length - 1; i >= 0; i--) { const z = ziele[i]; if (w[0] >= z[0] && w[0] <= z[0] + z[2] && w[1] >= z[1] && w[1] <= z[1] + z[3]) return z; } return null; }
+    function raumBei(w) { if (!LAY) return null; const ids = Object.keys(LAY.raum); for (let i = 0; i < ids.length; i++) { const q = LAY.raum[ids[i]]; if (w[0] >= q.x && w[0] <= q.x + q.w && w[1] >= q.y && w[1] <= q.y + q.h) return ids[i]; } return null; }
+    function wandBei(w) {
+      if (!LAY) return null; const tol = Math.max(5, 9 / A.s());
+      const stufen = Object.keys(LAY.stock).map(Number);
+      for (let k = 0; k < stufen.length; k++) {
+        const rs = P.raeume.filter(function (r) { return r.gs === stufen[k]; });
+        for (let i = 0; i < rs.length - 1; i++) { const q = LAY.raum[rs[i].id]; if (Math.abs(w[0] - (q.x + q.w)) <= tol && w[1] >= q.y && w[1] <= q.y + q.h) return [rs[i].id, rs[i + 1].id]; }
+      }
+      return null;
+    }
+    // Ziel beim Ablegen eines Raums: Geschoss und Einfügestelle
+    function geschossBei(w) {
+      if (!LAY) return null;
+      const st = LAY.stock, ks = Object.keys(st).map(Number);
+      for (let i = 0; i < ks.length; i++) if (w[1] >= st[ks[i]].y && w[1] <= st[ks[i]].y + st[ks[i]].h) return ks[i];
+      const oben = LAY.oben.length ? LAY.oben[0] : null;
+      if (oben !== null && w[1] < st[oben].y && w[1] > st[oben].y - LAY.dach - 10 && oben < 3) return oben + 1;
+      if (!LAY.unten.length && w[1] > LAY.boden && w[1] < LAY.boden + 110) return -1;
+      if (!LAY.oben.length && w[1] < LAY.boden) return 0;
+      return null;
+    }
+    function editorZeichnen() {
+      if (!LAY) return;
+      const akz = F('--akzent');
+      if (SEL && SEL.art === 'geraet') { const z = ziele.filter(function (x) { return x[4] === SEL.id; })[0]; if (z) { cx.strokeStyle = akz; cx.lineWidth = 2.5; cx.setLineDash([5, 3]); cx.strokeRect(z[0] - 2, z[1] - 2, z[2] + 4, z[3] + 4); cx.setLineDash([]); } }
+      if (BEARB) { // Wandgriffe
+        Object.keys(LAY.stock).forEach(function (gk) { const rs = P.raeume.filter(function (r) { return r.gs === +gk; }); for (let i = 0; i < rs.length - 1; i++) { const q = LAY.raum[rs[i].id]; cx.fillStyle = akz; cx.fillRect(q.x + q.w - 2.5, q.y + q.h / 2 - 12, 5, 24); } });
+      }
+      const z = ZIEHT; if (!z || !z.bewegt || !z.bis) return;
+      if (z.zielRaum) { const q = LAY.raum[z.zielRaum]; if (q) { cx.strokeStyle = akz; cx.lineWidth = 3; cx.strokeRect(q.x + 2, q.y + 2, q.w - 4, q.h - 4); } }
+      if (z.art === 'raum' && z.zielGs !== null && z.zielGs !== undefined) {
+        const st = LAY.stock[z.zielGs]; let y = st ? st.y : z.bis[1] - 20, h = st ? st.h : 40;
+        cx.strokeStyle = akz; cx.lineWidth = 2; cx.setLineDash([8, 5]); cx.strokeRect(LAY.hx0, y, LAY.hb, h); cx.setLineDash([]);
+        if (z.vor) { const q = LAY.raum[z.vor]; if (q) { cx.fillStyle = akz; cx.fillRect(q.x - 3, q.y, 6, q.h); } }
+      }
+      if (z.art !== 'wand' && z.art !== 'pan') {
+        const t = z.art === 'geraet' ? geraetVon(z.id).name : z.art === 'raum' ? raumVon(z.id).name : z.text;
+        cx.globalAlpha = 0.88; cx.fillStyle = akz; rrect(z.bis[0] - 60, z.bis[1] - 13, 120, 26, 13); cx.fill(); cx.globalAlpha = 1;
+        TX(kurz(t || '', 110, 12, true), z.bis[0], z.bis[1], 'center', 12, true, '#fff');
+      }
+    }
+    function waehlen(sl) { SEL = sl; eigenAufbauen(); }
+    cv.addEventListener('pointerdown', function (ev) {
+      if (ev.button || A.gesten()) { ZIEHT = null; return; }
+      cv.focus({ preventScroll: true });
+      const w = A.welt(ev), wa = wandBei(w), g = geraetBei(w), r = raumBei(w);
+      if (wa && BEARB) ZIEHT = { art: 'wand', ids: wa };
+      else if (g) ZIEHT = { art: 'geraet', id: g[4] };
+      else if (r) ZIEHT = { art: 'raum', id: r };
+      else ZIEHT = { art: 'pan', x: ev.clientX, y: ev.clientY };
+      ZIEHT.start = w; ZIEHT.bewegt = false;
+      try { cv.setPointerCapture(ev.pointerId); } catch (x) { /* egal */ }
     });
-    cv.addEventListener('mousemove', function (e) {
-      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-      const z = ziele.filter(function (z) { return x >= z[0] && x <= z[0] + z[2] && y >= z[1] && y <= z[1] + z[3]; })[0];
-      cv.style.cursor = z ? 'pointer' : 'default'; cv.title = z && E[z[4]] ? E[z[4]].name + ': ' + wertText(z[4], Z[z[4]]) : '';
+    cv.addEventListener('pointermove', function (ev) {
+      const w = A.welt(ev);
+      if (!ZIEHT) { const g = geraetBei(w); cv.style.cursor = BEARB && wandBei(w) ? 'col-resize' : g ? 'pointer' : raumBei(w) ? 'grab' : 'default'; cv.title = g && E[g[4]] ? E[g[4]].name + ': ' + wertText(g[4], Z[g[4]]) : ''; return; }
+      if (A.gesten()) { ZIEHT = null; return; }
+      if (!ZIEHT.bewegt && Math.hypot(w[0] - ZIEHT.start[0], w[1] - ZIEHT.start[1]) * A.s() < 6) return;
+      ZIEHT.bewegt = true;
+      if (ZIEHT.art === 'pan') { A.verschiebe(ev.clientX - ZIEHT.x, ev.clientY - ZIEHT.y); ZIEHT.x = ev.clientX; ZIEHT.y = ev.clientY; return; }
+      ZIEHT.bis = w;
+      if (ZIEHT.art === 'wand') {
+        const a = raumVon(ZIEHT.ids[0]), b = raumVon(ZIEHT.ids[1]), qa = LAY.raum[a.id], qb = LAY.raum[b.id];
+        const sum = a.b + b.b, links = qa.x, breit = qa.w + qb.w, anteil = Math.max(0.12, Math.min(0.88, (w[0] - links) / breit));
+        a.b = Math.max(0.4, Math.round(sum * anteil * 20) / 20); b.b = Math.max(0.4, Math.round((sum - a.b) * 20) / 20); layout();
+        return;
+      }
+      if (ZIEHT.art === 'geraet' || ZIEHT.art === 'palette') ZIEHT.zielRaum = raumBei(w);
+      if (ZIEHT.art === 'raum') {
+        ZIEHT.zielGs = geschossBei(w); ZIEHT.vor = null;
+        const r = raumBei(w);
+        if (r && r !== ZIEHT.id) { const q = LAY.raum[r]; ZIEHT.vor = w[0] < q.x + q.w / 2 ? r : null; if (!ZIEHT.vor) { const rs = P.raeume.filter(function (x) { return x.gs === raumVon(r).gs && x.id !== ZIEHT.id; }); const i = rs.indexOf(raumVon(r)); ZIEHT.vor = rs[i + 1] ? rs[i + 1].id : null; } }
+      }
     });
+    function ziehenEnde(abbruch) {
+      const z = ZIEHT; ZIEHT = null; if (!z || abbruch) { layout(); return; }
+      if (z.art === 'pan') { if (!z.bewegt) waehlen(null); return; }
+      if (!z.bewegt) {
+        if (z.art === 'geraet') { if (BEARB) waehlen({ art: 'geraet', id: z.id }); else { bedienen(z.id); if (SEL && SEL.art === 'geraet' && SEL.id === z.id) eigenAufbauen(); } }
+        else if (z.art === 'raum') waehlen({ art: 'raum', id: z.id });
+        return;
+      }
+      if (z.art === 'wand') { struktur(); meld('Raumbreite geändert.'); return; }
+      if (z.art === 'geraet') {
+        const g = geraetVon(z.id), ziel = z.zielRaum || '';
+        if (g.raum === ziel) return;
+        g.raum = ziel; SEL = { art: 'geraet', id: g.id }; struktur();
+        meld('„' + g.name + '“ ist jetzt ' + (ziel ? 'in ' + raumVon(ziel).name : 'im Bereich Haus allgemein') + '.'); return;
+      }
+      if (z.art === 'raum') {
+        if (z.zielGs === null || z.zielGs === undefined) return;
+        const r = raumVon(z.id), i = P.raeume.indexOf(r);
+        P.raeume.splice(i, 1); r.gs = z.zielGs;
+        let pos = z.vor ? P.raeume.indexOf(raumVon(z.vor)) : -1;
+        if (pos < 0) { pos = P.raeume.length; for (let k = P.raeume.length - 1; k >= 0; k--) if (P.raeume[k].gs === r.gs) { pos = k + 1; break; } }
+        P.raeume.splice(pos, 0, r); SEL = { art: 'raum', id: r.id }; struktur();
+        meld('„' + r.name + '“ liegt jetzt im ' + GESCHOSSE.filter(function (x) { return +x[0] === r.gs; })[0][1] + '.');
+      }
+    }
+    cv.addEventListener('pointerup', function () { ziehenEnde(false); });
+    cv.addEventListener('pointercancel', function () { ziehenEnde(true); });
+    // Bausteine
+    function geraetHinzu(art, raumId) {
+      if (P.geraete.length >= LIMIT.geraete) return meld('Höchstens ' + LIMIT.geraete + ' Geräte.', true);
+      const r = raumId ? raumVon(raumId) : null;
+      const g = { id: naechsteId(P.geraete, 'g'), art: art, name: (ART[art].name.split(' (')[0].split(' / ')[0] + (r ? ' ' + r.name : '')).slice(0, 30), raum: r ? r.id : '' };
+      P.geraete.push(g); SEL = { art: 'geraet', id: g.id }; struktur();
+      meld('„' + g.name + '“ angelegt' + (r ? ' in ' + r.name : '') + '. In einer Automation verwenden oder antippen.');
+    }
+    function raumHinzu(gs) {
+      if (P.raeume.length >= LIMIT.raeume) return meld('Höchstens ' + LIMIT.raeume + ' Räume.', true);
+      const r = { id: naechsteId(P.raeume, 'r'), name: 'Raum ' + (P.raeume.length + 1), gs: gs, b: 1 };
+      let pos = P.raeume.length; for (let k = P.raeume.length - 1; k >= 0; k--) if (P.raeume[k].gs === gs) { pos = k + 1; break; }
+      P.raeume.splice(pos, 0, r); SEL = { art: 'raum', id: r.id }; struktur(); meld('Raum angelegt – Name rechts ändern.');
+    }
+    const GRUPPEN_G = [['Räume', ['RAUM']], ['Aktoren', ['licht', 'dimmer', 'rollladen', 'heizung', 'steckdose', 'sirene', 'nachricht']], ['Sensoren', ['bewegung', 'anwesenheit', 'fenster', 'tuer', 'rauch', 'wasser', 'taster', 'temperatur', 'feuchte', 'co2']], ['Helfer', ['helfer']]];
+    const KACHEL_CV = [];
+    function kachelBild(c, art) {
+      const k = c.getContext('2d'), d = Math.min(2, window.devicePixelRatio || 1);
+      c.width = 46 * d; c.height = 34 * d; k.setTransform(d, 0, 0, d, 0, 0); k.clearRect(0, 0, 46, 34);
+      const alt = cx; cx = k;
+      try {
+        if (art === 'RAUM') { k.strokeStyle = F('--text'); k.lineWidth = 2; k.strokeRect(6, 5, 34, 24); k.fillStyle = F('--text'); k.fillRect(6, 5, 34, 4); }
+        else { const id = '__k'; const d2 = ART[art]; Z[id] = d2.typ === 'zahl' ? (art === 'rollladen' ? 50 : art === 'dimmer' ? 70 : d2.start) : d2.typ === 'text' ? '' : 1; seit[id] = minute; aend[id] = 0; symbol({ id: id, art: art, name: '', raum: '' }, 0, -1, 0); ziele.pop(); delete Z[id]; delete seit[id]; delete aend[id]; }
+      } finally { cx = alt; }
+    }
+    GRUPPEN_G.forEach(function (gr) {
+      const d = knoten('div', 'ed-gruppe'); d.append(knoten('h4', '', gr[0]));
+      const k = knoten('div', 'ed-kacheln');
+      gr[1].forEach(function (art) {
+        const name = art === 'RAUM' ? 'Raum' : ART[art].name.split(' (')[0];
+        const b = knoten('button', 'ed-kachel'); b.type = 'button'; b.setAttribute('data-name', name); b.title = name + ' – in einen Raum ziehen oder antippen';
+        const c = knoten('canvas'); c.style.width = '46px'; c.style.height = '34px'; c.setAttribute('aria-hidden', 'true'); KACHEL_CV.push([c, art]);
+        b.append(c, knoten('span', '', name));
+        b.addEventListener('click', function () {
+          if (b.getAttribute('data-gezogen')) return;
+          const r = SEL && SEL.art === 'raum' ? SEL.id : SEL && SEL.art === 'geraet' && geraetVon(SEL.id) ? geraetVon(SEL.id).raum : P.raeume[0].id;
+          if (art === 'RAUM') raumHinzu(r ? raumVon(r).gs : 0); else geraetHinzu(art, r);
+        });
+        Editor.palettenZiehen(b, cv, function (ev) {
+          const w = A.welt(ev);
+          if (art === 'RAUM') { const gs = geschossBei(w); raumHinzu(gs === null ? 0 : gs); } else geraetHinzu(art, raumBei(w));
+        });
+        k.append(b);
+      });
+      d.append(k); $('sh-kacheln').append(d);
+    });
+    function kachelnMalen() { KACHEL_CV.forEach(function (x) { kachelBild(x[0], x[1]); }); }
+    document.addEventListener('themawechsel', kachelnMalen);
+    // Eigenschaften
+    function eigenAufbauen() {
+      const z = $('sh-eigen'); z.textContent = '';
+      if (SEL && SEL.art === 'geraet' && !geraetVon(SEL.id)) SEL = null;
+      if (SEL && SEL.art === 'raum' && !raumVon(SEL.id)) SEL = null;
+      const feld = function (txt, el) { const l = knoten('label', '', txt); l.append(el); z.append(l); };
+      if (!SEL) {
+        z.append(knoten('h3', '', 'So geht’s'));
+        const ul = knoten('ul', 'ed-tipps');
+        ['Gerät oder Raum links antippen oder ins Haus ziehen.', 'Geräte in einen anderen Raum ziehen; außerhalb ablegen = Haus allgemein.', 'Raum ziehen: in ein anderes Geschoss oder umsortieren; über das Dach = neues Geschoss.', '„Bearbeiten“ an: Antippen wählt statt zu schalten, Wände lassen sich ziehen.', 'Entf löscht das Gewählte, Strg+Z macht rückgängig.'].forEach(function (t) { ul.append(knoten('li', '', t)); });
+        z.append(ul); return;
+      }
+      const rk = knoten('div', 'knopfreihe');
+      const knopf = function (t, fn) { const b = knoten('button', 'ed-knopf', t); b.type = 'button'; b.addEventListener('click', fn); rk.append(b); };
+      if (SEL.art === 'geraet') {
+        const g = geraetVon(SEL.id);
+        z.append(knoten('h3', '', g.name));
+        feld('Name', eing(g.name, 'Name des Geräts', function (v) { g.name = text(v, 30) || g.name; struktur(); }, 'text', 30));
+        feld('Art', sel(ARTEN.map(function (a) { return [a, ART[a].name]; }), g.art, 'Art', function (v) { g.art = v; P = pruefen(P) || P; zustandAbgleichenArt(g.id); struktur(); }));
+        feld('Raum', sel(RAUM_OPT(), g.raum, 'Raum', function (v) { g.raum = v; struktur(); }));
+        z.append(knoten('p', 'hilfe', 'Zustand: ' + wertText(g.id, Z[g.id]) + (E[g.id] ? ' · ' + E[g.id].topic : '')));
+        knopf('Bedienen', function () { bedienen(g.id); eigenAufbauen(); });
+        knopf('Löschen', function () { geraetLoeschen(g.id); });
+      } else {
+        const r = raumVon(SEL.id);
+        z.append(knoten('h3', '', r.name));
+        feld('Name', eing(r.name, 'Name des Raums', function (v) { r.name = text(v, 24) || r.name; struktur(); }, 'text', 24));
+        feld('Geschoss', sel(GESCHOSSE, r.gs, 'Geschoss', function (v) { r.gs = +v; struktur(); }));
+        feld('Breite (Anteil)', eing(r.b, 'Breite', function (v) { r.b = Math.round(zahlIn(+v, 0.4, 4, r.b) * 20) / 20; struktur(); }));
+        const n = P.geraete.filter(function (g) { return g.raum === r.id; });
+        z.append(knoten('p', 'hilfe', n.length ? n.length + ' Geräte: ' + n.map(function (g) { return g.name; }).join(', ') : 'Noch keine Geräte – aus der Leiste hineinziehen.'));
+        knopf('Löschen', function () { raumLoeschen(r.id); });
+      }
+      z.append(rk);
+    }
+    function geraetLoeschen(id) { const i = P.geraete.indexOf(geraetVon(id)); if (i < 0) return; const n = P.geraete[i].name; P.geraete.splice(i, 1); P = pruefen(P) || P; SEL = null; struktur(); meld('„' + n + '“ gelöscht – Regeln damit wurden angepasst.'); }
+    function raumLoeschen(id) { if (P.raeume.length <= 1) return meld('Mindestens ein Raum bleibt.', true); const r = raumVon(id); P.geraete.forEach(function (g) { if (g.raum === id) g.raum = ''; }); P.raeume.splice(P.raeume.indexOf(r), 1); SEL = null; struktur(); meld('Raum gelöscht, seine Geräte gehören jetzt zum Haus allgemein.'); }
+    $('sh-modus').addEventListener('click', function () { BEARB = !BEARB; this.setAttribute('aria-pressed', BEARB ? 'true' : 'false'); meld(BEARB ? 'Bearbeiten: Antippen wählt Geräte, Wände lassen sich ziehen.' : 'Bedienen: Antippen schaltet Geräte.'); });
+    V = Editor.verlauf({ holen: function () { return JSON.stringify(P); }, setzen: function (t) { const p = pruefen(JSON.parse(t)); if (!p) return; P = p; SEL = null; entsBauen(); zustandAbgleichen(); struktur(true); }, zurueck: $('sh-zurueck'), vor: $('sh-vor') });
+    Editor.tasten($('sh-app'), { zurueck: V.zurueck, vor: V.vor, esc: function () { waehlen(null); }, loeschen: function () { if ((document.activeElement !== cv && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('.ed-palette'))) || !SEL) return false; if (SEL.art === 'geraet') geraetLoeschen(SEL.id); else raumLoeschen(SEL.id); return true; } });
+    $('sh-zoom-minus').addEventListener('click', function () { A.zoom(1 / 1.25); });
+    $('sh-zoom-plus').addEventListener('click', function () { A.zoom(1.25); });
+    $('sh-einpassen').addEventListener('click', function () { A.passen(); A.neu(); });
+    Vollbild.einrichten({ app: $('sh-app'), zeichnen: $('sh-zeichnen'), leisten: [$('sh-uhr'), $('sh-leiste')], arbeit: $('sh-arbeit'), palette: $('sh-palette'), eigen: $('sh-eigen'), flaeche: $('sh-flaeche'), meldung: $('sh-meldung'), knopfIn: $('sh-leiste'), zoom: { minus: 'sh-zoom-minus', plus: 'sh-zoom-plus', passen: 'sh-einpassen' }, paletteName: 'Geräte', schluessel: 'smart-home-vollbild', passenNachWechsel: true });
 
     // ---------- Gerätekarten ----------
     function entsAufbauen() {
@@ -860,7 +1079,7 @@
       P.geraete.push({ id: naechsteId(P.geraete, 'g'), art: art, name: name, raum: r ? r.id : '' }); $('neuName').value = '';
       struktur(); status('Gerät „' + name + '“ angelegt. Jetzt in einer Regel verwenden.');
     });
-    function struktur() { entsBauen(); zustandAbgleichen(); layout(); entsAufbauen(); editorAufbauen(); regelnAufbauen(); speichern(); }
+    function struktur(ohneVerlauf) { entsBauen(); zustandAbgleichen(); layout(); entsAufbauen(); editorAufbauen(); regelnAufbauen(); eigenAufbauen(); speichern(); if (V && !ohneVerlauf) V.merke(); }
 
     // ---------- Regeln bearbeiten ----------
     const entOpt = function (filter) { return Object.keys(E).filter(function (id) { return filter(E[id]); }).map(function (id) { const r = raumVon(E[id].raum); return [id, E[id].name + (r && E[id].name.indexOf(r.name) < 0 ? ' (' + r.name + ')' : '')]; }); };
@@ -934,7 +1153,7 @@
         z.append(k);
       });
     }
-    function aenderung() { speichern(); regelnAufbauen(); }
+    function aenderung() { speichern(); regelnAufbauen(); if (V) V.merke(); }
 
     // ---------- Protokoll ----------
     const PROT = [];
@@ -965,7 +1184,7 @@
       }
       if (protNeu) { protNeu = false; protZeigen(); werteZeigen(); }
       if (cv.clientWidth && cv.clientWidth !== breite) { breite = cv.clientWidth; layout(); }
-      zeichnen(t);
+      JETZT = t; A.neu();
       requestAnimationFrame(schleife);
     }
     function regelnZeitAnzeigen() { if (!document.activeElement || !document.activeElement.closest || !document.activeElement.closest('#regeln')) regelnAufbauen(); }
@@ -1024,7 +1243,7 @@
       P = p; entsBauen(); zustandNeu(); struktur(); status('Vorheriges Zuhause wiederhergestellt.');
     }, 'Einrichtung');
 
-    entsBauen(); zustandNeu(); layout(); entsAufbauen(); editorAufbauen(); regelnAufbauen(); prioZeigen();
+    entsBauen(); zustandNeu(); layout(); entsAufbauen(); editorAufbauen(); regelnAufbauen(); prioZeigen(); eigenAufbauen(); V.neu(); A.setze(1, 0, 0); kachelnMalen();
     Array.prototype.forEach.call(document.querySelectorAll('#ga-wissen [data-tex]'), function (el) { Formel.setze(el, el.getAttribute('data-tex'), true); });
     requestAnimationFrame(schleife);
     Teilen.lesen('plan').then(function (roh) {
