@@ -377,7 +377,9 @@
       feld = f; bereich = b; unter = u;
       try { sessionStorage.setItem(FAV_AUSWAHL, feld === FAV ? FAV : ''); } catch (x) { /* ohne Speicher */ }
       const h = b ? '#bereich=' + encodeURIComponent(b) + (u ? '&unter=' + encodeURIComponent(u) : '') : f && f !== FAV ? '#thema=' + encodeURIComponent(f) : '';
-      try { if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + h); } catch (x) { /* egal */ }
+      // Klicks des Nutzers bekommen einen eigenen Verlaufseintrag, damit „Zurück“ zur vorigen Auswahl führt
+      const neu = location.pathname + location.search + h, jetzt = location.pathname + location.search + location.hash;
+      try { if (scrollen && neu !== jetzt && history.pushState) history.pushState({ uebersicht: true }, '', neu); else if (history.replaceState) history.replaceState(null, '', neu); } catch (x) { /* egal */ }
       navBauen(); zeigen();
       if (scrollen) { const y = $('liste').getBoundingClientRect().top + window.scrollY - leiste.offsetHeight - 8; if (window.scrollY > y || scrollen === 'immer') window.scrollTo(0, Math.max(0, y)); }
     }
@@ -716,6 +718,7 @@
     ausAdresse();
     navBauen();
     zeigen();
+    window.addEventListener('popstate', function () { if (!ausAdresse()) { feld = ''; bereich = ''; unter = ''; } navBauen(); zeigen(); });
     window.addEventListener('hashchange', function () { if (ausAdresse()) { navBauen(); zeigen(); } else if (location.hash === '#bereiche' && feld && feld !== FAV) { setze('', '', '', false); } });
   })();
   </script>
