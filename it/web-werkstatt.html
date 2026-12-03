@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Web-Werkstatt: Websites bauen mit HTML, CSS und JavaScript – Formeln &amp; Rechner</title>
+  <meta name="description" content="Websites im Browser bauen: Code-Editor für HTML, CSS und JavaScript mit Farben, Vorschlägen und Fehlerhinweisen, Live-Vorschau für Handy, Tablet und Laptop, Konsole, Dateien und Ordner, Bilder, Vorlagen, ZIP-Import und -Export – alles lokal, ohne Server und ohne Anmeldung.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <link rel="stylesheet" href="../assets/vollbild.css">
+  <link rel="stylesheet" href="../assets/editor.css">
+  <link rel="stylesheet" href="../assets/codeeditor.css">
+  <script src="../assets/basis.js"></script>
+  <script src="../assets/vollbild.js"></script>
+  <script src="../assets/codeeditor.js"></script>
+  <script src="../assets/websprachen.js"></script>
+  <script src="../assets/webvorschau.js"></script>
+  <style>
+    .ww-arbeit { display: grid; grid-template-columns: 210px minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: stretch; height: min(82vh, 820px); min-height: 520px; }
+    .ww-arbeit > * { min-width: 0; min-height: 0; }
+    .ww-arbeit.nur-code { grid-template-columns: 210px minmax(0, 1fr) 0; } .ww-arbeit.nur-code .ww-vorschau { display: none; }
+    .ww-arbeit.nur-vorschau { grid-template-columns: 0 0 minmax(0, 1fr); } .ww-arbeit.nur-vorschau > .ww-dateien, .ww-arbeit.nur-vorschau > .ww-code { display: none; }
+    .ww-arbeit > .ed-palette, .ww-arbeit > .ed-eigen { max-height: none; }
+    .ww-vorschau.ed-eigen { padding: 8px; }
+    .ed-leiste .ww-datei-knopf, .ww-knoepfe label.ed-knopf { color: var(--text); font-size: .9rem; }
+    .ww-dateien { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--rund); padding: 8px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+    .ww-dateien h3 { margin: 0; font-size: .95rem; }
+    .ww-baum { list-style: none; margin: 0; padding: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .82rem; }
+    .ww-baum li { display: flex; align-items: center; gap: 2px; }
+    .ww-baum button.datei { flex: 1; min-width: 0; text-align: left; border: 0; background: none; color: var(--text); padding: 4px 6px; border-radius: 6px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: inherit; }
+    .ww-baum button.datei:hover { background: var(--flaeche2); }
+    .ww-baum button.datei.aktiv { background: var(--akzent); color: #fff; }
+    .ww-baum .ordner { color: var(--leise); font-weight: 700; padding: 6px 6px 2px; }
+    .ww-baum .mini { border: 0; background: none; color: var(--leise); cursor: pointer; padding: 2px 5px; border-radius: 5px; font-size: .8rem; }
+    .ww-baum .mini:hover { background: var(--flaeche2); color: var(--text); }
+    .ww-baum .start::after { content: ' ★'; color: #E67700; }
+    .ww-knoepfe { display: flex; flex-wrap: wrap; gap: 4px; }
+    .ww-knoepfe .ed-knopf { padding: 4px 9px; min-height: 30px; font-size: .8rem; }
+    .ww-code { display: flex; flex-direction: column; min-height: 0; }
+    .ww-tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin; }
+    .ww-tab { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--linie); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--flaeche2); color: var(--leise); padding: 4px 4px 4px 10px; font: .82rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; cursor: pointer; white-space: nowrap; }
+    .ww-tab.aktiv { background: var(--flaeche); color: var(--text); font-weight: 700; }
+    .ww-tab .zu { border: 0; background: none; color: inherit; cursor: pointer; padding: 0 4px; border-radius: 4px; }
+    .ww-editoren { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+    .ww-editoren > .ww-ed { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+    .ww-editoren > .ww-ed[hidden] { display: none; }
+    .ww-editoren .ce { flex: 1 1 auto; min-height: 0; }
+    .ww-editoren .ce-koerper { flex: 1 1 auto; height: auto; resize: none; }
+    .ww-bild { flex: 1; display: flex; align-items: center; justify-content: center; border: 1px solid var(--linie); border-radius: var(--rund); background: repeating-conic-gradient(var(--flaeche2) 0 25%, var(--flaeche) 0 50%) 0 0 / 16px 16px; }
+    .ww-bild img { max-width: 100%; max-height: 100%; }
+    .ww-vorschau { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+    .ww-geraet { flex: 1 1 auto; min-height: 0; border: 1px solid var(--linie); border-radius: var(--rund); background: var(--flaeche2); overflow: hidden; position: relative; }
+    .ww-geraet iframe { position: absolute; left: 0; top: 0; border: 0; background: #fff; transform-origin: 0 0; }
+    .ww-vorschau-kopf { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: .82rem; color: var(--leise); }
+    .ww-vorschau-kopf .pfad { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
+    .ww-konsole { height: 150px; min-height: 60px; display: flex; flex-direction: column; border: 1px solid var(--linie); border-radius: var(--rund); background: var(--flaeche); overflow: hidden; resize: vertical; }
+    .ww-konsole ol { flex: 1; overflow: auto; margin: 0; padding: 4px 8px; list-style: none; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .ww-konsole li { border-bottom: 1px solid var(--linie); padding: 2px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .ww-konsole li.error { color: #C92A2A; } .ww-konsole li.warn { color: #D9480F; } .ww-konsole li.info { color: #2B7BB9; } .ww-konsole li.ergebnis { color: #2F9E44; }
+    .ww-konsole li small { color: var(--leise); margin-left: 6px; }
+    .ww-konsole .eingabe { display: flex; border-top: 1px solid var(--linie); }
+    .ww-konsole .eingabe input { flex: 1; border: 0; padding: 5px 8px; background: none; color: var(--text); font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; outline: none; }
+    .ww-konsole .kopf { display: flex; justify-content: space-between; align-items: center; padding: 2px 8px; border-bottom: 1px solid var(--linie); font-size: .78rem; color: var(--leise); }
+    .ww-konsole .kopf button { border: 0; background: none; color: var(--leise); cursor: pointer; font-size: .78rem; text-decoration: underline; }
+    .ww-datei-knopf { border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); border-radius: 999px; padding: 5px 11px; font-size: .9rem; cursor: pointer; min-height: 34px; display: inline-flex; align-items: center; }
+    .ww-meldung-zeile { min-height: 1.3em; font-size: .88rem; margin: 6px 0 0; }
+    .ww-belegt { font-size: .75rem; color: var(--leise); margin-top: auto; }
+    .ww-belegt i { display: block; height: 4px; border-radius: 2px; background: var(--linie); margin-top: 2px; overflow: hidden; } .ww-belegt i b { display: block; height: 100%; background: var(--akzent); }
+    .wissen-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 12px; margin: 8px 0; }
+    .wissen-karte { border: 1px solid var(--linie); border-left: 4px solid var(--farbe, var(--linie)); border-radius: var(--rund); padding: 10px 12px; background: var(--flaeche2); min-width: 0; }
+    .wissen-karte h4 { margin: 0 0 4px; font-size: 1.02rem; } .wissen-karte p, .wissen-karte li { font-size: .93rem; line-height: 1.45; }
+    #ww-app.pl-voll .ww-arbeit { height: auto; flex: 1 1 auto; min-height: 0; }
+    @media (max-width: 1100px) { .ww-arbeit { grid-template-columns: 180px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); height: auto; } .ww-arbeit > .ww-dateien { grid-row: 1 / 3; } .ww-code { min-height: 420px; } .ww-vorschau { min-height: 460px; } .ww-arbeit.nur-code, .ww-arbeit.nur-vorschau { grid-template-rows: minmax(0, 1fr); } }
+    @media (max-width: 700px) { .ww-arbeit { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .ww-arbeit > .ww-dateien { grid-row: auto; max-height: 220px; } .ww-code { min-height: 380px; } }
+  </style>
+</head>
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite">
+    <section class="tafel">
+      <h1><span class="unterstrichen">Web-Werkstatt</span>: Websites bauen</h1>
+      <p>Baue eigene Websites direkt im Browser – mit einem richtigen Code-Editor für HTML, CSS und JavaScript, Live-Vorschau für Handy, Tablet und Laptop, Konsole, Dateien, Ordnern und Bildern. Alles bleibt auf deinem Gerät: kein Server, keine Anmeldung.</p>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-ww">
+      <h2 id="h-ww">Werkstatt</h2>
+      <div id="ww-app" class="ed-app">
+      <section id="ww-zeichnen" aria-label="Projekt bearbeiten">
+      <div class="ed-leiste" id="ww-leiste1">
+        <label>Projekt <select id="ww-projekt" data-nicht-merken></select></label>
+        <span class="gruppe-k">
+          <button type="button" id="ww-neu">Neu …</button>
+          <button type="button" id="ww-umbenennen">Umbenennen</button>
+          <button type="button" id="ww-loeschen">Löschen</button>
+        </span>
+        <span class="gruppe-k">
+          <button type="button" id="ww-zip">Als ZIP speichern</button>
+          <button type="button" id="ww-einzel" title="Alle Dateien in eine HTML-Datei einbetten">Als eine HTML-Datei</button>
+          <label class="ww-datei-knopf" id="ww-import-k" tabindex="0" role="button">ZIP öffnen <input type="file" id="ww-import" accept=".zip,application/zip" hidden data-nicht-merken></label>
+          <button type="button" id="ww-teilen">Link kopieren</button>
+        </span>
+        <span id="ww-teilen-meldung" class="hilfe" role="status"></span>
+      </div>
+      <div class="ed-leiste" id="ww-leiste2">
+        <span class="gruppe-k">
+          <button type="button" id="ww-zurueck" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>
+          <button type="button" id="ww-vor" title="Wiederholen (Strg+Y)" aria-label="Wiederholen">↷</button>
+          <button type="button" id="ww-suchen" title="Suchen (Strg+F), Ersetzen (Strg+H)">Suchen</button>
+          <button type="button" id="ww-format" title="Einrückung ordnen (Umschalt+Alt+F)">Formatieren</button>
+          <button type="button" id="ww-kommentar" title="Kommentar umschalten (Strg+/)">Kommentar</button>
+        </span>
+        <span class="gruppe-k">
+          <button type="button" id="ww-auto" aria-pressed="true" title="Vorschau beim Tippen neu laden">Live</button>
+          <button type="button" id="ww-laden" title="Vorschau neu laden (Strg+Enter)">⟳ Vorschau</button>
+          <label>Gerät <select id="ww-geraet" data-nicht-merken><option value="0">volle Breite</option><option value="375">Handy (375 px)</option><option value="768">Tablet (768 px)</option><option value="1280">Laptop (1280 px)</option></select></label>
+          <label>Ansicht <select id="ww-ansicht" data-nicht-merken><option value="">Code und Vorschau</option><option value="nur-code">nur Code</option><option value="nur-vorschau">nur Vorschau</option></select></label>
+        </span>
+      </div>
+      <div class="ww-arbeit" id="ww-arbeit">
+        <div class="ww-dateien ed-palette" id="ww-dateien" aria-label="Dateien">
+          <h3>Dateien</h3>
+          <ul class="ww-baum" id="ww-baum"></ul>
+          <div class="ww-knoepfe">
+            <button type="button" class="ed-knopf" id="ww-datei-neu">+ Datei</button>
+            <button type="button" class="ed-knopf" id="ww-ordner-neu">+ Ordner</button>
+            <label class="ed-knopf" id="ww-hoch-k" tabindex="0" role="button">Hochladen <input type="file" id="ww-hoch" multiple hidden data-nicht-merken></label>
+          </div>
+          <div class="ww-belegt" id="ww-belegt"></div>
+        </div>
+        <div class="ww-code ed-flaeche" id="ww-code">
+          <div class="ww-tabs" id="ww-tabs" role="tablist" aria-label="Geöffnete Dateien"></div>
+          <div class="ww-editoren" id="ww-editoren"></div>
+        </div>
+        <div class="ww-vorschau ed-eigen" id="ww-vorschau">
+          <h3 class="ww-vorschau-kopf">Vorschau <span class="pfad" id="ww-pfad">index.html</span></h3>
+          <div class="ww-geraet" id="ww-geraet-rahmen"><iframe id="ww-frame" title="Live-Vorschau der Website"></iframe></div>
+          <div class="ww-konsole" aria-label="Konsole">
+            <div class="kopf"><span>Konsole <b id="ww-konsole-zahl"></b></span><button type="button" id="ww-konsole-leeren">leeren</button></div>
+            <ol id="ww-konsole" aria-live="polite"></ol>
+            <div class="eingabe"><input id="ww-eval" placeholder="› JavaScript in der Vorschau ausführen, z. B. document.title" aria-label="JavaScript in der Vorschau ausführen" data-nicht-merken></div>
+          </div>
+        </div>
+      </div>
+      </section>
+      <p class="ed-meldung ww-meldung-zeile" id="ww-meldung" role="status"></p>
+      </div>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-ww-wissen">
+      <h2 id="h-ww-wissen">So funktioniert die Werkstatt</h2>
+      <div class="wissen-raster">
+        <article class="wissen-karte" style="--farbe:#E07A1F"><h4>HTML – Inhalt</h4><p>Gerüst und Inhalt der Seite: Überschriften, Absätze, Bilder, Links, Formulare. Startdatei ist <code>index.html</code> (★ im Dateibaum; „Als Startseite“ ändert sie).</p></article>
+        <article class="wissen-karte" style="--farbe:#2B7BB9"><h4>CSS – Aussehen</h4><p>Farben, Schriften, Abstände und Layout mit Flexbox und Grid. Einbinden mit <code>&lt;link rel="stylesheet" href=&quot;stil.css&quot;&gt;</code>.</p></article>
+        <article class="wissen-karte" style="--farbe:#D4A017"><h4>JavaScript – Verhalten</h4><p>Reagiert auf Klicks und Eingaben, rechnet und ändert die Seite. Einbinden mit <code>&lt;script src=&quot;skript.js&quot;&gt;&lt;/script&gt;</code> am Ende des Body. Ausgaben mit <code>console.log()</code> erscheinen in der Konsole.</p></article>
+        <article class="wissen-karte" style="--farbe:#2F9E44"><h4>Sicher und lokal</h4><p>Die Vorschau läuft abgeschottet: Ihr Code kommt nicht an die Daten dieser Seite. Projekte liegen nur im Speicher deines Browsers – „Als ZIP speichern“ sichert sie als Datei.</p></article>
+        <article class="wissen-karte" style="--farbe:#7048E8"><h4>Was nicht geht</h4><p>Kein Server: PHP, Datenbanken und echte Formularversand fehlen. Externe Adressen sind in der Vorschau gesperrt. ES-Module mit <code>import</code> zwischen eigenen Dateien funktionieren nicht – Skripte normal einbinden.</p></article>
+        <article class="wissen-karte" style="--farbe:#C92A2A"><h4>Veröffentlichen</h4><p>ZIP speichern, entpacken und den Ordner auf einen Webspace oder Dienst für statische Seiten hochladen. „Als eine HTML-Datei“ ergibt eine einzelne Datei, die überall läuft.</p></article>
+      </div>
+      <details>
+        <summary>Tastenkürzel</summary>
+        <div class="rahmen"><table class="tabelle"><tbody>
+          <tr><td>Strg+S</td><td>Speichern und Vorschau neu laden</td></tr>
+          <tr><td>Strg+Enter</td><td>Vorschau neu laden</td></tr>
+          <tr><td>Strg+Leertaste</td><td>Vorschläge: Elemente, Attribute, CSS-Eigenschaften, JavaScript, eigene Klassen und Variablen</td></tr>
+          <tr><td>&gt; nach einem Start-Tag</td><td>schließendes Tag wird ergänzt; Enter dazwischen rückt ein</td></tr>
+          <tr><td>Strg+/ · Strg+D · Alt+↑/↓</td><td>Kommentar · Zeile verdoppeln · Zeilen verschieben</td></tr>
+          <tr><td>Strg+F · Strg+H · Strg+G</td><td>Suchen · Ersetzen · gehe zu Zeile</td></tr>
+          <tr><td>Umschalt+Alt+F</td><td>Formatieren</td></tr>
+        </tbody></table></div>
+      </details>
+    </section>
+
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div class="faq">
+        <details><summary>Wo werden meine Projekte gespeichert?</summary><p>Im Speicher deines Browsers auf diesem Gerät (localStorage, einige Megabyte). Nichts geht an einen Server. Für Sicherheit und zum Mitnehmen: „Als ZIP speichern“.</p></details>
+        <details><summary>Kann ich Bilder verwenden?</summary><p>Ja: „Hochladen“ im Dateibaum, dann z. B. <code>&lt;img src="bild.jpg" alt="…"&gt;</code>. Bilder bis 600 kB je Datei; der Speicher reicht für einige Bilder.</p></details>
+        <details><summary>Warum sehe ich Fehler in der Konsole?</summary><p>Die Konsole zeigt Ausgaben von <code>console.log</code> und Fehler deines JavaScripts mit Datei und Zeile. Im Editor markiert die Zeilenleiste außerdem fehlende schließende Tags und Klammern.</p></details>
+        <details><summary>Wie teile ich ein Projekt?</summary><p>„Link kopieren“ packt alle Textdateien komprimiert in den Link. Wer ihn öffnet, bekommt eine Kopie als neues Projekt. Bilder passen nicht in den Link – dafür die ZIP-Datei verschicken.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+  <script>
+  (function () {
+    'use strict';
+    const $ = function (id) { return document.getElementById(id); };
+    const kn = function (tag, k, t) { const e = document.createElement(tag); if (k) e.className = k; if (t !== undefined) e.textContent = t; return e; };
+    const SPEICHER = 'web-werkstatt-1', MAX_PROJ = 20, MAX_DATEIEN = 200, MAX_TEXT = 400000, MAX_BILD = 600 * 1024, MAX_SPEICHER = 4200000;
+    const PFAD_RE = /^[A-Za-z0-9_][\w.-]{0,60}(\/[A-Za-z0-9_][\w.-]{0,60}){0,5}$/;
+    const DATEN_RE = /^data:[\w.+-]+\/[\w.+-]+;base64,[A-Za-z0-9+/=]+$/;
+    const TEXT_ENDUNG = /\.(html?|css|js|mjs|json|txt|md|svg|xml|csv)$/i;
+
+    // ---------- Vorlagen ----------
+    const HTML_KOPF = function (titel, extra) { return '<!DOCTYPE html>\n<html lang="de">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>' + titel + '<\/title>\n  <link rel="stylesheet" href=\"stil.css\">' + (extra || '') + '\n<\/head>\n'; };
+    const VORLAGEN = {
+      leer: ['Leere Website', { 'index.html': HTML_KOPF('Meine Seite') + '<body>\n  <h1>Hallo Welt!<\/h1>\n  <p>Hier entsteht meine Website.<\/p>\n  <button id="knopf">Klick mich<\/button>\n  <script src=\"skript.js\"><\/script>\n<\/body>\n<\/html>\n', 'stil.css': 'body {\n  font-family: system-ui, sans-serif;\n  margin: 2rem;\n  line-height: 1.5;\n}\n\nh1 {\n  color: #2b7bb9;\n}\n', 'skript.js': "const knopf = document.querySelector('#knopf');\nlet zaehler = 0;\n\nknopf.addEventListener('click', function () {\n  zaehler++;\n  knopf.textContent = 'Geklickt: ' + zaehler;\n  console.log('Klick Nummer', zaehler);\n});\n" }],
+      visitenkarte: ['Visitenkarte / Portfolio', { 'index.html': HTML_KOPF('Mia Berger – Elektronikerin') + '<body>\n  <main class="karte">\n    <img src=\"bilder/avatar.svg\" alt="Avatar" class="avatar">\n    <h1>Mia Berger<\/h1>\n    <p class="beruf">Elektronikerin für Energie- und Gebäudetechnik<\/p>\n    <ul class="faehigkeiten">\n      <li>KNX<\/li>\n      <li>Photovoltaik<\/li>\n      <li>SPS<\/li>\n    <\/ul>\n    <a class="kontakt" href=\"mailto:mia@example.org\">Kontakt aufnehmen<\/a>\n  <\/main>\n<\/body>\n<\/html>\n', 'stil.css': ':root {\n  --akzent: #e07a1f;\n}\n\nbody {\n  margin: 0;\n  min-height: 100vh;\n  display: grid;\n  place-items: center;\n  font-family: system-ui, sans-serif;\n  background: linear-gradient(135deg, #f1f3f2, #dde3ea);\n}\n\n.karte {\n  background: white;\n  padding: 2rem 2.5rem;\n  border-radius: 1.2rem;\n  box-shadow: 0 10px 30px rgba(0, 0, 0, .12);\n  text-align: center;\n  max-width: 22rem;\n}\n\n.avatar {\n  width: 96px;\n  border-radius: 50%;\n}\n\n.beruf {\n  color: #555;\n}\n\n.faehigkeiten {\n  list-style: none;\n  padding: 0;\n  display: flex;\n  gap: .5rem;\n  justify-content: center;\n}\n\n.faehigkeiten li {\n  background: #f1f3f2;\n  padding: .25rem .75rem;\n  border-radius: 99px;\n}\n\n.kontakt {\n  display: inline-block;\n  margin-top: 1rem;\n  padding: .6rem 1.2rem;\n  background: var(--akzent);\n  color: white;\n  border-radius: 99px;\n  text-decoration: none;\n}\n', 'bilder/avatar.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#e07a1f"/><circle cx="48" cy="38" r="18" fill="#fff"/><path d="M14 96c4-22 20-32 34-32s30 10 34 32z" fill="#fff"/><\/svg>\n' }],
+      landing: ['Landingpage mit Formular', { 'index.html': HTML_KOPF('Sonnenstrom – PV für dein Dach') + '<body>\n  <header class="kopf">\n    <strong>Sonnenstrom<\/strong>\n    <nav><a href=\"#vorteile\">Vorteile<\/a> <a href=\"#kontakt\">Kontakt<\/a><\/nav>\n  <\/header>\n  <section class="held">\n    <h1>Strom vom eigenen Dach<\/h1>\n    <p>Planung, Montage und Inbetriebnahme aus einer Hand.<\/p>\n    <a class="knopf" href=\"#kontakt\">Angebot anfragen<\/a>\n  <\/section>\n  <section id="vorteile" class="raster">\n    <article><h2>Sparen<\/h2><p>Bis zu 70 % weniger Stromkosten mit Speicher.<\/p><\/article>\n    <article><h2>Sauber<\/h2><p>Rund 0,4 kg CO₂ weniger je Kilowattstunde.<\/p><\/article>\n    <article><h2>Sicher<\/h2><p>Fachgerecht nach VDE installiert.<\/p><\/article>\n  <\/section>\n  <section id="kontakt">\n    <h2>Kontakt<\/h2>\n    <form id="formular">\n      <label>Name <input name="name" required><\/label>\n      <label>E-Mail <input name="mail" type="email" required><\/label>\n      <label>Dachfläche in m² <input name="flaeche" type="number" min="5" value="40"><\/label>\n      <p id="ergebnis"><\/p>\n      <button>Absenden<\/button>\n    <\/form>\n  <\/section>\n  <script src=\"skript.js\"><\/script>\n<\/body>\n<\/html>\n', 'stil.css': '* {\n  box-sizing: border-box;\n}\n\nbody {\n  margin: 0;\n  font-family: system-ui, sans-serif;\n  color: #1d2125;\n}\n\n.kopf {\n  display: flex;\n  justify-content: space-between;\n  padding: 1rem 2rem;\n}\n\n.kopf nav a {\n  margin-left: 1rem;\n  color: inherit;\n}\n\n.held {\n  padding: 4rem 2rem;\n  background: #1f3b63;\n  color: white;\n}\n\n.knopf, button {\n  display: inline-block;\n  padding: .7rem 1.4rem;\n  border: 0;\n  border-radius: 99px;\n  background: #f59f00;\n  color: #1d2125;\n  font-weight: 700;\n  text-decoration: none;\n  cursor: pointer;\n}\n\n.raster {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));\n  gap: 1rem;\n  padding: 2rem;\n}\n\n.raster article {\n  padding: 1rem;\n  border: 1px solid #ddd;\n  border-radius: .8rem;\n}\n\n#kontakt {\n  padding: 2rem;\n}\n\nform {\n  display: grid;\n  gap: .8rem;\n  max-width: 26rem;\n}\n\nlabel {\n  display: grid;\n  gap: .2rem;\n}\n\ninput {\n  padding: .5rem;\n  border: 1px solid #bbb;\n  border-radius: .4rem;\n}\n', 'skript.js': "const formular = document.querySelector('#formular');\nconst ergebnis = document.querySelector('#ergebnis');\n\nformular.addEventListener('input', function () {\n  const flaeche = Number(formular.flaeche.value);\n  const kwp = flaeche / 5.5;\n  ergebnis.textContent = 'Möglich sind etwa ' + kwp.toFixed(1) + ' kWp.';\n});\n\nformular.addEventListener('submit', function (e) {\n  e.preventDefault();\n  console.log('Anfrage von', formular.name.value);\n  ergebnis.textContent = 'Danke, wir melden uns!';\n});\n" }],
+      mehrseitig: ['Mehrere Seiten mit Menü', { 'index.html': HTML_KOPF('Startseite') + '<body>\n  <nav class="menue"><a href=\"index.html\" class="aktiv">Start<\/a><a href=\"ueber.html\">Über uns<\/a><a href=\"leistungen.html\">Leistungen<\/a><\/nav>\n  <main>\n    <h1>Elektro Muster<\/h1>\n    <p>Ihr Fachbetrieb für Elektro- und Gebäudetechnik.<\/p>\n  <\/main>\n<\/body>\n<\/html>\n', 'ueber.html': HTML_KOPF('Über uns') + '<body>\n  <nav class="menue"><a href=\"index.html\">Start<\/a><a href=\"ueber.html\" class="aktiv">Über uns<\/a><a href=\"leistungen.html\">Leistungen<\/a><\/nav>\n  <main>\n    <h1>Über uns<\/h1>\n    <p>Seit 1998 im Handwerk, 12 Mitarbeitende, 3 Azubis.<\/p>\n  <\/main>\n<\/body>\n<\/html>\n', 'leistungen.html': HTML_KOPF('Leistungen') + '<body>\n  <nav class="menue"><a href=\"index.html\">Start<\/a><a href=\"ueber.html\">Über uns<\/a><a href=\"leistungen.html\" class="aktiv">Leistungen<\/a><\/nav>\n  <main>\n    <h1>Leistungen<\/h1>\n    <ul>\n      <li>Elektroinstallation<\/li>\n      <li>Photovoltaik und Speicher<\/li>\n      <li>Smart Home<\/li>\n    <\/ul>\n  <\/main>\n<\/body>\n<\/html>\n', 'stil.css': 'body {\n  margin: 0;\n  font-family: system-ui, sans-serif;\n}\n\n.menue {\n  display: flex;\n  gap: 1rem;\n  padding: 1rem 2rem;\n  background: #2b7bb9;\n}\n\n.menue a {\n  color: white;\n  text-decoration: none;\n}\n\n.menue a.aktiv {\n  font-weight: 700;\n  border-bottom: 2px solid white;\n}\n\nmain {\n  padding: 2rem;\n}\n' }],
+      spiel: ['Kleines JavaScript-Spiel', { 'index.html': HTML_KOPF('Reaktionstest') + '<body>\n  <h1>Reaktionstest<\/h1>\n  <p>Klicke, sobald das Feld grün wird.<\/p>\n  <div id="feld">Start<\/div>\n  <p id="anzeige"><\/p>\n  <script src=\"spiel.js\"><\/script>\n<\/body>\n<\/html>\n', 'stil.css': 'body {\n  font-family: system-ui, sans-serif;\n  text-align: center;\n  padding: 2rem;\n}\n\n#feld {\n  margin: 1rem auto;\n  width: 220px;\n  height: 220px;\n  display: grid;\n  place-items: center;\n  border-radius: 1rem;\n  background: #c92a2a;\n  color: white;\n  font-size: 1.4rem;\n  cursor: pointer;\n  user-select: none;\n}\n\n#feld.gruen {\n  background: #2f9e44;\n}\n', 'spiel.js': "const feld = document.querySelector('#feld');\nconst anzeige = document.querySelector('#anzeige');\nlet start = 0;\nlet wartet = false;\nlet bestzeit = Infinity;\n\nfeld.addEventListener('click', function () {\n  if (wartet) {\n    anzeige.textContent = 'Zu früh!';\n    return;\n  }\n  if (feld.classList.contains('gruen')) {\n    const zeit = Date.now() - start;\n    bestzeit = Math.min(bestzeit, zeit);\n    anzeige.textContent = zeit + ' ms (Bestzeit ' + bestzeit + ' ms)';\n    feld.classList.remove('gruen');\n    feld.textContent = 'Nochmal';\n    return;\n  }\n  wartet = true;\n  feld.textContent = 'Warten …';\n  setTimeout(function () {\n    wartet = false;\n    feld.classList.add('gruen');\n    feld.textContent = 'JETZT!';\n    start = Date.now();\n  }, 1000 + Math.random() * 3000);\n});\n" }]
+    };
+
+    // ---------- Prüfen und Speichern ----------
+    function dateiPruefen(pfad, d) {
+      if (typeof pfad !== 'string' || !PFAD_RE.test(pfad) || /(^|\/)\.\.?(\/|$)/.test(pfad) || !d || typeof d !== 'object') return null;
+      if (typeof d.text === 'string') return { text: d.text.slice(0, MAX_TEXT) };
+      if (typeof d.daten === 'string' && d.daten.length <= MAX_BILD * 1.4 && DATEN_RE.test(d.daten)) return { daten: d.daten };
+      return null;
+    }
+    function projektPruefen(p) {
+      if (!p || typeof p !== 'object' || !p.dateien || typeof p.dateien !== 'object') return null;
+      const o = { id: typeof p.id === 'string' && /^p\d{1,6}$/.test(p.id) ? p.id : 'p1', name: (typeof p.name === 'string' ? p.name.replace(/[\u0000-\u001f<>]/g, '').slice(0, 40) : '') || 'Projekt', dateien: {}, offen: [], datei: '', start: 'index.html', ordner: [] };
+      Object.keys(p.dateien).slice(0, MAX_DATEIEN).forEach(function (k) { const d = dateiPruefen(k, p.dateien[k]); if (d) o.dateien[k] = d; });
+      (Array.isArray(p.ordner) ? p.ordner : []).slice(0, 50).forEach(function (f) { if (typeof f === 'string' && PFAD_RE.test(f)) o.ordner.push(f); });
+      (Array.isArray(p.offen) ? p.offen : []).forEach(function (k) { if (o.dateien[k] && o.offen.indexOf(k) < 0 && o.offen.length < 12) o.offen.push(k); });
+      o.start = o.dateien[p.start] && /\.html?$/i.test(p.start) ? p.start : Object.keys(o.dateien).filter(function (k) { return /\.html?$/i.test(k); })[0] || 'index.html';
+      o.datei = o.dateien[p.datei] ? p.datei : o.offen[0] || o.start;
+      if (o.dateien[o.datei] && o.offen.indexOf(o.datei) < 0) o.offen.unshift(o.datei);
+      return o;
+    }
+    function gesamtPruefen(g) {
+      if (!g || typeof g !== 'object' || g.v !== 1 || !Array.isArray(g.projekte)) return null;
+      const o = { v: 1, aktiv: '', projekte: [] }, ids = {};
+      g.projekte.slice(0, MAX_PROJ).forEach(function (p) { const x = projektPruefen(p); if (x && !ids[x.id]) { ids[x.id] = 1; o.projekte.push(x); } });
+      if (!o.projekte.length) return null;
+      o.aktiv = ids[g.aktiv] ? g.aktiv : o.projekte[0].id;
+      return o;
+    }
+    function ausVorlage(art, id, name) { const v = VORLAGEN[art] || VORLAGEN.leer, d = {}; Object.keys(v[1]).forEach(function (k) { d[k] = { text: v[1][k] }; }); const start = d['index.html'] ? 'index.html' : Object.keys(d)[0]; return projektPruefen({ id: id, name: name || v[0], dateien: d, offen: [start].concat(Object.keys(d).filter(function (k) { return k !== start && /\.(css|js)$/.test(k); })), datei: start, start: start }); }
+    let G = null;
+    try { G = gesamtPruefen(JSON.parse(localStorage.getItem(SPEICHER) || 'null')); } catch (e) { G = null; }
+    if (!G) G = { v: 1, aktiv: 'p1', projekte: [ausVorlage('leer', 'p1', 'Meine erste Website')] };
+    const P = function () { return G.projekte.filter(function (p) { return p.id === G.aktiv; })[0]; };
+    let uhr = 0;
+    function speichernJetzt() {
+      const t = JSON.stringify(G);
+      if (t.length > MAX_SPEICHER) { meld('Speicher fast voll (' + Math.round(t.length / 1e6 * 10) / 10 + ' MB) – große Bilder löschen oder Projekt als ZIP sichern.', true); }
+      try { localStorage.setItem(SPEICHER, t); } catch (e) { meld('Konnte nicht speichern: Speicher voll. Projekt als ZIP sichern und Bilder verkleinern.', true); }
+      belegt(t.length);
+    }
+    function speichern() { clearTimeout(uhr); uhr = setTimeout(speichernJetzt, 400); }
+    window.addEventListener('pagehide', function () { clearTimeout(uhr); speichernJetzt(); });
+    function belegt(n) { const z = $('ww-belegt'); z.textContent = 'Speicher: ' + (n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + ' kB' : (n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB') + ' von ~5 MB'; const i = kn('i'), b = kn('b'); b.style.width = Math.min(100, n / 5e6 * 100) + '%'; i.append(b); z.append(i); }
+    function meld(t, s) { const m = $('ww-meldung'); m.textContent = t; m.className = 'ed-meldung ww-meldung-zeile ' + (s ? 'schlecht' : 'gut'); clearTimeout(meld.u); meld.u = setTimeout(function () { m.textContent = ''; }, 7000); }
+
+    // ---------- Editoren (eine Textarea je geöffneter Datei, damit Rückgängig je Datei bleibt) ----------
+    const ED = {};
+    function editorFuer(pfad) {
+      if (ED[pfad]) return ED[pfad];
+      const p = P(), d = p.dateien[pfad], w = kn('div', 'ww-ed'); w.hidden = true; $('ww-editoren').append(w);
+      if (d.daten || !TEXT_ENDUNG.test(pfad)) { const bild = kn('div', 'ww-bild'); if (d.daten && /^data:image\//.test(d.daten)) { const img = kn('img'); img.src = d.daten; img.alt = pfad; bild.append(img); } else bild.append(kn('p', 'hilfe', 'Binärdatei – kann hier nicht bearbeitet werden.')); w.append(bild); ED[pfad] = { w: w, bild: true }; return ED[pfad]; }
+      const ta = kn('textarea'); ta.spellcheck = false; ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('autocomplete', 'off'); ta.setAttribute('aria-label', 'Code von ' + pfad); ta.setAttribute('data-nicht-merken', ''); ta.value = d.text; w.append(ta);
+      const ce = CodeEditor.erstellen(ta, { modus: CodeEditor.modusFuer(pfad), woerter: function () { return Object.keys(P().dateien).map(function (k) { return [k, 'Datei']; }); }, speichern: function () { speichernJetzt(); vorschauNeu(); meld('Gespeichert.'); }, uebersetzen: function () { vorschauNeu(); } });
+      ta.addEventListener('input', function () { const p2 = P(); if (!p2.dateien[pfad]) return; p2.dateien[pfad].text = ta.value; speichern(); tabsZeigen(); pruefMarken(pfad); if (AUTO) { clearTimeout(vUhr); vUhr = setTimeout(vorschauNeu, 600); } });
+      ED[pfad] = { w: w, ta: ta, ce: ce };
+      pruefMarken(pfad);
+      return ED[pfad];
+    }
+    function editorenLeeren() { Object.keys(ED).forEach(function (k) { ED[k].w.remove(); delete ED[k]; }); }
+    function aktiv() { return ED[P().datei]; }
+    // einfache Prüfungen: nicht geschlossene Tags und Klammern, fehlendes alt, Syntaxfehler in JS
+    function pruefMarken(pfad) {
+      const e = ED[pfad]; if (!e || !e.ce) return;
+      const t = e.ta.value, m = [], zeileVon = function (i) { return t.slice(0, i).split('\n').length; };
+      if (/\.html?$/i.test(pfad)) {
+        const st = [], re = /<!\-\-[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>|<\/?([A-Za-z][\w-]*)\b[^>]*>/gi; let x;
+        const LEER = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i, OPT = /^(p|li|dt|dd|option|tr|td|th|thead|tbody|html|head|body)$/i;
+        while ((x = re.exec(t))) {
+          if (x[1] || /^<!\-\-/.test(x[0])) continue;
+          const n = x[2].toLowerCase();
+          if (/^<img\b/i.test(x[0]) && !/\balt\s*=/i.test(x[0])) m.push({ z: zeileVon(x.index), art: 'warn', text: 'Bild ohne alt-Text – wichtig für Screenreader und wenn das Bild fehlt' });
+          if (LEER.test(n) || /\/>$/.test(x[0])) continue;
+          if (x[0][1] !== '/') st.push([n, x.index]);
+          else { let i = st.length - 1; while (i >= 0 && st[i][0] !== n) i--; if (i < 0) { m.push({ z: zeileVon(x.index), art: 'fehler', text: '</' + n + '> ohne öffnendes <' + n + '>' }); continue; } for (let j = st.length - 1; j > i; j--) if (!OPT.test(st[j][0])) m.push({ z: zeileVon(st[j][1]), art: 'warn', text: '<' + st[j][0] + '> wird nicht geschlossen' }); st.length = i; }
+        }
+        st.forEach(function (s) { if (!OPT.test(s[0])) m.push({ z: zeileVon(s[1]), art: 'warn', text: '<' + s[0] + '> wird nicht geschlossen' }); });
+        if (/<html/i.test(t) && !/<html[^>]*\blang=/i.test(t)) m.push({ z: zeileVon(t.search(/<html/i)), art: 'warn', text: 'lang-Attribut fehlt, z. B. <html lang="de">' });
+        if (/<head/i.test(t) && !/name=["']viewport/i.test(t)) m.push({ z: zeileVon(t.search(/<head/i)), art: 'warn', text: 'Viewport fehlt – auf dem Handy wird die Seite winzig. <meta name="viewport" content="width=device-width, initial-scale=1">' });
+      } else if (/\.css$/i.test(pfad)) {
+        let tiefe = 0; const ohne = t.replace(/\/\*[\s\S]*?\*\//g, function (k) { return k.replace(/[^\n]/g, ' '); }).replace(/"[^"\n]*"|'[^'\n]*'/g, function (k) { return k.replace(/./g, ' '); });
+        for (let i = 0; i < ohne.length; i++) { if (ohne[i] === '{') tiefe++; else if (ohne[i] === '}') { tiefe--; if (tiefe < 0) { m.push({ z: zeileVon(i), art: 'fehler', text: '„}“ zu viel' }); tiefe = 0; } } }
+        if (tiefe > 0) m.push({ z: zeileVon(ohne.lastIndexOf('{')), art: 'fehler', text: tiefe + '× „}“ fehlt' });
+        ohne.split('\n').forEach(function (z, i) { if (/^\s*[\w-]+\s*:[^;{}]+$/.test(z) && /:/.test(z) && !/[{,]\s*$/.test(z)) { const nz = (ohne.split('\n')[i + 1] || '').trim(); if (nz && !/^}/.test(nz)) m.push({ z: i + 1, art: 'warn', text: 'Semikolon „;“ fehlt am Zeilenende' }); } });
+      } else if (/\.(js|mjs)$/i.test(pfad)) {
+        const stand = t;
+        WebVorschau.syntax(t).then(function (r) { const e2 = ED[pfad]; if (!e2 || e2.ta.value !== stand) return; e2.ce.marken(r.ok || r.zeitueber ? [] : [{ z: Math.max(1, r.zeile || 1), art: 'fehler', text: r.text || 'Syntaxfehler' }]); });
+        return;
+      }
+      e.ce.marken(m);
+    }
+    // ---------- Dateibaum und Tabs ----------
+    function baumZeigen() {
+      const p = P(), ul = $('ww-baum'); ul.textContent = '';
+      const pfade = Object.keys(p.dateien).concat(p.ordner.map(function (o) { return o + '/'; })).sort(function (a, b) { const ta = a.split('/'), tb = b.split('/'); for (let i = 0; i < Math.min(ta.length, tb.length); i++) { if (ta[i] !== tb[i]) { const aOrd = i < ta.length - 1, bOrd = i < tb.length - 1; if (aOrd !== bOrd) return aOrd ? -1 : 1; return ta[i].localeCompare(tb[i]); } } return ta.length - tb.length; });
+      const gezeigt = {};
+      pfade.forEach(function (pf) {
+        const teile = pf.split('/');
+        for (let i = 0; i < teile.length - 1; i++) { const o = teile.slice(0, i + 1).join('/'); if (gezeigt[o]) continue; gezeigt[o] = 1; const li = kn('li'); const s = kn('span', 'ordner', '▾ ' + teile[i] + '/'); s.style.paddingLeft = (6 + i * 12) + 'px'; li.append(s); const del = kn('button', 'mini', '×'); del.type = 'button'; del.title = 'Ordner ' + o + ' löschen'; del.setAttribute('aria-label', 'Ordner ' + o + ' löschen'); del.addEventListener('click', function () { ordnerLoeschen(o); }); li.append(del); ul.append(li); }
+        if (!teile[teile.length - 1]) return;
+        const li = kn('li'), b = kn('button', 'datei' + (pf === p.datei ? ' aktiv' : '') + (pf === p.start ? ' start' : ''), symbol(pf) + ' ' + teile[teile.length - 1]); b.type = 'button'; b.title = pf; b.style.paddingLeft = (6 + (teile.length - 1) * 12) + 'px';
+        b.addEventListener('click', function () { oeffnen(pf); });
+        const um = kn('button', 'mini', '✎'); um.type = 'button'; um.title = 'Umbenennen oder verschieben'; um.setAttribute('aria-label', pf + ' umbenennen'); um.addEventListener('click', function () { umbenennen(pf); });
+        const dl = kn('button', 'mini', '↓'); dl.type = 'button'; dl.title = 'Herunterladen'; dl.setAttribute('aria-label', pf + ' herunterladen'); dl.addEventListener('click', function () { dateiLaden(pf); });
+        const del = kn('button', 'mini', '×'); del.type = 'button'; del.title = 'Löschen'; del.setAttribute('aria-label', pf + ' löschen'); del.addEventListener('click', function () { loeschen(pf); });
+        li.append(b, um, dl, del);
+        if (/\.html?$/i.test(pf) && pf !== p.start) { const st = kn('button', 'mini', '★'); st.type = 'button'; st.title = 'Als Startseite'; st.setAttribute('aria-label', pf + ' als Startseite'); st.addEventListener('click', function () { p.start = pf; speichern(); baumZeigen(); vorschauNeu(); }); li.append(st); }
+        ul.append(li);
+      });
+      if (!Object.keys(p.dateien).length) ul.append(kn('li', 'hilfe', 'Noch keine Dateien.'));
+    }
+    const symbol = function (p) { return /\.html?$/i.test(p) ? '◧' : /\.css$/i.test(p) ? '◆' : /\.m?js$/i.test(p) ? '◇' : /\.(png|jpe?g|gif|webp|svg|ico)$/i.test(p) ? '▣' : '▢'; };
+    function tabsZeigen() {
+      const p = P(), z = $('ww-tabs'); z.textContent = '';
+      p.offen.forEach(function (pf) {
+        const t = kn('div', 'ww-tab' + (pf === p.datei ? ' aktiv' : '')); t.setAttribute('role', 'tab'); t.setAttribute('aria-selected', pf === p.datei ? 'true' : 'false'); t.tabIndex = 0; t.title = pf;
+        t.append(document.createTextNode(pf.split('/').pop()));
+        const x = kn('button', 'zu', '×'); x.type = 'button'; x.setAttribute('aria-label', pf + ' schließen'); x.addEventListener('click', function (e) { e.stopPropagation(); schliessen(pf); });
+        t.append(x);
+        t.addEventListener('click', function () { oeffnen(pf); }); t.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); oeffnen(pf); } });
+        z.append(t);
+      });
+    }
+    function oeffnen(pf) {
+      const p = P(); if (!p.dateien[pf]) return;
+      if (p.offen.indexOf(pf) < 0) { p.offen.push(pf); if (p.offen.length > 12) schliessen(p.offen[0], true); }
+      p.datei = pf; speichern();
+      Object.keys(ED).forEach(function (k) { ED[k].w.hidden = true; });
+      const e = editorFuer(pf); e.w.hidden = false; if (e.ce) e.ce.neu();
+      baumZeigen(); tabsZeigen();
+      if (/\.html?$/i.test(pf) && pf !== VS.pfad()) vorschauNeu(pf);
+    }
+    function schliessen(pf, still) {
+      const p = P(), i = p.offen.indexOf(pf); if (i < 0) return; p.offen.splice(i, 1);
+      if (ED[pf]) { ED[pf].w.remove(); delete ED[pf]; }
+      if (p.datei === pf) { p.datei = p.offen[Math.max(0, i - 1)] || ''; if (p.datei && !still) oeffnen(p.datei); }
+      speichern(); if (!still) { baumZeigen(); tabsZeigen(); }
+    }
+    function neuerName(frage, vorschlag, pruefe, fertig) {
+      // Eingabe im eigenen Dialog (kein window.prompt)
+      const hg = kn('div', 'nachfrage-hg'), d = kn('div', 'nachfrage'); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+      const l = kn('label', '', frage), i = kn('input'); i.value = vorschlag; i.setAttribute('data-nicht-merken', ''); i.style.width = '100%'; i.style.marginTop = '6px'; l.append(i);
+      const fehler = kn('p', 'hilfe'); fehler.style.color = '#C92A2A';
+      const leiste = kn('div', 'nachfrage-knoepfe'), ab = kn('button', 'knopf', 'Abbrechen'), ok = kn('button', 'knopf-haupt', 'OK'); ab.type = ok.type = 'button';
+      leiste.append(ab, ok); d.append(l, fehler, leiste); hg.append(d); (window.Ebene ? window.Ebene() : document.body).append(hg);
+      const zu = function () { hg.remove(); };
+      const weiter = function () { const v = i.value.trim(), f = pruefe(v); if (f) { fehler.textContent = f; i.focus(); return; } zu(); fertig(v); };
+      ab.addEventListener('click', zu); ok.addEventListener('click', weiter);
+      i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); weiter(); } else if (e.key === 'Escape') { e.preventDefault(); zu(); } });
+      i.focus(); const punkt = vorschlag.lastIndexOf('.'); i.setSelectionRange(vorschlag.lastIndexOf('/') + 1, punkt > 0 ? punkt : vorschlag.length);
+    }
+    const pfadFehler = function (v, ausser) { const p = P(); if (!PFAD_RE.test(v) || /(^|\/)\.\.?(\/|$)/.test(v)) return 'Erlaubt: Buchstaben, Ziffern, - _ . und / für Ordner (ohne Leerzeichen und Umlaute).'; if (p.dateien[v] && v !== ausser) return 'Diese Datei gibt es schon.'; if (Object.keys(p.dateien).length >= MAX_DATEIEN) return 'Höchstens ' + MAX_DATEIEN + ' Dateien.'; return ''; };
+    function vorlageInhalt(pf) {
+      if (/\.html?$/i.test(pf)) return HTML_KOPF(pf.split('/').pop().replace(/\.html?$/i, '')).replace('href=\"stil.css\"', 'href=\"' + '../'.repeat(pf.split('/').length - 1) + 'stil.css"') + '<body>\n  <h1>Neue Seite<\/h1>\n<\/body>\n<\/html>\n';
+      if (/\.css$/i.test(pf)) return '/* ' + pf + ' */\n';
+      if (/\.m?js$/i.test(pf)) return "// " + pf + "\n";
+      return '';
+    }
+    $('ww-datei-neu').addEventListener('click', function () {
+      const p = P(), ord = p.datei && p.datei.indexOf('/') > 0 ? p.datei.slice(0, p.datei.lastIndexOf('/') + 1) : '';
+      neuerName('Name der neuen Datei (z. B. kontakt.html, css/extra.css)', ord + 'neu.html', function (v) { return pfadFehler(v); }, function (v) { p.dateien[v] = { text: vorlageInhalt(v) }; speichernJetzt(); oeffnen(v); meld(v + ' angelegt.'); });
+    });
+    $('ww-ordner-neu').addEventListener('click', function () {
+      const p = P();
+      neuerName('Name des Ordners (z. B. bilder)', 'bilder', function (v) { if (!PFAD_RE.test(v)) return 'Erlaubt: Buchstaben, Ziffern, - _ . und /.'; if (p.ordner.indexOf(v) >= 0) return 'Den Ordner gibt es schon.'; return ''; }, function (v) { p.ordner.push(v); speichern(); baumZeigen(); meld('Ordner ' + v + ' angelegt – beim Hochladen oder Umbenennen „' + v + '/name“ verwenden.'); });
+    });
+    function umbenennen(pf) {
+      const p = P();
+      neuerName('Neuer Name oder Pfad', pf, function (v) { return v === pf ? '' : pfadFehler(v, pf); }, function (v) {
+        if (v === pf) return;
+        p.dateien[v] = p.dateien[pf]; delete p.dateien[pf];
+        p.offen = p.offen.map(function (x) { return x === pf ? v : x; }); if (p.datei === pf) p.datei = v; if (p.start === pf) p.start = v;
+        if (ED[pf]) { ED[pf].w.remove(); delete ED[pf]; }
+        speichernJetzt(); oeffnen(p.datei || v); meld(pf + ' → ' + v + '. Verweise in anderen Dateien bitte selbst anpassen.');
+      });
+    }
+    function loeschen(pf) {
+      Nachfrage('„' + pf + '“ löschen? (Rückgängig nur über eine vorher gespeicherte ZIP-Datei)', function () {
+        const p = P(); delete p.dateien[pf]; schliessen(pf, true); if (p.start === pf) p.start = Object.keys(p.dateien).filter(function (k) { return /\.html?$/i.test(k); })[0] || 'index.html';
+        if (!p.datei && p.offen.length) p.datei = p.offen[0];
+        speichernJetzt(); baumZeigen(); tabsZeigen(); if (p.datei) oeffnen(p.datei); vorschauNeu(); meld(pf + ' gelöscht.');
+      }, false, 'Löschen');
+    }
+    function ordnerLoeschen(o) {
+      const p = P(), drin = Object.keys(p.dateien).filter(function (k) { return k.indexOf(o + '/') === 0; });
+      Nachfrage('Ordner „' + o + '“' + (drin.length ? ' mit ' + drin.length + ' Datei(en)' : '') + ' löschen?', function () {
+        drin.forEach(function (k) { delete p.dateien[k]; schliessen(k, true); }); p.ordner = p.ordner.filter(function (x) { return x !== o && x.indexOf(o + '/') !== 0; });
+        if (!p.dateien[p.datei]) p.datei = p.offen[0] || '';
+        speichernJetzt(); baumZeigen(); tabsZeigen(); if (p.datei) oeffnen(p.datei); vorschauNeu();
+      }, false, 'Löschen');
+    }
+    // Hochladen
+    function dateiEinlesen(f, ziel) {
+      return new Promise(function (fertig) {
+        const r = new FileReader(), text = TEXT_ENDUNG.test(f.name);
+        if (!text && f.size > MAX_BILD) { fertig([f.name, 'zu groß (' + Math.round(f.size / 1024) + ' kB, höchstens ' + MAX_BILD / 1024 + ' kB)']); return; }
+        if (text && f.size > MAX_TEXT) { fertig([f.name, 'zu groß']); return; }
+        r.onload = function () { fertig([ziel, text ? { text: String(r.result).replace(/\r\n?/g, '\n') } : { daten: String(r.result) }]); };
+        r.onerror = function () { fertig([f.name, 'nicht lesbar']); };
+        if (text) r.readAsText(f); else r.readAsDataURL(f);
+      });
+    }
+    function sauber(n) { return n.replace(/[äÄ]/g, 'ae').replace(/[öÖ]/g, 'oe').replace(/[üÜ]/g, 'ue').replace(/ß/g, 'ss').replace(/\s+/g, '-').replace(/[^\w./-]/g, '').replace(/^[^A-Za-z0-9_]+/, ''); }
+    $('ww-hoch').addEventListener('change', function () {
+      const p = P(), ord = p.datei && p.datei.indexOf('/') > 0 ? p.datei.slice(0, p.datei.lastIndexOf('/') + 1) : '', liste = Array.prototype.slice.call(this.files || [], 0, 50); this.value = '';
+      Promise.all(liste.map(function (f) { return dateiEinlesen(f, (ord && !TEXT_ENDUNG.test(f.name) ? ord : '') + sauber(f.name)); })).then(function (erg) {
+        const ok = [], fehl = [];
+        erg.forEach(function (x) { if (typeof x[1] === 'string') fehl.push(x[0] + ': ' + x[1]); else { const d = dateiPruefen(x[0], x[1]); if (!d || pfadFehler(x[0], x[0])) fehl.push(x[0] + ': Name oder Inhalt ungültig'); else { p.dateien[x[0]] = d; ok.push(x[0]); if (ED[x[0]]) { ED[x[0]].w.remove(); delete ED[x[0]]; } } } });
+        speichernJetzt(); baumZeigen(); if (ok.length) oeffnen(ok[0]); vorschauNeu();
+        meld((ok.length ? ok.length + ' Datei(en) hochgeladen: ' + ok.join(', ') + '. ' : '') + (fehl.length ? 'Nicht übernommen: ' + fehl.join('; ') : ''), !!fehl.length);
+      });
+    });
+    function dateiLaden(pf) { const d = P().dateien[pf]; const b = d.daten ? datenZuBlob(d.daten) : new Blob([d.text], { type: WebVorschau.mime(pf) + ';charset=utf-8' }); herunter(b, pf.split('/').pop()); }
+    function datenZuBlob(u) { const i = u.indexOf(','), mime = u.slice(5, u.indexOf(';')), bin = atob(u.slice(i + 1)), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k); return new Blob([a], { type: mime }); }
+    function herunter(blob, name) { const a = kn('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+
+    // ---------- Vorschau und Konsole ----------
+    let AUTO = true, vUhr = 0, kZahl = 0;
+    const VS = WebVorschau.erstellen($('ww-frame'), {
+      konsole: function (stufe, text, ort) {
+        const ol = $('ww-konsole'), li = kn('li', stufe, (stufe === 'ergebnis' ? '← ' : '') + text); if (ort) li.append(kn('small', '', ort.replace(/^.*\//, '')));
+        ol.append(li); while (ol.children.length > 300) ol.firstChild.remove(); ol.scrollTop = ol.scrollHeight;
+        if (stufe === 'error') { kZahl++; $('ww-konsole-zahl').textContent = '· ' + kZahl + ' Fehler'; }
+      },
+      navi: function (pf) { vorschauNeu(pf); }
+    });
+    function vorschauNeu(pf) {
+      const p = P(); pf = pf || (/\.html?$/i.test(p.datei) ? p.datei : VS.pfad() && p.dateien[VS.pfad()] ? VS.pfad() : p.start);
+      if (!p.dateien[pf]) pf = p.start;
+      $('ww-pfad').textContent = pf; kZahl = 0; $('ww-konsole-zahl').textContent = '';
+      const dat = {}; Object.keys(p.dateien).forEach(function (k) { dat[k] = p.dateien[k]; });
+      VS.zeige(dat, pf); geraet();
+    }
+    function geraet() {
+      const r = $('ww-geraet-rahmen'), f = $('ww-frame'), w = +$('ww-geraet').value, bw = r.clientWidth || 300, bh = r.clientHeight || 300;
+      if (!w) { f.style.width = bw + 'px'; f.style.height = bh + 'px'; f.style.transform = ''; return; }
+      const s = Math.min(1, bw / w); f.style.width = w + 'px'; f.style.height = Math.round(bh / s) + 'px'; f.style.transform = 'scale(' + s + ')';
+    }
+    window.addEventListener('resize', geraet);
+    if (window.ResizeObserver) new ResizeObserver(geraet).observe($('ww-geraet-rahmen'));
+    $('ww-geraet').addEventListener('change', geraet);
+    $('ww-auto').addEventListener('click', function () { AUTO = !AUTO; this.setAttribute('aria-pressed', AUTO ? 'true' : 'false'); meld(AUTO ? 'Live: Vorschau lädt beim Tippen neu.' : 'Live aus: Vorschau mit ⟳ oder Strg+Enter neu laden.'); });
+    $('ww-laden').addEventListener('click', function () { vorschauNeu(); });
+    $('ww-konsole-leeren').addEventListener('click', function () { $('ww-konsole').textContent = ''; kZahl = 0; $('ww-konsole-zahl').textContent = ''; });
+    const verlauf = []; let vi = 0;
+    $('ww-eval').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && this.value.trim()) { const c = this.value; verlauf.push(c); vi = verlauf.length; const li = kn('li', '', '› ' + c); $('ww-konsole').append(li); VS.ausfuehren(c); this.value = ''; }
+      else if (e.key === 'ArrowUp' && vi > 0) { e.preventDefault(); this.value = verlauf[--vi]; }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); vi = Math.min(verlauf.length, vi + 1); this.value = verlauf[vi] || ''; }
+    });
+    $('ww-ansicht').addEventListener('change', function () { $('ww-arbeit').className = 'ww-arbeit ' + this.value; setTimeout(geraet, 30); const e = aktiv(); if (e && e.ce) e.ce.neu(); });
+
+    // ---------- Editor-Knöpfe ----------
+    const vorEditor = function (fn) { return function () { const e = aktiv(); if (!e || !e.ce) return meld('Zuerst eine Textdatei öffnen.', true); fn(e); }; };
+    ['ww-zurueck', 'ww-vor', 'ww-kommentar'].forEach(function (id) { $(id).addEventListener('mousedown', function (e) { e.preventDefault(); }); });
+    $('ww-zurueck').addEventListener('click', vorEditor(function (e) { e.ta.focus(); try { document.execCommand('undo'); } catch (x) { /* egal */ } }));
+    $('ww-vor').addEventListener('click', vorEditor(function (e) { e.ta.focus(); try { document.execCommand('redo'); } catch (x) { /* egal */ } }));
+    $('ww-suchen').addEventListener('click', vorEditor(function (e) { e.ce.suchen(true); }));
+    $('ww-format').addEventListener('click', vorEditor(function (e) { e.ce.formatieren(); meld('Einrückung geordnet.'); }));
+    $('ww-kommentar').addEventListener('click', vorEditor(function (e) { e.ce.kommentar(); }));
+
+    // ---------- Projekte ----------
+    function projekteZeigen() { const s = $('ww-projekt'); s.textContent = ''; G.projekte.forEach(function (p) { const o = kn('option', '', p.name); o.value = p.id; s.append(o); }); s.value = G.aktiv; }
+    function projektLaden() { editorenLeeren(); projekteZeigen(); const p = P(); baumZeigen(); tabsZeigen(); if (p.datei) oeffnen(p.datei); vorschauNeu(p.start); $('ww-konsole').textContent = ''; }
+    $('ww-projekt').addEventListener('change', function () { speichernJetzt(); G.aktiv = this.value; speichernJetzt(); projektLaden(); meld('Projekt „' + P().name + '“ geöffnet.'); });
+    const neueId = function () { let n = 1; while (G.projekte.some(function (p) { return p.id === 'p' + n; })) n++; return 'p' + n; };
+    $('ww-neu').addEventListener('click', function () {
+      const hg = kn('div', 'nachfrage-hg'), d = kn('div', 'nachfrage'); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+      d.append(kn('p', '', 'Neues Projekt aus einer Vorlage:'));
+      const l = kn('div'); l.style.display = 'grid'; l.style.gap = '6px';
+      Object.keys(VORLAGEN).forEach(function (k) { const b = kn('button', 'knopf', VORLAGEN[k][0]); b.type = 'button'; b.addEventListener('click', function () { hg.remove(); if (G.projekte.length >= MAX_PROJ) return meld('Höchstens ' + MAX_PROJ + ' Projekte – alte löschen oder als ZIP sichern.', true); const id = neueId(); G.projekte.push(ausVorlage(k, id)); G.aktiv = id; speichernJetzt(); projektLaden(); meld('Projekt „' + VORLAGEN[k][0] + '“ angelegt.'); }); l.append(b); });
+      const ab = kn('button', 'knopf-leise', 'Abbrechen'); ab.type = 'button'; ab.addEventListener('click', function () { hg.remove(); });
+      d.append(l, ab); hg.append(d); (window.Ebene ? window.Ebene() : document.body).append(hg); l.firstChild.focus();
+      hg.addEventListener('keydown', function (e) { if (e.key === 'Escape') hg.remove(); });
+    });
+    $('ww-umbenennen').addEventListener('click', function () { const p = P(); neuerName('Name des Projekts', p.name, function (v) { return v && v.length <= 40 ? '' : '1 bis 40 Zeichen.'; }, function (v) { p.name = v.replace(/[\u0000-\u001f<>]/g, ''); speichernJetzt(); projekteZeigen(); }); });
+    $('ww-loeschen').addEventListener('click', function () {
+      const p = P();
+      Nachfrage('Projekt „' + p.name + '“ mit allen Dateien löschen?', function () { G.projekte = G.projekte.filter(function (x) { return x.id !== p.id; }); if (!G.projekte.length) G.projekte.push(ausVorlage('leer', 'p1', 'Meine erste Website')); G.aktiv = G.projekte[0].id; speichernJetzt(); projektLaden(); meld('Projekt gelöscht.'); }, false, 'Löschen');
+    });
+
+    // ---------- ZIP (ohne Bibliothek: speichern unkomprimiert, öffnen auch komprimiert) ----------
+    const CRC = (function () { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t.push(c >>> 0); } return t; })();
+    function crc32(a) { let c = 0xFFFFFFFF; for (let i = 0; i < a.length; i++) c = CRC[(c ^ a[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+    function zipBauen(dateien) {
+      const teile = [], zentral = [], enc = new TextEncoder(); let pos = 0;
+      Object.keys(dateien).forEach(function (pf) {
+        const d = dateien[pf], daten = d.daten ? (function () { const b = atob(d.daten.slice(d.daten.indexOf(',') + 1)), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; })() : enc.encode(d.text);
+        const name = enc.encode(pf), crc = crc32(daten), k = new DataView(new ArrayBuffer(30));
+        k.setUint32(0, 0x04034b50, true); k.setUint16(4, 20, true); k.setUint16(6, 0x0800, true); k.setUint16(8, 0, true); k.setUint32(14, crc, true); k.setUint32(18, daten.length, true); k.setUint32(22, daten.length, true); k.setUint16(26, name.length, true);
+        teile.push(new Uint8Array(k.buffer), name, daten);
+        const z = new DataView(new ArrayBuffer(46));
+        z.setUint32(0, 0x02014b50, true); z.setUint16(4, 20, true); z.setUint16(6, 20, true); z.setUint16(8, 0x0800, true); z.setUint32(16, crc, true); z.setUint32(20, daten.length, true); z.setUint32(24, daten.length, true); z.setUint16(28, name.length, true); z.setUint32(42, pos, true);
+        zentral.push(new Uint8Array(z.buffer), name);
+        pos += 30 + name.length + daten.length;
+      });
+      const zl = zentral.reduce(function (s, a) { return s + a.length; }, 0), e = new DataView(new ArrayBuffer(22));
+      e.setUint32(0, 0x06054b50, true); e.setUint16(8, zentral.length / 2, true); e.setUint16(10, zentral.length / 2, true); e.setUint32(12, zl, true); e.setUint32(16, pos, true);
+      return new Blob(teile.concat(zentral, [new Uint8Array(e.buffer)]), { type: 'application/zip' });
+    }
+    function zipLesen(buf) {
+      const v = new DataView(buf), a = new Uint8Array(buf), dec = new TextDecoder(); let e = -1;
+      for (let i = a.length - 22; i >= Math.max(0, a.length - 66000); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
+      if (e < 0) return Promise.reject(new Error('keine ZIP-Datei'));
+      const n = v.getUint16(e + 10, true); let p = v.getUint32(e + 16, true); const jobs = [];
+      for (let k = 0; k < n && k < 400; k++) {
+        if (v.getUint32(p, true) !== 0x02014b50) break;
+        const art = v.getUint16(p + 10, true), gr = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
+        const name = dec.decode(a.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+        if (/\/$/.test(name) || /(^|\/)(__MACOSX|\.DS_Store)/.test(name)) continue;
+        const start = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), roh = a.subarray(start, start + gr);
+        if (art === 0) jobs.push(Promise.resolve([name, roh]));
+        else if (art === 8 && window.DecompressionStream) jobs.push(new Response(new Blob([roh]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer().then(function (b) { return [name, new Uint8Array(b)]; }));
+        else jobs.push(Promise.resolve([name, null]));
+      }
+      return Promise.all(jobs);
+    }
+    $('ww-zip').addEventListener('click', function () { speichernJetzt(); const p = P(); herunter(zipBauen(p.dateien), sauber(p.name) + '.zip'); meld('ZIP mit ' + Object.keys(p.dateien).length + ' Dateien gespeichert.'); });
+    $('ww-einzel').addEventListener('click', function () { const p = P(); herunter(new Blob([WebVorschau.einzelDatei(p.dateien, p.start)], { type: 'text/html;charset=utf-8' }), sauber(p.name) + '.html'); meld('Eine HTML-Datei mit allem eingebettet gespeichert.'); });
+    ['ww-import-k', 'ww-hoch-k'].forEach(function (id) { $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(id).querySelector('input').click(); } }); });
+    $('ww-import').addEventListener('change', function () {
+      const f = this.files && this.files[0]; this.value = ''; if (!f) return;
+      if (f.size > 8e6) return meld('ZIP zu groß (höchstens 8 MB).', true);
+      f.arrayBuffer().then(zipLesen).then(function (liste) {
+        const dateien = {}, dec = new TextDecoder(); let fehl = 0;
+        // gemeinsamen Oberordner abschneiden
+        const namen = liste.filter(function (x) { return x[1]; }).map(function (x) { return x[0]; }), ober = namen.length && namen.every(function (n) { return n.indexOf('/') > 0 && n.split('/')[0] === namen[0].split('/')[0]; }) ? namen[0].split('/')[0] + '/' : '';
+        liste.forEach(function (x) {
+          if (!x[1]) { fehl++; return; }
+          const pf = sauber(x[0].slice(ober.length)); let d = null;
+          if (TEXT_ENDUNG.test(pf)) d = { text: dec.decode(x[1]).replace(/\r\n?/g, '\n') };
+          else if (x[1].length <= MAX_BILD) { let s = ''; for (let i = 0; i < x[1].length; i += 8192) s += String.fromCharCode.apply(null, x[1].subarray(i, i + 8192)); d = { daten: 'data:' + WebVorschau.mime(pf) + ';base64,' + btoa(s) }; }
+          d = d && dateiPruefen(pf, d); if (d) dateien[pf] = d; else fehl++;
+        });
+        if (!Object.keys(dateien).length) return meld('In der ZIP-Datei war nichts Verwendbares.', true);
+        if (G.projekte.length >= MAX_PROJ) return meld('Höchstens ' + MAX_PROJ + ' Projekte.', true);
+        const id = neueId(), p = projektPruefen({ id: id, name: f.name.replace(/\.zip$/i, '').slice(0, 40), dateien: dateien });
+        G.projekte.push(p); G.aktiv = id; speichernJetzt(); projektLaden();
+        meld('ZIP geöffnet: ' + Object.keys(dateien).length + ' Dateien' + (fehl ? ', ' + fehl + ' übersprungen (zu groß oder unbekannt)' : '') + '.', !!fehl);
+      }).catch(function () { meld('Die Datei ist keine lesbare ZIP-Datei.', true); });
+    });
+
+    // ---------- Teilen ----------
+    $('ww-teilen').addEventListener('click', function () {
+      speichernJetzt(); const p = P(), d = {}; let bilder = 0;
+      Object.keys(p.dateien).forEach(function (k) { if (p.dateien[k].text !== undefined) d[k] = p.dateien[k]; else bilder++; });
+      Teilen.url('plan', { v: 1, name: p.name, dateien: d, start: p.start }).then(function (url) {
+        if (url.length > 60000) return meld('Projekt zu groß für einen Link (' + Math.round(url.length / 1000) + ' k Zeichen) – als ZIP verschicken.', true);
+        Teilen.kopieren(url, function (t) { $('ww-teilen-meldung').textContent = t + (bilder ? ' Bilder sind nicht im Link (' + bilder + ').' : ''); setTimeout(function () { $('ww-teilen-meldung').textContent = ''; }, 6000); });
+      });
+    });
+    const vorherKnopf = Teilen.knopf($('ww-teilen').parentNode, SPEICHER, function (roh) {
+      let g = null; try { g = gesamtPruefen(JSON.parse(roh)); } catch (e) { g = null; }
+      if (!g) return meld('Kein gültiger vorheriger Stand gefunden.', true);
+      G = g; speichernJetzt(); projektLaden(); meld('Vorheriger Stand wiederhergestellt.');
+    }, 'Projekte');
+
+    // ---------- Vollbild, Tastatur ----------
+    Vollbild.einrichten({ app: $('ww-app'), zeichnen: $('ww-zeichnen'), leisten: [$('ww-leiste1'), $('ww-leiste2')], arbeit: $('ww-arbeit'), palette: $('ww-dateien'), eigen: $('ww-vorschau'), flaeche: $('ww-code'), meldung: $('ww-meldung'), knopfIn: $('ww-leiste2'), paletteName: 'Dateien', schluessel: 'web-werkstatt-vollbild' });
+    document.addEventListener('keydown', function (e) {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      if (!$('ww-app').contains(document.activeElement)) return;
+      if (e.key === 's' || e.key === 'S') { e.preventDefault(); speichernJetzt(); vorschauNeu(); meld('Gespeichert.'); }
+      else if (e.key === 'Enter') { e.preventDefault(); vorschauNeu(); }
+    });
+
+    projektLaden(); speichernJetzt();
+    Teilen.lesen('plan').then(function (roh) {
+      if (!roh) return;
+      const p = projektPruefen({ id: neueId(), name: (roh && roh.name) || 'Geteiltes Projekt', dateien: roh && roh.dateien, start: roh && roh.start });
+      if (!p || !Object.keys(p.dateien).length) throw new Error('leer');
+      const gesichert = Teilen.sichern(SPEICHER, JSON.stringify(G));
+      if (G.projekte.length >= MAX_PROJ) G.projekte.shift();
+      p.name = (p.name + ' (geteilt)').slice(0, 40); G.projekte.push(p); G.aktiv = p.id; speichernJetzt(); projektLaden(); vorherKnopf.zeigen();
+      meld('Geteiltes Projekt als neues Projekt geöffnet.' + (gesichert ? ' Deine Projekte sind gesichert.' : ''));
+      $('ww-app').scrollIntoView();
+    }).catch(function () { meld('Der Link ist unvollständig oder beschädigt – es gelten deine gespeicherten Projekte.', true); });
+  })();
+  </script>
+</body>
+</html>
