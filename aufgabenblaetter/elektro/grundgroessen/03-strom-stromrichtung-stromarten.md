@@ -7,7 +7,7 @@ beschreibung: Strom als Ladung je Zeit, Formeldreieck, Elektronen und Stromstär
 
 Name: ___  Datum: ___
 
-Formeln: $I = \dfrac{Q}{t}$, $Q = I \cdot t$, $t = \dfrac{Q}{I}$ · $Q = n \cdot e$, $e = 0{,}16022 \cdot 10^{-18}\ \text{As}$ · $1\ \text{Ah} = 3600\ \text{As}$
+Formeln: $I = \dfrac{Q}{t}$, $Q = I \cdot t$, $t = \dfrac{Q}{I}$; $Q = n \cdot e$, $e = 0{,}16022 \cdot 10^{-18}\ \text{As}$; $1\ \text{Ah} = 3600\ \text{As}$
 
 ## Aufgabe 1 – Was fließt?
 

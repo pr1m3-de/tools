@@ -7,7 +7,7 @@ beschreibung: Widerstand aus Werkstoff, Länge und Querschnitt, spezifischer Wid
 
 Name: ___  Datum: ___
 
-Formeln: $R = \dfrac{\varrho \cdot l}{A} = \dfrac{l}{\gamma \cdot A}$, $\gamma = \dfrac{1}{\varrho}$ · $\Delta R = \alpha \cdot R_1 \cdot \Delta\vartheta$, $R_2 = R_1\,(1 + \alpha \cdot \Delta\vartheta)$, $\Delta\vartheta = \vartheta_2 - 20\ °\text{C}$
+Formeln: $R = \dfrac{\varrho \cdot l}{A} = \dfrac{l}{\gamma \cdot A}$, $\gamma = \dfrac{1}{\varrho}$; $\Delta R = \alpha \cdot R_1 \cdot \Delta\vartheta$, $R_2 = R_1\,(1 + \alpha \cdot \Delta\vartheta)$, $\Delta\vartheta = \vartheta_2 - 20\ °\text{C}$
 
 | Werkstoff | $\varrho_{20}$ in $\tfrac{\Omega \cdot \text{mm}^2}{\text{m}}$ | $\gamma_{20}$ in $\tfrac{\text{m}}{\Omega \cdot \text{mm}^2}$ | $\alpha_{20}$ in $\tfrac{1}{\text{K}}$ |
 |---|---|---|---|

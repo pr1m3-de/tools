@@ -7,7 +7,7 @@ beschreibung: Geschlossener Stromkreis, Leiter, Nichtleiter und Halbleiter, Atom
 
 Name: ___  Datum: ___
 
-Formeln: $Q = n \cdot e$ mit $e = 0{,}16022 \cdot 10^{-18}\ \text{As}$ · $U = \dfrac{W}{Q}$ · $U_{mn} = \varphi_m - \varphi_n$ · $1\ \text{C} = 1\ \text{As}$, $1\ \text{J} = 1\ \text{Ws}$
+Formeln: $Q = n \cdot e$ mit $e = 0{,}16022 \cdot 10^{-18}\ \text{As}$; $U = \dfrac{W}{Q}$; $U_{mn} = \varphi_m - \varphi_n$; $1\ \text{C} = 1\ \text{As}$, $1\ \text{J} = 1\ \text{Ws}$
 
 ## Aufgabe 1 – Die Garagenleuchte bleibt dunkel
 

@@ -7,7 +7,7 @@ beschreibung: Fünf Wirkungen des elektrischen Stromes mit Anwendungen, erwünsc
 
 Name: ___  Datum: ___
 
-Formel: $J = \dfrac{I}{A}$ in $\tfrac{\text{A}}{\text{mm}^2}$ · Kreisquerschnitt $A = \dfrac{\pi d^2}{4}$
+Formel: $J = \dfrac{I}{A}$ in $\tfrac{\text{A}}{\text{mm}^2}$; Kreisquerschnitt $A = \dfrac{\pi d^2}{4}$
 
 Strombelastbarkeit $I_\text{r}$ in A bei 30 °C, zwei belastete Adern, Kupfer, PVC (Auszug aus der Norm für fest verlegte Leitungen):
 

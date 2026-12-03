@@ -7,7 +7,7 @@ beschreibung: Elektrische Arbeit W = U·I·t, Ws, Wh und kWh, Zähler und Stromk
 
 Name: ___  Datum: ___
 
-Formeln: $W = U \cdot I \cdot t = P \cdot t$ · $P = U \cdot I = \dfrac{U^2}{R} = I^2 \cdot R$ · $K = W \cdot k$ · $P_\text{v} = P_\text{zu} - P_\text{ab}$ · $\eta = \dfrac{P_\text{ab}}{P_\text{zu}}$ · $\eta_\text{ges} = \eta_1 \cdot \eta_2 \cdots$ · $1\ \text{kWh} = 3{,}6 \cdot 10^{6}\ \text{Ws}$
+Formeln: $W = U \cdot I \cdot t = P \cdot t$; $P = U \cdot I = \dfrac{U^2}{R} = I^2 \cdot R$; $K = W \cdot k$; $P_\text{v} = P_\text{zu} - P_\text{ab}$; $\eta = \dfrac{P_\text{ab}}{P_\text{zu}}$; $\eta_\text{ges} = \eta_1 \cdot \eta_2 \cdots$; $1\ \text{kWh} = 3{,}6 \cdot 10^{6}\ \text{Ws}$
 
 ## Aufgabe 1 – Energie wird umgewandelt
 
