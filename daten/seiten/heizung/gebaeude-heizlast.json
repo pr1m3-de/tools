@@ -1,0 +1,21 @@
+{
+  "nr": 152,
+  "titel": "Heizlast des Gebäudes: Wie viel Heizleistung braucht das Haus?",
+  "gruppe": "Gebäude und Heizlast",
+  "bereich": "Heizungstechnik",
+  "themen": ["Heizlast", "Gebäudeheizlast", "DIN EN 12831", "U-Wert", "Wärmebrücken", "Luftdichtheit", "n50", "Infiltration", "Lüftungsanlage", "Wärmerückgewinnung", "Verbrauchsmethode", "Vollbenutzungsstunden", "Gradtagszahl", "Heizgerade", "Warmwasser", "Sperrzeit", "Wärmepumpe"],
+  "text": "Heizlast eines ganzen Hauses berechnen: jedes Bauteil mit Fläche, U-Wert und Grenze (Außenluft, Erdreich, Keller, Dachboden, Nachbar), Wärmebrücken, Luftdichtheit n50, Windlage, Lüftungsanlage mit Wärmerückgewinnung, Aufheizen, Warmwasser und Sperrzeiten – verglichen mit Verbrauchsmethode und Schnellschätzung, mit Heizgerade und Jahresbedarf.",
+  "tex": "\\Phi_\\text{HL} = \\Phi_\\text{T} + \\Phi_\\text{V} + \\Phi_\\text{RH}",
+  "projektmappe": {"nr": 312, "name": "Heizlast des Gebäudes", "farbe": "#C2410C"},
+  "verwandt": ["heizung/heizlast.html", "heizung/u-wert.html", "heizung/waermepumpe.html"],
+  "fragen": [
+    ["Mit welcher Außentemperatur wird die Norm-Heizlast berechnet?", "mit der Norm-Außentemperatur des Orts (z. B. −12 °C)", ["mit dem Jahresmittel", "mit 0 °C", "mit der Temperatur am Messtag"], "Sie entspricht einem sehr kalten Zweitagesmittel."],
+    ["Warum rechnet die Norm-Heizlast ohne Sonne und Personen?", "Am kältesten Tag soll die Leistung auch ohne diese Gewinne reichen.", ["Weil sie unwichtig sind", "Weil sie nicht messbar sind", "Weil sie die Heizlast erhöhen würden"], "Gewinne gehen aber in den Jahresbedarf ein."],
+    ["Was beschreibt der n50-Wert?", "die Luftdichtheit: Luftwechsel bei 50 Pa Druckdifferenz", ["den Wärmeschutz der Fenster", "die Leistung der Lüftungsanlage", "die Feuchte im Raum"], "Gemessen mit dem Blower-Door-Test."],
+    ["Warum wird der Wärmeverlust über das Erdreich kleiner angesetzt?", "weil das Erdreich im Winter wärmer ist als die Außenluft", ["weil Erde isoliert", "weil der Boden immer gedämmt ist", "er wird größer angesetzt"], "Faktor f_g2 mit der Jahresmitteltemperatur."],
+    ["Ein Haus hat 1,2 kW Heizlast bei 3 h Sperrzeit. Wie groß muss die Wärmepumpe mindestens sein (ohne Warmwasser)?", "etwa 1,37 kW", ["1,2 kW", "0,9 kW", "3,6 kW"], "1,2 kW · 24/21 = 1,37 kW."],
+    ["Wie schätzt man die Heizlast aus dem Verbrauch?", "genutzte Heizenergie pro Jahr ÷ Vollbenutzungsstunden", ["Verbrauch ÷ 365", "Verbrauch × Wohnfläche", "Verbrauch ÷ 24"], "Zum Beispiel 20 000 kWh ÷ 2 000 h = 10 kW."],
+    ["Was bringt eine Lüftungsanlage mit 80 % Wärmerückgewinnung?", "Der Lüftungswärmeverlust der Anlagenluft sinkt auf etwa ein Fünftel.", ["Sie verdoppelt die Heizlast.", "Sie ersetzt die Heizung immer.", "Sie wirkt nur im Sommer."], "V̇ · (1 − 0,8)."],
+    ["Warum soll eine Wärmepumpe nicht zu groß ausgelegt werden?", "Sie taktet häufig, arbeitet unwirtschaftlich und verschleißt schneller.", ["Sie wird leiser.", "Sie spart mehr Strom.", "Das ist egal."], "Darum keine pauschalen Sicherheitszuschläge."]
+  ]
+}

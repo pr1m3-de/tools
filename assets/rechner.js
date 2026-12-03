@@ -182,7 +182,7 @@
       ziel.append(zeile);
     }
     // Werte von außen setzen (z. B. Vorlagen) und anzeigen
-    function setzeWerte(o) { Object.keys(o).forEach(function (k) { e[k] = o[k]; zeigeWert(k); }); }
+    function setzeWerte(o) { Object.keys(o).forEach(function (k) { e[k] = o[k]; zeigeWert(k); if (listen[k]) { listen[k].speichern(); listen[k].aufbauen(); } }); }
 
     function eineListe(L, ziel) {
       const versteckt = document.createElement('input'); versteckt.type = 'hidden'; versteckt.id = id('l-' + L.k);
