@@ -673,6 +673,13 @@ ol.weg li::before {
 
 /* Rückfrage (window.Nachfrage aus basis.js) */
 .nachfrage-hg { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .45); }
+.seite-teilen { text-align: center; }
+.seite-teilen h2 { margin: 0 0 2px; font-size: 1.2rem; }
+.seite-teilen-name { margin: 0 0 10px; color: var(--leise); font-size: .92rem; }
+.seite-teilen-qr { display: flex; justify-content: center; }
+.seite-teilen-qr svg { width: min(240px, 70vw) !important; height: auto !important; background: #fff; border-radius: 8px; padding: 6px; }
+.seite-teilen-url { font-family: var(--technik); font-size: .8rem; overflow-wrap: anywhere; color: var(--leise); margin: 8px 0 4px; }
+.seite-teilen .nachfrage-knoepfe { justify-content: center; flex-wrap: wrap; }
 .nachfrage { max-width: 440px; width: 100%; box-sizing: border-box; padding: 18px; border-radius: var(--rund); background: var(--flaeche); color: var(--text); border: 1px solid var(--linie); box-shadow: 0 10px 40px rgba(0, 0, 0, .35); }
 .nachfrage p { margin: 0 0 16px; line-height: 1.45; }
 .nachfrage-knoepfe { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
