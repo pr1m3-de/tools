@@ -1,0 +1,41 @@
+/* Web-Kurs: Lektion, Editor, Vorschau (HTML-, CSS- und JavaScript-Kurs) */
+.wk-kopf { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.wk-kopf select { flex: 1 1 0; min-width: 0; max-width: 100%; }
+.wk-fortschritt { flex: 1 1 100%; display: flex; gap: 10px; align-items: center; font-size: .85rem; color: var(--leise); }
+.wk-fortschritt i { flex: 1; height: 6px; border-radius: 3px; background: var(--linie); overflow: hidden; }
+.wk-fortschritt b { display: block; height: 100%; background: var(--ergebnis); transition: width .4s; }
+.wk-raster { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.wk-raster > section { min-width: 0; }
+.wk-text { background: var(--flaeche2); border: 1px solid var(--linie); border-radius: var(--rund); padding: 10px 14px; max-height: 720px; overflow: auto; }
+.wk-text h3 { margin: 0 0 6px; }
+.wk-inhalt p, .wk-aufgabe p { margin: 6px 0; line-height: 1.5; }
+.wk-inhalt code, .wk-aufgabe code, .wk-tipp code, .wk-tests code { font-family: var(--zahl); font-size: .9em; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 4px; padding: 0 3px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wk-aufgabe { border-left: 4px solid var(--akzent); padding: 4px 10px; margin: 10px 0; background: var(--flaeche); border-radius: 0 8px 8px 0; }
+.wk-tests { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 4px; }
+.wk-tests li { display: grid; grid-template-columns: 1.4em minmax(0, 1fr); gap: 2px 6px; font-size: .92rem; }
+.wk-tests .zeichen { font-weight: 700; color: var(--leise); }
+.wk-tests li.ok .zeichen { color: var(--ergebnis); } .wk-tests li.nein .zeichen { color: var(--fehler); }
+.wk-tests .warum { grid-column: 2; color: var(--fehler); }
+.wk-tests .warum:empty { display: none; }
+.wk-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; }
+.wk-tipp { background: var(--flaeche); border: 1px dashed var(--linie-stark); border-radius: 8px; padding: 6px 10px; font-size: .92rem; }
+.wk-meldung { font-weight: 600; min-height: 1.2em; }
+.wk-meldung.gut { color: var(--ergebnis); } .wk-meldung.schlecht { color: var(--fehler); }
+.wk-editor { display: flex; flex-direction: column; min-height: 420px; }
+.wk-tabs { display: flex; gap: 2px; overflow-x: auto; }
+.wk-tab { border: 1px solid var(--linie); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--flaeche2); color: var(--leise); padding: 4px 12px; font: .85rem var(--zahl); cursor: pointer; }
+.wk-tab.aktiv { background: var(--flaeche); color: var(--text); font-weight: 700; }
+.wk-eds { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.wk-ed { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.wk-ed[hidden] { display: none; }
+.wk-ed .ce { flex: 1; min-height: 0; }
+.wk-ed .ce-koerper { flex: 1; height: auto; min-height: 380px; resize: vertical; }
+.wk-vorschau { display: flex; flex-direction: column; gap: 6px; min-height: 420px; }
+.wk-vkopf { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: .85rem; color: var(--leise); }
+.wk-vorschau iframe { flex: 1; min-height: 300px; width: 100%; border: 1px solid var(--linie); border-radius: var(--rund); background: #fff; }
+.wk-konsole { margin: 0; padding: 4px 8px; list-style: none; max-height: 140px; overflow: auto; border: 1px solid var(--linie); border-radius: var(--rund); background: var(--flaeche); font: 12px/1.45 var(--zahl); }
+.wk-konsole li { border-bottom: 1px solid var(--linie); padding: 1px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wk-konsole li.error { color: #C92A2A; } .wk-konsole li.warn { color: #D9480F; } .wk-konsole li.ergebnis { color: #2F9E44; }
+@media (max-width: 1150px) { .wk-raster { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .wk-text { grid-column: 1 / -1; max-height: none; } }
+@media (max-width: 720px) { .wk-raster { grid-template-columns: minmax(0, 1fr); } .wk-ed .ce-koerper { min-height: 300px; } }
+@media print { .wk-editor, .wk-vorschau, .wk-knoepfe { display: none; } }

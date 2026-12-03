@@ -372,6 +372,8 @@
         }
         if ((k === ')' || k === ']' || k === '}') && nachZ === k && s0 === s1) { e.preventDefault(); ta.setSelectionRange(s0 + 1, s0 + 1); return neu(); }
         if (k === '}' && s0 === s1) { const zs = ta.value.lastIndexOf('\n', s0 - 1) + 1, vor = ta.value.slice(zs, s0); if (/^\s+$/.test(vor)) { e.preventDefault(); const neuInd = vor.slice(0, Math.max(0, vor.length - 2)); return ersetze(zs, s0, neuInd + '}', zs + neuInd.length + 1); } }
+        // schließendes Tag von Hand getippt, obwohl es schon automatisch dasteht: zusammenführen
+        if (k === '>' && MOD.tagSchliessen && s0 === s1) { const m = /<\/([\w-]+)$/.exec(ta.value.slice(Math.max(0, s0 - 40), s0)); if (m && ta.value.slice(s0, s0 + m[1].length + 3) === '</' + m[1] + '>') { e.preventDefault(); return ersetze(s0 - m[0].length, s0 + m[1].length + 3, '</' + m[1] + '>', s0 - m[0].length + m[1].length + 3); } }
         if (k === '>' && MOD.tagSchliessen && s0 === s1) { const zu = MOD.tagSchliessen(ta.value.slice(Math.max(0, s0 - 300), s0)); if (zu) { e.preventDefault(); return ersetze(s0, s1, '>' + zu, s0 + 1); } }
       }
       if (k === '(' && !strg && !MOD) { const nachZ = ta.value[ta.selectionEnd]; if (ta.selectionStart === ta.selectionEnd && (!nachZ || /[\s;),]/.test(nachZ))) { e.preventDefault(); return ersetze(ta.selectionStart, ta.selectionEnd, '()', ta.selectionStart + 1); } }

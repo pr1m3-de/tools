@@ -1,0 +1,20 @@
+{
+  "nr": 478,
+  "titel": "JavaScript lernen: Kurs mit Code-Editor und Live-Vorschau",
+  "gruppe": "Webentwicklung",
+  "bereich": "IT und Netzwerk",
+  "themen": ["JavaScript", "Lernen", "Kurs", "Programmieren", "Variablen", "Funktionen", "Bedingungen", "Schleifen", "Arrays", "Objekte", "DOM", "Ereignisse", "Konsole", "Fehlersuche"],
+  "text": "JavaScript Schritt für Schritt lernen: 14 Lektionen von console.log bis zum eigenen Rechner – Variablen, Rechnen, Funktionen, Bedingungen, Schleifen, Arrays, Objekte, DOM, Ereignisse, Eingaben, Fehlersuche. Mit Code-Editor, Konsole, Live-Vorschau und automatischer Prüfung.",
+  "tex": "\\texttt{const I = U / R;}",
+  "verwandt": ["it/web-werkstatt.html"],
+  "fragen": [
+    ["Womit gibt man in JavaScript etwas in der Konsole aus?", "console.log(…)", ["print(…)", "echo …", "System.out.println(…)"], "Die Konsole ist das wichtigste Werkzeug zur Fehlersuche."],
+    ["Was ist der Unterschied zwischen const und let?", "const kann nicht neu zugewiesen werden, let schon", ["const ist schneller", "let gilt nur für Zahlen", "kein Unterschied"], "Standard: const, nur für veränderliche Werte let."],
+    ["Was ergibt \"2\" + 3 in JavaScript?", "\"23\"", ["5", "NaN", "Fehler"], "Mit Text wird + zum Anhängen; vorher Number(\"2\") verwenden."],
+    ["Welcher Vergleich prüft Wert und Typ?", "===", ["==", "=", "=>"], "5 === \"5\" ist false."],
+    ["Was liefert ein Eingabefeld in feld.value?", "immer einen Text", ["immer eine Zahl", "je nach type eine Zahl", "ein Objekt"], "Vor dem Rechnen mit Number() umwandeln."],
+    ["Wie reagiert man auf einen Klick?", "el.addEventListener(\"click\", funktion)", ["el.onclick = \"funktion\"", "el.click(funktion)", "listen(el, click)"], "Ereignisse: click, input, change, submit, keydown …"],
+    ["Warum textContent statt innerHTML für Nutzereingaben?", "damit eingegebener Code nicht ausgeführt wird", ["weil es schneller lädt", "weil innerHTML veraltet ist", "wegen der Schriftart"], "innerHTML würde HTML und damit eingeschleuste Skripte auswerten."],
+    ["Was liefert [3, 8, 12].filter((x) => x > 5)?", "[8, 12]", ["[3]", "2", "true"], "filter behält die Elemente, für die die Bedingung gilt."]
+  ]
+}
