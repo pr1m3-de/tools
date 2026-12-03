@@ -1,0 +1,20 @@
+{
+  "nr": 476,
+  "titel": "HTML lernen: Kurs mit Code-Editor und Live-Vorschau",
+  "gruppe": "Webentwicklung",
+  "bereich": "IT und Netzwerk",
+  "themen": ["HTML", "Lernen", "Kurs", "Webentwicklung", "Grundgerüst", "Überschriften", "Listen", "Links", "Bilder", "Semantik", "Tabellen", "Formulare", "Barrierefreiheit"],
+  "text": "HTML Schritt für Schritt lernen: 14 Lektionen von der ersten Überschrift bis zur eigenen Seite – Grundgerüst, Text, Listen, Links, Bilder, Semantik, Tabellen und Formulare. Mit echtem Code-Editor, Live-Vorschau und automatischer Prüfung, alles lokal im Browser.",
+  "tex": "\\texttt{<h1>Hallo Welt</h1>}",
+  "verwandt": ["it/web-werkstatt.html"],
+  "fragen": [
+    ["Wofür steht HTML?", "HyperText Markup Language", ["High Tech Modern Language", "Home Tool Markup Language", "Hyperlink Text Management Language"], "Eine Auszeichnungssprache für Inhalte und Aufbau."],
+    ["Wie viele h1 sollte eine Seite haben?", "genau eine", ["keine", "beliebig viele", "eine je Absatz"], "Die h1 ist der Titel der Seite; darunter h2, h3 …"],
+    ["Welches Element ist für einen Link?", "<a href=\"…\">", ["<link>", "<href>", "<url>"], "<link> verknüpft z. B. CSS-Dateien im head."],
+    ["Warum braucht ein Bild ein alt-Attribut?", "für Screenreader und falls das Bild nicht lädt", ["damit es schneller lädt", "für die Bildgröße", "für die Farben"], "Schmuckbilder bekommen alt=\"\"."],
+    ["Was verbindet ein <label> mit einem Eingabefeld?", "for am label und gleiche id am Feld", ["name am label", "class am Feld", "das label muss direkt davor stehen"], "Alternativ steht das Feld im label."],
+    ["Was gehört in den <head>?", "meta-Angaben, title, Verweise auf CSS", ["die Überschrift", "das Menü", "der Seiteninhalt"], "Sichtbares steht im body."],
+    ["Welches Element kennzeichnet den Hauptinhalt?", "<main>", ["<section>", "<div id=\"main\">", "<body>"], "Einmal je Seite; Screenreader springen direkt dorthin."],
+    ["Wofür sind Tabellen gedacht?", "für tabellarische Daten", ["für das Seitenlayout", "für Menüs", "für Bilder"], "Layout macht man mit CSS (Flexbox, Grid)."]
+  ]
+}

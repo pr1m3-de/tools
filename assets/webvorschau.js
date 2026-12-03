@@ -3,7 +3,8 @@
  * =========================================================================
  * WebVorschau.erstellen(iframe, { konsole(art, text, ort), navi(pfad), geladen() })
  *   .zeige(dateien, pfad)   dateien: { 'index.html': { text }, 'bild.png': { daten: 'data:…' } }
- *   .pruefe(code)           -> Promise({ ok, text }) – führt Prüfcode in der Vorschau aus (gibt true/Text zurück)
+ *   .pruefe(code)           -> Promise({ ok, text }) – führt Prüfcode in der Vorschau aus (gibt true/Text zurück);
+ *                              im Prüfcode stehen window.__konsole (Ausgaben) und window.__fehler (Fehlermeldungen) bereit
  *   .ausfuehren(code)       -> Ergebnis landet in der Konsole
  *   .einzelDatei(dateien, pfad) -> komplette HTML-Datei mit allem eingebettet (zum Speichern)
  * Sicherheit: sandbox="allow-scripts allow-modals allow-forms" ohne allow-same-origin – der Code der Vorschau
@@ -34,8 +35,9 @@
   const BRUECKE = '(' + function () {
     var senden = function (o) { try { parent.postMessage(Object.assign({ webvorschau: 1 }, o), '*'); } catch (e) { /* egal */ } };
     var text = function (x) { try { if (typeof x === 'string') return x; if (x instanceof Error) return x.name + ': ' + x.message; if (x instanceof Element) return '<' + x.tagName.toLowerCase() + (x.id ? '#' + x.id : '') + (x.className && typeof x.className === 'string' ? '.' + x.className.split(' ').join('.') : '') + '>'; var s = JSON.stringify(x, null, 1); return s === undefined ? String(x) : s.length > 400 ? s.slice(0, 400) + ' …' : s; } catch (e) { return String(x); } };
-    ['log', 'info', 'warn', 'error', 'table'].forEach(function (art) { var alt = console[art]; console[art] = function () { senden({ art: 'konsole', stufe: art === 'table' ? 'log' : art, text: Array.prototype.map.call(arguments, text).join(' ') }); if (alt) alt.apply(console, arguments); }; });
-    window.addEventListener('error', function (e) { senden({ art: 'konsole', stufe: 'error', text: e.message || 'Fehler', ort: (e.filename || '') + (e.lineno ? ':' + e.lineno : '') }); });
+    window.__konsole = []; window.__fehler = []; // für Prüfungen in Lernaufgaben
+    ['log', 'info', 'warn', 'error', 'table'].forEach(function (art) { var alt = console[art]; console[art] = function () { if (window.__still) return; if (window.__konsole.length < 500) window.__konsole.push(Array.prototype.map.call(arguments, text).join(' ')); senden({ art: 'konsole', stufe: art === 'table' ? 'log' : art, text: Array.prototype.map.call(arguments, text).join(' ') }); if (alt) alt.apply(console, arguments); }; });
+    window.addEventListener('error', function (e) { if (window.__fehler.length < 100) window.__fehler.push(e.message || 'Fehler'); senden({ art: 'konsole', stufe: 'error', text: e.message || 'Fehler', ort: (e.filename || '') + (e.lineno ? ':' + e.lineno : '') }); });
     window.addEventListener('unhandledrejection', function (e) { senden({ art: 'konsole', stufe: 'error', text: 'Promise abgelehnt: ' + text(e.reason) }); });
     document.addEventListener('click', function (e) {
       var a = e.target && e.target.closest ? e.target.closest('a[href]') : null; if (!a) return;
@@ -59,7 +61,9 @@
       var m = e.data || {}; if (!m.webvorschauAuftrag || typeof m.code !== 'string') return;
       var erg = window.__webvorschauErg = {}, f;
       if (m.art === 'test') {
+        window.__still = true; // Ausgaben der geprüften Funktionen nicht in die Konsole
         f = lauf('window.__webvorschauErg.wert = (function () {\n' + m.code + '\n})();');
+        window.__still = false;
         var r = f ? 'Fehler im Test: ' + (f.message || f) : erg.wert;
         senden({ art: 'test', id: m.id, ok: r === true, text: r === true ? '' : String(r || 'nicht erfüllt') });
       } else if (m.art === 'eval') {
@@ -101,7 +105,7 @@
     });
     // Bilder, Medien, Icons
     [['img', 'src'], ['source', 'src'], ['video', 'src'], ['video', 'poster'], ['audio', 'src'], ['input', 'src'], ['link[rel~="icon"]', 'href'], ['object', 'data'], ['embed', 'src'], ['track', 'src']].forEach(function (z) {
-      Array.prototype.forEach.call(doc.querySelectorAll(z[0] + '[' + z[1] + ']'), function (e) { const p = aufloesen(pfad, e.getAttribute(z[1])); if (p && dateien[p]) e.setAttribute(z[1], alsDatenUrl(dateien[p], p)); });
+      Array.prototype.forEach.call(doc.querySelectorAll(z[0] + '[' + z[1] + ']'), function (e) { const p = aufloesen(pfad, e.getAttribute(z[1])); if (p && dateien[p]) { if (mitBruecke) e.setAttribute('data-original-' + z[1], e.getAttribute(z[1])); e.setAttribute(z[1], alsDatenUrl(dateien[p], p)); } });
     });
     Array.prototype.forEach.call(doc.querySelectorAll('[srcset]'), function (e) { e.setAttribute('srcset', e.getAttribute('srcset').split(',').map(function (t) { const s = t.trim().split(/\s+/), p = aufloesen(pfad, s[0]); return (p && dateien[p] ? alsDatenUrl(dateien[p], p) : s[0]) + (s[1] ? ' ' + s[1] : ''); }).join(', ')); });
     Array.prototype.forEach.call(doc.querySelectorAll('[style]'), function (e) { e.setAttribute('style', cssUrls(e.getAttribute('style'), pfad, dateien)); });
