@@ -1,0 +1,26 @@
+{
+  "nr": 1021,
+  "titel": "EMA-Planer: Einbruchmeldeanlage im Grundriss",
+  "gruppe": "Installation und Schutz",
+  "bereich": "Elektrotechnik",
+  "auchIn": ["Planung"],
+  "themen": ["Einbruchmeldeanlage", "EMA", "Grundriss", "Planung", "Meldegruppe", "Meldebereich", "Magnetkontakt", "Riegelkontakt", "Glasbruchmelder", "Bewegungsmelder", "Lichtschranke", "Blockschloss", "Zwangsläufigkeit", "Grad 3", "VdS", "DIN VDE 0833", "Symbole"],
+  "text": "Einbruchmeldeanlage im Grundriss planen: Räume zeichnen, Türen und Fenster setzen, Melder, Zentrale, Schalteinrichtung und Signalgeber mit Symbolen nach DIN VDE 0833 ziehen, Meldegruppen vergeben und gegen Grad 1 bis 4 prüfen – mit Bäckerei-Vorlage, Erfassungsbereichen und Materialliste.",
+  "tex": "A = \\frac{\\alpha}{360^\\circ} \\cdot \\pi r^2",
+  "verwandt": ["elektro/einbruchmeldeanlage.html", "brandschutz/brandmeldeanlage.html"],
+  "projektmappe": {"nr": 781, "name": "EMA-Planer", "farbe": "#2B7BB9", "speicher": "ema-planer-1"},
+  "fragen": [
+    ["Was muss bei Grad 3 an einer Außentür überwacht werden?", "Öffnung (Magnetkontakt) und Verschluss (Riegelkontakt)", ["nur die Öffnung", "nur der Verschluss", "nur der Raum dahinter"], "Für die Zwangsläufigkeit muss die Zentrale wissen, dass die Tür zu und abgeschlossen ist."],
+    ["Was überwacht ein Glasbruchmelder?", "den Durchbruch einer Glasscheibe", ["das Öffnen des Fensters", "die Bewegung im Raum", "den Verschluss der Tür"], "Er gehört zur Außenhautüberwachung und meldet das Einschlagen der Scheibe."],
+    ["Wie viele Melder sind höchstens an einer Meldelinie erlaubt?", "20", ["10", "50", "unbegrenzt"], "So bleibt der Alarmort schnell auffindbar."],
+    ["Wo liegt die Schalteinrichtung ab Grad 3?", "außerhalb des überwachten Bereichs am Zugang", ["neben der Zentrale", "im Keller", "im überwachten Raum"], "Der Betreiber schaltet von außen scharf; im Scharfzustand lässt sich der Zugang nicht öffnen (Zwangsläufigkeit)."],
+    ["Wozu dient die Raumüberwachung (Falle)?", "Sie erkennt Täter, die schon im Gebäude sind.", ["Sie meldet Glasbruch.", "Sie verriegelt die Tür.", "Sie ersetzt die Zentrale."], "Typisch Bewegungsmelder in Fluren und Räumen mit Werten."],
+    ["Wie lange muss der Akku einer Grad-3-Anlage ohne Netz überbrücken?", "60 Stunden", ["12 Stunden", "4 Stunden", "7 Tage"], "Mit Übertragung der Störung zum Wachdienst genügen 30 Stunden."],
+    ["Was ist eine Meldegruppe?", "Melder, die gemeinsam angezeigt und geschaltet werden", ["die Leitung zur Sirene", "ein Satz Ersatzmelder", "alle Signalgeber"], "Zum Beispiel alle Fenster des Verkaufsraums."],
+    ["Wie groß ist die Erfassungsfläche eines Melders mit 90° und 12 m?", "rund 113 m²", ["rund 452 m²", "rund 36 m²", "rund 1 080 m²"], "A = 90/360 · π · 12² ≈ 113 m²."],
+    ["Welches Symbol steht für die Zentrale der Gefahrenmeldeanlage?", "ein Quadrat mit Z", ["ein gefülltes Quadrat", "ein Dreieck", "ein Kreis mit Kreuz"], "Das gefüllte Quadrat ist der Magnetkontakt, der Kreis mit Kreuz der optische Signalgeber."],
+    ["Welche Alarmierung verlangt Grad 3?", "Übertragungseinrichtung zum Wachdienst plus akustischer und optischer Signalgeber", ["nur eine Innensirene", "nur eine Blitzleuchte", "keine"], "Grad 4 braucht sogar zwei unabhängige Übertragungswege."],
+    ["Warum gehört die Zentrale in den überwachten Bereich?", "Damit ein Täter sie nicht unbemerkt erreicht und sabotiert.", ["Weil dort der Netzanschluss ist.", "Damit man sie hört.", "Weil es billiger ist."], "Zusätzlich überwacht der Deckelkontakt das Gehäuse (Sabotage)."],
+    ["Was ist Zwangsläufigkeit?", "Scharfschalten geht nur bei Ruhe aller Melder, und der Zugang ist dann gesperrt.", ["Die Anlage schaltet sich nachts selbst scharf.", "Der Alarm läuft immer 3 Minuten.", "Alle Melder hängen an einer Linie."], "So kann niemand versehentlich Alarm auslösen oder eine offene Tür scharf schalten."]
+  ]
+}

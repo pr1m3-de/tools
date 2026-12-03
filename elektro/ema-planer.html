@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EMA-Planer: Einbruchmeldeanlage im Grundriss planen – Formeln &amp; Rechner</title>
+  <meta name="description" content="Einbruchmeldeanlage im Grundriss planen: Räume zeichnen, Türen und Fenster setzen, Melder, Zentrale, Schalteinrichtung und Signalgeber mit Symbolen nach DIN VDE 0833 ziehen, Meldegruppen vergeben und gegen Grad 1 bis 4 prüfen – mit Bäckerei-Vorlage, Erfassungsbereichen und Materialliste.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <link rel="stylesheet" href="../assets/vollbild.css">
+  <link rel="stylesheet" href="../assets/editor.css">
+  <script src="../assets/basis.js"></script>
+  <script src="../assets/vollbild.js"></script>
+  <script src="../assets/editor.js"></script>
+  <style>
+    .wissen-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 12px; margin: 8px 0; }
+    .wissen-karte { border: 1px solid var(--linie); border-left: 4px solid var(--farbe, var(--linie)); border-radius: var(--rund); padding: 10px 12px; background: var(--flaeche2); min-width: 0; }
+    .wissen-karte h4 { margin: 0 0 4px; font-size: 1.02rem; }
+    .wissen-karte p { font-size: .93rem; line-height: 1.45; }
+    .ema-arbeit { grid-template-columns: 196px minmax(0, 1fr) 290px; }
+    .ema-pruef { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 4px; font-size: .9rem; }
+    .ema-pruef li { padding: 6px 8px 6px 30px; border: 1px solid var(--linie); border-radius: 8px; background: var(--flaeche2); position: relative; }
+    .ema-pruef li::before { position: absolute; left: 9px; top: 6px; font-weight: 700; }
+    .ema-pruef li.ok::before { content: '✓'; color: #2F9E44; }
+    .ema-pruef li.nein::before { content: '✗'; color: #C92A2A; }
+    .ema-pruef li.tipp::before { content: 'i'; color: #2B7BB9; }
+    .ema-pruef li button { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted; }
+    .ema-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 14px; align-items: start; }
+    .ema-symbol-tab td:first-child { width: 52px; }
+    .ema-symbol-tab canvas { display: block; }
+    .ema-gradtab td, .ema-gradtab th { vertical-align: top; }
+    .ed-kachel canvas { width: 40px; height: 30px; }
+  </style>
+</head>
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite">
+    <section class="tafel">
+      <h1><span class="unterstrichen">EMA-Planer</span></h1>
+      <p>Plane eine Einbruchmeldeanlage direkt im Grundriss: Räume zeichnen, Türen und Fenster setzen, dann Melder, Zentrale, Schalteinrichtung und Signalgeber mit den Symbolen nach DIN VDE 0833 hineinziehen. Der Planer zeigt die Erfassungsbereiche der Bewegungsmelder, ordnet Meldegruppen zu und prüft die Planung gegen den gewählten Grad. Die Vorlage ist die Bäckerei aus dem Projekt „Gefahrenmeldeanlagen“. Rechnen und Simulieren der Meldelinie: <a href="einbruchmeldeanlage.html">Einbruchmeldeanlage</a>.</p>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-plan">
+      <h2 id="h-plan">Grundriss und Planung</h2>
+      <div id="ema-app" class="ed-app">
+      <section id="ema-zeichnen" aria-label="Grundriss bearbeiten">
+      <div class="ed-leiste" id="ema-leiste">
+        <label>Vorlage <select id="ema-vorlage" data-nicht-merken><option value="baeckerei">Bäckerei mit Verkaufsraum</option><option value="wohnung">Wohnung</option><option value="leer">leer</option></select></label>
+        <button type="button" id="ema-laden">Laden</button>
+        <label>Grad <select id="ema-grad" data-nicht-merken><option value="1">1 – gering</option><option value="2">2 – niedrig bis mittel (VdS A)</option><option value="3">3 – mittel bis hoch (VdS B)</option><option value="4">4 – hoch (VdS C)</option></select></label>
+        <span class="gruppe-k">
+          <button type="button" id="ema-raum" aria-pressed="false" title="Raum aufziehen: auf der Fläche ziehen">Raum zeichnen</button>
+          <button type="button" id="ema-zurueck" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>
+          <button type="button" id="ema-vor" title="Wiederholen (Strg+Y)" aria-label="Wiederholen">↷</button>
+          <button type="button" id="ema-zoom-minus" aria-label="Verkleinern">−</button>
+          <button type="button" id="ema-zoom-plus" aria-label="Vergrößern">+</button>
+          <button type="button" id="ema-einpassen" title="Alles einpassen">Einpassen</button>
+          <button type="button" id="ema-bereiche" aria-pressed="true" title="Erfassungsbereiche der Bewegungsmelder zeigen">Erfassung</button>
+        </span>
+        <button type="button" id="ema-teilen">Link kopieren</button>
+        <span id="ema-teilen-meldung" class="hilfe" role="status"></span>
+      </div>
+      <div class="ed-arbeit ema-arbeit" id="ema-arbeit">
+        <div class="ed-palette" id="ema-palette" aria-label="Symbole">
+          <h3>Symbole</h3>
+          <div id="ema-kacheln" class="ed-gruppen"></div>
+        </div>
+        <div class="ed-flaeche" id="ema-flaeche"><canvas id="ema-bild" tabindex="0" role="img" aria-label="Grundriss mit Räumen, Türen, Fenstern und den Symbolen der Einbruchmeldeanlage"></canvas></div>
+        <div class="ed-eigen" id="ema-eigen" aria-live="polite"></div>
+      </div>
+      </section>
+      <p class="ed-meldung" id="ema-meldung" role="status"></p>
+      </div>
+      <div class="ema-raster">
+        <div>
+          <h3 class="zwischen">Prüfung gegen Grad <span id="ema-grad-text">3</span></h3>
+          <ul class="ema-pruef" id="ema-pruef"></ul>
+          <p class="hilfe">Vereinfachte Lernprüfung nach DIN VDE 0833-3, DIN EN 50131-1 und den VdS-Richtlinien. Für eine echte Anlage gelten die vollständigen Richtlinien, die Vorgaben des Versicherers und die Herstellerangaben.</p>
+        </div>
+        <div>
+          <h3 class="zwischen">Meldegruppen</h3>
+          <div id="ema-gruppen"></div>
+          <h3 class="zwischen">Materialliste</h3>
+          <div id="ema-material"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tafel abstand formelsammlung" id="ema-wissen" aria-labelledby="h-ema-wissen">
+      <h2 id="h-ema-wissen">Planungswissen</h2>
+      <h3 class="zwischen">Grade nach DIN VDE 0833-3 / DIN EN 50131-1 (vereinfacht)</h3>
+      <div class="rahmen"><table class="tabelle ema-gradtab">
+        <thead><tr><th>Grad</th><th>Mindestüberwachung</th><th>Energieversorgung</th><th>Alarmierung</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Zugangstüren oder Raumüberwachung der Hauptwege</td><td>Netz und Akku, Überbrückung 12 h</td><td>akustischer Signalgeber (intern genügt)</td></tr>
+          <tr><td>2 (VdS A)</td><td>alle von außen erreichbaren Türen (Öffnung), Raumüberwachung in Räumen mit Zugängen (Fallen)</td><td>zwei unabhängige Quellen: Netz und Akku, 12 h</td><td>akustischer und optischer Signalgeber außen oder Übertragungseinrichtung</td></tr>
+          <tr><td>3 (VdS B)</td><td>Außenhaut: Türen mit Öffnungs- und Verschlussüberwachung (Magnet- und Riegelkontakt), Fenster mit Öffnungs- und Durchbruchüberwachung (Glasbruch); zusätzlich Fallen</td><td>Netz und Akku, 60 h (mit Übertragungseinrichtung und Störungsmeldung 30 h)</td><td>Übertragungseinrichtung zum Wachdienst plus akustischer und optischer Signalgeber</td></tr>
+          <tr><td>4 (VdS C)</td><td>wie 3, dazu Durchbruchüberwachung von Wänden und Decken (Körperschall), Wertbehältnisse</td><td>Netz und Akku, 60 h</td><td>zwei unabhängige Übertragungswege plus Signalgeber</td></tr>
+        </tbody>
+      </table></div>
+      <h3 class="zwischen">Symbole nach DIN VDE 0833 (Auswahl)</h3>
+      <div class="rahmen"><table class="tabelle ema-symbol-tab"><thead><tr><th>Symbol</th><th>Bezeichnung</th><th>Überwacht</th></tr></thead><tbody id="ema-symbole"></tbody></table></div>
+      <h3 class="zwischen">Meldelinie, Meldebereich, Meldegruppe</h3>
+      <div class="wissen-raster">
+        <article class="wissen-karte" style="--farbe:#2B7BB9"><h4>Meldelinie</h4><p>Die Leitung von der Zentrale zu den Meldern. Sie wird im Ruhestromprinzip überwacht: Melder als Öffner in Reihe, am Ende der Abschlusswiderstand. Je Meldelinie höchstens 20 Melder.</p></article>
+        <article class="wissen-karte" style="--farbe:#7048E8"><h4>Meldebereich / Meldegruppe</h4><p>Melder, die gemeinsam angezeigt und gemeinsam scharf geschaltet werden, z. B. alle Fenster des Verkaufsraums. Die Zentrale zeigt bei Alarm den Bereich an – so findet man den Ort schnell.</p></article>
+        <article class="wissen-karte" style="--farbe:#D4A017"><h4>Zwangsläufigkeit</h4><p>Die Anlage lässt sich nur scharf schalten, wenn alle Melder in Ruhe sind (Fenster zu, niemand im Raum) – und der Zugang lässt sich im Scharfzustand nicht öffnen (Sperrelement). Ab Grad 3 liegt die Schalteinrichtung außerhalb des überwachten Bereichs.</p></article>
+      </div>
+      <h3 class="zwischen">Formeln</h3>
+      <div class="wissen-raster">
+        <section class="wissen-karte" style="--farbe:#2B7BB9">
+          <h4>Akkukapazität</h4>
+          <div class="formel-block" data-tex="C = I_\text{R} \cdot t_\text{R} + I_\text{A} \cdot t_\text{A}"></div>
+          <p>Ruhestrom über die Überbrückungszeit (Grad 2: 12 h, Grad 3: 60 h) plus Alarmstrom, meist mit 25 % Alterungsreserve.</p>
+        </section>
+        <section class="wissen-karte" style="--farbe:#7048E8">
+          <h4>Strom in der Meldelinie</h4>
+          <div class="formel-block" data-tex="I = \frac{U}{R_\text{Leitung} + R_\text{E}}"></div>
+          <p>Ändert sich der Strom (Unterbrechung, Kurzschluss), meldet die Zentrale Alarm oder Sabotage.</p>
+        </section>
+        <section class="wissen-karte" style="--farbe:#E07A1F">
+          <h4>Erfassungsfläche eines Bewegungsmelders</h4>
+          <div class="formel-block" data-tex="A = \frac{\alpha}{360^\circ} \cdot \pi \cdot r^2"></div>
+          <p>Mit Öffnungswinkel α und Reichweite r. Ein Melder mit 90° und 12 m deckt rund 113 m².</p>
+        </section>
+      </div>
+    </section>
+
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div class="faq">
+        <details><summary>Was ist der Unterschied zwischen Außenhaut- und Raumüberwachung?</summary><p>Die Außenhautüberwachung meldet schon den Versuch, ins Gebäude zu kommen (Magnetkontakte, Glasbruchmelder, Riegelkontakte). Die Raumüberwachung erkennt einen Täter, der schon drin ist (Bewegungsmelder als „Falle“). Ab Grad 3 werden beide kombiniert.</p></details>
+        <details><summary>Warum Magnet- und Riegelkontakt an einer Tür?</summary><p>Der Magnetkontakt meldet, ob die Tür offen ist. Der Riegelkontakt meldet, ob sie abgeschlossen ist. Für die Zwangsläufigkeit muss die Zentrale wissen, dass verriegelt ist, bevor sie scharf schaltet.</p></details>
+        <details><summary>Wo gehört die Zentrale hin?</summary><p>In den überwachten Bereich, nicht direkt neben den Eingang, und möglichst so, dass ein Täter sie nicht unbemerkt erreicht. Die Schalteinrichtung liegt ab Grad 3 außen am Zugang.</p></details>
+        <details><summary>Wie viele Melder dürfen an eine Meldelinie?</summary><p>Höchstens 20. Sinnvoll ist eine Meldegruppe je Raum oder Bereich, damit der Alarmort schnell gefunden wird.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+  <script src="../assets/katex/katex.min.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const $ = function (id) { return document.getElementById(id); };
+    const kn = function (tag, k, t) { const e = document.createElement(tag); if (k) e.className = k; if (t !== undefined) e.textContent = t; return e; };
+    const zahl = function (v, n) { return Number(v).toLocaleString('de-DE', { maximumFractionDigits: n === undefined ? 1 : n }); };
+    const SPEICHER = 'ema-planer-1', M = 40, LIMIT = { raeume: 30, teile: 200 };
+    const F = function (n) { return Thema.farbe(n); };
+    const BLAU = '#2B7BB9', ROT = '#C92A2A', ORANGE = '#E07A1F', GRUEN = '#2F9E44', LILA = '#7048E8';
+
+    // ---------- Symbole ----------
+    // art: oeffnung | melder | zentrale | schalt | signal; ueb: Überwachungsart; r: Reichweite (m), w: Öffnungswinkel
+    const TYP = {
+      tuer: { name: 'Tür', kurz: 'Tür', art: 'oeffnung' },
+      fenster: { name: 'Fenster', kurz: 'Fenster', art: 'oeffnung' },
+      mk: { name: 'Magnetkontakt', kurz: 'Magnet­kontakt', art: 'melder', ueb: 'Öffnung (Außenhaut)' },
+      rk: { name: 'Riegelschaltkontakt', kurz: 'Riegel­kontakt', art: 'melder', ueb: 'Verschluss (Außenhaut)' },
+      gbp: { name: 'Glasbruchmelder passiv', kurz: 'Glasbruch passiv', art: 'melder', ueb: 'Durchbruch Glas (Außenhaut)' },
+      gba: { name: 'Glasbruchmelder aktiv', kurz: 'Glasbruch aktiv', art: 'melder', ueb: 'Durchbruch Glas (Außenhaut)' },
+      ad: { name: 'Alarmdrahtglas / -tapete', kurz: 'Alarm­draht', art: 'melder', ueb: 'Durchbruch (Außenhaut)' },
+      ks: { name: 'Körperschall-/Erschütterungsmelder', kurz: 'Körper­schall', art: 'melder', ueb: 'Durchbruch Wand, Tresor' },
+      pir: { name: 'Passiv-Infrarot-Bewegungsmelder', kurz: 'PIR-Melder', art: 'melder', ueb: 'Raum (Falle)', r: 12, w: 90 },
+      us: { name: 'Ultraschall-Bewegungsmelder', kurz: 'Ultra­schall', art: 'melder', ueb: 'Raum (Falle)', r: 8, w: 60 },
+      mw: { name: 'Mikrowellen-Bewegungsmelder', kurz: 'Mikro­welle', art: 'melder', ueb: 'Raum (Falle)', r: 15, w: 80 },
+      dual: { name: 'Dualmelder (PIR + Mikrowelle)', kurz: 'Dual­melder', art: 'melder', ueb: 'Raum (Falle)', r: 12, w: 90 },
+      ls: { name: 'Infrarot-Lichtschranke', kurz: 'Licht­schranke', art: 'melder', ueb: 'Vorfeld oder Raum (Strecke)', r: 10, w: 0 },
+      tm: { name: 'Trittmatte', kurz: 'Tritt­matte', art: 'melder', ueb: 'Raum (Durchgang)' },
+      ft: { name: 'Fadenzugmelder', kurz: 'Faden­zug', art: 'melder', ueb: 'Vorfeld / Öffnung' },
+      ueb: { name: 'Überfalltaster', kurz: 'Überfall', art: 'melder', ueb: 'Überfall (still)' },
+      z: { name: 'Zentrale (EMZ)', kurz: 'Zentrale', art: 'zentrale' },
+      v: { name: 'Verteiler', kurz: 'Verteiler', art: 'zentrale' },
+      bs: { name: 'Schalteinrichtung (Blockschloss)', kurz: 'Block­schloss', art: 'schalt' },
+      bt: { name: 'Bedienteil (Code)', kurz: 'Bedien­teil', art: 'schalt' },
+      ak: { name: 'Akustischer Signalgeber (Sirene)', kurz: 'Sirene', art: 'signal' },
+      op: { name: 'Optischer Signalgeber (Blitz)', kurz: 'Blitz­leuchte', art: 'signal' },
+      ue: { name: 'Übertragungseinrichtung (Wählgerät)', kurz: 'Wähl­gerät', art: 'signal' }
+    };
+    const TYPEN = Object.keys(TYP);
+    const GRUPPEN = [['Bauteile', ['tuer', 'fenster']], ['Außenhaut', ['mk', 'rk', 'gbp', 'gba', 'ad', 'ks']], ['Raum und Vorfeld', ['pir', 'dual', 'us', 'mw', 'ls', 'tm', 'ft', 'ueb']], ['Zentrale und Bedienung', ['z', 'v', 'bs', 'bt']], ['Alarmierung', ['ak', 'op', 'ue']]];
+
+    // Symbol zeichnen (Mittelpunkt x, y; Größe g)
+    function symbol(c, typ, x, y, g, farbe) {
+      const h = g / 2, t = farbe || F('--text');
+      c.save(); c.translate(x, y); c.lineWidth = Math.max(1.2, g / 18); c.strokeStyle = t; c.fillStyle = t; c.lineJoin = 'round';
+      const rahmen = function () { c.fillStyle = F('--flaeche'); c.fillRect(-h, -h, g, g); c.strokeRect(-h, -h, g, g); c.fillStyle = t; };
+      const txt = function (s, gr) { c.font = '700 ' + (gr || g * 0.5) + 'px ' + (F('--technik') || 'sans-serif'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 0, 1); };
+      switch (typ) {
+        case 'mk': c.fillRect(-h * 0.55, -h * 0.55, g * 0.55, g * 0.55); break;
+        case 'rk': rahmen(); c.fillRect(-h * 0.5, -h * 0.15, g * 0.5, g * 0.15); c.beginPath(); c.moveTo(-h * 0.5, h * 0.4); c.lineTo(h * 0.5, h * 0.4); c.stroke(); break;
+        case 'gbp': case 'gba': c.beginPath(); c.moveTo(-h * 0.7, -h); c.lineTo(-h * 0.7, h); c.moveTo(-h * 0.7, 0); c.lineTo(h * 0.2, 0); c.stroke(); c.beginPath(); c.moveTo(h * 0.2, -h * 0.5); c.lineTo(h * 0.8, 0); c.lineTo(h * 0.2, h * 0.5); c.closePath(); if (typ === 'gba') c.fill(); else c.stroke(); break;
+        case 'ad': rahmen(); c.beginPath(); c.moveTo(-h * 0.8, h * 0.3); for (let i = 0; i < 4; i++) { const a = -h * 0.8 + i * g * 0.2; c.lineTo(a, -h * 0.3); c.lineTo(a + g * 0.1, -h * 0.3); c.lineTo(a + g * 0.1, h * 0.3); c.lineTo(a + g * 0.2, h * 0.3); } c.stroke(); break;
+        case 'ks': rahmen(); c.beginPath(); for (let i = 0; i <= 8; i++) { const xx = -h * 0.8 + i * g * 0.1; if (i) c.lineTo(xx, (i % 2 ? -1 : 1) * h * 0.45); else c.moveTo(xx, 0); } c.stroke(); break;
+        case 'pir': case 'dual': c.beginPath(); c.moveTo(h, -h); c.lineTo(-h, 0); c.lineTo(h, h); c.closePath(); c.fillStyle = F('--flaeche'); c.fill(); c.stroke(); c.fillStyle = t; txt(typ === 'pir' ? 'IR' : 'D', g * 0.32); break;
+        case 'us': case 'mw': c.beginPath(); c.moveTo(-h * 0.8, -h); c.lineTo(-h * 0.8, h); c.stroke(); for (let i = 1; i <= 3; i++) { c.beginPath(); c.arc(-h * 0.8, 0, i * h * 0.5, -0.9, 0.9); c.stroke(); } c.font = '700 ' + g * 0.28 + 'px sans-serif'; c.textAlign = 'right'; c.textBaseline = 'top'; c.fillText(typ === 'us' ? 'US' : 'MW', h, h * 0.4); break;
+        case 'ls': rahmen(); c.beginPath(); c.moveTo(-h * 0.7, 0); c.lineTo(h * 0.5, 0); c.stroke(); c.beginPath(); c.moveTo(h * 0.75, 0); c.lineTo(h * 0.35, -h * 0.3); c.lineTo(h * 0.35, h * 0.3); c.closePath(); c.fill(); break;
+        case 'tm': rahmen(); for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(-h * 0.7, i * h * 0.4); c.lineTo(h * 0.7, i * h * 0.4); c.stroke(); } break;
+        case 'ft': rahmen(); c.beginPath(); c.moveTo(-h * 0.8, h * 0.5); c.quadraticCurveTo(0, -h * 0.9, h * 0.8, h * 0.5); c.stroke(); break;
+        case 'ueb': rahmen(); txt('Ü'); break;
+        case 'z': rahmen(); txt('Z'); break;
+        case 'v': rahmen(); txt('V'); break;
+        case 'bs': rahmen(); c.beginPath(); c.arc(0, -h * 0.25, h * 0.32, 0, 2 * Math.PI); c.stroke(); c.fillRect(-h * 0.12, -h * 0.05, h * 0.24, h * 0.75); break;
+        case 'bt': rahmen(); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) c.fillRect(-h * 0.6 + i * h * 0.45, -h * 0.6 + j * h * 0.45, h * 0.28, h * 0.28); break;
+        case 'ak': rahmen(); c.beginPath(); c.moveTo(-h * 0.6, -h * 0.25); c.lineTo(-h * 0.2, -h * 0.25); c.lineTo(h * 0.3, -h * 0.65); c.lineTo(h * 0.3, h * 0.65); c.lineTo(-h * 0.2, h * 0.25); c.lineTo(-h * 0.6, h * 0.25); c.closePath(); c.stroke(); break;
+        case 'op': rahmen(); c.beginPath(); c.arc(0, 0, h * 0.55, 0, 2 * Math.PI); c.stroke(); c.beginPath(); c.moveTo(-h * 0.39, -h * 0.39); c.lineTo(h * 0.39, h * 0.39); c.moveTo(h * 0.39, -h * 0.39); c.lineTo(-h * 0.39, h * 0.39); c.stroke(); break;
+        case 'ue': rahmen(); txt('ÜE', g * 0.34); break;
+        case 'tuer': c.strokeStyle = BLAU; c.lineWidth = 2; c.beginPath(); c.moveTo(-h, h * 0.3); c.lineTo(h, h * 0.3); c.stroke(); c.beginPath(); c.arc(-h, h * 0.3, g, -Math.PI / 2, 0); c.stroke(); break;
+        case 'fenster': c.strokeStyle = BLAU; c.lineWidth = 2; c.strokeRect(-h, -h * 0.25, g, h * 0.5); c.beginPath(); c.moveTo(-h, 0); c.lineTo(h, 0); c.stroke(); break;
+      }
+      c.restore();
+    }
+
+    // ---------- Vorlagen ----------
+    function vorlage(art) {
+      const p = { v: 1, grad: 3, raeume: [], teile: [] };
+      let n = 0;
+      const R = function (name, x, y, w, h, wert) { p.raeume.push({ id: 'r' + (++n), name: name, x: x, y: y, w: w, h: h, wert: !!wert }); };
+      const T = function (typ, x, y, rot, mg, name) { p.teile.push({ id: 't' + (p.teile.length + 1), typ: typ, x: x, y: y, rot: rot || 0, mg: mg || 0, name: name || '' }); };
+      if (art === 'baeckerei') {
+        R('Backstube', 0, 0, 12, 8, true); R('Rohstofflager', 12, 0, 4, 3.5); R('Gärraum', 0, 8, 3, 2); R('Frosterraum', 3, 8, 3, 2.5); R('Kühlraum', 3, 10.5, 3, 2.5); R('Verkaufsraum', 6, 8, 7, 5, true); R('Flur', 12, 3.5, 4, 4.5);
+        T('tuer', 2, 0, 0, 0, 'Hintertür Backstube'); T('fenster', 6, 0, 0, 0, 'Fenster Backstube'); T('fenster', 9.5, 0, 0, 0, 'Fenster Backstube 2'); T('fenster', 16, 1.75, 90, 0, 'Fenster Lager');
+        T('tuer', 9.5, 13, 0, 0, 'Ladentür'); T('fenster', 7.5, 13, 0, 0, 'Schaufenster links'); T('fenster', 11.5, 13, 0, 0, 'Schaufenster rechts'); T('tuer', 16, 6, 90, 0, 'Lieferanteneingang');
+        p.grad = 3;
+      } else if (art === 'wohnung') {
+        R('Wohnen', 0, 0, 6, 5, true); R('Küche', 6, 0, 4, 3); R('Flur', 6, 3, 4, 2); R('Schlafen', 0, 5, 5, 4); R('Bad', 5, 5, 3, 4); R('Kind', 8, 5, 2, 4);
+        T('tuer', 8, 5, 0, 0, 'Wohnungstür'); T('fenster', 3, 0, 0, 0, 'Fenster Wohnen'); T('fenster', 0, 2.5, 90, 0, 'Balkontür'); T('fenster', 8, 0, 0, 0, 'Fenster Küche'); T('fenster', 2.5, 9, 0, 0, 'Fenster Schlafen'); T('fenster', 9, 9, 0, 0, 'Fenster Kind');
+        p.raeume.forEach(function (r) { if (r.name === 'Flur') { r.y = 3; } });
+        p.teile[0].x = 10; p.teile[0].y = 4; p.teile[0].rot = 90; p.grad = 2;
+      } else { R('Raum 1', 0, 0, 6, 4); p.grad = 2; }
+      return p;
+    }
+
+    // ---------- Prüfen und Speichern ----------
+    const istText = function (v, n) { return typeof v === 'string' ? v.replace(/[\u0000-\u001f<>]/g, '').slice(0, n) : ''; };
+    const zahlIn = function (v, a, b, d) { v = Number(v); return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
+    function pruefen(p) {
+      if (!p || typeof p !== 'object' || p.v !== 1 || !Array.isArray(p.raeume) || !Array.isArray(p.teile) || p.raeume.length > LIMIT.raeume || p.teile.length > LIMIT.teile) return null;
+      const o = { v: 1, grad: Math.round(zahlIn(p.grad, 1, 4, 3)), raeume: [], teile: [] }, ids = {};
+      p.raeume.forEach(function (r) { if (!r || typeof r.id !== 'string' || !/^r\d{1,4}$/.test(r.id) || ids[r.id]) return; ids[r.id] = 1; o.raeume.push({ id: r.id, name: istText(r.name, 30) || 'Raum', x: zahlIn(r.x, -100, 200, 0), y: zahlIn(r.y, -100, 200, 0), w: zahlIn(r.w, 0.5, 100, 4), h: zahlIn(r.h, 0.5, 100, 3), wert: r.wert === true }); });
+      p.teile.forEach(function (t) { if (!t || typeof t.id !== 'string' || !/^t\d{1,4}$/.test(t.id) || ids[t.id] || TYPEN.indexOf(t.typ) < 0) return; ids[t.id] = 1; o.teile.push({ id: t.id, typ: t.typ, x: zahlIn(t.x, -100, 200, 0), y: zahlIn(t.y, -100, 200, 0), rot: Math.round(zahlIn(t.rot, -360, 360, 0) / 15) * 15, mg: Math.round(zahlIn(t.mg, 0, 16, 0)), name: istText(t.name, 40) }); });
+      return o;
+    }
+    let P = null;
+    try { P = pruefen(JSON.parse(localStorage.getItem(SPEICHER) || 'null')); } catch (e) { P = null; }
+    if (!P) P = vorlage('baeckerei');
+    let uhr = 0;
+    function speichernJetzt() { try { localStorage.setItem(SPEICHER, JSON.stringify(P)); } catch (e) { /* ohne Speicher */ } }
+    function speichern() { clearTimeout(uhr); uhr = setTimeout(speichernJetzt, 300); }
+    window.addEventListener('pagehide', function () { clearTimeout(uhr); speichernJetzt(); });
+
+    // ---------- Geometrie ----------
+    const raumVon = function (id) { return P.raeume.filter(function (r) { return r.id === id; })[0]; };
+    const teilVon = function (id) { return P.teile.filter(function (t) { return t.id === id; })[0]; };
+    function raumBei(x, y) { for (let i = P.raeume.length - 1; i >= 0; i--) { const r = P.raeume[i]; if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r; } return null; }
+    function raumUm(t) { return raumBei(t.x, t.y) || P.raeume.filter(function (r) { return t.x >= r.x - 0.5 && t.x <= r.x + r.w + 0.5 && t.y >= r.y - 0.5 && t.y <= r.y + r.h + 0.5; })[0] || null; }
+    function nachbarRaeume(o) { return P.raeume.filter(function (r) { return o.x >= r.x - 0.3 && o.x <= r.x + r.w + 0.3 && o.y >= r.y - 0.3 && o.y <= r.y + r.h + 0.3; }); }
+    function istAussen(o) { // Öffnung auf einer Wand, hinter der kein anderer Raum liegt
+      const n = Math.abs(((o.rot % 180) + 180) % 180) === 90 ? [0.4, 0] : [0, 0.4];
+      return !raumBei(o.x + n[0], o.y + n[1]) || !raumBei(o.x - n[0], o.y - n[1]);
+    }
+    function wandEinrasten(x, y) { // nächste Wand innerhalb 0,8 m
+      let best = null, bd = 0.8;
+      P.raeume.forEach(function (r) {
+        [[r.y, 0], [r.y + r.h, 0]].forEach(function (w) { if (x >= r.x && x <= r.x + r.w) { const d = Math.abs(y - w[0]); if (d < bd) { bd = d; best = [x, w[0], 0]; } } });
+        [[r.x, 90], [r.x + r.w, 90]].forEach(function (w) { if (y >= r.y && y <= r.y + r.h) { const d = Math.abs(x - w[0]); if (d < bd) { bd = d; best = [w[0], y, 90]; } } });
+      });
+      return best;
+    }
+    const raster = function (v) { return Math.round(v * 4) / 4; };
+
+    // ---------- Zeichnen ----------
+    const cv = $('ema-bild');
+    let cx = cv.getContext('2d'), SEL = null, ZIEHT = null, RAUMMODUS = false, BEREICHE = true;
+    function TX(t, x, y, a, g, fett, farbe) { cx.font = (fett ? '700 ' : '') + g + 'px ' + (F('--technik') || 'sans-serif'); cx.textAlign = a || 'left'; cx.textBaseline = 'middle'; cx.fillStyle = farbe || F('--text'); cx.fillText(t, x, y); }
+    function rahmen() { if (!P.raeume.length && !P.teile.length) return [-1, -1, 10, 8]; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; P.raeume.forEach(function (r) { a = Math.min(a, r.x); b = Math.min(b, r.y); c = Math.max(c, r.x + r.w); d = Math.max(d, r.y + r.h); }); P.teile.forEach(function (t) { a = Math.min(a, t.x); b = Math.min(b, t.y); c = Math.max(c, t.x); d = Math.max(d, t.y); }); return [(a - 1.5) * M, (b - 1.5) * M, (c + 1.5) * M, (d + 1.5) * M]; }
+    function zeichnen(c) {
+      cx = c; const text = F('--text'), leise = F('--leise'), akz = F('--akzent'), fl = F('--flaeche');
+      const b = rahmen();
+      // Raster
+      cx.fillStyle = F('--linie');
+      for (let x = Math.floor(b[0] / M) * M; x <= b[2]; x += M) for (let y = Math.floor(b[1] / M) * M; y <= b[3]; y += M) cx.fillRect(x - 0.7, y - 0.7, 1.4, 1.4);
+      // Räume
+      P.raeume.forEach(function (r) {
+        const gew = SEL && SEL.art === 'raum' && SEL.id === r.id;
+        cx.fillStyle = r.wert ? 'rgba(212,160,23,.10)' : 'rgba(43,123,185,.05)'; cx.fillRect(r.x * M, r.y * M, r.w * M, r.h * M);
+        cx.strokeStyle = gew ? akz : text; cx.lineWidth = gew ? 4 : 3; cx.strokeRect(r.x * M, r.y * M, r.w * M, r.h * M);
+        TX(r.name, (r.x + r.w / 2) * M, (r.y + r.h / 2) * M - 8, 'center', 13, true, text);
+        TX(zahl(r.w * r.h, 1) + ' m²' + (r.wert ? ' · Werte' : ''), (r.x + r.w / 2) * M, (r.y + r.h / 2) * M + 9, 'center', 11, false, leise);
+        if (gew) { cx.fillStyle = akz; cx.fillRect((r.x + r.w) * M - 6, (r.y + r.h) * M - 6, 12, 12); }
+      });
+      // Erfassungsbereiche
+      if (BEREICHE) P.teile.forEach(function (t) {
+        const d = TYP[t.typ]; if (!d.r) return;
+        const rot = t.rot * Math.PI / 180;
+        if (t.typ === 'ls') { cx.strokeStyle = 'rgba(201,42,42,.6)'; cx.lineWidth = 2; cx.setLineDash([6, 4]); cx.beginPath(); cx.moveTo(t.x * M, t.y * M); cx.lineTo((t.x + Math.cos(rot) * d.r) * M, (t.y + Math.sin(rot) * d.r) * M); cx.stroke(); cx.setLineDash([]); return; }
+        const r = raumUm(t);
+        cx.save(); if (r) { cx.beginPath(); cx.rect(r.x * M, r.y * M, r.w * M, r.h * M); cx.clip(); }
+        cx.fillStyle = t.typ === 'mw' ? 'rgba(224,122,31,.14)' : t.typ === 'us' ? 'rgba(112,72,232,.13)' : 'rgba(201,42,42,.12)';
+        cx.beginPath(); cx.moveTo(t.x * M, t.y * M); cx.arc(t.x * M, t.y * M, d.r * M, rot - d.w * Math.PI / 360, rot + d.w * Math.PI / 360); cx.closePath(); cx.fill();
+        cx.restore();
+      });
+      // Teile
+      P.teile.forEach(function (t) {
+        const d = TYP[t.typ], gew = SEL && SEL.art === 'teil' && SEL.id === t.id;
+        cx.save(); cx.translate(t.x * M, t.y * M);
+        if (d.art === 'oeffnung') { cx.rotate(t.rot * Math.PI / 180); cx.fillStyle = fl; cx.fillRect(-0.5 * M, -5, M, 10); symbol(cx, t.typ, 0, 0, M * 0.9); }
+        else { cx.rotate(d.r ? t.rot * Math.PI / 180 + Math.PI : 0); symbol(cx, t.typ, 0, 0, 22); }
+        cx.restore();
+        if (t.mg && d.art === 'melder') { TX(String(t.mg), t.x * M + 13, t.y * M - 13, 'left', 10, true, LILA); }
+        if (gew) { cx.strokeStyle = akz; cx.lineWidth = 2.5; cx.setLineDash([5, 3]); cx.strokeRect(t.x * M - 17, t.y * M - 17, 34, 34); cx.setLineDash([]); }
+        if (PRUEF_FEHLT[t.id]) { cx.fillStyle = ROT; cx.beginPath(); cx.arc(t.x * M + 15, t.y * M + 15, 6, 0, 2 * Math.PI); cx.fill(); TX('!', t.x * M + 15, t.y * M + 15.5, 'center', 10, true, '#fff'); }
+      });
+      // Ziehen
+      const z = ZIEHT;
+      if (z && z.art === 'neuRaum' && z.bis) { const x0 = Math.min(z.start[0], z.bis[0]), y0 = Math.min(z.start[1], z.bis[1]); cx.strokeStyle = akz; cx.lineWidth = 2; cx.setLineDash([7, 5]); cx.strokeRect(raster(x0 / M) * M, raster(y0 / M) * M, raster(Math.abs(z.bis[0] - z.start[0]) / M) * M, raster(Math.abs(z.bis[1] - z.start[1]) / M) * M); cx.setLineDash([]); }
+      // Maßstab
+      TX('1 m', b[0] + 8 + M / 2, b[1] + 14, 'center', 10, false, leise); cx.strokeStyle = leise; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(b[0] + 8, b[1] + 24); cx.lineTo(b[0] + 8 + M, b[1] + 24); cx.stroke();
+    }
+    const A = Editor.ansicht({ cv: cv, zeichne: zeichnen, rahmen: rahmen, min: 0.2, max: 3 });
+    cv.lagePlan = function () { return JSON.parse(JSON.stringify(P)); };
+
+    // ---------- Bedienen ----------
+    function teilBei(w) { for (let i = P.teile.length - 1; i >= 0; i--) { const t = P.teile[i]; if (Math.abs(w[0] - t.x * M) <= 16 && Math.abs(w[1] - t.y * M) <= 16) return t; } return null; }
+    function griffBei(w) { if (!SEL || SEL.art !== 'raum') return null; const r = raumVon(SEL.id); if (!r) return null; return Math.abs(w[0] - (r.x + r.w) * M) <= 10 && Math.abs(w[1] - (r.y + r.h) * M) <= 10 ? r : null; }
+    function meld(t, s) { const m = $('ema-meldung'); m.textContent = t; m.className = 'ed-meldung ' + (s ? 'schlecht' : 'gut'); clearTimeout(meld.u); meld.u = setTimeout(function () { m.textContent = ''; }, 6000); }
+    function waehlen(s) { SEL = s; eigen(); A.neu(); }
+    cv.addEventListener('pointerdown', function (ev) {
+      if (ev.button || A.gesten()) { ZIEHT = null; return; }
+      cv.focus({ preventScroll: true });
+      const w = A.welt(ev), g = griffBei(w), t = teilBei(w), r = raumBei(w[0] / M, w[1] / M);
+      if (RAUMMODUS) ZIEHT = { art: 'neuRaum' };
+      else if (g) ZIEHT = { art: 'groesse', id: g.id };
+      else if (t) ZIEHT = { art: 'teil', id: t.id, dx: w[0] / M - t.x, dy: w[1] / M - t.y };
+      else if (r) ZIEHT = { art: 'raum', id: r.id, dx: w[0] / M - r.x, dy: w[1] / M - r.y };
+      else ZIEHT = { art: 'pan', x: ev.clientX, y: ev.clientY };
+      ZIEHT.start = w; ZIEHT.bewegt = false;
+      try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* egal */ }
+    });
+    cv.addEventListener('pointermove', function (ev) {
+      const w = A.welt(ev);
+      if (!ZIEHT) { cv.style.cursor = RAUMMODUS ? 'crosshair' : griffBei(w) ? 'nwse-resize' : teilBei(w) ? 'grab' : raumBei(w[0] / M, w[1] / M) ? 'move' : 'default'; return; }
+      if (A.gesten()) { ZIEHT = null; return; }
+      if (!ZIEHT.bewegt && Math.hypot(w[0] - ZIEHT.start[0], w[1] - ZIEHT.start[1]) * A.s() < 5) return;
+      ZIEHT.bewegt = true;
+      const z = ZIEHT, x = w[0] / M, y = w[1] / M;
+      if (z.art === 'pan') { A.verschiebe(ev.clientX - z.x, ev.clientY - z.y); z.x = ev.clientX; z.y = ev.clientY; return; }
+      if (z.art === 'neuRaum') { z.bis = w; A.neu(); return; }
+      if (z.art === 'groesse') { const r = raumVon(z.id); r.w = Math.max(0.5, raster(x - r.x)); r.h = Math.max(0.5, raster(y - r.y)); A.neu(); return; }
+      if (z.art === 'raum') {
+        const r = raumVon(z.id), nx = raster(x - z.dx), ny = raster(y - z.dy), dx = nx - r.x, dy = ny - r.y;
+        if (!z.mit) z.mit = P.teile.filter(function (t) { return t.x >= r.x - 0.05 && t.x <= r.x + r.w + 0.05 && t.y >= r.y - 0.05 && t.y <= r.y + r.h + 0.05 && nachbarRaeume(t).length <= 1; }).map(function (t) { return t.id; });
+        r.x = nx; r.y = ny; z.mit.forEach(function (id) { const t = teilVon(id); t.x += dx; t.y += dy; }); A.neu(); return;
+      }
+      if (z.art === 'teil') {
+        const t = teilVon(z.id); let nx = raster(x - z.dx), ny = raster(y - z.dy);
+        if (TYP[t.typ].art === 'oeffnung') { const s = wandEinrasten(x, y); if (s) { nx = raster(s[0]); ny = raster(s[1]); t.rot = s[2]; } }
+        t.x = nx; t.y = ny; pruefung(); A.neu();
+      }
+    });
+    function ziehenEnde(abbruch) {
+      const z = ZIEHT; ZIEHT = null; if (!z) return;
+      if (abbruch) { A.neu(); return; }
+      if (z.art === 'pan') { if (!z.bewegt) waehlen(null); return; }
+      if (z.art === 'neuRaum') {
+        if (!z.bis) return; const x0 = raster(Math.min(z.start[0], z.bis[0]) / M), y0 = raster(Math.min(z.start[1], z.bis[1]) / M), w = raster(Math.abs(z.bis[0] - z.start[0]) / M), h = raster(Math.abs(z.bis[1] - z.start[1]) / M);
+        if (w < 0.5 || h < 0.5) return A.neu();
+        if (P.raeume.length >= LIMIT.raeume) return meld('Höchstens ' + LIMIT.raeume + ' Räume.', true);
+        const r = { id: neueId('r', P.raeume), name: 'Raum ' + (P.raeume.length + 1), x: x0, y: y0, w: w, h: h, wert: false }; P.raeume.push(r);
+        SEL = { art: 'raum', id: r.id }; aenderung(); meld('Raum ' + zahl(w * h, 1) + ' m² angelegt – rechts benennen. Weitere Räume aufziehen oder „Raum zeichnen“ ausschalten.'); return;
+      }
+      if (!z.bewegt) { waehlen({ art: z.art === 'teil' ? 'teil' : 'raum', id: z.id }); return; }
+      SEL = { art: z.art === 'teil' ? 'teil' : 'raum', id: z.id }; aenderung();
+    }
+    cv.addEventListener('pointerup', function () { ziehenEnde(false); });
+    cv.addEventListener('pointercancel', function () { ziehenEnde(true); });
+    cv.addEventListener('keydown', function (ev) {
+      if (!SEL) return;
+      const pf = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+      const o = SEL.art === 'teil' ? teilVon(SEL.id) : raumVon(SEL.id); if (!o) return;
+      if (pf) { ev.preventDefault(); o.x += pf[0] * 0.25; o.y += pf[1] * 0.25; aenderung(); }
+      else if ((ev.key === 'r' || ev.key === 'R') && SEL.art === 'teil') { ev.preventDefault(); o.rot = (o.rot + (ev.shiftKey ? -45 : 45) + 360) % 360; aenderung(); }
+    });
+    const neueId = function (pre, liste) { let n = 1; while (liste.some(function (x) { return x.id === pre + n; })) n++; return pre + n; };
+    function teilHinzu(typ, x, y) {
+      if (P.teile.length >= LIMIT.teile) return meld('Höchstens ' + LIMIT.teile + ' Teile.', true);
+      const d = TYP[typ], t = { id: neueId('t', P.teile), typ: typ, x: raster(x), y: raster(y), rot: 0, mg: 0, name: '' };
+      if (d.art === 'oeffnung') { const s = wandEinrasten(x, y); if (s) { t.x = raster(s[0]); t.y = raster(s[1]); t.rot = s[2]; } }
+      if (d.art === 'melder' && typ !== 'ueb') { const r = raumUm(t); if (r) { const idx = P.raeume.indexOf(r) + 1; t.mg = Math.min(16, idx); } }
+      if (d.r) { const r = raumUm(t); if (r) { t.rot = Math.round(Math.atan2(r.y + r.h / 2 - t.y, r.x + r.w / 2 - t.x) * 180 / Math.PI / 15) * 15; } }
+      P.teile.push(t); SEL = { art: 'teil', id: t.id }; aenderung();
+      meld(d.name + ' gesetzt' + (t.mg ? ' (Meldegruppe ' + t.mg + ')' : '') + '. Ziehen verschiebt, R dreht.');
+    }
+    function loeschen() {
+      if (!SEL) return false;
+      if (SEL.art === 'teil') { const t = teilVon(SEL.id); if (!t) return false; P.teile.splice(P.teile.indexOf(t), 1); meld(TYP[t.typ].name + ' gelöscht.'); }
+      else { const r = raumVon(SEL.id); if (!r) return false; P.raeume.splice(P.raeume.indexOf(r), 1); meld('Raum „' + r.name + '“ gelöscht.'); }
+      SEL = null; aenderung(); return true;
+    }
+    // Palette
+    const KACHELN = [];
+    GRUPPEN.forEach(function (g) {
+      const d = kn('div', 'ed-gruppe'); d.append(kn('h4', '', g[0]));
+      const k = kn('div', 'ed-kacheln');
+      g[1].forEach(function (typ) {
+        const b = kn('button', 'ed-kachel'); b.type = 'button'; b.setAttribute('data-name', TYP[typ].name); b.title = TYP[typ].name + ' – in den Grundriss ziehen oder antippen';
+        const c = kn('canvas'); c.setAttribute('aria-hidden', 'true'); KACHELN.push([c, typ]);
+        const sp = kn('span', '', TYP[typ].kurz); b.append(c, sp);
+        b.addEventListener('click', function () { if (b.getAttribute('data-gezogen')) return; const r = SEL && SEL.art === 'raum' ? raumVon(SEL.id) : null; const m = r ? [r.x + r.w / 2, r.y + r.h / 2] : [A.mitte()[0] / M, A.mitte()[1] / M]; teilHinzu(typ, m[0], m[1]); });
+        Editor.palettenZiehen(b, cv, function (ev) { const w = A.welt(ev); teilHinzu(typ, w[0] / M, w[1] / M); });
+        k.append(b);
+      });
+      d.append(k); $('ema-kacheln').append(d);
+    });
+    function kachelnMalen() { KACHELN.forEach(function (x) { const c = x[0], d = Math.min(2, window.devicePixelRatio || 1); c.width = 40 * d; c.height = 30 * d; const k = c.getContext('2d'); k.setTransform(d, 0, 0, d, 0, 0); k.clearRect(0, 0, 40, 30); symbol(k, x[1], 20, 15, TYP[x[1]].art === 'oeffnung' ? 26 : 20); }); }
+    document.addEventListener('themawechsel', function () { kachelnMalen(); symboleTabelle(); });
+
+    // ---------- Eigenschaften ----------
+    function feld(z, txt, el) { const l = kn('label', '', txt); l.append(el); z.append(l); return el; }
+    function eingabe(wert, fn, art) { const i = kn('input'); i.setAttribute('data-nicht-merken', ''); if (art === 'text') { i.type = 'text'; i.maxLength = 40; i.value = wert; } else { i.inputMode = 'decimal'; i.value = String(wert).replace('.', ','); } i.addEventListener('change', function () { fn(art === 'text' ? i.value : parseFloat(i.value.replace(',', '.'))); }); return i; }
+    function eigen() {
+      const z = $('ema-eigen'); z.textContent = '';
+      if (SEL && SEL.art === 'teil' && !teilVon(SEL.id)) SEL = null;
+      if (SEL && SEL.art === 'raum' && !raumVon(SEL.id)) SEL = null;
+      const rk = kn('div', 'knopfreihe'); const knopf = function (t, fn) { const b = kn('button', 'ed-knopf', t); b.type = 'button'; b.addEventListener('click', fn); rk.append(b); return b; };
+      if (!SEL) {
+        z.append(kn('h3', '', 'So geht’s'));
+        const ul = kn('ul', 'ed-tipps');
+        ['Symbol links antippen oder in den Grundriss ziehen. Türen und Fenster rasten an der Wand ein.', '„Raum zeichnen“ an, dann ein Rechteck aufziehen; Ecke unten rechts ändert die Größe.', 'Antippen wählt; Pfeiltasten verschieben, R dreht (Bewegungsmelder zeigen ihren Erfassungsbereich).', 'Unten: Prüfung gegen den Grad, Meldegruppen und Materialliste.', 'Entf löscht, Strg+Z macht rückgängig.'].forEach(function (t) { ul.append(kn('li', '', t)); });
+        z.append(ul); return;
+      }
+      if (SEL.art === 'raum') {
+        const r = raumVon(SEL.id);
+        z.append(kn('h3', '', r.name));
+        feld(z, 'Name', eingabe(r.name, function (v) { r.name = istText(v, 30) || r.name; aenderung(); }, 'text'));
+        feld(z, 'Breite in m', eingabe(r.w, function (v) { r.w = raster(zahlIn(v, 0.5, 100, r.w)); aenderung(); }));
+        feld(z, 'Tiefe in m', eingabe(r.h, function (v) { r.h = raster(zahlIn(v, 0.5, 100, r.h)); aenderung(); }));
+        const cl = kn('label'); const c = kn('input'); c.type = 'checkbox'; c.checked = r.wert; c.setAttribute('data-nicht-merken', ''); c.addEventListener('change', function () { r.wert = c.checked; aenderung(); }); cl.append(c, document.createTextNode(' Raum mit Werten (braucht Raumüberwachung)')); z.append(cl);
+        z.append(kn('p', 'hilfe', zahl(r.w * r.h, 1) + ' m² · ' + P.teile.filter(function (t) { return raumUm(t) === r && TYP[t.typ].art === 'melder'; }).length + ' Melder'));
+        knopf('Löschen', loeschen);
+      } else {
+        const t = teilVon(SEL.id), d = TYP[t.typ];
+        z.append(kn('h3', '', d.name));
+        feld(z, 'Bezeichnung', eingabe(t.name, function (v) { t.name = istText(v, 40); aenderung(); }, 'text'));
+        if (d.art === 'melder') { const s = kn('select'); s.setAttribute('data-nicht-merken', ''); for (let i = 0; i <= 16; i++) { const o = kn('option', '', i ? 'Meldegruppe ' + i : '– keine –'); o.value = i; s.append(o); } s.value = String(t.mg); s.addEventListener('change', function () { t.mg = +s.value; aenderung(); }); feld(z, 'Meldegruppe', s); }
+        if (d.r || d.art === 'oeffnung') { const s = kn('select'); s.setAttribute('data-nicht-merken', ''); for (let a = 0; a < 360; a += 45) { const o = kn('option', '', a + '°'); o.value = a; s.append(o); } s.value = String(((t.rot % 360) + 360) % 360 - (((t.rot % 360) + 360) % 360) % 45); s.addEventListener('change', function () { t.rot = +s.value; aenderung(); }); feld(z, 'Richtung', s); }
+        const info = [d.ueb ? 'Überwacht: ' + d.ueb : '', d.r ? (t.typ === 'ls' ? 'Strecke ' + d.r + ' m' : 'Reichweite ' + d.r + ' m, ' + d.w + '°, rund ' + zahl(d.w / 360 * Math.PI * d.r * d.r, 0) + ' m²') : '', d.art === 'oeffnung' ? (istAussen(t) ? 'Außenwand' : 'Innenwand') : '', raumUm(t) ? 'Raum: ' + raumUm(t).name : 'außerhalb der Räume'].filter(function (x) { return x; }).join(' · ');
+        z.append(kn('p', 'hilfe', info));
+        if (PRUEF_FEHLT[t.id]) z.append(kn('p', 'hilfe', 'Fehlt: ' + PRUEF_FEHLT[t.id]));
+        knopf('Drehen 45°', function () { t.rot = (t.rot + 45) % 360; aenderung(); });
+        knopf('Löschen', loeschen);
+      }
+      z.append(rk);
+    }
+
+    // ---------- Prüfung, Meldegruppen, Material ----------
+    let PRUEF_FEHLT = {};
+    function inNaehe(o, typen, r) { return P.teile.some(function (t) { return typen.indexOf(t.typ) >= 0 && Math.hypot(t.x - o.x, t.y - o.y) <= r; }); }
+    function raumUeberwacht(r) { return P.teile.some(function (t) { return (TYP[t.typ].r && t.typ !== 'ls' || t.typ === 'tm') && raumUm(t) === r; }) || P.teile.some(function (t) { return t.typ === 'ls' && raumUm(t) === r; }); }
+    function pruefung() {
+      const g = P.grad, l = [], fehlt = {};
+      const punkt = function (ok, t, ziel) { l.push([ok ? 'ok' : 'nein', t, ziel]); };
+      const oeff = P.teile.filter(function (t) { return TYP[t.typ].art === 'oeffnung'; }), aussen = oeff.filter(istAussen);
+      const tueren = aussen.filter(function (t) { return t.typ === 'tuer'; }), fenster = aussen.filter(function (t) { return t.typ === 'fenster'; });
+      const n = function (typ) { return P.teile.filter(function (t) { return t.typ === typ; }).length; };
+      // Öffnungen
+      if (g >= 2 || tueren.length) tueren.forEach(function (t) {
+        const mk = inNaehe(t, ['mk'], 1.2), rk = inNaehe(t, ['rk'], 1.2), m = [];
+        if (!mk && g >= 2) m.push('Magnetkontakt'); if (!rk && g >= 3) m.push('Riegelkontakt');
+        if (m.length) fehlt[t.id] = m.join(' und ');
+      });
+      if (g >= 3) fenster.forEach(function (t) {
+        const mk = inNaehe(t, ['mk'], 1.2), gb = inNaehe(t, ['gbp', 'gba', 'ad'], 2.5), m = [];
+        if (!mk) m.push('Magnetkontakt'); if (!gb) m.push('Glasbruchmelder');
+        if (m.length) fehlt[t.id] = m.join(' und ');
+      });
+      if (g === 2) fenster.forEach(function (t) { const r = raumUm(t); if (!inNaehe(t, ['mk'], 1.2) && !(r && raumUeberwacht(r))) fehlt[t.id] = 'Magnetkontakt oder Bewegungsmelder im Raum'; });
+      const offen = Object.keys(fehlt);
+      if (g >= 2) punkt(!tueren.some(function (t) { return fehlt[t.id]; }), tueren.length + ' Außentür' + (tueren.length === 1 ? '' : 'en') + ': Öffnungsüberwachung (Magnetkontakt)' + (g >= 3 ? ' und Verschlussüberwachung (Riegelkontakt)' : ''), tueren.filter(function (t) { return fehlt[t.id]; })[0]);
+      else punkt(tueren.every(function (t) { return inNaehe(t, ['mk'], 1.2); }) || P.raeume.some(raumUeberwacht), 'Zugangstür mit Magnetkontakt oder Hauptweg mit Bewegungsmelder', tueren[0]);
+      if (g >= 2) punkt(!fenster.some(function (t) { return fehlt[t.id]; }), fenster.length + ' Außenfenster: ' + (g >= 3 ? 'Öffnung (Magnetkontakt) und Durchbruch (Glasbruch)' : 'Magnetkontakt oder Raumüberwachung'), fenster.filter(function (t) { return fehlt[t.id]; })[0]);
+      // Raumüberwachung
+      if (g >= 2) {
+        const pflicht = P.raeume.filter(function (r) { return r.wert || (aussen.some(function (o) { return raumUm(o) === r || nachbarRaeume(o).indexOf(r) >= 0; }) && r.w * r.h >= 8); });
+        const ohne = pflicht.filter(function (r) { return !raumUeberwacht(r); });
+        punkt(!ohne.length, 'Raumüberwachung (Falle) in Räumen mit Außenzugang oder Werten' + (ohne.length ? ' – fehlt in: ' + ohne.map(function (r) { return r.name; }).join(', ') : ''), null, ohne[0]);
+      }
+      if (g >= 4) punkt(n('ks') >= 1, 'Körperschallmelder für Wand- und Tresordurchbruch');
+      // Zentrale, Bedienung
+      const zen = P.teile.filter(function (t) { return t.typ === 'z'; });
+      punkt(zen.length === 1, 'Genau eine Zentrale' + (zen.length > 1 ? ' (gefunden: ' + zen.length + ')' : ''), zen[1]);
+      if (zen.length) { const r = raumUm(zen[0]); punkt(!!r && raumUeberwacht(r), 'Zentrale im überwachten Bereich (Raum mit Bewegungsmelder)', zen[0]); }
+      const schalt = P.teile.filter(function (t) { return TYP[t.typ].art === 'schalt'; });
+      punkt(schalt.length >= 1, 'Scharfschalteinrichtung (Blockschloss oder Bedienteil)');
+      if (g >= 3 && schalt.length) punkt(schalt.some(function (t) { return !raumBei(t.x, t.y); }), 'Schalteinrichtung außerhalb des überwachten Bereichs (außen am Zugang)', schalt[0]);
+      // Alarmierung
+      punkt(n('ak') >= 1, 'Akustischer Signalgeber');
+      if (g >= 2) punkt(n('op') >= 1 || n('ue') >= 1, 'Optischer Signalgeber oder Übertragungseinrichtung');
+      if (g >= 3) punkt(n('ue') >= 1 && n('op') >= 1, 'Übertragungseinrichtung zum Wachdienst und optischer Signalgeber');
+      if (g >= 4) punkt(n('ue') >= 2, 'Zwei unabhängige Übertragungswege (zwei Übertragungseinrichtungen)');
+      // Meldegruppen
+      const melder = P.teile.filter(function (t) { return TYP[t.typ].art === 'melder'; });
+      const ohneG = melder.filter(function (t) { return !t.mg; });
+      punkt(!ohneG.length, 'Alle Melder in einer Meldegruppe' + (ohneG.length ? ' (' + ohneG.length + ' ohne)' : ''), ohneG[0]);
+      const mgz = {}; melder.forEach(function (t) { if (t.mg) mgz[t.mg] = (mgz[t.mg] || 0) + 1; });
+      const voll = Object.keys(mgz).filter(function (k) { return mgz[k] > 20; });
+      punkt(!voll.length, 'Höchstens 20 Melder je Meldelinie' + (voll.length ? ' – zu viele in Gruppe ' + voll.join(', ') : ''));
+      l.push(['tipp', 'Energieversorgung: Netz und Akku, Überbrückung ' + (g >= 3 ? '60 h (30 h mit Übertragung der Störung)' : '12 h') + ' – Akku berechnen auf der Seite Einbruchmeldeanlage.']);
+      PRUEF_FEHLT = fehlt;
+      const ul = $('ema-pruef'); ul.textContent = '';
+      l.forEach(function (x) { const li = kn('li', x[0]); const ziel = x[2] || x[3]; if (ziel && x[0] === 'nein') { const b = kn('button', '', x[1]); b.type = 'button'; b.title = 'Zeigen'; b.addEventListener('click', function () { waehlen(ziel.typ ? { art: 'teil', id: ziel.id } : { art: 'raum', id: ziel.id }); cv.scrollIntoView({ block: 'center', behavior: 'smooth' }); }); li.append(b); } else li.textContent = x[1]; ul.append(li); });
+      if (offen.length) { const li = kn('li', 'tipp', offen.length + ' Öffnung' + (offen.length > 1 ? 'en' : '') + ' im Plan mit rotem ! markiert.'); ul.append(li); }
+      $('ema-grad-text').textContent = String(g);
+      const ok = l.filter(function (x) { return x[0] === 'ok'; }).length, nein = l.filter(function (x) { return x[0] === 'nein'; }).length;
+      return [ok, nein];
+    }
+    function tabelle(kopf, zeilen) { const r = kn('div', 'rahmen'), t = kn('table', 'tabelle'), th = kn('tr'); kopf.forEach(function (h) { th.append(kn('th', '', h)); }); const hd = kn('thead'); hd.append(th); t.append(hd); const tb = kn('tbody'); zeilen.forEach(function (z) { const tr = kn('tr'); z.forEach(function (x) { tr.append(kn('td', '', x)); }); tb.append(tr); }); t.append(tb); r.append(t); return r; }
+    function listen() {
+      const mg = {};
+      P.teile.forEach(function (t) { if (TYP[t.typ].art !== 'melder') return; const k = t.mg || 0; (mg[k] = mg[k] || []).push(t); });
+      const zg = $('ema-gruppen'); zg.textContent = '';
+      const zeilen = Object.keys(mg).sort(function (a, b) { return a - b; }).map(function (k) {
+        const l = mg[k], raeume = []; l.forEach(function (t) { const r = raumUm(t); const n = r ? r.name : 'außen'; if (raeume.indexOf(n) < 0) raeume.push(n); });
+        return [+k ? 'Gruppe ' + k : 'ohne Gruppe', raeume.join(', '), String(l.length) + (l.length > 20 ? ' – zu viele!' : ''), l.map(function (t) { return t.name || TYP[t.typ].name; }).slice(0, 6).join(', ') + (l.length > 6 ? ' …' : '')];
+      });
+      zg.append(zeilen.length ? tabelle(['Meldegruppe', 'Bereich', 'Melder', 'Inhalt'], zeilen) : kn('p', 'hilfe', 'Noch keine Melder im Plan.'));
+      const mat = {}; P.teile.forEach(function (t) { if (TYP[t.typ].art === 'oeffnung') return; mat[t.typ] = (mat[t.typ] || 0) + 1; });
+      const zm = $('ema-material'); zm.textContent = '';
+      const mz = TYPEN.filter(function (k) { return mat[k]; }).map(function (k) { return [String(mat[k]), TYP[k].name, TYP[k].ueb || { zentrale: 'Zentrale und Verteilung', schalt: 'Scharf-/Unscharfschalten', signal: 'Alarmierung' }[TYP[k].art]]; });
+      if (Object.keys(mg).length) mz.push([String(Object.keys(mg).filter(function (k) { return +k; }).length), 'Abschlusswiderstände (je Meldelinie)', 'Ruhestromüberwachung']);
+      if (P.teile.some(function (t) { return TYP[t.typ].art !== 'oeffnung'; })) mz.push(['1', 'Akku ' + (P.grad >= 3 ? 'für 60 h' : 'für 12 h') + ' Überbrückung', 'Energieversorgung']);
+      zm.append(mz.length ? tabelle(['Anzahl', 'Bauteil', 'Zweck'], mz) : kn('p', 'hilfe', 'Noch keine Bauteile im Plan.'));
+    }
+    function symboleTabelle() {
+      const tb = $('ema-symbole'); tb.textContent = '';
+      TYPEN.filter(function (k) { return TYP[k].art !== 'oeffnung'; }).forEach(function (k) {
+        const tr = kn('tr'), td = kn('td'), c = kn('canvas'), d = Math.min(2, window.devicePixelRatio || 1); c.width = 40 * d; c.height = 30 * d; c.style.width = '40px'; c.style.height = '30px'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Symbol ' + TYP[k].name);
+        const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); symbol(x, k, 20, 15, 22); td.append(c);
+        tr.append(td, kn('td', '', TYP[k].name), kn('td', '', TYP[k].ueb || { zentrale: 'Zentrale, Verteilung', schalt: 'Scharf-/Unscharfschalten', signal: 'Alarmierung' }[TYP[k].art])); tb.append(tr);
+      });
+    }
+
+    // ---------- Ablauf ----------
+    let V = null;
+    function aenderung(ohneVerlauf) { speichern(); $('ema-grad').value = String(P.grad); pruefung(); listen(); eigen(); A.neu(); if (V && !ohneVerlauf) V.merke(); }
+    V = Editor.verlauf({ holen: function () { return JSON.stringify(P); }, setzen: function (t) { const p = pruefen(JSON.parse(t)); if (!p) return; P = p; SEL = null; aenderung(true); }, zurueck: $('ema-zurueck'), vor: $('ema-vor') });
+    Editor.tasten($('ema-app'), { zurueck: V.zurueck, vor: V.vor, esc: function () { if (RAUMMODUS) $('ema-raum').click(); else waehlen(null); }, loeschen: function () { const ae = document.activeElement; if (ae !== cv && !(ae && ae.closest && ae.closest('.ed-palette'))) return false; return loeschen(); } });
+    $('ema-grad').addEventListener('change', function () { P.grad = Math.round(zahlIn(+$('ema-grad').value, 1, 4, 3)); aenderung(); meld('Prüfung jetzt gegen Grad ' + P.grad + '.'); });
+    $('ema-raum').addEventListener('click', function () { RAUMMODUS = !RAUMMODUS; this.setAttribute('aria-pressed', RAUMMODUS ? 'true' : 'false'); meld(RAUMMODUS ? 'Raum zeichnen: Rechteck auf der Fläche aufziehen (Raster 25 cm).' : 'Raum zeichnen aus.'); });
+    $('ema-bereiche').addEventListener('click', function () { BEREICHE = !BEREICHE; this.setAttribute('aria-pressed', BEREICHE ? 'true' : 'false'); A.neu(); });
+    $('ema-zoom-minus').addEventListener('click', function () { A.zoom(1 / 1.25); });
+    $('ema-zoom-plus').addEventListener('click', function () { A.zoom(1.25); });
+    $('ema-einpassen').addEventListener('click', function () { A.passen(); A.neu(); });
+    $('ema-laden').addEventListener('click', function () {
+      const art = $('ema-vorlage').value;
+      Nachfrage('Vorlage laden? Deine Planung wird ersetzt (vorher „Link kopieren“ zum Sichern).', function () { P = vorlage(art); SEL = null; aenderung(); A.passen(); A.neu(); meld('Vorlage geladen: ' + $('ema-vorlage').selectedOptions[0].textContent + '. Jetzt Melder, Zentrale, Schalteinrichtung und Signalgeber setzen.'); }, false, 'Vorlage laden');
+    });
+    Vollbild.einrichten({ app: $('ema-app'), zeichnen: $('ema-zeichnen'), leisten: [$('ema-leiste')], arbeit: $('ema-arbeit'), palette: $('ema-palette'), eigen: $('ema-eigen'), flaeche: $('ema-flaeche'), meldung: $('ema-meldung'), knopfIn: $('ema-leiste'), zoom: { minus: 'ema-zoom-minus', plus: 'ema-zoom-plus', passen: 'ema-einpassen' }, paletteName: 'Symbole', schluessel: 'ema-planer-vollbild', passenNachWechsel: true });
+    // Teilen
+    $('ema-teilen').addEventListener('click', function () { speichernJetzt(); Teilen.url('plan', P).then(function (url) { Teilen.kopieren(url, function (t) { $('ema-teilen-meldung').textContent = t; setTimeout(function () { $('ema-teilen-meldung').textContent = ''; }, 5000); }); }); });
+    const vorherKnopf = Teilen.knopf($('ema-teilen').parentNode, SPEICHER, function (roh) {
+      let p = null; try { p = pruefen(JSON.parse(roh)); } catch (e) { p = null; }
+      if (!p) return meld('Keine gültige vorherige Planung gefunden.', true);
+      P = p; SEL = null; aenderung(); A.passen(); A.neu(); meld('Vorherige Planung wiederhergestellt.');
+    }, 'Planung');
+
+    kachelnMalen(); symboleTabelle(); aenderung(true); V.neu(); A.passen(); A.neu();
+    Array.prototype.forEach.call(document.querySelectorAll('#ema-wissen [data-tex]'), function (el) { Formel.setze(el, el.getAttribute('data-tex'), true); });
+    Teilen.lesen('plan').then(function (roh) {
+      if (!roh) return;
+      const p = pruefen(roh); if (!p) throw new Error('ungültig');
+      const t = JSON.stringify(p), gesichert = Teilen.sichern(SPEICHER, t);
+      P = p; clearTimeout(uhr); try { localStorage.setItem(SPEICHER, t); } catch (e) { /* ohne Speicher */ }
+      SEL = null; aenderung(true); V.neu(); A.passen(); A.neu(); vorherKnopf.zeigen();
+      meld('Planung aus dem Link geladen.' + (gesichert ? ' Deine vorherige ist gesichert.' : ''));
+    }).catch(function () { meld('Der Link ist unvollständig oder beschädigt – es gilt die gespeicherte Planung.', true); });
+    void GRUEN; void ORANGE;
+  })();
+  </script>
+</body>
+</html>
