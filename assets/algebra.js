@@ -271,6 +271,9 @@
     });
     // Reihenfolge: Zahl, Variablen alphabetisch, dann Rest
     aus.sort(function (x, y) { return rang(x) - rang(y) || schluessel(faktorZerlegen(x)[0]).localeCompare(schluessel(faktorZerlegen(y)[0])); });
+    // negatives Vorzeichen in eine einzelne Summe ziehen: −(u − U₀) = U₀ − u
+    const summen = aus.filter(function (x) { return x.t === '+'; });
+    if (c < 0 && summen.length === 1) { const i = aus.indexOf(summen[0]); aus[i] = summeVereinfachen(summen[0].k.map(function (x) { return produktVereinfachen([Z(-1), x]); })); c = -c; }
     if (c !== 1 || !aus.length) aus.unshift(Z(c));
     return aus.length === 1 ? aus[0] : P(aus);
   }
