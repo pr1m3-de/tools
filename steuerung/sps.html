@@ -61,6 +61,17 @@
     .io-feld input[type=range] { width: 100%; min-height: 30px; }
     .sps-arbeit { grid-template-columns: 200px minmax(0, 1.25fr) minmax(300px, 1fr); }
     .sps-arbeit .ed-eigen { max-height: none; }
+    @media (min-width: 1251px) {
+      #sps-app:not(.pl-voll) .sps-arbeit { height: min(80vh, 780px); min-height: 520px; grid-template-rows: minmax(0, 1fr); }
+      #sps-app:not(.pl-voll) .sps-arbeit > * { max-height: 100%; min-height: 0; }
+      #sps-app:not(.pl-voll) .sps-arbeit .ed-eigen, #sps-app:not(.pl-voll) .sps-arbeit .ed-palette { overflow: auto; }
+      #sps-app:not(.pl-voll) .sps-code .ce { flex: 1 1 auto; min-height: 0; }
+      #sps-app:not(.pl-voll) .sps-code .ce-koerper { flex: 1 1 auto; height: auto; resize: none; }
+    }
+    @media (min-width: 861px) and (max-width: 1250px) {
+      #sps-app:not(.pl-voll) .sps-arbeit .ed-eigen { max-height: 72vh; overflow: auto; align-self: start; }
+      #sps-app:not(.pl-voll) .sps-code { align-self: start; }
+    }
     .sps-code { display: flex; flex-direction: column; background: none; border: 0; overflow: visible; }
     .sps-vorlage { min-height: 34px; padding: 3px 4px; }
     .sps-tasten { margin: 8px 0; }
