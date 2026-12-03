@@ -803,6 +803,7 @@
         'Ergebnisse vor der Ausführung prüfen; maßgeblich sind die gültigen Normen, Herstellerangaben und die Fachplanung. ' +
         'Etwas passt nicht? Bitte melden an <a href="mailto:support@pr1m3.de?subject=' + encodeURIComponent('Hinweis zu: ' + document.title) + '">support@pr1m3.de</a>.</p>' +
         '<span class="netz" role="status"></span>' +
+        '<span><button type="button" class="link-knopf seite-teilen-knopf" aria-haspopup="dialog">Seite teilen (QR-Code)</button></span>' +
         '<span><button type="button" class="link-knopf daten-knopf">Daten sichern oder wiederherstellen</button> – gemerkte Eingaben, Favoriten und Planer liegen nur auf diesem Gerät.</span>' +
         '<span>Läuft komplett offline, ohne externe Dateien' + (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator ? ', einmal geladen auch ohne Netz' : '') + '.</span>' +
         '<span>Offen: <a href="https://github.com/pr1m3-de/tools" rel="noopener">Quelltext auf GitHub</a> · Code MIT, Aufgabenblätter CC BY 4.0.</span>' +
@@ -810,6 +811,47 @@
       '</footer>';
     netzZeigen();
     ziel.querySelector('.daten-knopf').addEventListener('click', function () { Daten.oeffnen(); });
+    ziel.querySelector('.seite-teilen-knopf').addEventListener('click', seiteTeilen);
+  }
+
+  // ---------- Seite teilen: QR-Code und Link der aktuellen Seite (ohne eigene Eingaben) ----------
+  function seiteAdresse() {
+    const kan = document.querySelector('link[rel="canonical"]');
+    if (kan && /^https:\/\//.test(kan.href)) return kan.href;
+    if (/^https?:$/.test(location.protocol)) return location.origin + location.pathname;
+    return '';
+  }
+  function seiteTeilen() {
+    const knoten = function (tag, klasse, txt) { const e = document.createElement(tag); if (klasse) e.className = klasse; if (txt !== undefined) e.textContent = txt; return e; };
+    const url = seiteAdresse(), alt = document.activeElement;
+    const hg = knoten('div', 'nachfrage-hg'), d = knoten('div', 'nachfrage seite-teilen');
+    d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'seite-teilen-titel');
+    const titel = knoten('h2', '', 'Seite teilen'); titel.id = 'seite-teilen-titel';
+    const name = knoten('p', 'seite-teilen-name', document.title.replace(/\s+–\s+Formeln.*$/, ''));
+    d.append(titel, name);
+    const q = url && window.QRCode ? window.QRCode.svg(url, { maxMm: 60, minMm: 40 }) : null;
+    if (q) {
+      const bild = knoten('div', 'seite-teilen-qr'); bild.setAttribute('role', 'img'); bild.setAttribute('aria-label', 'QR-Code mit dem Link zu dieser Seite');
+      bild.innerHTML = q.svg;   // SVG aus dem eigenen QR-Erzeuger, enthält keinen fremden Text
+      d.append(bild, knoten('p', 'seite-teilen-url', url));
+    } else d.append(knoten('p', '', 'Diese Seite ist lokal geöffnet – zum Teilen die Seite online unter tools.pr1m3.de aufrufen.'));
+    d.append(knoten('p', 'hinweis-klein', 'Der Code führt zur Seite, nicht zu deinen Eingaben. Für deinen Stand den Knopf „Link kopieren“ der Seite nutzen.'));
+    const leiste = knoten('div', 'nachfrage-knoepfe');
+    const zuK = knoten('button', 'knopf', 'Schließen'); zuK.type = 'button';
+    if (url) {
+      const kop = knoten('button', 'knopf', 'Link kopieren'); kop.type = 'button';
+      kop.addEventListener('click', function () { Teilen.kopieren(url, function (t) { kop.textContent = t.length < 30 ? t : 'Kopiert'; }); });
+      leiste.append(kop);
+      if (navigator.share) { const sh = knoten('button', 'knopf-haupt', 'Teilen …'); sh.type = 'button'; sh.addEventListener('click', function () { navigator.share({ title: document.title, url: url }).catch(function () { /* abgebrochen */ }); }); leiste.append(sh); }
+    }
+    leiste.append(zuK); d.append(leiste); hg.append(d);
+    (window.Ebene ? window.Ebene() : (document.fullscreenElement || document.body)).append(hg);
+    const zu = function () { hg.remove(); document.removeEventListener('keydown', taste, true); if (alt && alt.focus && document.contains(alt)) alt.focus({ preventScroll: true }); };
+    const taste = function (e) { if (e.key === 'Escape') { e.preventDefault(); zu(); } };
+    document.addEventListener('keydown', taste, true);
+    zuK.addEventListener('click', zu);
+    hg.addEventListener('click', function (e) { if (e.target === hg) zu(); });
+    fokusFalle(d); zuK.focus();
   }
 
   // ---------- Links zum Teilen: ein Muster für alle Seiten ----------
