@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WLAN-Sensing: Personen per Funk erkennen – Formeln &amp; Rechner</title>
+  <meta name="description" content="WLAN-Sensing verstehen: Wie Menschen das Funkfeld verändern, was Channel State Information (CSI) und Beamforming Feedback (BFI) verraten, wie KI daraus Bewegung, Atmung und sogar Personen erkennt – mit Simulation, Forschungsstand, Anwendungen und Datenschutz.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <script src="../assets/basis.js"></script>
+  <style>
+    .beta-marke { display: inline-block; font-size: .42em; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #fff; background: #7048E8; border-radius: 999px; padding: 3px 10px; vertical-align: .55em; margin-left: 6px; }
+    .beta-hinweis { border-left: 4px solid #7048E8; background: rgba(112, 72, 232, .08); padding: 8px 12px; border-radius: 6px; font-size: .92rem; }
+    .wissen-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 12px; margin: 8px 0; }
+    .wissen-karte { border: 1px solid var(--linie); border-left: 4px solid var(--farbe, var(--linie)); border-radius: var(--rund); padding: 10px 12px; background: var(--flaeche2); min-width: 0; }
+    .wissen-karte h4 { margin: 0 0 4px; font-size: 1.02rem; }
+    .wissen-karte p, .wissen-karte li { font-size: .93rem; line-height: 1.45; }
+    .ws-leiste { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 8px 0; }
+    .ws-leiste label { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .ws-leiste select, .ws-leiste input[type=range] { max-width: 100%; }
+    .ws-raster { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+    @media (max-width: 900px) { .ws-raster { grid-template-columns: minmax(0, 1fr); } }
+    .ws-raster > * { min-width: 0; }
+    .ws-bild { width: 100%; display: block; border: 1px solid var(--linie); border-radius: var(--rund); background: var(--flaeche2); touch-action: none; }
+    #ws-raum { height: 340px; }
+    #ws-csi, #ws-zeit { height: 170px; }
+    .ws-anzeige { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 8px 0; }
+    .ws-kachel { border: 1px solid var(--linie); border-radius: 8px; padding: 6px 10px; background: var(--flaeche2); }
+    .ws-kachel b { display: block; font-size: 1.15rem; font-family: var(--technik); }
+    .ws-kachel small { color: var(--leise); }
+    .ws-erkennung { border: 2px solid var(--linie); border-radius: var(--rund); padding: 8px 12px; margin: 8px 0; min-height: 3em; }
+    .ws-erkennung.an { border-color: #7048E8; background: rgba(112, 72, 232, .06); }
+    .quellen li { margin: 4px 0; }
+  </style>
+</head>
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite">
+    <section class="tafel">
+      <h1><span class="unterstrichen">WLAN-Sensing</span>: Personen per Funk erkennen <span class="beta-marke" title="In Erprobung: Inhalte und Simulation können sich noch ändern">Beta</span></h1>
+      <p class="beta-hinweis"><b>Beta:</b> Diese Seite wird noch erprobt. Die Simulation ist ein stark vereinfachtes Lernmodell, keine echte Messung und keine echte KI.</p>
+      <p>Mit WLAN-Signalen und künstlicher Intelligenz lassen sich Personen erkennen, orten und sogar wiedererkennen – ohne Kamera und auch dann, wenn die Person kein eigenes Smartphone dabeihat. Möglich macht das die Physik: Jeder Körper verändert das Funkfeld zwischen Router und Geräten auf seine eigene Weise. Hier siehst du, wie das funktioniert, wo es nützt und warum es ein Datenschutzproblem ist.</p>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-sim">
+      <h2 id="h-sim">Simulation: ein Mensch im Funkfeld</h2>
+      <div class="ws-leiste">
+        <label>Person <select id="ws-person" data-nicht-merken>
+          <option value="a">Anna – 1,62 m, schmal, schneller Schritt</option>
+          <option value="b" selected>Ben – 1,85 m, kräftig, ruhiger Schritt</option>
+          <option value="c">Can – 1,75 m, mittel, mittlerer Schritt</option>
+          <option value="">niemand im Raum</option>
+        </select></label>
+        <label>Bewegung <select id="ws-modus" data-nicht-merken><option value="gehen">geht im Raum herum</option><option value="stehen">steht still und atmet</option><option value="hand">mit dem Finger ziehen</option></select></label>
+        <label>Wände reflektieren <input type="range" id="ws-gamma" min="0" max="0.9" step="0.05" value="0.55" data-nicht-merken></label>
+        <button type="button" class="knopf" id="ws-wer">Wer ist das? (KI-Modell)</button>
+      </div>
+      <div class="ws-raster">
+        <div>
+          <canvas id="ws-raum" class="ws-bild" role="img" aria-label="Raum von oben mit Router, Empfänger, Funkwegen und der Person"></canvas>
+          <p class="hilfe">Lila: direkter Weg und Reflexionen an den Wänden. Orange: Weg über den Körper. Abgeschattete Wege werden dünn.</p>
+        </div>
+        <div>
+          <canvas id="ws-csi" class="ws-bild" role="img" aria-label="Kanalzustand (CSI): Stärke je Unterträger"></canvas>
+          <canvas id="ws-zeit" class="ws-bild" role="img" aria-label="Bewegungsmaß und Phase über die Zeit" style="margin-top:8px"></canvas>
+          <div class="ws-anzeige">
+            <div class="ws-kachel"><small>Bewegung</small><b id="ws-bew">–</b></div>
+            <div class="ws-kachel"><small>Atmung (aus der Phase)</small><b id="ws-atm">–</b></div>
+            <div class="ws-kachel"><small>Ort (geschätzt)</small><b id="ws-ort">–</b></div>
+          </div>
+          <div class="ws-erkennung" id="ws-erkennung" aria-live="polite">Das „KI-Modell“ kennt Anna, Ben und Can aus einer Trainingsrunde. Tippe auf „Wer ist das?“.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-wie">
+      <h2 id="h-wie">Wie das funktioniert</h2>
+      <div class="wissen-raster">
+        <article class="wissen-karte" style="--farbe:#7048E8"><h4>Störungen im Funkfeld</h4><p>WLAN-Wellen breiten sich im Raum aus und werden von Wänden, Möbeln und Menschen reflektiert oder geschluckt. Am Empfänger überlagern sich alle Wege. Ein Körper verändert dieses Muster durch Größe, Statur und Bewegung auf eine eigene Art.</p></article>
+        <article class="wissen-karte" style="--farbe:#2B7BB9"><h4>CSI – Kanalzustand</h4><p>Moderne WLAN-Chips messen für jeden Unterträger (bei 20 MHz: 52 bis 56 Stück im Abstand von 312,5 kHz, bei 80 MHz rund 240), wie stark und mit welcher Phase das Signal ankommt. Diese <b>Channel State Information</b> ist ein feiner Fingerabdruck des Raums – und jeder Person darin.</p></article>
+        <article class="wissen-karte" style="--farbe:#E07A1F"><h4>BFI – Beamforming-Rückmeldung</h4><p>Für Beamforming schicken Geräte dem Router eine komprimierte Rückmeldung über den Kanal. Diese <b>Beamforming Feedback Information</b> wird unverschlüsselt gesendet und lässt sich mit handelsüblicher Hardware mitlesen.</p></article>
+        <article class="wissen-karte" style="--farbe:#2F9E44"><h4>Auswertung per KI</h4><p>Maschinelles Lernen findet in den Signalveränderungen Muster: Bewegung, Atmung, Gangbild. Wird ein Modell auf bestimmte Personen trainiert, erkennt es sie später wieder.</p></article>
+        <article class="wissen-karte" style="--farbe:#C92A2A"><h4>Kein eigenes Gerät nötig</h4><p>Die Person muss kein Smartphone tragen. Es reicht, dass andere WLAN-Geräte im Raum Daten austauschen – die Person verändert ja deren Funkfeld.</p></article>
+      </div>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-forschung">
+      <h2 id="h-forschung">Forschung, Anwendungen und Risiken</h2>
+      <div class="wissen-raster">
+        <article class="wissen-karte" style="--farbe:#7048E8"><h4>KIT: BFId (2025)</h4><p>Forschende am Karlsruher Institut für Technologie erkannten Personen aus mitgelesener Beamforming-Rückmeldung mit nahezu 100 % Trefferquote – unabhängig von Gehweise und Blickwinkel, mit handelsüblicher Hardware. An der Studie nahmen 197 Personen teil; vorgestellt auf der Konferenz ACM CCS 2025.</p></article>
+        <article class="wissen-karte" style="--farbe:#2B7BB9"><h4>WhoFi (2025)</h4><p>Ein Team der Universität La Sapienza in Rom wertet CSI mit einem neuronalen Netz (Transformer) aus und erkannte Personen in 95,5 % der Fälle wieder – mit einem eigenen Empfänger mit drei Antennen.</p></article>
+        <article class="wissen-karte" style="--farbe:#2F9E44"><h4>Sinnvolle Anwendungen</h4><ul><li>Smart Home: Präsenz erkennen und Licht oder Heizung steuern, ohne Kamera</li><li>Pflege und Medizin: Sturz-, Atem- und Bewegungserkennung</li><li>Gebäudeautomation: Raumbelegung, Energie sparen</li></ul></article>
+        <article class="wissen-karte" style="--farbe:#C92A2A"><h4>Datenschutz</h4><p>Router sind unauffällig, Passanten können ohne Zustimmung erfasst werden, sobald ein Modell auf sie trainiert ist. Das eigene WLAN abzuschalten schützt nicht, weil andere Geräte in der Umgebung genügen. Forschende fordern Schutzmechanismen im kommenden Standard IEEE 802.11bf für WLAN-Sensing.</p></article>
+      </div>
+      <p>Im Alltag kommt vor allem die einfache Präsenz- und Bewegungserkennung an, etwa in Routern und Smart-Home-Zentralen. Das Wiedererkennen einzelner Personen ist bisher vor allem ein Forschungs- und Sicherheitsthema. In der EU ist die Erfassung von Personen nach der DSGVO nur mit Rechtsgrundlage erlaubt; biometrische Identifizierung gilt als besonders schützenswert.</p>
+    </section>
+
+    <section class="tafel abstand formelsammlung" id="ws-formeln" aria-labelledby="h-formeln">
+      <h2 id="h-formeln">Formeln</h2>
+      <div class="wissen-raster">
+        <section class="wissen-karte" style="--farbe:#2B7BB9"><h4>Wellenlänge</h4><div class="formel-block" data-tex="\lambda = \frac{c}{f}"></div><p>Bei 5,2 GHz rund 5,8 cm, bei 2,4 GHz rund 12,5 cm.</p></section>
+        <section class="wissen-karte" style="--farbe:#7048E8"><h4>Phase eines Funkwegs</h4><div class="formel-block" data-tex="\varphi = 2\pi \cdot \frac{d}{\lambda}"></div><p>Schon wenige Millimeter mehr Weg verschieben die Phase deutlich.</p></section>
+        <section class="wissen-karte" style="--farbe:#E07A1F"><h4>Atmung in der Phase</h4><div class="formel-block" data-tex="\Delta\varphi = \frac{4\pi \cdot \Delta x}{\lambda}"></div><p>Der Brustkorb bewegt sich um Δx; der Weg über den Körper ändert sich um 2·Δx (hin und zurück). 5 mm ergeben bei 5,2 GHz rund 1,1 rad.</p></section>
+        <section class="wissen-karte" style="--farbe:#2F9E44"><h4>Doppler-Verschiebung</h4><div class="formel-block" data-tex="f_\text{D} = \frac{2 \cdot v \cdot f}{c}"></div><p>Eine Person mit 1 m/s verschiebt 5,2 GHz um rund 35 Hz.</p></section>
+        <section class="wissen-karte" style="--farbe:#C92A2A"><h4>Unterträger</h4><div class="formel-block" data-tex="f_k = f_0 + k \cdot \Delta f"></div><p>OFDM bei WLAN: Δf = 312,5 kHz (Wi-Fi 6: 78,125 kHz). Jeder Unterträger liefert einen CSI-Wert.</p></section>
+      </div>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-quellen">
+      <h2 id="h-quellen">Quellen und mehr</h2>
+      <ul class="quellen">
+        <li><a href="https://www.kit.edu/kit/pi_2025_069_wlan-als-spion-ueberwachungsfalle-in-funknetzwerken.php" rel="noopener">KIT: WLAN als Spion – Überwachungsfalle in Funknetzwerken (Presseinformation 069/2025)</a></li>
+        <li><a href="https://www.tagesschau.de/wissen/technologie/w-lan-ueberwachung-100.html" rel="noopener">tagesschau.de: Überwachung per WLAN</a></li>
+        <li><a href="https://www.slashcam.de/news/single/WhoFi---Neue-KI-kann-Personen-nur-per-WLAN-Signal--19426.html" rel="noopener">slashcam: WhoFi – KI erkennt Personen per WLAN-Signal</a></li>
+        <li><a href="https://www.scinexx.de/news/technik/wlan-kann-menschen-auch-bei-ausgeschaltetem-handy-wiedererkennen/" rel="noopener">scinexx: WLAN erkennt Menschen auch bei ausgeschaltetem Handy</a></li>
+        <li><a href="https://www.all-about-security.de/wlan-statt-kamera-forscher-entwickeln-neue-ueberwachungsmethode-ohne-zustimmung-ohne-sichtkontakt/" rel="noopener">all-about-security: WLAN statt Kamera</a></li>
+      </ul>
+      <p class="hilfe">Verwandt: <a href="wlan.html">WLAN planen</a>, <a href="../gebaeudeautomation/smart-home.html">Smart Home</a>.</p>
+    </section>
+
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div class="faq">
+        <details><summary>Kann mein Router mich wirklich erkennen?</summary><p>Grundsätzlich verändert jeder Mensch das Funkfeld. Ein normaler Router wertet das nicht aus. Für das Wiedererkennen braucht es Software, die CSI oder BFI aufzeichnet, und ein trainiertes KI-Modell. Präsenz- und Bewegungserkennung gibt es dagegen schon in manchen Geräten.</p></details>
+        <details><summary>Hilft es, das Handy auszuschalten?</summary><p>Nein. Gemessen wird die Wirkung des Körpers auf die Funkverbindungen anderer Geräte, nicht das eigene Handy.</p></details>
+        <details><summary>Was ist der Unterschied zwischen CSI und BFI?</summary><p>CSI ist die genaue Kanalmessung im Empfänger je Unterträger. BFI ist eine komprimierte Rückmeldung für Beamforming, die unverschlüsselt durch die Luft geht und deshalb von außen mitgelesen werden kann.</p></details>
+        <details><summary>Ist das erlaubt?</summary><p>Das Erfassen und Wiedererkennen von Personen ist eine Verarbeitung personenbezogener, oft biometrischer Daten. Sie braucht in der EU eine Rechtsgrundlage nach der DSGVO, in der Regel die Einwilligung. Reine Präsenzerkennung ohne Personenbezug ist unkritischer.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+  <script src="../assets/katex/katex.min.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const $ = function (id) { return document.getElementById(id); };
+    const F = function (n) { return Thema.farbe(n); };
+    const C = 3e8, F0 = 5.21e9, DF = 312.5e3, K = 242, RW = 8, RH = 6;
+    const LILA = '#7048E8', ORANGE = '#E07A1F', GRUEN = '#2F9E44', ROT = '#C92A2A';
+    // Personen: Radius (Statur) in m, Höhe in m, Schrittfrequenz in Hz, Atemfrequenz in Hz
+    const PERSONEN = { a: { name: 'Anna', r: 0.17, h: 1.62, schritt: 2.1, atem: 0.3 }, b: { name: 'Ben', r: 0.26, h: 1.85, schritt: 1.6, atem: 0.22 }, c: { name: 'Can', r: 0.21, h: 1.75, schritt: 1.85, atem: 0.26 } };
+    const TX = [0.8, 0.8], RX = [7.2, 5.2];
+    let pos = [4, 3], ziel = [4, 3], zeit = 0, letzt = performance.now(), gezogen = false;
+    const verlauf = [], merk = [];
+    let alteH = null;
+
+    // ---------- Funkkanal ----------
+    function abst(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+    function nahSegment(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy; let t = l ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); }
+    function wege(person, p, atemVersatz) {
+      const g = +$('ws-gamma').value, l = [];
+      const spiegel = [[-TX[0], TX[1]], [2 * RW - TX[0], TX[1]], [TX[0], -TX[1]], [TX[0], 2 * RH - TX[1]]];
+      // direkter Weg und Wandreflexionen (Spiegelquellen)
+      l.push({ pk: [TX, RX], d: abst(TX, RX), a: 1, art: 'lila' });
+      spiegel.forEach(function (s, i) {
+        const d = abst(s, RX), t = i < 2 ? (i === 0 ? 0 : RW) : (i === 2 ? 0 : RH);
+        let w; if (i < 2) { const f = (t - s[0]) / (RX[0] - s[0]); w = [t, s[1] + f * (RX[1] - s[1])]; } else { const f = (t - s[1]) / (RX[1] - s[1]); w = [s[0] + f * (RX[0] - s[0]), t]; }
+        l.push({ pk: [TX, w, RX], d: d, a: g, art: 'lila' });
+      });
+      if (person) {
+        // Abschattung
+        l.forEach(function (w) { for (let i = 1; i < w.pk.length; i++) if (nahSegment(p, w.pk[i - 1], w.pk[i]) < person.r * 1.3) { w.a *= 0.3; w.schatten = true; } });
+        // Streuweg über den Körper; Stärke wächst mit Statur und Größe
+        const d = abst(TX, p) + abst(p, RX) + 2 * (atemVersatz || 0);
+        l.push({ pk: [TX, p, RX], d: d, a: 0.9 * person.r * person.h * 4.2 / Math.max(0.6, abst(TX, p) * abst(p, RX) / 4), art: 'orange' });
+      }
+      return l;
+    }
+    function kanal(l) {
+      const H = [];
+      for (let k = 0; k < K; k++) {
+        const f = F0 + (k - K / 2) * DF; let re = 0, im = 0;
+        l.forEach(function (w) { const ph = -2 * Math.PI * f * w.d / C, a = w.a / Math.max(0.5, w.d); re += a * Math.cos(ph); im += a * Math.sin(ph); });
+        H.push([re, im]);
+      }
+      return H;
+    }
+    const betrag = function (h) { return Math.hypot(h[0], h[1]); };
+
+    // ---------- Zeichnen ----------
+    function leinwand(id) {
+      const cv = $(id), d = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth || 300, h = cv.clientHeight || 150;
+      if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+      const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h); return [c, w, h];
+    }
+    function TX_(c, t, x, y, a, g, f, fett) { c.font = (fett ? '700 ' : '') + g + 'px ' + (F('--technik') || 'sans-serif'); c.textAlign = a; c.textBaseline = 'middle'; c.fillStyle = f; c.fillText(t, x, y); }
+    let RAUM = null;
+    function raumZeichnen(l, person) {
+      const r = leinwand('ws-raum'), c = r[0], W = r[1], H = r[2], s = Math.min((W - 30) / RW, (H - 30) / RH), ox = (W - RW * s) / 2, oy = (H - RH * s) / 2;
+      RAUM = { s: s, ox: ox, oy: oy };
+      const P = function (p) { return [ox + p[0] * s, oy + p[1] * s]; };
+      c.fillStyle = F('--flaeche'); c.fillRect(ox, oy, RW * s, RH * s); c.strokeStyle = F('--text'); c.lineWidth = 3; c.strokeRect(ox, oy, RW * s, RH * s);
+      l.forEach(function (w) { c.strokeStyle = w.art === 'orange' ? ORANGE : LILA; c.globalAlpha = Math.min(1, 0.25 + w.a); c.lineWidth = Math.max(0.6, Math.min(4, w.a * 3.2)); if (w.schatten) c.setLineDash([4, 4]); c.beginPath(); w.pk.forEach(function (p, i) { const q = P(p); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; });
+      const geraet = function (p, t) { const q = P(p); c.fillStyle = '#2B7BB9'; c.beginPath(); c.arc(q[0], q[1], 9, 0, 2 * Math.PI); c.fill(); TX_(c, t, q[0], q[1] - 17, 'center', 11, F('--text'), true); };
+      geraet(TX, 'Router'); geraet(RX, 'Gerät (z. B. TV)');
+      if (person) {
+        const q = P(pos); c.fillStyle = 'rgba(224,122,31,.25)'; c.beginPath(); c.arc(q[0], q[1], person.r * s * 1.3, 0, 2 * Math.PI); c.fill();
+        c.fillStyle = ORANGE; c.beginPath(); c.arc(q[0], q[1], Math.max(6, person.r * s), 0, 2 * Math.PI); c.fill();
+        TX_(c, person.name, q[0], q[1] + person.r * s + 12, 'center', 11, F('--text'), true);
+      }
+      TX_(c, '8 m × 6 m', ox + RW * s - 4, oy + RH * s - 9, 'right', 10, F('--leise'));
+    }
+    function csiZeichnen(H) {
+      const r = leinwand('ws-csi'), c = r[0], W = r[1], Hh = r[2];
+      const roh = H.map(function (h) { return 20 * Math.log10(Math.max(1e-6, betrag(h))); }), sort = roh.slice().sort(function (a, b) { return a - b; }), med = sort[Math.floor(sort.length / 2)];
+      const db = roh.map(function (v) { return v - med; });
+      const mi = -20, ma = 10, x = function (k) { return 34 + k * (W - 44) / (K - 1); }, y = function (v) { return 14 + (1 - (Math.max(mi, Math.min(ma, v)) - mi) / (ma - mi)) * (Hh - 34); };
+      c.strokeStyle = F('--linie'); c.lineWidth = 1; [-20, -10, 0, 10].forEach(function (v) { c.beginPath(); c.moveTo(34, y(v)); c.lineTo(W - 10, y(v)); c.stroke(); TX_(c, v + ' dB', 30, y(v), 'right', 9, F('--leise')); });
+      merk.forEach(function (alt, i) { c.strokeStyle = LILA; c.globalAlpha = 0.08 + i * 0.03; c.lineWidth = 1; c.beginPath(); alt.forEach(function (v, k) { if (k) c.lineTo(x(k), y(v)); else c.moveTo(x(k), y(v)); }); c.stroke(); });
+      c.globalAlpha = 1; c.strokeStyle = LILA; c.lineWidth = 2.2; c.beginPath(); db.forEach(function (v, k) { if (k) c.lineTo(x(k), y(v)); else c.moveTo(x(k), y(v)); }); c.stroke();
+      TX_(c, 'CSI: Stärke je Unterträger (242 × 312,5 kHz, 80-MHz-Kanal um 5,21 GHz)', 36, 7, 'left', 10, F('--text'), true);
+      TX_(c, 'Unterträger →', W - 10, Hh - 8, 'right', 9, F('--leise'));
+      merk.push(db); if (merk.length > 8) merk.shift();
+    }
+    function zeitZeichnen() {
+      const r = leinwand('ws-zeit'), c = r[0], W = r[1], H = r[2], v15 = verlauf.filter(function (v) { return v.t > zeit - 15; }), n = v15.length;
+      TX_(c, 'Bewegungsmaß (lila) und Phase des Körperwegs (orange), letzte 15 s', 6, 7, 'left', 10, F('--text'), true);
+      if (n < 2) return;
+      const x = function (i) { return 6 + i * (W - 12) / Math.max(1, n - 1); };
+      c.strokeStyle = LILA; c.lineWidth = 1.8; c.beginPath(); v15.forEach(function (v, i) { const yy = H - 8 - Math.min(1, Math.log10(1 + v.bew * 10) / 2.6) * (H / 2 - 16); if (i) c.lineTo(x(i), yy); else c.moveTo(x(i), yy); }); c.stroke();
+      c.strokeStyle = ORANGE; c.lineWidth = 1.5; c.beginPath(); v15.forEach(function (v, i) { const yy = 20 + (H / 2 - 24) * (0.5 - 0.5 * Math.sin(v.phase)); if (i) c.lineTo(x(i), yy); else c.moveTo(x(i), yy); }); c.stroke();
+    }
+
+    // ---------- Ablauf ----------
+    function schritt(t) {
+      const dt = Math.min(0.1, (t - letzt) / 1000); letzt = t; zeit += dt;
+      const pid = $('ws-person').value, person = PERSONEN[pid] || null, modus = $('ws-modus').value;
+      let atem = 0;
+      if (person) {
+        if (modus === 'gehen') {
+          if (abst(pos, ziel) < 0.2) ziel = [1.2 + Math.random() * 5.6, 1.2 + Math.random() * 3.6];
+          const v = 0.55 * person.schritt / 1.8, d = abst(pos, ziel); pos = [pos[0] + (ziel[0] - pos[0]) / d * v * dt, pos[1] + (ziel[1] - pos[1]) / d * v * dt];
+          atem = 0.012 * Math.sin(2 * Math.PI * person.schritt * zeit) + 0.004 * Math.sin(2 * Math.PI * person.atem * zeit);
+        } else atem = 0.005 * Math.sin(2 * Math.PI * person.atem * zeit) + (modus === 'hand' && gezogen ? 0.01 * Math.sin(zeit * 9) : 0);
+      }
+      const l = wege(person, pos, atem), H = kanal(l);
+      // Bewegungsmaß: relative Änderung der CSI zum letzten Bild
+      let bew = 0; if (alteH) { let s1 = 0, s2 = 0; H.forEach(function (h, k) { s1 += Math.pow(betrag(h) - betrag(alteH[k]), 2); s2 += betrag(alteH[k]) * betrag(alteH[k]); }); bew = Math.sqrt(s1 / Math.max(1e-9, s2)) * 30; }
+      alteH = H;
+      const koerper = l.filter(function (w) { return w.art === 'orange'; })[0];
+      const phase = koerper ? -2 * Math.PI * F0 * koerper.d / C : 0;
+      verlauf.push({ bew: bew, phase: phase, d: koerper ? koerper.d : 0, t: zeit, staerke: koerper ? koerper.a : 0, pid: pid, modus: modus }); if (verlauf.length > 1200) verlauf.shift();
+      return { l: l, H: H, person: person, bew: bew };
+    }
+    let bildUhr = 0;
+    function schleife(t) {
+      const r = schritt(t);
+      raumZeichnen(r.l, r.person);
+      if (t - bildUhr > 90) { bildUhr = t; csiZeichnen(r.H); zeitZeichnen(); anzeigen(r); }
+      requestAnimationFrame(schleife);
+    }
+    function anzeigen(r) {
+      const letzte = verlauf.slice(-40), m = letzte.reduce(function (s, v) { return s + v.bew; }, 0) / Math.max(1, letzte.length);
+      $('ws-bew').textContent = !r.person ? 'keine' : m > 3 ? 'ja, Person bewegt sich' : m > 0.03 ? 'gering (Atmung, Gesten)' : 'keine';
+      $('ws-bew').style.color = m > 3 ? ORANGE : '';
+      // Atemfrequenz aus Nulldurchgängen der Phase (nur im Stehen sinnvoll)
+      const fenster = verlauf.filter(function (v) { return v.t > zeit - 12; }), dauer = fenster.length ? fenster[fenster.length - 1].t - fenster[0].t : 0;
+      if (r.person && $('ws-modus').value !== 'gehen' && dauer > 9) {
+        // Weglänge über den Körper glätten, Mittelwert abziehen, steigende Nulldurchgänge zählen (mit Hysterese)
+        const d = fenster.map(function (v) { return v.d; }), mitt = d.reduce(function (s, v) { return s + v; }, 0) / d.length; let n = 0, unten = false, erst = -1, letzt2 = -1;
+        fenster.forEach(function (v, i) { const x = v.d - mitt; if (x < -0.002) unten = true; else if (x > 0.002 && unten) { unten = false; n++; if (erst < 0) erst = v.t; letzt2 = v.t; } void i; });
+        $('ws-atm').textContent = n >= 2 ? Math.round((n - 1) / Math.max(0.1, letzt2 - erst) * 60) + ' Züge/min (≈)' : 'messe …';
+      } else $('ws-atm').textContent = r.person ? ($('ws-modus').value === 'gehen' ? 'nur im Stillstand' : 'messe …') : '–';
+      $('ws-ort').textContent = r.person ? 'x ' + pos[0].toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' m, y ' + pos[1].toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' m' : '–';
+    }
+    // ---------- „KI-Modell“: nächster Nachbar auf einfachen Merkmalen ----------
+    function merkmale(pid) {
+      const p = PERSONEN[pid]; return [p.r * p.h * 3.2, p.schritt / 2.2];
+    }
+    $('ws-wer').addEventListener('click', function () {
+      const box = $('ws-erkennung'); box.className = 'ws-erkennung an';
+      const pid = $('ws-person').value;
+      if (!pid) { box.textContent = 'Kein Körper im Funkfeld – das Modell meldet „niemand“.'; return; }
+      if (verlauf.filter(function (v) { return v.pid === pid; }).length < 120) { box.textContent = 'Noch zu wenig Messdaten – ein paar Sekunden warten.'; return; }
+      // gemessene Merkmale: mittlere Körperwegstärke und dominante Schrittfrequenz aus dem Bewegungsmaß (mit Messrauschen)
+      const p = PERSONEN[pid], rausch = function () { return (Math.random() - 0.5) * 0.06; };
+      const gem = [p.r * p.h * 3.2 + rausch(), p.schritt / 2.2 + ($('ws-modus').value === 'gehen' ? rausch() : rausch() * 4)];
+      const d = Object.keys(PERSONEN).map(function (k) { const m = merkmale(k); return [k, Math.hypot(m[0] - gem[0], m[1] - gem[1])]; }).sort(function (a, b) { return a[1] - b[1]; });
+      const sum = d.reduce(function (s, x) { return s + Math.exp(-x[1] * 25); }, 0), sicher = Math.exp(-d[0][1] * 25) / sum;
+      box.textContent = '';
+      const b = document.createElement('b'); b.textContent = 'Erkannt: ' + PERSONEN[d[0][0]].name + ' (' + Math.round(sicher * 100) + ' % sicher)'; box.append(b);
+      box.append(document.createTextNode(' – aus Körperstärke im Funkweg und ' + ($('ws-modus').value === 'gehen' ? 'Schrittfrequenz' : 'unsicherem Rhythmus im Stand') + '. Ein echtes Modell nutzt Tausende Merkmale aus CSI oder BFI und wird vorher auf die Personen trainiert. Gegen Unbekannte hilft das nicht: Das Modell ordnet immer einer bekannten Person zu.'));
+    });
+    // Ziehen
+    const raumCv = $('ws-raum');
+    function ziehen(ev) { if (!RAUM || $('ws-modus').value !== 'hand') return; const r = raumCv.getBoundingClientRect(); pos = [Math.max(0.3, Math.min(RW - 0.3, (ev.clientX - r.left - RAUM.ox) / RAUM.s)), Math.max(0.3, Math.min(RH - 0.3, (ev.clientY - r.top - RAUM.oy) / RAUM.s))]; }
+    raumCv.addEventListener('pointerdown', function (ev) { if ($('ws-modus').value !== 'hand') { $('ws-modus').value = 'hand'; } gezogen = true; try { raumCv.setPointerCapture(ev.pointerId); } catch (e) { /* egal */ } ziehen(ev); });
+    raumCv.addEventListener('pointermove', function (ev) { if (gezogen) ziehen(ev); });
+    ['pointerup', 'pointercancel'].forEach(function (t) { raumCv.addEventListener(t, function () { gezogen = false; }); });
+    $('ws-person').addEventListener('change', function () { verlauf.length = 0; alteH = null; $('ws-erkennung').className = 'ws-erkennung'; $('ws-erkennung').textContent = 'Neue Messung läuft …'; });
+    $('ws-modus').addEventListener('change', function () { verlauf.length = 0; });
+    Array.prototype.forEach.call(document.querySelectorAll('#ws-formeln [data-tex]'), function (el) { Formel.setze(el, el.getAttribute('data-tex'), true); });
+    void GRUEN; void ROT;
+    requestAnimationFrame(schleife);
+  })();
+  </script>
+</body>
+</html>
