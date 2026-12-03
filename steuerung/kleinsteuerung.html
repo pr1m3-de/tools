@@ -13,7 +13,11 @@
   <link rel="stylesheet" href="../assets/katex/katex.min.css">
   <link rel="stylesheet" href="../assets/stil.css">
   <link rel="stylesheet" href="../assets/rechner.css">
+  <link rel="stylesheet" href="../assets/vollbild.css">
+  <link rel="stylesheet" href="../assets/editor.css">
   <script src="../assets/basis.js"></script>
+  <script src="../assets/vollbild.js"></script>
+  <script src="../assets/editor.js"></script>
   <style>
     .wissen-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 12px; margin: 8px 0; }
     .wissen-karte { border: 1px solid var(--linie); border-left: 4px solid var(--farbe, var(--linie)); border-radius: var(--rund); padding: 10px 12px; background: var(--flaeche2); min-width: 0; }
@@ -23,8 +27,11 @@
     .ks-leiste label { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; max-width: 100%; }
     .ks-leiste select, .bl-zeile select, .bl-zeile input { padding: 5px 7px; border: 1.5px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); color: var(--text); font: inherit; font-size: .9rem; max-width: 100%; min-width: 0; }
     .uhrzeit { font-family: var(--technik); font-size: 1.4rem; font-weight: 700; }
-    .fup-rahmen { overflow-x: auto; border: 1px solid var(--linie); border-radius: var(--rund); background: var(--flaeche2); }
-    #fup { display: block; touch-action: manipulation; }
+    #ks-eigen .ein-zeile { display: flex; gap: 4px; align-items: center; margin-bottom: 5px; }
+    #ks-eigen .ein-zeile small { font-family: var(--technik); min-width: 2.6em; color: var(--leise); }
+    #ks-eigen .ein-zeile select { flex: 1; margin: 0; min-width: 0; }
+    #ks-eigen .neg { flex: none; min-width: 34px; min-height: 32px; border: 1px solid var(--linie); border-radius: 6px; background: var(--flaeche); color: var(--text); cursor: pointer; font-family: var(--technik); }
+    #ks-eigen .neg.an { background: #C0392B; color: #fff; border-color: #C0392B; }
     .io { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 6px; margin: 6px 0; }
     .io-feld { border: 1px solid var(--linie); border-radius: 8px; padding: 6px 8px; background: var(--flaeche2); font-size: .85rem; min-width: 0; }
     .io-feld b { display: block; font-family: var(--technik); }
@@ -63,29 +70,53 @@
     </section>
 
     <section class="tafel abstand" aria-labelledby="h-ks">
-      <h2 id="h-ks">Simulator</h2>
-      <div class="ks-leiste">
+      <h2 id="h-ks">Funktionsplan-Editor und Simulator</h2>
+      <div id="ks-app" class="ed-app">
+      <section id="ks-zeichnen" aria-label="Zeichenfläche">
+      <div class="ed-leiste" id="ks-leiste1">
         <label>Beispiel <select id="beispiel" data-nicht-merken></select></label>
-        <button type="button" class="knopf" id="laden">Laden</button>
+        <button type="button" id="laden">Laden</button>
+        <span class="gruppe-k">
+          <button type="button" id="ks-zurueck" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>
+          <button type="button" id="ks-vor" title="Wiederholen (Strg+Y)" aria-label="Wiederholen">↷</button>
+        </span>
+        <span class="gruppe-k">
+          <button type="button" id="ks-zoom-minus" aria-label="Verkleinern">−</button>
+          <button type="button" id="ks-zoom-plus" aria-label="Vergrößern">+</button>
+          <button type="button" id="ks-einpassen" title="Alles einpassen">Einpassen</button>
+          <button type="button" id="ks-anordnen" title="Blöcke automatisch nach Signalfluss anordnen">Anordnen</button>
+        </span>
         <span class="uhrzeit" id="uhr">06:25</span>
         <label>Uhr <select id="tempo" data-nicht-merken><option value="1">Echtzeit</option><option value="60" selected>1 min/s</option><option value="600">10 min/s</option></select></label>
+        <button type="button" id="teilen">Link kopieren</button>
+        <span id="teilenMeldung" class="hilfe" role="status"></span>
       </div>
       <p class="hilfe" id="beispielText"></p>
-      <div class="fup-rahmen"><canvas id="fup" role="img" aria-label="Funktionsplan: Eingänge links, Funktionsblöcke in der Mitte, Ausgänge rechts; grüne Linien führen Signal 1"></canvas></div>
-      <p class="hilfe">Grün = Signal 1. Kreis am Eingang = negiert. Eingänge links antippen schaltet sie (Taster: halten).</p>
+      <div class="ed-arbeit" id="ks-arbeit">
+        <div class="ed-palette" id="ks-palette" aria-label="Bausteine">
+          <h3>Bausteine</h3>
+          <div id="ks-kacheln" class="ed-gruppen"></div>
+        </div>
+        <div class="ed-flaeche" id="ks-flaeche">
+          <canvas id="fup" tabindex="0" role="img" aria-label="Funktionsplan: Eingänge links, Funktionsblöcke in der Mitte, Ausgänge rechts; grüne Linien führen Signal 1. Blöcke lassen sich verschieben und verbinden."></canvas>
+        </div>
+        <div class="ed-eigen" id="ks-eigen" aria-live="polite"></div>
+      </div>
+      </section>
+      <p class="ed-meldung" id="meldung" role="status"></p>
+      </div>
       <h3 class="zwischen">Eingänge</h3>
       <div class="io" id="eingaenge"></div>
       <h3 class="zwischen">Ausgänge</h3>
       <div class="io" id="ausgaenge"></div>
-      <h3 class="zwischen">Programm: Blöcke</h3>
-      <div id="bloecke"></div>
-      <div class="ks-leiste">
-        <select id="neuTyp" aria-label="Art des neuen Blocks" data-nicht-merken></select>
-        <button type="button" class="knopf" id="neu">+ Block</button>
-        <button type="button" class="knopf-leise" id="teilen">Link kopieren</button>
-        <span id="teilenMeldung" class="hilfe" role="status"></span>
-      </div>
-      <p class="meldung-ks" id="meldung" role="status"></p>
+      <details class="abstand-klein">
+        <summary>Programm als Liste (auch per Tastatur bearbeitbar)</summary>
+        <div id="bloecke"></div>
+        <div class="ks-leiste">
+          <select id="neuTyp" aria-label="Art des neuen Blocks" data-nicht-merken></select>
+          <button type="button" class="knopf" id="neu">+ Block</button>
+        </div>
+      </details>
     </section>
 
     <section class="tafel abstand formelsammlung" id="ks-wissen" aria-labelledby="h-ks-wissen">
@@ -230,6 +261,7 @@
         const t = TYP[bl.typ], x = { typ: bl.typ, ein: [], par: {} };
         for (let i = 0; i < t.ein.length; i++) x.ein.push(verb((bl.ein || [])[i]));
         (t.par || []).forEach(function (pa) { const w = Number((bl.par || {})[pa[0]]); x.par[pa[0]] = isFinite(w) ? Math.max(pa[3], Math.min(pa[4], w)) : pa[5]; });
+        if (Array.isArray(bl.xy) && bl.xy.length === 2 && isFinite(bl.xy[0]) && isFinite(bl.xy[1]) && typeof bl.xy[0] === 'number' && typeof bl.xy[1] === 'number') x.xy = [Math.max(0, Math.min(3000, Math.round(bl.xy[0]))), Math.max(0, Math.min(3000, Math.round(bl.xy[1])))];
         o.bl.push(x);
       });
       for (let i = 0; i < N_Q; i++) o.q.push(verb(p.q[i]));
@@ -298,57 +330,82 @@
       for (let i = 0; i < N_Q; i++) Q[i] = P.q[i] && P.q[i][0] !== '' ? signal(P.q[i], false) : false;
     }
 
-    // ---------- Funktionsplan zeichnen ----------
-    const cv = $('fup'), cx = cv.getContext('2d');
-    let L = null, W = 600, H = 400, ZIELE = [];
+    // ---------- Funktionsplan: Anordnung ----------
+    const cv = $('fup');
+    let L = null, ZIEHT = null, SEL = null;
     const F = function (n) { return Thema.farbe(n); };
+    let cx = cv.getContext('2d');
     function TX(t, x, y, a, g, fett, farbe) { cx.font = (fett ? '700 ' : '') + g + 'px ' + (F('--technik') || 'sans-serif'); cx.textAlign = a || 'left'; cx.textBaseline = 'middle'; cx.fillStyle = farbe || F('--text'); cx.fillText(t, x, y); }
-    const BW = 100, COL = 150, IX = 8, IW = 104, ZE = 30;
+    const BW = 100, COL = 150, IX = 8, IW = 104, ZE = 30, QW = 100, RASTER = 10;
     function hoehe(bl) { return 30 + 18 * Math.max(1, TYP[bl.typ].ein.length) + ((TYP[bl.typ].par || []).length ? 14 : 0); }
-    function layout() {
-      const tiefe = [];
+    function autoPos() {
+      const tiefe = [], spY = {}, pos = [];
       P.bl.forEach(function (bl, i) {
         let d = 1;
         bl.ein.forEach(function (v) { const m = /^B(\d+)$/.exec(v[0]); if (m && +m[1] - 1 < i) d = Math.max(d, tiefe[+m[1] - 1] + 1); });
         tiefe.push(d);
       });
-      const maxD = tiefe.length ? Math.max.apply(null, tiefe) : 0;
-      const spY = {}, pos = [];
-      P.bl.forEach(function (bl, i) { const d = tiefe[i], y = spY[d] || 26; pos.push({ x: IX + IW + 36 + (d - 1) * COL, y: y, h: hoehe(bl) }); spY[d] = y + hoehe(bl) + 22; });
-      const qx = IX + IW + 36 + maxD * COL + 20;
+      P.bl.forEach(function (bl, i) { const d = tiefe[i], y = spY[d] || 26; pos.push([IX + IW + 36 + (d - 1) * COL, y]); spY[d] = y + hoehe(bl) + 22; });
+      return pos;
+    }
+    function layout() {
+      const auto = autoPos();
+      const pos = P.bl.map(function (bl, i) { const xy = bl.xy || auto[i]; return { x: xy[0], y: xy[1], h: hoehe(bl) }; });
+      let rechts = IX + IW + 36 + COL, unten = 0;
+      pos.forEach(function (p) { rechts = Math.max(rechts, p.x + BW + 30); unten = Math.max(unten, p.y + p.h); });
       const ein = []; for (let i = 0; i < N_IN; i++) ein.push({ x: IX, y: 26 + i * ZE }); ein.push({ x: IX, y: 26 + N_IN * ZE + 10 });
-      const qs = []; for (let i = 0; i < N_Q; i++) qs.push({ x: qx, y: 40 + i * 50 });
-      const breit = qx + 120;
-      const unten = Math.max(ein[N_IN].y + 40, qs[N_Q - 1].y + 40, Math.max.apply(null, [0].concat(Object.keys(spY).map(function (k) { return spY[k]; }))) + 10);
-      W = Math.max(breit, cv.parentNode.clientWidth - 2); H = unten + 30;
-      const d = Math.min(2, window.devicePixelRatio || 1);
-      cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * d); cv.height = Math.round(H * d); cx.setTransform(d, 0, 0, d, 0, 0);
-      L = { pos: pos, ein: ein, qs: qs, unten: unten };
+      const qx = rechts + 30, qs = []; for (let i = 0; i < N_Q; i++) qs.push({ x: qx, y: 40 + i * 50 });
+      unten = Math.max(unten, ein[N_IN].y + 20, qs[N_Q - 1].y + 20);
+      L = { pos: pos, ein: ein, qs: qs, unten: unten, rechts: qx + QW };
     }
     function quellPunkt(q) {
-      if (q[0] === 'I') { const e = L.ein[+q.slice(1) - 1]; return [e.x + IW, e.y]; }
+      if (q[0] === 'I') { const e = L.ein[+q.slice(1) - 1]; return e ? [e.x + IW, e.y] : null; }
       if (q === 'AI1') { const e = L.ein[N_IN]; return [e.x + IW, e.y]; }
-      if (q[0] === 'Q') { const e = L.qs[+q.slice(1) - 1]; return [e.x + 100, e.y]; }
-      if (q[0] === 'B') { const p = L.pos[+q.slice(1) - 1]; return p ? [p.x + BW + (TYP[P.bl[+q.slice(1) - 1].typ].negAus ? 8 : 0), p.y + 24] : null; }
+      if (q[0] === 'Q') { const e = L.qs[+q.slice(1) - 1]; return e ? [e.x + QW, e.y] : null; }
+      if (q[0] === 'B') { const p = L.pos[+q.slice(1) - 1]; return p ? [p.x + BW + 14, p.y + 24] : null; }
       return null;
     }
-    function zeichnen() {
-      if (!L) layout();
-      cx.clearRect(0, 0, W, H); ZIELE = [];
-      const grau = F('--leise'), text = F('--text');
+    // Anschlüsse: Ausgänge (Quellen) und Eingänge (Ziele) in Weltkoordinaten
+    function quellen() {
+      const l = [];
+      for (let i = 0; i < N_IN; i++) l.push(['I' + (i + 1), L.ein[i].x + IW, L.ein[i].y]);
+      l.push(['AI1', L.ein[N_IN].x + IW, L.ein[N_IN].y]);
+      P.bl.forEach(function (bl, i) { const p = L.pos[i]; l.push(['B' + (i + 1), p.x + BW + 14, p.y + 24]); });
+      return l;
+    }
+    function ziele() {
+      const l = [];
+      P.bl.forEach(function (bl, i) { const p = L.pos[i]; TYP[bl.typ].ein.forEach(function (n, k) { l.push([{ b: i, k: k }, p.x - 6, p.y + 24 + k * 18]); }); });
+      L.qs.forEach(function (q, i) { l.push([{ q: i }, q.x - 6, q.y]); });
+      return l;
+    }
+    const verbindung = function (z) { return z.q !== undefined ? P.q[z.q] : P.bl[z.b].ein[z.k]; };
+    function naechster(liste, w, r) { let best = null, bd = r; liste.forEach(function (x) { const d = Math.hypot(x[1] - w[0], x[2] - w[1]); if (d < bd) { bd = d; best = x; } }); return best; }
+    const radius = function () { return Math.max(9, 14 / A.s()); };
+
+    // ---------- Funktionsplan zeichnen ----------
+    function zeichnen(c) {
+      cx = c; if (!L) layout();
+      const grau = F('--leise'), text = F('--text'), akzent = F('--akzent');
+      // Raster
+      cx.fillStyle = F('--linie');
+      for (let x = 0; x <= L.rechts + 40; x += 30) for (let y = 0; y <= L.unten + 60; y += 30) cx.fillRect(x - 0.6, y - 0.6, 1.2, 1.2);
       // Leitungen
       let rueck = 0;
-      const leitung = function (q, ziel, k) {
-        if (!q || q[0] === '' || q[0] === 'hi' || q[0] === 'lo') return;
+      const versteckt = ZIEHT && ZIEHT.art === 'draht' && ZIEHT.ziel ? ZIEHT.ziel : null;
+      const gleich = function (a, b2) { return a && b2 && a.b === b2.b && a.k === b2.k && a.q === b2.q; };
+      const leitung = function (q, ziel, k, z) {
+        if (!q || q[0] === '' || q[0] === 'hi' || q[0] === 'lo' || gleich(z, versteckt)) return;
         const a = quellPunkt(q[0]); if (!a) return;
         let w = quelle(q[0]); if (typeof w === 'number') w = w > 0;
-        cx.strokeStyle = w ? GRUEN : grau; cx.lineWidth = w ? 2.4 : 1.4; cx.beginPath(); cx.moveTo(a[0], a[1]);
-        if (ziel[0] > a[0] + 10) { const mx = ziel[0] - 14 - (k % 4) * 4; cx.lineTo(mx, a[1]); cx.lineTo(mx, ziel[1]); }
-        else { const y = L.unten + 6 + (rueck++ % 5) * 4; cx.lineTo(a[0] + 10, a[1]); cx.lineTo(a[0] + 10, y); cx.lineTo(ziel[0] - 16, y); cx.lineTo(ziel[0] - 16, ziel[1]); }
+        const gewaehlt = SEL && SEL.art === 'pin' && gleich(SEL.z, z);
+        cx.strokeStyle = gewaehlt ? akzent : w ? GRUEN : grau; cx.lineWidth = gewaehlt ? 3 : w ? 2.4 : 1.4; cx.beginPath(); cx.moveTo(a[0], a[1]);
+        if (ziel[0] > a[0] + 10) { const mx = ziel[0] - 14 - (k % 4) * 4; cx.lineTo(Math.max(a[0] + 4, mx), a[1]); cx.lineTo(Math.max(a[0] + 4, mx), ziel[1]); }
+        else { const y = L.unten + 16 + (rueck++ % 5) * 5; cx.lineTo(a[0] + 10, a[1]); cx.lineTo(a[0] + 10, y); cx.lineTo(ziel[0] - 16, y); cx.lineTo(ziel[0] - 16, ziel[1]); }
         cx.lineTo(ziel[0], ziel[1]); cx.stroke();
       };
-      P.bl.forEach(function (bl, i) { const p = L.pos[i]; bl.ein.forEach(function (v, k) { leitung(v, [p.x - (v[1] ? 8 : 0), p.y + 24 + k * 18], k + i); }); });
-      P.q.forEach(function (v, i) { const q = L.qs[i]; leitung(v, [q.x - (v[1] ? 8 : 0), q.y], i); });
+      P.bl.forEach(function (bl, i) { const p = L.pos[i]; bl.ein.forEach(function (v, k) { leitung(v, [p.x - (v[1] ? 8 : 0), p.y + 24 + k * 18], k + i, { b: i, k: k }); }); });
+      P.q.forEach(function (v, i) { const q = L.qs[i]; leitung(v, [q.x - (v[1] ? 8 : 0), q.y], i, { q: i }); });
       // Eingänge
       P.ein.forEach(function (e, i) {
         const p = L.ein[i], s = eingang(i);
@@ -356,24 +413,30 @@
         cx.fillRect(p.x, p.y - 11, IW, 22); cx.strokeRect(p.x, p.y - 11, IW, 22);
         TX('I' + (i + 1), p.x + 4, p.y, 'left', 10, true, s ? GRUEN : grau);
         TX(e.name.slice(0, 11) + (e.kontakt === 'O' ? ' ⊘' : ''), p.x + 22, p.y, 'left', 10, false, text);
-        ZIELE.push([p.x, p.y - 11, IW, 22, i]);
+        anschluss(p.x + IW, p.y, s ? GRUEN : grau);
       });
       const pa = L.ein[N_IN];
-      cx.fillStyle = F('--flaeche'); cx.strokeStyle = TUERKIS; cx.fillRect(pa.x, pa.y - 11, IW, 22); cx.strokeRect(pa.x, pa.y - 11, IW, 22);
+      cx.fillStyle = F('--flaeche'); cx.strokeStyle = TUERKIS; cx.lineWidth = 1.5; cx.fillRect(pa.x, pa.y - 11, IW, 22); cx.strokeRect(pa.x, pa.y - 11, IW, 22);
       TX('AI1 ' + zahl(AI, 1) + ' V', pa.x + 4, pa.y, 'left', 10, true, TUERKIS);
+      anschluss(pa.x + IW, pa.y, TUERKIS);
       // Blöcke
       P.bl.forEach(function (bl, i) {
-        const p = L.pos[i], ty = TYP[bl.typ], an = AUS[i];
+        const p = L.pos[i], ty = TYP[bl.typ], an = AUS[i], gew = SEL && (SEL.art === 'b' && SEL.i === i || SEL.art === 'pin' && SEL.z.b === i);
+        if (gew) { cx.fillStyle = 'rgba(0,0,0,0)'; cx.strokeStyle = akzent; cx.lineWidth = 2; cx.setLineDash([5, 4]); cx.strokeRect(p.x - 12, p.y - 16, BW + 30, p.h + 22); cx.setLineDash([]); }
         cx.fillStyle = F('--flaeche'); cx.strokeStyle = an ? GRUEN : text; cx.lineWidth = an ? 2.4 : 1.6;
         cx.fillRect(p.x, p.y, BW, p.h); cx.strokeRect(p.x, p.y, BW, p.h);
-        TX('B' + (i + 1), p.x + 3, p.y - 7, 'left', 10, true, grau);
+        TX('B' + (i + 1), p.x + 3, p.y - 7, 'left', 10, true, gew ? akzent : grau);
         TX(ty.sym, p.x + BW / 2 + 8, p.y + 14, 'center', 13, true, an ? GRUEN : text);
         ty.ein.forEach(function (n, k) {
           const y = p.y + 24 + k * 18; TX(n, p.x + 4, y, 'left', 9, false, grau);
+          const pinGew = SEL && SEL.art === 'pin' && SEL.z.b === i && SEL.z.k === k;
           if (bl.ein[k] && bl.ein[k][1]) { cx.strokeStyle = text; cx.lineWidth = 1.4; cx.beginPath(); cx.arc(p.x - 4, y, 4, 0, 2 * Math.PI); cx.fillStyle = F('--flaeche'); cx.fill(); cx.stroke(); }
+          else if (!bl.ein[k] || bl.ein[k][0] === '') { cx.strokeStyle = grau; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(p.x - 8, y); cx.lineTo(p.x, y); cx.stroke(); }
+          if (pinGew) { cx.strokeStyle = akzent; cx.lineWidth = 2; cx.beginPath(); cx.arc(p.x - 6, y, 7, 0, 2 * Math.PI); cx.stroke(); }
         });
         if (ty.negAus) { cx.strokeStyle = text; cx.lineWidth = 1.4; cx.beginPath(); cx.arc(p.x + BW + 4, p.y + 24, 4, 0, 2 * Math.PI); cx.fillStyle = F('--flaeche'); cx.fill(); cx.stroke(); }
         cx.strokeStyle = an ? GRUEN : grau; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(p.x + BW + (ty.negAus ? 8 : 0), p.y + 24); cx.lineTo(p.x + BW + 14, p.y + 24); cx.stroke();
+        anschluss(p.x + BW + 14, p.y + 24, an ? GRUEN : grau);
         const zu = ZU[i];
         let info = '';
         if (bl.typ === 'EV' || bl.typ === 'AV' || bl.typ === 'WISCH' || bl.typ === 'TREPPE') { info = 'T=' + zahl(bl.par.T, 1) + ' s'; if (zu && zu.lauf) info += ' · ' + zahl(Math.max(0, (bl.typ === 'EV' ? (zeit - zu.t0) : bl.par.T * 1000 - (zeit - zu.t0))) / 1000, 1); }
@@ -382,27 +445,189 @@
         else if (bl.typ === 'UHR') info = hhmm(bl.par.EIN) + '–' + hhmm(bl.par.AUS);
         else if (bl.typ === 'SCHW') info = '>' + zahl(bl.par.EIN, 1) + ' <' + zahl(bl.par.AUS, 1) + ' V';
         if (info) TX(info, p.x + BW / 2, p.y + p.h - 8, 'center', 9.5, false, TUERKIS);
-        ZIELE.push([p.x, p.y, BW, p.h, 'B' + i]);
       });
       // Ausgänge
       P.aus.forEach(function (a, i) {
-        const q = L.qs[i], s = Q[i];
+        const q = L.qs[i], s = Q[i], gew = SEL && (SEL.art === 'q' && SEL.i === i || SEL.art === 'pin' && SEL.z.q === i);
         if (P.q[i] && P.q[i][1]) { cx.strokeStyle = text; cx.lineWidth = 1.4; cx.beginPath(); cx.arc(q.x - 4, q.y, 4, 0, 2 * Math.PI); cx.fillStyle = F('--flaeche'); cx.fill(); cx.stroke(); }
-        cx.fillStyle = s ? 'rgba(245,159,0,.25)' : F('--flaeche'); cx.strokeStyle = s ? '#F59F00' : grau; cx.lineWidth = s ? 2.4 : 1.5;
-        cx.fillRect(q.x, q.y - 13, 100, 26); cx.strokeRect(q.x, q.y - 13, 100, 26);
+        cx.fillStyle = s ? 'rgba(245,159,0,.25)' : F('--flaeche'); cx.strokeStyle = gew ? akzent : s ? '#F59F00' : grau; cx.lineWidth = gew || s ? 2.4 : 1.5;
+        cx.fillRect(q.x, q.y - 13, QW, 26); cx.strokeRect(q.x, q.y - 13, QW, 26);
         TX('Q' + (i + 1), q.x + 4, q.y, 'left', 10, true, s ? '#E67700' : grau); TX(a.name.slice(0, 10), q.x + 24, q.y, 'left', 10, false, text);
       });
+      // Draht beim Ziehen
+      if (ZIEHT && ZIEHT.art === 'draht' && ZIEHT.bis) {
+        const a = ZIEHT.quelle ? quellPunkt(ZIEHT.quelle) : ZIEHT.zielPunkt;
+        if (a) {
+          cx.strokeStyle = akzent; cx.lineWidth = 2; cx.setLineDash([6, 4]); cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(ZIEHT.bis[0], ZIEHT.bis[1]); cx.stroke(); cx.setLineDash([]);
+          if (ZIEHT.treffer) { cx.strokeStyle = akzent; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(ZIEHT.treffer[1], ZIEHT.treffer[2], 8, 0, 2 * Math.PI); cx.stroke(); }
+        }
+      }
     }
+    function anschluss(x, y, f) { cx.fillStyle = f; cx.beginPath(); cx.arc(x, y, 3.2, 0, 2 * Math.PI); cx.fill(); }
     const hhmm = function (m) { m = ((Math.floor(m) % 1440) + 1440) % 1440; return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2); };
-    cv.addEventListener('pointerdown', function (e) {
-      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-      ZIELE.forEach(function (z) {
-        if (x < z[0] || x > z[0] + z[2] || y < z[1] || y > z[1] + z[3]) return;
-        if (typeof z[4] === 'number') { druck(z[4], true); if (P.ein[z[4]].art === 'taster') { const los = function () { druck(z[4], false); window.removeEventListener('pointerup', los); }; window.addEventListener('pointerup', los); } }
-        else { const zeile = $('bl-' + z[4].slice(1)); if (zeile) { zeile.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); zeile.style.outline = '2px solid ' + TUERKIS; setTimeout(function () { zeile.style.outline = ''; }, 1200); } }
-      });
+    const A = Editor.ansicht({ cv: cv, zeichne: zeichnen, rahmen: function () { if (!L) layout(); return [0, 0, L.rechts + 10, L.unten + 50]; }, min: 0.35, max: 2.5 });
+
+    // ---------- Zeichenfläche bedienen ----------
+    function trefferBlock(w) { for (let i = P.bl.length - 1; i >= 0; i--) { const p = L.pos[i]; if (w[0] >= p.x && w[0] <= p.x + BW && w[1] >= p.y - 14 && w[1] <= p.y + p.h) return i; } return -1; }
+    function trefferEin(w) { for (let i = 0; i < N_IN; i++) { const p = L.ein[i]; if (w[0] >= p.x && w[0] <= p.x + IW - 8 && Math.abs(w[1] - p.y) <= 11) return i; } return -1; }
+    function trefferQ(w) { for (let i = 0; i < N_Q; i++) { const q = L.qs[i]; if (w[0] >= q.x && w[0] <= q.x + QW && Math.abs(w[1] - q.y) <= 13) return i; } return -1; }
+    function waehlen(s) { SEL = s; eigenAufbauen(); A.neu(); }
+    function positionenFestlegen() { P.bl.forEach(function (bl, i) { if (!bl.xy) bl.xy = [L.pos[i].x, L.pos[i].y]; }); }
+    const einrasten = function (v) { return Math.max(0, Math.min(3000, Math.round(v / RASTER) * RASTER)); };
+    cv.addEventListener('pointerdown', function (ev) {
+      if (ev.button || A.gesten()) { ZIEHT = null; return; }
+      cv.focus({ preventScroll: true });
+      const w = A.welt(ev), r = radius();
+      const qu = naechster(quellen(), w, r), zi = naechster(ziele(), w, r);
+      let z = null;
+      if (zi && (!qu || Math.hypot(zi[1] - w[0], zi[2] - w[1]) <= Math.hypot(qu[1] - w[0], qu[2] - w[1]))) {
+        const v = verbindung(zi[0]);
+        if (v[0] !== '' && quellPunkt(v[0])) z = { art: 'draht', quelle: v[0], neg: v[1], ziel: zi[0], start: w };
+        else z = { art: 'draht', quelle: null, zielPunkt: [zi[1], zi[2]], ziel: zi[0], start: w, leer: true };
+      } else if (qu) z = { art: 'draht', quelle: qu[0], start: w };
+      else {
+        const bi = trefferBlock(w);
+        if (bi >= 0) z = { art: 'block', i: bi, start: w, dx: w[0] - L.pos[bi].x, dy: w[1] - L.pos[bi].y };
+        else {
+          const ei = trefferEin(w);
+          if (ei >= 0) { druck(ei, true); if (P.ein[ei].art === 'taster') { const los = function () { druck(ei, false); window.removeEventListener('pointerup', los); window.removeEventListener('pointercancel', los); }; window.addEventListener('pointerup', los); window.addEventListener('pointercancel', los); } return; }
+          const qi = trefferQ(w);
+          if (qi >= 0) return waehlen({ art: 'q', i: qi });
+          z = { art: 'pan', x: ev.clientX, y: ev.clientY, start: w };
+        }
+      }
+      ZIEHT = z; z.bewegt = false;
+      try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* egal */ }
     });
+    cv.addEventListener('pointermove', function (ev) {
+      if (!ZIEHT) return;
+      if (A.gesten()) { ZIEHT = null; A.neu(); return; }
+      const w = A.welt(ev);
+      if (!ZIEHT.bewegt && Math.hypot(w[0] - ZIEHT.start[0], w[1] - ZIEHT.start[1]) * A.s() < 5) return;
+      if (!ZIEHT.bewegt && ZIEHT.art === 'block') positionenFestlegen();
+      ZIEHT.bewegt = true;
+      if (ZIEHT.art === 'pan') { A.verschiebe(ev.clientX - ZIEHT.x, ev.clientY - ZIEHT.y); ZIEHT.x = ev.clientX; ZIEHT.y = ev.clientY; return; }
+      if (ZIEHT.art === 'block') { const bl = P.bl[ZIEHT.i]; bl.xy = [einrasten(w[0] - ZIEHT.dx), einrasten(w[1] - ZIEHT.dy)]; layout(); A.neu(); return; }
+      ZIEHT.bis = w;
+      ZIEHT.treffer = ZIEHT.quelle ? naechster(ziele(), w, radius() + 4) : naechster(quellen(), w, radius() + 4);
+      A.neu();
+    });
+    function ziehenEnde(ev, abbruch) {
+      const z = ZIEHT; ZIEHT = null; if (!z) return;
+      if (abbruch) { layout(); A.neu(); return; }
+      if (z.art === 'pan') { if (!z.bewegt) waehlen(null); return; }
+      if (z.art === 'block') { if (z.bewegt) { aenderung(); meldung('B' + (z.i + 1) + ' verschoben.'); } waehlen({ art: 'b', i: z.i }); return; }
+      // Draht
+      if (!z.bewegt) { if (z.ziel) waehlen({ art: 'pin', z: z.ziel }); else A.neu(); return; }
+      if (z.quelle && z.treffer) {
+        const v = verbindung(z.treffer[0]), ty = z.treffer[0].b !== undefined ? TYP[P.bl[z.treffer[0].b].typ] : null;
+        if (ty && ty.analog && z.quelle !== 'AI1') { meldung('Der Analogschwellwert braucht den Analogeingang AI1.', true); A.neu(); return; }
+        if (z.ziel && !(z.ziel.b === z.treffer[0].b && z.ziel.k === z.treffer[0].k && z.ziel.q === z.treffer[0].q)) { const alt = verbindung(z.ziel); alt[0] = ''; alt[1] = false; }
+        v[0] = z.quelle; if (!z.ziel) v[1] = false; else v[1] = z.neg;
+        aenderung(true); waehlen({ art: 'pin', z: z.treffer[0] }); meldung('Verbunden: ' + z.quelle + ' → ' + zielName(z.treffer[0]) + '.');
+      } else if (!z.quelle && z.treffer) {
+        const ty = z.ziel.b !== undefined ? TYP[P.bl[z.ziel.b].typ] : null;
+        if (ty && ty.analog && z.treffer[0] !== 'AI1') { meldung('Der Analogschwellwert braucht den Analogeingang AI1.', true); A.neu(); return; }
+        const v = verbindung(z.ziel); v[0] = z.treffer[0]; v[1] = false;
+        aenderung(true); waehlen({ art: 'pin', z: z.ziel }); meldung('Verbunden: ' + z.treffer[0] + ' → ' + zielName(z.ziel) + '.');
+      } else if (z.ziel && z.quelle) {
+        const v = verbindung(z.ziel); v[0] = ''; v[1] = false; aenderung(true); waehlen(null); meldung('Verbindung gelöst.');
+      } else A.neu();
+    }
+    cv.addEventListener('pointerup', function (ev) { ziehenEnde(ev, false); });
+    cv.addEventListener('pointercancel', function (ev) { ziehenEnde(ev, true); });
+    function zielName(z) { return z.q !== undefined ? 'Q' + (z.q + 1) : 'B' + (z.b + 1) + '.' + TYP[P.bl[z.b].typ].ein[z.k]; }
     function druck(i, an) { if (P.ein[i].art === 'taster') betaetigt[i] = an; else if (an) betaetigt[i] = !betaetigt[i]; ioZeigen(); }
+    // Tastatur auf der Zeichenfläche
+    cv.addEventListener('keydown', function (ev) {
+      if (!SEL) return;
+      const pf = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+      if (pf && SEL.art === 'b') { ev.preventDefault(); positionenFestlegen(); const bl = P.bl[SEL.i]; bl.xy = [einrasten(bl.xy[0] + pf[0] * RASTER), einrasten(bl.xy[1] + pf[1] * RASTER)]; aenderung(); A.neu(); }
+      else if ((ev.key === 'n' || ev.key === 'N') && SEL.art === 'pin') { ev.preventDefault(); const v = verbindung(SEL.z); v[1] = !v[1]; aenderung(); }
+    });
+    function auswahlLoeschen() {
+      if (!SEL) return false;
+      if (SEL.art === 'b') { loeschen(SEL.i); return true; }
+      if (SEL.art === 'pin') { const v = verbindung(SEL.z); if (v[0] === '') return false; v[0] = ''; v[1] = false; aenderung(true); meldung('Verbindung gelöst.'); return true; }
+      return false;
+    }
+
+    // ---------- Bausteine (Palette) ----------
+    const GRUPPEN = [['Logik', ['UND', 'ODER', 'NICHT', 'NAND', 'NOR', 'XOR']], ['Zeit', ['EV', 'AV', 'WISCH', 'TREPPE', 'TAKT', 'UHR']], ['Speicher und Zähler', ['FLANKE', 'SR', 'STROM', 'ZAEHL']], ['Analog', ['SCHW']]];
+    function blockHinzu(typ, w) {
+      if (P.bl.length >= MAX_BL) { meldung('Höchstens ' + MAX_BL + ' Blöcke.', true); return; }
+      positionenFestlegen();
+      const bl = neuerBlock(typ);
+      let x = einrasten(w[0] - BW / 2), y = einrasten(w[1] - 20);
+      for (let n = 0; n < 30 && P.bl.some(function (b2) { return b2.xy && Math.abs(b2.xy[0] - x) < 20 && Math.abs(b2.xy[1] - y) < 20; }); n++) { x += 20; y += 20; }
+      bl.xy = [Math.max(IX + IW + 20, x), Math.max(10, y)];
+      P.bl.push(bl); aenderung(true); waehlen({ art: 'b', i: P.bl.length - 1 });
+      meldung(TYP[typ].name + ' als B' + P.bl.length + ' eingefügt. Ausgang (Punkt rechts) auf einen Eingang ziehen, um zu verbinden.');
+    }
+    GRUPPEN.forEach(function (g) {
+      const d = kn('div', 'ed-gruppe'); d.append(kn('h4', '', g[0]));
+      const k = kn('div', 'ed-kacheln');
+      g[1].forEach(function (t) {
+        const b2 = kn('button', 'ed-kachel'); b2.type = 'button'; b2.setAttribute('data-name', TYP[t].name);
+        b2.title = TYP[t].name + ' – antippen fügt ein, ziehen legt ab'; b2.append(kn('b', '', TYP[t].sym), kn('span', '', TYP[t].name));
+        b2.addEventListener('click', function () { if (b2.getAttribute('data-gezogen')) return; blockHinzu(t, A.mitte()); });
+        Editor.palettenZiehen(b2, cv, function (ev) { blockHinzu(t, A.welt(ev)); });
+        k.append(b2);
+      });
+      d.append(k); $('ks-kacheln').append(d);
+    });
+
+    // ---------- Eigenschaften ----------
+    function eigenAufbauen() {
+      const z = $('ks-eigen'); z.textContent = '';
+      if (SEL && SEL.art === 'b' && !P.bl[SEL.i]) SEL = null;
+      if (SEL && SEL.art === 'pin' && SEL.z.b !== undefined && !P.bl[SEL.z.b]) SEL = null;
+      if (!SEL) {
+        z.append(kn('h3', '', 'So geht’s'));
+        const ul = kn('ul', 'ed-tipps');
+        ['Baustein links antippen oder auf die Fläche ziehen.', 'Punkt am Ausgang (rechts) auf einen Eingang (links am Block) ziehen: verbinden.', 'Leitung am Eingang greifen und wegziehen: lösen oder umstecken.', 'Eingang antippen, dann „negieren“ (oder Taste N).', 'Block antippen: Eigenschaften; Entf löscht; Pfeiltasten verschieben.', 'Eingänge I1 … I8 links antippen schaltet sie (Taster: halten).', 'Leere Fläche ziehen verschiebt die Ansicht, zwei Finger oder Strg+Mausrad zoomen.', 'Strg+Z / Strg+Y: rückgängig / wiederholen.'].forEach(function (t) { ul.append(kn('li', '', t)); });
+        z.append(ul); return;
+      }
+      const opt = quellOptionen();
+      if (SEL.art === 'q' || (SEL.art === 'pin' && SEL.z.q !== undefined)) {
+        const i = SEL.art === 'q' ? SEL.i : SEL.z.q, a = P.aus[i], v = P.q[i];
+        z.append(kn('h3', '', 'Ausgang Q' + (i + 1)));
+        const l = kn('label', '', 'Name'), n = kn('input'); n.type = 'text'; n.value = a.name; n.maxLength = 16; n.setAttribute('data-nicht-merken', '');
+        n.addEventListener('change', function () { if (NAME_RE.test(n.value)) { a.name = n.value; aenderung(); } else { n.value = a.name; meldung('Namen: 1–16 Buchstaben, Ziffern oder _.', true); } });
+        l.append(n); z.append(l);
+        z.append(einZeile('Quelle', v, opt, 'Q' + (i + 1)));
+        return;
+      }
+      const i = SEL.art === 'b' ? SEL.i : SEL.z.b, bl = P.bl[i], ty = TYP[bl.typ];
+      z.append(kn('h3', '', 'B' + (i + 1) + ' · ' + ty.name));
+      const la = kn('label', '', 'Art'); la.append(auswahl(TYPEN.map(function (t) { return [t, TYP[t].name]; }), bl.typ, 'Art von B' + (i + 1), function (t) { const xy = bl.xy; P.bl[i] = neuerBlock(t, bl.ein); if (xy) P.bl[i].xy = xy; aenderung(true); }));
+      z.append(la);
+      if (ty.ein.length) z.append(kn('h4', '', 'Eingänge'));
+      ty.ein.forEach(function (n, k) {
+        const zl = einZeile(n, bl.ein[k], ty.analog ? [['', '– offen –'], ['AI1', 'AI1 Analog']] : opt, 'B' + (i + 1) + ' Eingang ' + n);
+        if (SEL.art === 'pin' && SEL.z.k === k) zl.style.outline = '2px solid ' + F('--akzent');
+        z.append(zl);
+      });
+      (ty.par || []).forEach(function (pa) {
+        const l = kn('label', '', pa[1] + (pa[2] && pa[2] !== 'Uhr' ? ' in ' + pa[2] : ''));
+        const inp = kn('input', 'par'); inp.setAttribute('data-nicht-merken', '');
+        if (pa[2] === 'Uhr') { inp.type = 'time'; inp.value = hhmm(bl.par[pa[0]]); inp.addEventListener('change', function () { if (/^\d\d:\d\d$/.test(inp.value)) { bl.par[pa[0]] = (+inp.value.slice(0, 2)) * 60 + (+inp.value.slice(3)); aenderung(); } }); }
+        else { inp.inputMode = 'decimal'; inp.value = String(bl.par[pa[0]]).replace('.', ','); inp.addEventListener('change', function () { const w = parseFloat(inp.value.replace(',', '.')); bl.par[pa[0]] = isFinite(w) ? Math.max(pa[3], Math.min(pa[4], w)) : pa[5]; inp.value = String(bl.par[pa[0]]).replace('.', ','); aenderung(); }); }
+        l.append(inp); z.append(l);
+      });
+      const r = kn('div', 'knopfreihe');
+      const kd = kn('button', 'ed-knopf', 'Duplizieren'); kd.type = 'button';
+      kd.addEventListener('click', function () { if (P.bl.length >= MAX_BL) return meldung('Höchstens ' + MAX_BL + ' Blöcke.', true); positionenFestlegen(); const c = JSON.parse(JSON.stringify(bl)); c.xy = [einrasten(bl.xy[0] + 30), einrasten(bl.xy[1] + 30)]; P.bl.push(c); aenderung(true); waehlen({ art: 'b', i: P.bl.length - 1 }); });
+      const kl = kn('button', 'ed-knopf', 'Löschen'); kl.type = 'button'; kl.addEventListener('click', function () { loeschen(i); });
+      r.append(kd, kl); z.append(r);
+    }
+    function einZeile(name, v, opt, lab) {
+      const zl = kn('div', 'ein-zeile'); zl.append(kn('small', '', name));
+      const nb = kn('button', 'neg' + (v[1] ? ' an' : ''), '¬'); nb.type = 'button'; nb.title = 'negieren (N)'; nb.setAttribute('aria-label', lab + ' negieren'); nb.setAttribute('aria-pressed', v[1] ? 'true' : 'false');
+      nb.addEventListener('click', function () { v[1] = !v[1]; aenderung(); });
+      zl.append(nb, auswahl(opt, v[0], lab, function (x) { v[0] = x; aenderung(true); }));
+      return zl;
+    }
 
     // ---------- Bedienung: Ein- und Ausgänge ----------
     function quellOptionen() {
@@ -463,7 +688,7 @@
       const opt = quellOptionen();
       P.bl.forEach(function (bl, i) {
         const ty = TYP[bl.typ], r = kn('div', 'bl-zeile'); r.id = 'bl-' + i;
-        r.append(kn('b', '', 'B' + (i + 1)), auswahl(TYPEN.map(function (t) { return [t, TYP[t].name]; }), bl.typ, 'Art von B' + (i + 1), function (t) { P.bl[i] = neuerBlock(t, bl.ein); aenderung(true); }));
+        r.append(kn('b', '', 'B' + (i + 1)), auswahl(TYPEN.map(function (t) { return [t, TYP[t].name]; }), bl.typ, 'Art von B' + (i + 1), function (t) { const xy = bl.xy; P.bl[i] = neuerBlock(t, bl.ein); if (xy) P.bl[i].xy = xy; aenderung(true); }));
         ty.ein.forEach(function (n, k) {
           const v = bl.ein[k], e = kn('span', 'ein'); e.append(kn('small', '', n));
           e.append(negKnopf(v, 'B' + (i + 1) + ' Eingang ' + n, aenderung), auswahl(ty.analog ? [['', '– offen –'], ['AI1', 'AI1 Analog']] : opt, v[0], 'B' + (i + 1) + ' Eingang ' + n, function (x) { v[0] = x; aenderung(true); }));
@@ -488,21 +713,22 @@
     }
     function loeschen(i) {
       const n = i + 1, um = function (v) { const m = /^B(\d+)$/.exec(v[0]); if (!m) return; if (+m[1] === n) { v[0] = ''; v[1] = false; } else if (+m[1] > n) v[0] = 'B' + (+m[1] - 1); };
-      P.bl.splice(i, 1);
+      P.bl.splice(i, 1); SEL = null;
       P.bl.forEach(function (bl) { bl.ein.forEach(um); }); P.q.forEach(um);
       aenderung(true);
     }
     TYPEN.forEach(function (t) { const o = kn('option', '', TYP[t].name); o.value = t; $('neuTyp').append(o); });
-    $('neu').addEventListener('click', function () { if (P.bl.length >= MAX_BL) return meldung('Höchstens ' + MAX_BL + ' Blöcke.', true); P.bl.push(neuerBlock($('neuTyp').value)); aenderung(true); const z = $('bl-' + (P.bl.length - 1)); if (z) z.scrollIntoView({ block: 'nearest' }); });
-    function meldung(t, schlecht) { $('meldung').textContent = t; $('meldung').className = 'meldung-ks ' + (schlecht ? 'schlecht' : 'gut'); }
-    function aenderung(struktur) {
-      if (struktur) { while (ZU.length < P.bl.length) { ZU.push({ v: false, t0: 0, n: 0, lauf: false, q: false }); AUS.push(false); } ZU.length = P.bl.length; AUS.length = P.bl.length; }
-      speichern(); layout(); bloeckeAufbauen(); ioAufbauen();
-    }
+    $('neu').addEventListener('click', function () { blockHinzu($('neuTyp').value, A.mitte()); const z = $('bl-' + (P.bl.length - 1)); if (z) z.scrollIntoView({ block: 'nearest' }); });
+    let meldUhr = 0;
+    function meldung(t, schlecht) { $('meldung').textContent = t; $('meldung').className = 'ed-meldung ' + (schlecht ? 'schlecht' : 'gut'); clearTimeout(meldUhr); meldUhr = setTimeout(function () { $('meldung').textContent = ''; }, 6000); }
+    function zustandAnpassen() { while (ZU.length < P.bl.length) { ZU.push({ v: false, t0: 0, n: 0, lauf: false, q: false }); AUS.push(false); } ZU.length = P.bl.length; AUS.length = P.bl.length; }
+    function anzeigen() { zustandAnpassen(); layout(); bloeckeAufbauen(); ioAufbauen(); eigenAufbauen(); A.neu(); }
+    let V = null;
+    function aenderung() { speichern(); anzeigen(); if (V) V.merke(); }
 
     // ---------- Beispiele ----------
     BEISPIELE.forEach(function (x) { const o = kn('option', '', x[1]); o.value = x[0]; $('beispiel').append(o); });
-    function laden(p) { P = p; zustandNeu(); $('beispiel').value = P.bsp; const x = BSP[P.bsp]; $('beispielText').textContent = x ? x[2] : ''; layout(); bloeckeAufbauen(); ioAufbauen(); }
+    function laden(p) { P = p; zustandNeu(); SEL = null; $('beispiel').value = P.bsp; const x = BSP[P.bsp]; $('beispielText').textContent = x ? x[2] : ''; anzeigen(); A.passen(); A.neu(); if (V) V.merke(); }
     // Beispiel wechseln: sofort bei der Auswahl; „Laden“ lädt das gewählte Beispiel neu
     function beispielWechseln() {
       const k = $('beispiel').value; if (!BSP[k]) return;
@@ -512,12 +738,11 @@
     $('laden').addEventListener('click', beispielWechseln);
 
     // ---------- Schleife ----------
-    let letzt = performance.now(), rest = 0, breite = 0, anzeige = 0;
+    let letzt = performance.now(), rest = 0, anzeige = 0;
     function schleife(t) {
       const dt = Math.min(0.2, (t - letzt) / 1000); letzt = t; rest += dt * 1000;
       while (rest >= 10) { rest -= 10; zeit += 10; minute += 10 / 60000 * (+$('tempo').value); zyklus(); }
-      if (cv.parentNode.clientWidth !== breite) { breite = cv.parentNode.clientWidth; layout(); }
-      zeichnen();
+      A.neu();
       if (t - anzeige > 150) { anzeige = t; ioZeigen(); $('uhr').textContent = hhmm(minute); }
       requestAnimationFrame(schleife);
     }
@@ -530,7 +755,17 @@
       laden(p); speichernJetzt(); meldung('Vorheriges Programm wiederhergestellt.');
     }, 'Programmversion');
 
-    laden(P);
+    // ---------- Rückgängig, Ansicht, Vollbild ----------
+    V = Editor.verlauf({ holen: function () { return JSON.stringify(P); }, setzen: function (t) { const p = pruefen(JSON.parse(t)); if (!p) return; P = p; SEL = null; speichern(); anzeigen(); }, zurueck: $('ks-zurueck'), vor: $('ks-vor') });
+    Editor.tasten($('ks-app'), { zurueck: V.zurueck, vor: V.vor, loeschen: auswahlLoeschen, esc: function () { if (SEL) waehlen(null); } });
+    $('ks-zoom-minus').addEventListener('click', function () { A.zoom(1 / 1.25); });
+    $('ks-zoom-plus').addEventListener('click', function () { A.zoom(1.25); });
+    $('ks-einpassen').addEventListener('click', function () { A.passen(); A.neu(); });
+    $('ks-anordnen').addEventListener('click', function () { P.bl.forEach(function (bl) { delete bl.xy; }); aenderung(); A.passen(); A.neu(); meldung('Blöcke nach Signalfluss angeordnet.'); });
+    const leiste1 = $('ks-leiste1');
+    Vollbild.einrichten({ app: $('ks-app'), zeichnen: $('ks-zeichnen'), leisten: [leiste1], arbeit: $('ks-arbeit'), palette: $('ks-palette'), eigen: $('ks-eigen'), flaeche: $('ks-flaeche'), meldung: $('meldung'), knopfIn: leiste1, zoom: { minus: 'ks-zoom-minus', plus: 'ks-zoom-plus', passen: 'ks-einpassen' }, paletteName: 'Bausteine', schluessel: 'kleinsteuerung-vollbild', passenNachWechsel: true });
+
+    laden(P); V.neu();
     Array.prototype.forEach.call(document.querySelectorAll('#ks-wissen [data-tex]'), function (el) { Formel.setze(el, el.getAttribute('data-tex'), true); });
     requestAnimationFrame(schleife);
     Teilen.lesen('plan').then(function (roh) {
