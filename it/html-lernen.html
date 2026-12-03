@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HTML lernen: Kurs mit Code-Editor und Live-Vorschau – Formeln &amp; Rechner</title>
+  <meta name="description" content="HTML Schritt für Schritt lernen: 14 Lektionen von der ersten Überschrift bis zur eigenen Seite – Grundgerüst, Text, Listen, Links, Bilder, Semantik, Tabellen und Formulare. Mit echtem Code-Editor, Live-Vorschau und automatischer Prüfung, alles lokal im Browser.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <link rel="stylesheet" href="../assets/editor.css">
+  <link rel="stylesheet" href="../assets/codeeditor.css">
+  <link rel="stylesheet" href="../assets/webkurs.css">
+  <script src="../assets/basis.js"></script>
+  <script src="../assets/codeeditor.js"></script>
+  <script src="../assets/websprachen.js"></script>
+  <script src="../assets/webvorschau.js"></script>
+  <script src="../assets/webkurs.js"></script>
+  <style>
+    .spick { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 10px; }
+    .spick section { border: 1px solid var(--linie); border-radius: var(--rund); padding: 8px 12px; background: var(--flaeche2); min-width: 0; }
+    .spick h3 { margin: 0 0 4px; font-size: 1rem; }
+    .spick dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; font-size: .9rem; }
+    .spick dt { font-family: var(--zahl); color: var(--akzent); }
+    .spick dd { margin: 0; }
+  </style>
+</head>
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite">
+    <section class="held">
+      <h1><span class="unterstrichen">HTML lernen</span></h1>
+      <p>HTML beschreibt Inhalt und Aufbau jeder Website. In 14 Lektionen schreibst du echten Code in einem richtigen Editor, siehst sofort das Ergebnis und bekommst bei jeder Aufgabe eine automatische Prüfung. Dein Fortschritt bleibt auf diesem Gerät gespeichert. Danach geht es mit <a data-ziel="css-lernen.html">CSS</a> und <a data-ziel="js-lernen.html">JavaScript</a> weiter – oder frei in der <a href="web-werkstatt.html">Web-Werkstatt</a>.</p>
+    </section>
+
+    <section class="tafel" aria-labelledby="h-kurs">
+      <h2 id="h-kurs">Kurs</h2>
+      <div id="kurs"></div>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-spick">
+      <h2 id="h-spick">Spickzettel</h2>
+      <div class="spick" id="spick"></div>
+    </section>
+
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div class="faq">
+        <details><summary>Brauche ich ein Programm?</summary><p>Nein. Editor und Vorschau laufen hier im Browser. Für eigene Projekte reicht später jeder Texteditor und ein Browser – oder die Web-Werkstatt dieser Sammlung.</p></details>
+        <details><summary>Ist HTML eine Programmiersprache?</summary><p>Nein, eine Auszeichnungssprache: Sie sagt, was etwas ist (Überschrift, Liste, Link), nicht wie gerechnet wird. Aussehen kommt mit CSS, Verhalten mit JavaScript.</p></details>
+        <details><summary>Wie wird geprüft?</summary><p>Nach jeder Änderung lädt die Vorschau neu und kleine Tests schauen in die fertige Seite, z. B. ob es genau eine h1 gibt oder jedes Bild einen alt-Text hat. Mit „Prüfen“ siehst du, was noch fehlt.</p></details>
+        <details><summary>Wo werden meine Lösungen gespeichert?</summary><p>Nur im Speicher deines Browsers. „In der Web-Werkstatt weiterbauen“ übernimmt den Code einer Lektion als eigenes Projekt.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+  <script>
+  (function () {
+    'use strict';
+    const KOPF = function (titel) { return '<!DOCTYPE html>\n<html lang="de">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>' + titel + '<\/title>\n<\/head>\n<body>\n'; };
+    const FUSS = '<\/body>\n<\/html>\n';
+    const BILD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100"><rect width="160" height="100" fill="#cfe6f5"/><circle cx="125" cy="25" r="14" fill="#f5c542"/><path d="M0 100 55 40l30 32 20-20 55 48z" fill="#3c8d5a"/><\/svg>\n';
+    const L = [
+      { id: 'h1', kapitel: '1 · Erste Schritte', titel: 'Die erste Überschrift',
+        text: 'HTML besteht aus **Elementen**. Ein Element hat meist ein Start-Tag, Inhalt und ein End-Tag: `<h1>Hallo<\/h1>`. Das End-Tag hat einen Schrägstrich.\n\n`h1` ist die Hauptüberschrift einer Seite. Es gibt sie in sechs Stufen von `h1` bis `h6`.',
+        aufgabe: 'Schreibe eine Überschrift `h1` mit dem Text `Hallo Welt`.',
+        dateien: { 'index.html': '<!\-\- Schreibe hier deine Überschrift -->\n' },
+        tests: [['Es gibt eine h1', 'return !!$("h1") || "Keine <h1> gefunden – Start-Tag <h1> und End-Tag <\/h1> nicht vergessen.";'], ['Die h1 lautet „Hallo Welt“', 'return /^hallo welt!?$/i.test(txt($("h1"))) || "Der Text in der h1 ist „" + txt($("h1")) + "“.";']],
+        tipp: '`<h1>Hallo Welt<\/h1>` – Tags in spitzen Klammern, das End-Tag mit `/`.', loesung: { 'index.html': '<h1>Hallo Welt<\/h1>\n' } },
+      { id: 'p', kapitel: '1 · Erste Schritte', titel: 'Absätze',
+        text: 'Fließtext gehört in Absätze: `<p>…<\/p>`. Zeilenumbrüche und mehrere Leerzeichen im Code ignoriert der Browser – er setzt alles in eine Zeile, bis ein neues Element beginnt.\n\nEin erzwungener Zeilenumbruch innerhalb eines Absatzes ist `<br>`. Er hat kein End-Tag (ein **leeres Element**).',
+        aufgabe: 'Schreibe unter die Überschrift **zwei Absätze** über dich oder ein Hobby. Im zweiten Absatz soll ein `<br>` vorkommen.',
+        dateien: { 'index.html': '<h1>Über mich<\/h1>\n\n' },
+        tests: [['Mindestens zwei Absätze', 'return $$("p").length >= 2 || "Gefunden: " + $$("p").length + " Absatz/Absätze.";'], ['Die Absätze haben Text', 'return $$("p").every(function (p) { return txt(p).length > 3; }) || "Ein Absatz ist leer.";'], ['Ein <br> im Text', 'return !!$("p br") || "Kein <br> innerhalb eines Absatzes.";']],
+        tipp: 'Zwei Blöcke `<p>…<\/p>` hintereinander; im zweiten z. B. `Zeile eins<br>Zeile zwei`.', loesung: { 'index.html': '<h1>Über mich<\/h1>\n\n<p>Ich lerne gerade HTML.<\/p>\n<p>Am Wochenende fahre ich Rad.<br>Unter der Woche programmiere ich.<\/p>\n' } },
+      { id: 'geruest', kapitel: '1 · Erste Schritte', titel: 'Das Grundgerüst',
+        text: 'Jede echte HTML-Datei hat ein festes Gerüst:\n\n- `<!DOCTYPE html>` sagt: modernes HTML\n- `<html lang="de">` umschließt alles und nennt die Sprache\n- `<head>` enthält Infos über die Seite: Zeichensatz, Titel im Browser-Tab, Viewport für Handys\n- `<body>` enthält alles Sichtbare\n\nOhne `<meta name="viewport" …>` zeigt ein Handy die Seite winzig verkleinert.',
+        aufgabe: 'Ergänze das Gerüst: Sprache `de`, `<meta charset="utf-8">`, den Viewport und einen Titel `Mein Steckbrief`. Die Überschrift gehört in den body.',
+        dateien: { 'index.html': '<!DOCTYPE html>\n<html>\n<head>\n\n<\/head>\n<body>\n  <h1>Steckbrief<\/h1>\n<\/body>\n<\/html>\n' },
+        tests: [['Sprache ist Deutsch', 'return document.documentElement.lang === "de" || "lang-Attribut am <html> fehlt oder ist nicht „de“.";'], ['Zeichensatz utf-8', 'return !!document.querySelector("meta[charset]") && /utf-?8/i.test(document.querySelector("meta[charset]").getAttribute("charset")) || "<meta charset=\\"utf-8\\"> fehlt.";'], ['Viewport für Handys', 'var m = $("meta[name=viewport]"); return !!m && /width=device-width/.test(m.content) || "<meta name=\\"viewport\\" content=\\"width=device-width, initial-scale=1\\"> fehlt.";'], ['Titel „Mein Steckbrief“', 'return document.title.trim() === "Mein Steckbrief" || "Der Titel ist „" + document.title + "“.";']],
+        tipp: 'Alles außer der Überschrift kommt in den `<head>`: `<meta charset="utf-8">`, `<meta name="viewport" content="width=device-width, initial-scale=1">` und `<title>Mein Steckbrief<\/title>`.',
+        loesung: { 'index.html': KOPF('Mein Steckbrief') + '  <h1>Steckbrief<\/h1>\n' + FUSS } },
+      { id: 'ueberschriften', kapitel: '2 · Text', titel: 'Überschriften gliedern',
+        text: 'Überschriften bilden das Inhaltsverzeichnis einer Seite – für Suchmaschinen und Screenreader. Regel: **genau eine** `h1`, darunter `h2` für Abschnitte, `h3` für Unterabschnitte. Keine Stufe überspringen (nicht von h1 direkt zu h3).',
+        aufgabe: 'Gliedere die Rezeptseite: Titel als `h1`, „Zutaten“ und „Zubereitung“ als `h2`, „Teig“ und „Belag“ unter Zubereitung als `h3`.',
+        dateien: { 'index.html': KOPF('Rezept') + '  Pizza Margherita\n  Zutaten\n  <p>Mehl, Wasser, Hefe, Tomaten, Mozzarella<\/p>\n  Zubereitung\n  Teig\n  <p>Alles verkneten und eine Stunde gehen lassen.<\/p>\n  Belag\n  <p>Tomaten verteilen, Käse darauf, 10 Minuten backen.<\/p>\n' + FUSS },
+        tests: [['Genau eine h1', 'return $$("h1").length === 1 || "Es gibt " + $$("h1").length + " h1-Überschriften.";'], ['Zwei h2: Zutaten und Zubereitung', 'var t = $$("h2").map(txt).join("|").toLowerCase(); return /zutaten/.test(t) && /zubereitung/.test(t) || "h2 gefunden: " + (t || "keine");'], ['Teig und Belag als h3', 'var t = $$("h3").map(txt).join("|").toLowerCase(); return /teig/.test(t) && /belag/.test(t) || "h3 gefunden: " + (t || "keine");'], ['Keine Stufe übersprungen', 'var hs = $$("h1,h2,h3,h4,h5,h6"), alt = 0; for (var i = 0; i < hs.length; i++) { var n = +hs[i].tagName[1]; if (n > alt + 1) return "Von h" + alt + " direkt zu h" + n + " gesprungen."; alt = n; } return true;']],
+        tipp: 'Jede Zeile ohne Tag bekommt eins: `<h1>Pizza Margherita<\/h1>`, `<h2>Zutaten<\/h2>`, … `<h3>Teig<\/h3>`.',
+        loesung: { 'index.html': KOPF('Rezept') + '  <h1>Pizza Margherita<\/h1>\n  <h2>Zutaten<\/h2>\n  <p>Mehl, Wasser, Hefe, Tomaten, Mozzarella<\/p>\n  <h2>Zubereitung<\/h2>\n  <h3>Teig<\/h3>\n  <p>Alles verkneten und eine Stunde gehen lassen.<\/p>\n  <h3>Belag<\/h3>\n  <p>Tomaten verteilen, Käse darauf, 10 Minuten backen.<\/p>\n' + FUSS } },
+      { id: 'betonen', kapitel: '2 · Text', titel: 'Betonen und auszeichnen',
+        text: 'Wichtiges wird mit `<strong>` ausgezeichnet (fett), Betonung mit `<em>` (kursiv). Für Code gibt es `<code>`, für Tastenkürzel `<kbd>`.\n\nDiese Elemente stehen **innerhalb** eines Absatzes – sie sind Inline-Elemente und erzeugen keine neue Zeile.',
+        aufgabe: 'Zeichne im Text „Nicht ins Wasser greifen“ mit `strong` aus, das Wort „vorher“ mit `em` und `Strg+C` mit `kbd`.',
+        dateien: { 'index.html': KOPF('Sicherheit') + '  <h1>Sicherheitshinweise<\/h1>\n  <p>Gerät vorher vom Netz trennen. Nicht ins Wasser greifen, solange der Stecker steckt.<\/p>\n  <p>Kopieren mit Strg+C.<\/p>\n' + FUSS },
+        tests: [['strong um „Nicht ins Wasser greifen“', 'return $$("strong").some(function (e) { return /nicht ins wasser greifen/i.test(txt(e)); }) || "Kein <strong> mit diesem Text.";'], ['em um „vorher“', 'return $$("em").some(function (e) { return /^vorher$/i.test(txt(e)); }) || "Kein <em> genau um „vorher“.";'], ['kbd um „Strg+C“', 'return $$("kbd").some(function (e) { return /strg\\s*\\+\\s*c/i.test(txt(e)); }) || "Kein <kbd> mit Strg+C.";'], ['Alles bleibt in Absätzen', 'return $$("strong,em,kbd").every(function (e) { return e.closest("p"); }) || "Die Auszeichnungen gehören in die <p>.";']],
+        tipp: '`<p>Gerät <em>vorher<\/em> vom Netz trennen. <strong>Nicht ins Wasser greifen<\/strong>, …<\/p>`',
+        loesung: { 'index.html': KOPF('Sicherheit') + '  <h1>Sicherheitshinweise<\/h1>\n  <p>Gerät <em>vorher<\/em> vom Netz trennen. <strong>Nicht ins Wasser greifen<\/strong>, solange der Stecker steckt.<\/p>\n  <p>Kopieren mit <kbd>Strg+C<\/kbd>.<\/p>\n' + FUSS } },
+      { id: 'listen', kapitel: '2 · Text', titel: 'Listen',
+        text: 'Aufzählungen: `<ul>` (ungeordnet, Punkte) oder `<ol>` (nummeriert). Jeder Eintrag ist ein `<li>`. Listen lassen sich verschachteln: Eine neue `ul` steht **in** einem `li`.',
+        aufgabe: 'Mache aus der Einkaufsliste eine `ul` mit mindestens 3 Einträgen und aus der Anleitung eine `ol` mit 3 Schritten. Bonus für später: verschachtele eine Unterliste.',
+        dateien: { 'index.html': KOPF('Listen') + '  <h1>Einkauf<\/h1>\n  Brot\n  Milch\n  Äpfel\n  <h2>Anleitung<\/h2>\n  Stecker ziehen\n  Abdeckung öffnen\n  Sicherung tauschen\n' + FUSS },
+        tests: [['Eine ul mit mindestens 3 li', 'return $$("ul").some(function (u) { return u.querySelectorAll(":scope > li").length >= 3; }) || "Keine <ul> mit drei <li> gefunden.";'], ['Eine ol mit 3 Schritten', 'return $$("ol").some(function (u) { return u.querySelectorAll(":scope > li").length >= 3; }) || "Keine <ol> mit drei <li> gefunden.";'], ['li stehen nur in Listen', 'return $$("li").every(function (l) { return /^(UL|OL|MENU)$/.test(l.parentElement.tagName); }) || "Ein <li> steht außerhalb einer Liste.";']],
+        tipp: '`<ul>\n  <li>Brot<\/li>\n  …\n<\/ul>` und genauso `<ol>`.',
+        loesung: { 'index.html': KOPF('Listen') + '  <h1>Einkauf<\/h1>\n  <ul>\n    <li>Brot<\/li>\n    <li>Milch<\/li>\n    <li>Äpfel<\/li>\n  <\/ul>\n  <h2>Anleitung<\/h2>\n  <ol>\n    <li>Stecker ziehen<\/li>\n    <li>Abdeckung öffnen<\/li>\n    <li>Sicherung tauschen<\/li>\n  <\/ol>\n' + FUSS } },
+      { id: 'links', kapitel: '3 · Links und Bilder', titel: 'Links',
+        text: 'Ein Link: `<a href=\"ziel">Linktext<\/a>`. Das Ziel kann sein:\n\n- eine andere Datei: `href=\"kontakt.html"`\n- eine Stelle auf der Seite: `href=\"#unten"` springt zum Element mit `id="unten"`\n- eine Adresse im Netz: `href=\"https://…"`\n- eine E-Mail: `href=\"mailto:name@example.org"`\n\nDer Linktext soll sagen, wohin es geht – nicht „hier klicken“.',
+        aufgabe: 'Verlinke im Menü „Kontakt“ auf die Datei `kontakt.html` und „Nach unten“ auf den Abschnitt mit der `id="unten"` (die id musst du noch vergeben). Teste den Link in der Vorschau.',
+        dateien: { 'index.html': KOPF('Start') + '  <nav>Kontakt · Nach unten<\/nav>\n  <h1>Startseite<\/h1>\n  <p style="height: 600px">Viel Inhalt …<\/p>\n  <h2>Ganz unten<\/h2>\n' + FUSS, 'kontakt.html': KOPF('Kontakt') + '  <h1>Kontakt<\/h1>\n  <p><a href=\"index.html">Zurück zur Startseite<\/a><\/p>\n' + FUSS },
+        offen: ['index.html', 'kontakt.html'],
+        tests: [['Link auf kontakt.html', 'return $$("a").some(function (a) { return a.getAttribute("href") === "kontakt.html" && /kontakt/i.test(txt(a)); }) || "Kein Link <a href=\\"kontakt.html\\">Kontakt<\/a>.";'], ['Element mit id="unten"', 'return !!document.getElementById("unten") || "Kein Element mit id=\\"unten\\".";'], ['Link auf #unten', 'return $$("a").some(function (a) { return a.getAttribute("href") === "#unten"; }) || "Kein Link mit href=\\"#unten\\".";']],
+        tipp: '`<a href=\"kontakt.html">Kontakt<\/a>` und `<h2 id="unten">Ganz unten<\/h2>`.',
+        loesung: { 'index.html': KOPF('Start') + '  <nav><a href=\"kontakt.html">Kontakt<\/a> · <a href=\"#unten">Nach unten<\/a><\/nav>\n  <h1>Startseite<\/h1>\n  <p style="height: 600px">Viel Inhalt …<\/p>\n  <h2 id="unten">Ganz unten<\/h2>\n' + FUSS } },
+      { id: 'bilder', kapitel: '3 · Links und Bilder', titel: 'Bilder',
+        text: 'Bilder sind leere Elemente: `<img src=\"bild.svg" alt="Beschreibung">`. Der **alt-Text** ist Pflicht: Screenreader lesen ihn vor, und er erscheint, wenn das Bild fehlt. Reine Schmuckbilder bekommen `alt=""`.\n\nMit Bildunterschrift: `<figure>` um Bild und `<figcaption>`. Breite und Höhe (`width`, `height`) verhindern, dass die Seite beim Laden springt.',
+        aufgabe: 'Binde `landschaft.svg` mit sinnvollem alt-Text ein, gib `width="320"` und `height="200"` an und setze eine Bildunterschrift mit `figure` und `figcaption`.',
+        dateien: { 'index.html': KOPF('Urlaub') + '  <h1>Mein Urlaub<\/h1>\n\n' + FUSS, 'landschaft.svg': BILD },
+        offen: ['index.html'],
+        tests: [['Bild landschaft.svg eingebunden', 'var i = $("img"); return !!i && /landschaft\\.svg$/.test(quelle(i)) || "Kein <img src=\\"landschaft.svg\\">.";'], ['Das Bild lädt', 'var i = $("img"); return !!i && i.complete && i.naturalWidth > 0 || "Das Bild lädt nicht – Dateiname richtig geschrieben?";'], ['Sinnvoller alt-Text', 'var i = $("img"); return !!i && (i.getAttribute("alt") || "").trim().length >= 5 || "alt-Text fehlt oder ist sehr kurz.";'], ['Breite und Höhe', 'var i = $("img"); return !!i && i.getAttribute("width") === "320" && i.getAttribute("height") === "200" || "width=\\"320\\" und height=\\"200\\" fehlen.";'], ['figure mit figcaption', 'return !!$("figure img") && !!$("figure figcaption") && txt($("figcaption")).length > 2 || "<figure> mit <img> und <figcaption> fehlt.";']],
+        tipp: '`<figure>\n  <img src=\"landschaft.svg" alt="Grüne Hügel unter blauem Himmel" width="320" height="200">\n  <figcaption>Blick vom Gipfel<\/figcaption>\n<\/figure>`',
+        loesung: { 'index.html': KOPF('Urlaub') + '  <h1>Mein Urlaub<\/h1>\n  <figure>\n    <img src=\"landschaft.svg" alt="Grüne Hügel und Sonne unter blauem Himmel" width="320" height="200">\n    <figcaption>Blick vom Gipfel am zweiten Tag<\/figcaption>\n  <\/figure>\n' + FUSS } },
+      { id: 'semantik', kapitel: '4 · Aufbau', titel: 'Semantische Bereiche',
+        text: 'Statt überall `<div>` zu schreiben, sagen **semantische Elemente**, was ein Bereich ist:\n\n- `<header>` Kopf mit Logo und Titel\n- `<nav>` Hauptmenü\n- `<main>` der eigentliche Inhalt (einmal je Seite)\n- `<section>` thematischer Abschnitt mit Überschrift, `<article>` eigenständiger Beitrag\n- `<aside>` Randinfo, `<footer>` Fußzeile\n\nScreenreader springen so direkt zum Inhalt, Suchmaschinen verstehen die Seite besser.',
+        aufgabe: 'Ersetze die `div`s durch passende Elemente: Kopf, Menü, Hauptinhalt mit zwei `section`s und Fußzeile.',
+        dateien: { 'index.html': KOPF('Elektro Muster') + '  <div class="kopf">\n    <h1>Elektro Muster<\/h1>\n    <div class="menue"><a href=\"#leistungen">Leistungen<\/a> <a href=\"#team">Team<\/a><\/div>\n  <\/div>\n  <div class="inhalt">\n    <div id="leistungen"><h2>Leistungen<\/h2><p>Installation, PV, Smart Home.<\/p><\/div>\n    <div id="team"><h2>Team<\/h2><p>12 Leute, 3 Azubis.<\/p><\/div>\n  <\/div>\n  <div class="fuss">© Elektro Muster<\/div>\n' + FUSS },
+        tests: [['header mit h1', 'return !!$("header h1") || "Kein <header> mit der <h1>.";'], ['nav mit den Links', 'return !!$("nav a") || "Kein <nav> mit Links.";'], ['Genau ein main', 'return $$("main").length === 1 || "Es gibt " + $$("main").length + " <main>.";'], ['Zwei section mit Überschrift', 'return $$("main section").filter(function (s) { return s.querySelector("h2"); }).length >= 2 || "Im <main> stehen keine zwei <section> mit <h2>.";'], ['footer', 'return !!$("footer") || "Kein <footer>.";'], ['Keine div mehr', 'return $$("body div").length === 0 || "Es gibt noch " + $$("body div").length + " <div>.";']],
+        tipp: '`<div class="kopf">` → `<header>`, `<div class="menue">` → `<nav>`, `<div class="inhalt">` → `<main>`, die beiden inneren → `<section id="…">`, Fuß → `<footer>`.',
+        loesung: { 'index.html': KOPF('Elektro Muster') + '  <header>\n    <h1>Elektro Muster<\/h1>\n    <nav><a href=\"#leistungen">Leistungen<\/a> <a href=\"#team">Team<\/a><\/nav>\n  <\/header>\n  <main>\n    <section id="leistungen"><h2>Leistungen<\/h2><p>Installation, PV, Smart Home.<\/p><\/section>\n    <section id="team"><h2>Team<\/h2><p>12 Leute, 3 Azubis.<\/p><\/section>\n  <\/main>\n  <footer>© Elektro Muster<\/footer>\n' + FUSS } },
+      { id: 'tabelle', kapitel: '4 · Aufbau', titel: 'Tabellen',
+        text: 'Tabellen sind für **tabellarische Daten**, nicht für das Layout. Aufbau:\n\n- `<table>` außen, `<caption>` als Titel\n- `<thead>` mit einer Zeile `<tr>` aus Kopfzellen `<th>`\n- `<tbody>` mit Zeilen `<tr>` aus Zellen `<td>`\n\nKopfzellen `th` sagen Screenreadern, wozu eine Zelle gehört.',
+        aufgabe: 'Baue eine Tabelle „Leitungsquerschnitte“ mit den Spalten Querschnitt, Strom und Absicherung und mindestens 3 Datenzeilen (z. B. 1,5 mm² · 16 A · B16).',
+        dateien: { 'index.html': KOPF('Tabelle') + '  <h1>Leitungen<\/h1>\n\n' + FUSS },
+        tests: [['table mit caption', 'return !!$("table caption") && txt($("caption")).length > 3 || "<table> mit <caption> fehlt.";'], ['Kopfzeile mit 3 th', 'return !!$("thead tr") && $$("thead th").length >= 3 || "<thead> mit drei <th> fehlt.";'], ['Mindestens 3 Datenzeilen', 'return $$("tbody tr").length >= 3 || "Im <tbody> stehen " + $$("tbody tr").length + " Zeilen.";'], ['Jede Zeile hat gleich viele Zellen', 'var n = $$("thead th").length; return $$("tbody tr").every(function (r) { return r.children.length === n; }) || "Nicht jede Zeile hat " + n + " Zellen.";']],
+        tipp: '`<table>\n  <caption>Leitungsquerschnitte<\/caption>\n  <thead><tr><th>Querschnitt<\/th><th>Strom<\/th><th>Absicherung<\/th><\/tr><\/thead>\n  <tbody>\n    <tr><td>1,5 mm²<\/td><td>16 A<\/td><td>B16<\/td><\/tr>\n    …`',
+        loesung: { 'index.html': KOPF('Tabelle') + '  <h1>Leitungen<\/h1>\n  <table>\n    <caption>Leitungsquerschnitte<\/caption>\n    <thead><tr><th>Querschnitt<\/th><th>Strom<\/th><th>Absicherung<\/th><\/tr><\/thead>\n    <tbody>\n      <tr><td>1,5 mm²<\/td><td>16 A<\/td><td>B16<\/td><\/tr>\n      <tr><td>2,5 mm²<\/td><td>20 A<\/td><td>B20<\/td><\/tr>\n      <tr><td>4 mm²<\/td><td>25 A<\/td><td>B25<\/td><\/tr>\n    <\/tbody>\n  <\/table>\n' + FUSS } },
+      { id: 'formular', kapitel: '5 · Formulare', titel: 'Ein Formular',
+        text: 'Formulare sammeln Eingaben: `<form>` außen, darin Felder und ein Absendeknopf.\n\n- `<label for="mail">E-Mail<\/label> <input id="mail" type="email">` – das `for` verbindet Beschriftung und Feld (antippbar, für Screenreader)\n- `type` bestimmt das Feld: `text`, `email`, `number`, `date`, `password`\n- `required` macht ein Feld zur Pflicht, `name` ist der Name beim Absenden\n- `<button>Senden<\/button>` schickt ab\n\nIn der Vorschau zeigt die Konsole die abgeschickten Daten.',
+        aufgabe: 'Baue ein Anmeldeformular mit Name (Text, Pflicht), E-Mail (Pflicht) und Alter (Zahl von 14 bis 99). Jedes Feld braucht ein label. Schicke es in der Vorschau ab.',
+        dateien: { 'index.html': KOPF('Anmeldung') + '  <h1>Anmeldung<\/h1>\n  <form>\n\n  <\/form>\n' + FUSS },
+        tests: [['Name-Feld Pflicht', 'var i = $("form input[type=text], form input:not([type])"); return !!i && i.required || "Ein Textfeld mit required fehlt.";'], ['E-Mail-Feld Pflicht', 'var i = $("form input[type=email]"); return !!i && i.required || "<input type=\\"email\\" required> fehlt.";'], ['Alter 14 bis 99', 'var i = $("form input[type=number]"); return !!i && i.min === "14" && i.max === "99" || "<input type=\\"number\\" min=\\"14\\" max=\\"99\\"> fehlt.";'], ['Jedes Feld hat ein label', 'return $$("form input").every(function (i) { return i.labels && i.labels.length; }) || "Nicht jedes Feld hat ein verbundenes <label> (for und id gleich?).";'], ['Alle Felder haben name', 'return $$("form input").every(function (i) { return i.name; }) || "Ein Feld hat kein name-Attribut.";'], ['Absendeknopf', 'return !!$("form button, form input[type=submit]") || "Kein Knopf zum Absenden.";']],
+        tipp: '`<label for="name">Name<\/label>\n<input id="name" name="name" required>` – genauso mit `type="email"` und `type="number" min="14" max="99"`; zum Schluss `<button>Anmelden<\/button>`.',
+        loesung: { 'index.html': KOPF('Anmeldung') + '  <h1>Anmeldung<\/h1>\n  <form>\n    <p><label for="name">Name<\/label><br><input id="name" name="name" type="text" required><\/p>\n    <p><label for="mail">E-Mail<\/label><br><input id="mail" name="mail" type="email" required><\/p>\n    <p><label for="alter">Alter<\/label><br><input id="alter" name="alter" type="number" min="14" max="99"><\/p>\n    <button>Anmelden<\/button>\n  <\/form>\n' + FUSS } },
+      { id: 'auswahl', kapitel: '5 · Formulare', titel: 'Auswahl, Kästchen und Text',
+        text: 'Weitere Formularelemente:\n\n- Auswahlliste: `<select>` mit `<option>`-Einträgen\n- Ankreuzfeld: `<input type="checkbox">`, mehrere Optionen mit gleichem `name` als `radio` (nur eine wählbar)\n- Mehrzeiliger Text: `<textarea rows="4"><\/textarea>`\n- Gruppieren: `<fieldset>` mit `<legend>` als Überschrift',
+        aufgabe: 'Ergänze das Formular: eine Auswahl „Thema“ mit mindestens 3 Optionen, eine Gruppe (fieldset mit legend) aus zwei radio-Knöpfen „Rückruf ja/nein“, eine Textarea „Nachricht“ und eine Checkbox „Datenschutz gelesen“ (Pflicht). Alles mit label.',
+        dateien: { 'index.html': KOPF('Kontakt') + '  <h1>Kontakt<\/h1>\n  <form>\n\n    <button>Senden<\/button>\n  <\/form>\n' + FUSS },
+        tests: [['select mit 3 Optionen', 'return !!$("select") && $$("select option").length >= 3 || "<select> mit drei <option> fehlt.";'], ['fieldset mit legend und 2 radio', 'var f = $("fieldset"); return !!f && !!f.querySelector("legend") && f.querySelectorAll("input[type=radio]").length >= 2 || "<fieldset> mit <legend> und zwei radio fehlt.";'], ['radio mit gleichem name', 'var r = $$("input[type=radio]"); return r.length >= 2 && r.every(function (x) { return x.name && x.name === r[0].name; }) || "Die radio-Knöpfe brauchen denselben name.";'], ['textarea', 'return !!$("textarea") || "<textarea> fehlt.";'], ['Pflicht-Checkbox', 'var c = $("input[type=checkbox]"); return !!c && c.required || "<input type=\\"checkbox\\" required> fehlt.";'], ['Alles beschriftet', 'return $$("select, textarea, input").every(function (i) { return i.labels && i.labels.length; }) || "Ein Feld hat kein label.";']],
+        tipp: 'Bei radio und checkbox steht das Feld oft **im** label: `<label><input type="radio" name="rueckruf" value="ja"> ja<\/label>`.',
+        loesung: { 'index.html': KOPF('Kontakt') + '  <h1>Kontakt<\/h1>\n  <form>\n    <p><label for="thema">Thema<\/label>\n      <select id="thema" name="thema"><option>Angebot<\/option><option>Störung<\/option><option>Sonstiges<\/option><\/select><\/p>\n    <fieldset>\n      <legend>Rückruf gewünscht?<\/legend>\n      <label><input type="radio" name="rueckruf" value="ja"> ja<\/label>\n      <label><input type="radio" name="rueckruf" value="nein"> nein<\/label>\n    <\/fieldset>\n    <p><label for="nachricht">Nachricht<\/label><br><textarea id="nachricht" name="nachricht" rows="4"><\/textarea><\/p>\n    <p><label><input type="checkbox" name="datenschutz" required> Datenschutz gelesen<\/label><\/p>\n    <button>Senden<\/button>\n  <\/form>\n' + FUSS } },
+      { id: 'barrierefrei', kapitel: '6 · Abschluss', titel: 'Barrierefrei prüfen',
+        text: 'Barrierefreiheit beginnt im HTML:\n\n- jedes Bild hat `alt`\n- jedes Feld hat ein `label`\n- Knöpfe und Links haben verständlichen Text (nicht nur ein Symbol)\n- Sprache im `<html lang>`\n- echte Knöpfe `<button>` statt anklickbarer `div`\n\nDie Seite unten hat fünf Fehler. Finde und behebe sie.',
+        aufgabe: 'Behebe alle fünf Fehler, bis jeder Punkt grün ist.',
+        dateien: { 'index.html': '<!DOCTYPE html>\n<html>\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>Shop<\/title>\n<\/head>\n<body>\n  <h1>Lampen<\/h1>\n  <img src=\"lampe.svg" width="120" height="120">\n  <p>Suche: <input id="suche" type="search"><\/p>\n  <div class="knopf" onclick="alert(\'gekauft\')">Kaufen<\/div>\n  <p><a href=\"info.html">hier<\/a> gibt es Infos.<\/p>\n<\/body>\n<\/html>\n', 'lampe.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><path d="M20 10h20l8 22H12z" fill="#f5c542"/><rect x="27" y="32" width="6" height="20" fill="#555"/><\/svg>\n' },
+        offen: ['index.html'],
+        tests: [['Sprache angegeben', 'return !!document.documentElement.lang || "<html lang=\\"de\\"> fehlt.";'], ['Bild hat alt', 'return $$("img").every(function (i) { return i.hasAttribute("alt") && i.alt.trim(); }) || "Ein Bild hat keinen alt-Text.";'], ['Suchfeld hat label', 'var i = $("#suche"); return !!i && i.labels && i.labels.length > 0 || "Das Suchfeld braucht ein <label for=\\"suche\\">.";'], ['Echter Knopf statt div', 'return !$("div[onclick]") && $$("button").some(function (b) { return /kaufen/i.test(txt(b)); }) || "„Kaufen“ soll ein <button> sein.";'], ['Linktext sagt, wohin', 'return $$("a").every(function (a) { return !/^(hier|klick|mehr)$/i.test(txt(a)); }) || "Linktext „hier“ ist nicht verständlich.";']],
+        tipp: '`<html lang="de">`, `alt="Gelbe Tischlampe"`, `<label for="suche">Suche<\/label>`, `<button>Kaufen<\/button>`, `<a href=\"info.html">Infos zu den Lampen<\/a>`.',
+        loesung: { 'index.html': KOPF('Shop') + '  <h1>Lampen<\/h1>\n  <img src=\"lampe.svg" alt="Gelbe Tischlampe" width="120" height="120">\n  <p><label for="suche">Suche<\/label> <input id="suche" type="search"><\/p>\n  <button type="button" onclick="alert(\'gekauft\')">Kaufen<\/button>\n  <p><a href=\"info.html">Infos zu den Lampen<\/a><\/p>\n' + FUSS } },
+      { id: 'projekt', kapitel: '6 · Abschluss', titel: 'Projekt: dein Steckbrief',
+        text: 'Jetzt alles zusammen. Baue eine vollständige Seite über dich, ein Haustier oder ein Gerät deiner Wahl. Sie soll gültig, gut gegliedert und barrierefrei sein.\n\nWenn alles grün ist: „In der Web-Werkstatt weiterbauen“ und im CSS-Kurs schön machen.',
+        aufgabe: 'Pflicht: Grundgerüst mit lang, Viewport und Titel · header mit h1 · nav mit mindestens 2 Links auf Abschnitte · main mit mindestens 2 section (je h2) · ein Bild mit alt · eine Liste · eine Tabelle mit th · footer.',
+        dateien: { 'index.html': KOPF('Steckbrief') + '\n' + FUSS, 'foto.svg': BILD },
+        offen: ['index.html'],
+        tests: [['Grundgerüst vollständig', 'return !!(document.documentElement.lang && $("meta[name=viewport]") && document.title.trim()) || "lang, Viewport oder Titel fehlt.";'], ['header mit h1, genau eine h1', 'return !!$("header h1") && $$("h1").length === 1 || "Genau eine <h1> im <header>.";'], ['nav mit 2 Sprunglinks', 'var a = $$("nav a[href^=\'#\']"); return a.length >= 2 && a.every(function (x) { return document.getElementById(x.getAttribute("href").slice(1)); }) || "Im <nav> zwei Links auf vorhandene ids.";'], ['main mit 2 section und h2', 'return $$("main section").filter(function (s) { return s.querySelector("h2"); }).length >= 2 || "Zwei <section> mit <h2> im <main>.";'], ['Bild mit alt', 'return $$("img").length > 0 && $$("img").every(function (i) { return i.alt.trim(); }) || "Mindestens ein Bild, alle mit alt.";'], ['Liste und Tabelle mit th', 'return !!$("ul li, ol li") && !!$("table th") || "Liste oder Tabelle mit <th> fehlt.";'], ['footer', 'return !!$("footer") || "<footer> fehlt.";']],
+        tipp: 'Nimm die Lösungen der letzten Lektionen als Bausteine: Gerüst (3), Semantik (9), Bild (8), Tabelle (10).',
+        loesung: { 'index.html': KOPF('Steckbrief: Mia') + '  <header>\n    <h1>Mia Berger<\/h1>\n    <nav><a href=\"#ueber">Über mich<\/a> · <a href=\"#daten">Daten<\/a><\/nav>\n  <\/header>\n  <main>\n    <section id="ueber">\n      <h2>Über mich<\/h2>\n      <img src=\"foto.svg" alt="Berglandschaft aus meinem Urlaub" width="160" height="100">\n      <ul>\n        <li>Elektronikerin im 2. Lehrjahr<\/li>\n        <li>Mag Radfahren und Löten<\/li>\n      <\/ul>\n    <\/section>\n    <section id="daten">\n      <h2>Daten<\/h2>\n      <table>\n        <thead><tr><th>Was<\/th><th>Wert<\/th><\/tr><\/thead>\n        <tbody><tr><td>Wohnort<\/td><td>Kassel<\/td><\/tr><tr><td>Lieblingsbauteil<\/td><td>Kondensator<\/td><\/tr><\/tbody>\n      <\/table>\n    <\/section>\n  <\/main>\n  <footer>© 2026 Mia Berger<\/footer>\n' + FUSS } }
+    ];
+    Array.prototype.forEach.call(document.querySelectorAll('a[data-ziel]'), function (a) { a.href = a.getAttribute('data-ziel'); });
+    WebKurs.starten({ ziel: document.getElementById('kurs'), schluessel: 'html-lernen-1', titel: 'HTML', lektionen: L });
+
+    // Spickzettel
+    const SPICK = [
+      ['Gerüst', [['<!DOCTYPE html>', 'modernes HTML'], ['<html lang="de">', 'Wurzel, Sprache'], ['<head>', 'Infos: meta, title, link'], ['<body>', 'sichtbarer Inhalt']]],
+      ['Text', [['<h1> … <h6>', 'Überschriften'], ['<p>', 'Absatz'], ['<br>', 'Zeilenumbruch'], ['<strong> <em>', 'wichtig, betont'], ['<code> <kbd>', 'Code, Taste']]],
+      ['Listen', [['<ul> <ol>', 'Punkte, Nummern'], ['<li>', 'Listeneintrag'], ['<dl> <dt> <dd>', 'Begriff und Erklärung']]],
+      ['Links und Medien', [['<a href=\"…">', 'Link'], ['<img src alt>', 'Bild'], ['<figure> <figcaption>', 'Bild mit Unterschrift'], ['<video> <audio>', 'Medien mit controls']]],
+      ['Aufbau', [['<header> <footer>', 'Kopf, Fuß'], ['<nav>', 'Menü'], ['<main>', 'Hauptinhalt'], ['<section> <article>', 'Abschnitt, Beitrag'], ['<aside>', 'Randinfo'], ['<div> <span>', 'neutral (Block, Zeile)']]],
+      ['Tabellen', [['<table> <caption>', 'Tabelle, Titel'], ['<thead> <tbody>', 'Kopf, Körper'], ['<tr> <th> <td>', 'Zeile, Kopf-, Datenzelle']]],
+      ['Formulare', [['<form>', 'Formular'], ['<label for>', 'Beschriftung'], ['<input type>', 'text, email, number, date, checkbox, radio'], ['<select> <option>', 'Auswahl'], ['<textarea>', 'mehrzeilig'], ['<button>', 'Knopf']]]
+    ];
+    const kn = function (tag, k, t) { const e = document.createElement(tag); if (k) e.className = k; if (t !== undefined) e.textContent = t; return e; };
+    SPICK.forEach(function (g) { const s = kn('section'); s.append(kn('h3', '', g[0])); const dl = kn('dl'); g[1].forEach(function (x) { dl.append(kn('dt', '', x[0]), kn('dd', '', x[1])); }); s.append(dl); document.getElementById('spick').append(s); });
+  })();
+  </script>
+</body>
+</html>
