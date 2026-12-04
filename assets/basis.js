@@ -673,6 +673,12 @@
       if (iOS() && !alsApp()) p('Tipp für iPhone und iPad: Safari löscht die Daten von Seiten, die 7 Tage nicht geöffnet wurden. Über Teilen → „Zum Home-Bildschirm“ wird die Sammlung zur App – dann bleiben die Daten erhalten.', 'daten-tipp');
       else p('Tipp: Als App installieren (Knopf auf der Startseite oder im Browsermenü) – dann bleibt die Sammlung samt Daten besser erhalten und läuft offline.', 'daten-tipp');
       p('„Nur Bilder und Dateien im Cache leeren“ löscht nichts davon. Erst „Cookies und Websitedaten löschen“ entfernt die Daten.', 'daten-klein');
+      if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+        p('Seiten laden nicht richtig oder zeigen einen alten Stand? Dann den Offline-Speicher neu laden. Deine Daten bleiben dabei erhalten.', 'daten-klein');
+        const neu = knoten('button', 'knopf-leise', 'Offline-Speicher neu laden'); neu.type = 'button';
+        neu.addEventListener('click', function () { neu.disabled = true; neu.textContent = 'Wird neu geladen …'; window.OfflineSpeicher.neu(); });
+        inhalt.append(neu);
+      }
     }
     function oeffnen() {
       if (!dlg) bauen();
@@ -846,6 +852,20 @@
       navigator.serviceWorker.register(wurzel + 'sw.js').catch(function () { /* ohne Offline-Speicher geht es auch */ });
     });
   }
+
+  // ---------- Notausgang: Offline-Speicher leeren und Seite frisch aus dem Netz laden ----------
+  // Über „Daten sichern“ oder die Adresse …/index.html#neu-laden. Gemerkte Eingaben (localStorage) bleiben erhalten.
+  window.OfflineSpeicher = {
+    neu: function () {
+      const sw = navigator.serviceWorker;
+      const weg = sw && sw.getRegistrations ? sw.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.unregister(); })); }) : Promise.resolve();
+      const leer = window.caches ? caches.keys().then(function (n) { return Promise.all(n.filter(function (x) { return x.indexOf('rechner-') === 0; }).map(function (x) { return caches.delete(x); })); }) : Promise.resolve();
+      Promise.all([weg, leer]).catch(function () { /* egal */ }).then(function () {
+        location.replace(location.pathname + location.search);
+      });
+    }
+  };
+  if (/[#&]neu-laden\b/.test(location.hash)) window.OfflineSpeicher.neu();
 
   // ---------- Anzeige online / offline (Startseite oben, Fuß auf allen Seiten) ----------
   let offlineBereit = false;
