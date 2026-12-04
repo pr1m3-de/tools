@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moiré-Effekt: Streifen aus zwei Gittern berechnen – Formeln &amp; Rechner</title>
+  <meta name="description" content="Moiré-Effekt verstehen und berechnen: Streifenabstand zweier gedrehter oder verschieden feiner Gitter, Verstärkung bei Verschiebung, Kreismuster und Aliasing beim Fotografieren von Bildschirmen – mit Animation.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <link rel="stylesheet" href="../assets/baukasten.css">
+  <script src="../assets/basis.js"></script>
+</head>
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+  <main class="seite" data-rechner>
+    <section class="tafel abstand" id="wissen" aria-labelledby="h-wissen">
+      <h2 id="h-wissen">Wo der Moiré-Effekt auftaucht</h2>
+      <div class="wissen-raster">
+        <article class="wissen-karte" style="--farbe:#2B7BB9"><h3>Was dabei passiert</h3><p>Zwei regelmäßige Muster liegen übereinander. Wo ihre Linien zusammenfallen, scheint mehr Hell durch, wo sie gegeneinander versetzt sind, deckt das Dunkel alles ab. Dieser Wechsel wiederholt sich mit einer viel größeren Periode als die Linien selbst: Das Auge sieht breite Streifen, die in keinem der Muster vorkommen.</p></article>
+        <article class="wissen-karte" style="--farbe:#E07A1F"><h3>Gleiche Mathematik wie die Schwebung</h3><p>Zwei Töne mit 440 Hz und 442 Hz klingen zusammen wie ein Ton, der zweimal je Sekunde lauter und leiser wird. Beim Moiré passiert dasselbe im Raum: Die Ortsfrequenzen 1/p₁ und 1/p₂ ergeben die Differenzfrequenz 1/p₁ − 1/p₂.</p></article>
+        <article class="wissen-karte" style="--farbe:#C0392B"><h3>Fotos von Bildschirmen und Stoffen</h3><p>Der Bildsensor tastet das Bild in einem festen Pixelraster ab. Ist das Motiv feiner als zwei Pixel (Nyquist-Grenze), entstehen Scheinstreifen: Aliasing. Kameras haben deshalb oft einen optischen Tiefpassfilter, im Fernsehen meidet man fein karierte Hemden.</p></article>
+        <article class="wissen-karte" style="--farbe:#9333EA"><h3>Rasterwinkel im Druck</h3><p>Farbdruck setzt vier Punkteraster übereinander. Damit keine sichtbaren Moiré-Streifen entstehen, liegen sie in klassischen Winkeln, etwa Schwarz 45°, Cyan 15° bzw. 75°, Magenta 75° bzw. 15° und Gelb 0°. Beim erneuten Scannen gedruckter Bilder hilft „Entrastern“.</p></article>
+        <article class="wissen-karte" style="--farbe:#2E8B57"><h3>Messen mit Moiré</h3><p>Verschiebt man ein Gitter nur um eine Linienbreite, wandern die Streifen um eine ganze Moiré-Periode. Diese Verstärkung nutzen Nonius am Messschieber, optische Wegmesssysteme in Werkzeugmaschinen, die Dehnungsmessung an Bauteilen und die Moiré-Topografie für Oberflächenformen.</p></article>
+        <article class="wissen-karte" style="--farbe:#0E7C86"><h3>Alltag</h3><p>Zwei hintereinander hängende Gardinen, Zäune oder Brückengeländer aus dem fahrenden Auto, Fliegengitter, gemusterte Seide („Moiré“ ist ursprünglich ein Stoff mit Wassermuster) und Sicherheitsmerkmale auf Ausweisen und Geldscheinen, die beim Kopieren Streifen bilden.</p></article>
+      </div>
+    </section>
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div>
+        <details><summary>Wie werde ich Moiré beim Fotografieren eines Bildschirms los?</summary><p>Abstand oder Zoom ändern, die Kamera leicht drehen, etwas unscharf stellen oder das Bild nachträglich weichzeichnen. Alles, was das Verhältnis von Bildschirmpixel zu Sensorpixel ändert oder die feinen Details glättet, verschiebt oder löscht die Streifen.</p></details>
+        <details><summary>Warum werden die Streifen bei kleinerem Winkel breiter?</summary><p>Bei gleicher Periode p gilt p<sub>M</sub> = p / (2 sin(θ/2)). Für kleine Winkel ist das etwa p / θ (θ im Bogenmaß): Halber Winkel, doppelt so breite Streifen. Bei θ = 0 verschwinden die Streifen ganz, weil die Muster exakt übereinander passen.</p></details>
+        <details><summary>In welche Richtung laufen die Streifen?</summary><p>Bei zwei gleich feinen Gittern fast quer zu den Linien, genau auf der Winkelhalbierenden plus 90°. Bei verschieden feinen, parallelen Gittern laufen sie parallel zu den Linien. Dazwischen hängt die Richtung von beidem ab.</p></details>
+        <details><summary>Ist Moiré dasselbe wie Interferenz?</summary><p>Nicht ganz. Interferenz ist die Überlagerung von Wellen mit Phase, Moiré die Überlagerung zweier Hell-Dunkel-Muster. Die Formeln sind aber dieselben, deshalb zeigen zwei Ringmuster genau die Hyperbeln der Interferenz zweier Kreiswellen.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+
+  <script src="../assets/katex/katex.min.js"></script>
+  <script src="../assets/rechner.js"></script>
+  <script src="../assets/baukasten.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const BK = Baukasten, R = BK.R, tz = BK.tz, E = BK.E, F = BK.F, zz = BK.zz, GRAD = BK.GRAD, BLAU = BK.BLAU, ROT = BK.ROT, GRUEN = BK.GRUEN, ORANGE = BK.ORANGE, LILA = BK.LILA, GRAU = BK.GRAU, TUERKIS = BK.TUERKIS, T = BK.T, TW = BK.TW, TWU = BK.TWU, pfeil = BK.pfeil, kreis = BK.kreis, strecke = BK.strecke, diagramm = BK.diagramm, ansichten = BK.ansichten;
+    const DUNKEL = '#15171A', PAPIER = '#FFFFFF';
+    let ansicht = 'linien';
+
+    // Moiré zweier Liniengitter über die Ortsfrequenzen (Wellenvektoren) k = 1/p
+    function moire(p1, p2, th) {
+      const kx = 1 / p1 - Math.cos(th) / p2, ky = -Math.sin(th) / p2, k = Math.sqrt(kx * kx + ky * ky);
+      let gamma = (Math.atan2(ky, kx) / GRAD + 90) % 180; if (gamma < 0) gamma += 180;
+      return { kx: kx, ky: ky, k: k, pM: k > 1e-12 ? 1 / k : Infinity, gamma: gamma };
+    }
+    // Aliasing: Muster mit Periode p abgetastet mit Pixelabstand a
+    function alias(p, a) {
+      const f = 1 / p, fs = 1 / a, m = Math.round(f / fs), fa = f - m * fs;
+      return { f: f, fs: fs, m: m, fa: fa, pa: Math.abs(fa) > 1e-12 ? 1 / Math.abs(fa) : Infinity, nyquist: p >= 2 * a };
+    }
+    function rechne(e) {
+      const th = e.th * GRAD, m = moire(e.p1, e.p2, th), al = alias(e.p1, e.p2);
+      const gleich = moire(e.p1, e.p1, th), schweb = moire(e.p1, e.p2, 0);
+      return { m: m, al: al, V: m.pM / e.p2, gleich: gleich, schweb: schweb, th: th };
+    }
+    function lang(x, n) { return isFinite(x) ? zz(x, n) : '∞'; }
+    function langT(x, n) { return isFinite(x) ? tz(x, n) : '\\infty'; }
+
+    const seite = R.seite({
+      titel: 'Moiré-Effekt',
+      einleitung: 'Zwei feine Muster übereinander ergeben grobe Streifen, die in keinem der beiden steckt. Hier lassen sich Streifenabstand, Richtung und Verstärkung zweier Liniengitter berechnen, dazu Ringmuster und das Aliasing beim Fotografieren von Bildschirmen.',
+      hilfe: 'Beispiel: Zwei Gitter mit 2 mm und 2,1 mm Linienabstand, um 5° gegeneinander gedreht. In der Ansicht „Abtastung“ ist Gitter 2 das Pixelraster einer Kamera.',
+      gruppen: [
+        { titel: 'Gitter', farbe: BLAU, felder: [
+          { k: 'p1', tex: 'p_1', name: 'Linienabstand Gitter 1 (Periode)', e: 'mm', min: 0.05, max: 100 },
+          { k: 'p2', tex: 'p_2', name: 'Linienabstand Gitter 2 bzw. Pixelabstand', e: 'mm', min: 0.05, max: 100 },
+          { k: 'th', tex: '\\theta', name: 'Drehwinkel zwischen den Gittern', e: '°', min: 0, max: 90 }
+        ] },
+        { titel: 'Ringmuster', farbe: ORANGE, felder: [
+          { k: 'd', tex: 'd', name: 'Abstand der Ringmittelpunkte', e: 'mm', min: 0, max: 500 }
+        ] }
+      ],
+      beispiel: { p1: 2, p2: 2.1, th: 5, d: 12 },
+      rechne: rechne,
+      ergebnis: function (r, e, H) {
+        const m = r.m;
+        if (!isFinite(m.pM)) H.meldung('Beide Gitter sind gleich fein und nicht gedreht: Sie decken sich überall gleich, es entstehen keine Streifen (Moiré-Periode unendlich).');
+        else if (m.pM < 2 * Math.max(e.p1, e.p2)) H.meldung('Die Moiré-Periode ist kaum größer als die Linienabstände. Das Auge sieht dann eher ein unruhiges Muster als klare Streifen. Deutlich wird Moiré bei kleinen Winkeln und ähnlichen Linienabständen.');
+        H.kacheln([
+          [lang(m.pM, 2) + ' mm', 'Abstand der Moiré-Streifen', BLAU],
+          [zz(m.gamma, 1) + '°', 'Richtung der Streifen (0° = waagrecht, Gitter 1 senkrecht)', LILA],
+          [isFinite(r.V) ? zz(r.V, 1) + '-fach' : '∞', 'Verstärkung: Streifen wandern so viel weiter als Gitter 2', GRUEN],
+          [lang(r.gleich.pM, 2) + ' mm', 'Streifenabstand bei gleichen Gittern (p₂ = p₁) mit θ = ' + zz(e.th, 1) + '°', ORANGE],
+          [lang(r.schweb.pM, 2) + ' mm', 'Streifenabstand ohne Drehung (θ = 0, Schwebung)', TUERKIS],
+          [lang(r.al.pa, 2) + ' mm', 'Scheinstreifen beim Abtasten von Gitter 1 mit Pixelabstand p₂' + (r.al.nyquist ? ' (keine, Nyquist erfüllt)' : ''), r.al.nyquist ? GRUEN : ROT]
+        ]);
+        H.tabelle('Streifenabstand gleicher Gitter (p = ' + zz(e.p1, 2) + ' mm) je nach Drehwinkel', ['Winkel θ', 'Streifenabstand in mm', 'Vielfaches von p'], [0.5, 1, 2, 5, 10, 20, 30, 45, 60, 90].map(function (w) {
+          const pm = e.p1 / (2 * Math.sin(w * GRAD / 2)); return [zz(w, 1) + '°', zz(pm, 2), zz(pm / e.p1, 2)];
+        }), { zahl: [1, 2] });
+      },
+      weg: function (r, e) {
+        const m = r.m;
+        return [
+          ['Ortsfrequenzen', '\\vec k_1 = \\tfrac{1}{p_1}\\begin{pmatrix}1\\\\0\\end{pmatrix},\\ \\vec k_2 = \\tfrac{1}{p_2}\\begin{pmatrix}\\cos\\theta\\\\\\sin\\theta\\end{pmatrix},\\ \\vec k_M = \\vec k_1 - \\vec k_2 = \\begin{pmatrix}' + tz(m.kx, 4) + '\\\\' + tz(m.ky, 4) + '\\end{pmatrix}\\,\\text{mm}^{-1}'],
+          ['Streifenabstand', 'p_M = \\frac{p_1 p_2}{\\sqrt{p_1^2 + p_2^2 - 2 p_1 p_2 \\cos\\theta}} = \\frac{' + tz(e.p1, 3) + ' \\cdot ' + tz(e.p2, 3) + '}{\\sqrt{' + tz(e.p1 * e.p1, 4) + ' + ' + tz(e.p2 * e.p2, 4) + ' - 2 \\cdot ' + tz(e.p1 * e.p2, 4) + ' \\cdot \\cos ' + tz(e.th, 2) + '^\\circ}} = ' + E(langT(m.pM, 2) + '\\,\\text{mm}')],
+          ['Richtung', '\\gamma = \\arctan\\frac{k_{M,y}}{k_{M,x}} + 90^\\circ = ' + E(tz(m.gamma, 1) + '^\\circ')],
+          ['Verstärkung', 'V = \\frac{p_M}{p_2} = \\frac{' + langT(m.pM, 2) + '}{' + tz(e.p2, 3) + '} = ' + E(isFinite(r.V) ? tz(r.V, 1) : '\\infty')],
+          ['Abtastung', 'f_a = \\left|\\tfrac{1}{p_1} - m \\tfrac{1}{p_2}\\right| = \\left|' + tz(r.al.f, 4) + ' - ' + r.al.m + ' \\cdot ' + tz(r.al.fs, 4) + '\\right| = ' + tz(Math.abs(r.al.fa), 4) + '\\,\\text{mm}^{-1} \\Rightarrow p_a = ' + E(langT(r.al.pa, 2) + '\\,\\text{mm}')]
+        ];
+      },
+      loeser: [
+        { titel: 'Gleiche Gitter, gedreht', hilfe: 'Zwei gleich feine Liniengitter, um θ gegeneinander gedreht.',
+          felder: [{ k: 'pM', tex: 'p_M', name: 'Abstand der Moiré-Streifen', e: 'mm', min: 0.5, max: 10000 }, { k: 'p', tex: 'p', name: 'Linienabstand', e: 'mm', min: 0.05, max: 50 }, { k: 'th', tex: '\\theta', name: 'Drehwinkel', e: '°', min: 0.2, max: 60 }],
+          beispiel: { p: 2, th: 5 },
+          gleichungen: [{ name: 'gedreht', v: ['pM', 'p', 'th'], f: function (q) { return [2 * q.pM * Math.sin(q.th * GRAD / 2), q.p]; },
+            loese: { pM: function (q) { return q.p / (2 * Math.sin(q.th * GRAD / 2)); }, p: function (q) { return 2 * q.pM * Math.sin(q.th * GRAD / 2); }, th: function (q) { return q.p <= 2 * q.pM ? 2 * Math.asin(q.p / (2 * q.pM)) / GRAD : NaN; } },
+            weg: function (k, q) { return k === 'pM' ? 'p_M = \\frac{p}{2 \\sin(\\theta/2)} = \\frac{' + tz(q.p, 3) + '}{2 \\sin ' + tz(q.th / 2, 3) + '^\\circ} = ' + E(tz(q.pM, 2) + '\\,\\text{mm}') : k === 'p' ? 'p = 2\\,p_M \\sin(\\theta/2) = 2 \\cdot ' + tz(q.pM, 2) + ' \\cdot \\sin ' + tz(q.th / 2, 3) + '^\\circ = ' + E(tz(q.p, 3) + '\\,\\text{mm}') : '\\theta = 2 \\arcsin\\frac{p}{2 p_M} = 2 \\arcsin\\frac{' + tz(q.p, 3) + '}{2 \\cdot ' + tz(q.pM, 2) + '} = ' + E(tz(q.th, 2) + '^\\circ'); } }] },
+        { titel: 'Parallele Gitter (Schwebung)', hilfe: 'Zwei parallele Gitter mit verschiedenem Linienabstand, p₁ < p₂.',
+          felder: [{ k: 'pM', tex: 'p_M', name: 'Abstand der Moiré-Streifen', e: 'mm', min: 0.5, max: 10000 }, { k: 'p1', tex: 'p_1', name: 'feineres Gitter', e: 'mm', min: 0.05, max: 50 }, { k: 'p2', tex: 'p_2', name: 'gröberes Gitter', e: 'mm', min: 0.05, max: 60 }],
+          beispiel: { p1: 2, p2: 2.1 },
+          gleichungen: [{ name: 'Schwebung', v: ['pM', 'p1', 'p2'], f: function (q) { return [q.pM * (q.p2 - q.p1), q.p1 * q.p2]; },
+            loese: { pM: function (q) { return q.p2 > q.p1 ? q.p1 * q.p2 / (q.p2 - q.p1) : NaN; }, p1: function (q) { return q.pM * q.p2 / (q.pM + q.p2); }, p2: function (q) { return q.pM > q.p1 ? q.pM * q.p1 / (q.pM - q.p1) : NaN; } },
+            weg: function (k, q) { return k === 'pM' ? 'p_M = \\frac{p_1 p_2}{p_2 - p_1} = \\frac{' + tz(q.p1, 3) + ' \\cdot ' + tz(q.p2, 3) + '}{' + tz(q.p2, 3) + ' - ' + tz(q.p1, 3) + '} = ' + E(tz(q.pM, 2) + '\\,\\text{mm}') : k === 'p1' ? 'p_1 = \\frac{p_M p_2}{p_M + p_2} = ' + E(tz(q.p1, 3) + '\\,\\text{mm}') : 'p_2 = \\frac{p_M p_1}{p_M - p_1} = ' + E(tz(q.p2, 3) + '\\,\\text{mm}'); } }] },
+        { titel: 'Verstärkung', hilfe: 'Verschiebt man Gitter 2 um s, wandern die Streifen um V · s.',
+          felder: [{ k: 'V', tex: 'V', name: 'Verstärkung', e: '', min: 1, max: 10000 }, { k: 'pM', tex: 'p_M', name: 'Abstand der Moiré-Streifen', e: 'mm', min: 0.5, max: 10000 }, { k: 'p2', tex: 'p_2', name: 'Linienabstand des verschobenen Gitters', e: 'mm', min: 0.05, max: 50 }],
+          beispiel: { pM: 42, p2: 2.1 },
+          gleichungen: [{ name: 'Verstärkung', v: ['V', 'pM', 'p2'], f: function (q) { return [q.V * q.p2, q.pM]; },
+            loese: { V: function (q) { return q.pM / q.p2; }, pM: function (q) { return q.V * q.p2; }, p2: function (q) { return q.pM / q.V; } },
+            weg: function (k, q) { return k === 'V' ? 'V = \\frac{p_M}{p_2} = \\frac{' + tz(q.pM, 2) + '}{' + tz(q.p2, 3) + '} = ' + E(tz(q.V, 2)) : k === 'pM' ? 'p_M = V \\cdot p_2 = ' + E(tz(q.pM, 2) + '\\,\\text{mm}') : 'p_2 = \\frac{p_M}{V} = ' + E(tz(q.p2, 3) + '\\,\\text{mm}'); } }] }
+      ],
+      sammlung: [
+        ['Moiré zweier Gitter', 'p_M = \\frac{p_1 p_2}{\\sqrt{p_1^2 + p_2^2 - 2 p_1 p_2 \\cos\\theta}}', 'allgemein: Linienabstände p₁, p₂ und Drehwinkel θ'],
+        ['Gleiche Gitter, gedreht', 'p_M = \\frac{p}{2 \\sin(\\theta/2)} \\approx \\frac{p}{\\theta}', 'Näherung für kleine Winkel im Bogenmaß'],
+        ['Parallele Gitter', '\\frac{1}{p_M} = \\left|\\frac{1}{p_1} - \\frac{1}{p_2}\\right|', 'wie die Schwebung f = |f₁ − f₂| in der Akustik'],
+        ['Ortsfrequenzen', '\\vec k_M = \\vec k_1 - \\vec k_2,\\quad |\\vec k| = \\frac{1}{p}', 'Wellenvektor senkrecht zu den Linien'],
+        ['Verstärkung', 'V = \\frac{p_M}{p_2},\\quad \\Delta x_M = V \\cdot s', 'Gitter 2 um s verschoben, Streifen wandern um Δx_M'],
+        ['Abtasttheorem', 'p \\ge 2 a \\quad \\Leftrightarrow \\quad f \\le \\frac{f_s}{2}', 'Pixelabstand a, sonst Aliasing (Scheinstreifen)'],
+        ['Alias-Frequenz', 'f_a = \\left|f - m f_s\\right|,\\quad m = \\operatorname{round}\\!\\left(\\frac{f}{f_s}\\right)', 'Scheinperiode p_a = 1 / f_a']
+      ],
+      quellen: 'Formeln über die Differenz der Ortsfrequenzen (Fourier-Optik), vgl. Amidror: The Theory of the Moiré Phenomenon; Abtasttheorem nach Nyquist und Shannon; Rasterwinkel nach DIN ISO 12647 (Prozesskontrolle Druck).',
+      bild: { titel: 'Animation', label: 'Zwei überlagerte Gitter mit den entstehenden Moiré-Streifen', animiert: true,
+        hoehe: function (B) { return ansicht === 'abtastung' ? (B < 600 ? 520 : 470) : (B < 600 ? 380 : 420); },
+        hinweis: function (r, e) {
+          if (ansicht === 'linien') return 'Gitter 2 wird langsam verschoben, jede Sekunde um ein Viertel seines Linienabstands. Die Moiré-Streifen wandern dabei ' + (isFinite(r.V) ? zz(r.V, 1) + '-mal' : 'unendlich viel') + ' so weit. Die farbigen Linien rechts sind die berechneten hellen Streifen.';
+          if (ansicht === 'kreise') return 'Zwei Ringmuster mit ' + zz(e.p1, 2) + ' mm Ringabstand, Mittelpunkte ' + zz(e.d, 1) + ' mm auseinander. Die Streifen sind Hyperbeln und Ellipsen um die beiden Mittelpunkte – dieselben Linien wie bei der Interferenz zweier Kreiswellen.';
+          return r.al.nyquist ? 'Oben das Muster (Periode ' + zz(e.p1, 2) + ' mm), unten jedes Pixel (' + zz(e.p2, 2) + ' mm) mit dem Wert in seiner Mitte. Das Muster ist mindestens zwei Pixel breit: Es wird richtig wiedergegeben.' : 'Das Muster ist feiner als zwei Pixel. Die Kamera zeigt Scheinstreifen mit ' + lang(r.al.pa, 2) + ' mm Abstand. Sie wandern ' + (r.al.fa < 0 ? 'rückwärts' : 'in dieselbe Richtung') + ', aber ' + zz(Math.abs(r.al.f / r.al.fa), 1) + '-mal so schnell wie das echte Muster – wie Wagenräder im Film.';
+        },
+        zeichne: function (cx, B, H, t, r, e) { ({ linien: zeigeLinien, kreise: zeigeKreise, abtastung: zeigeAbtastung })[ansicht](cx, B, H, t / 1000, r, e); } }
+    });
+
+    // Streifen eines Gitters (Periode p in Pixel, Winkel w, Verschiebung s) im Rechteck
+    function gitter(cx, x, y, w, h, p, winkel, s, farbe) {
+      cx.save(); cx.beginPath(); cx.rect(x, y, w, h); cx.clip();
+      cx.translate(x + w / 2, y + h / 2); cx.rotate(winkel); cx.fillStyle = farbe;
+      const L = Math.sqrt(w * w + h * h) / 2 + p, n = Math.min(2000, Math.ceil(L / p) + 1), ab = ((s % p) + p) % p;
+      for (let i = -n; i <= n; i++) cx.fillRect(i * p + ab - p / 4, -L, p / 2, 2 * L);
+      cx.restore();
+    }
+    function zeigeLinien(cx, B, H, t, r, e) {
+      const x = 8, y = 26, w = B - 16, h = H - 62, s = Math.max(3.2 / Math.min(e.p1, e.p2), Math.min(14, 220 / Math.max(e.p1, e.p2, 1e-9) / 20));
+      const sch = (t * 0.25 % 4) * e.p2 * s;   // Gitter 2 wandert um eine Periode je 4 s
+      cx.fillStyle = PAPIER; cx.fillRect(x, y, w, h);
+      gitter(cx, x, y, w, h, e.p1 * s, 0, 0, DUNKEL);
+      gitter(cx, x, y, w, h, e.p2 * s, -r.th, sch, DUNKEL);   // im Bild gegen den Uhrzeigersinn
+      // berechnete helle Streifen: k_M · (r − Mitte) = n + Verschiebung/p₂
+      const m = r.m, xs = x + w * 0.72;
+      cx.fillStyle = 'rgba(43,123,185,0.10)'; cx.fillRect(xs, y, x + w - xs, h);
+      if (isFinite(m.pM) && m.pM * s > 6) {
+        cx.save(); cx.beginPath(); cx.rect(xs, y, x + w - xs, h); cx.clip();
+        const kx = m.kx / s, ky = -m.ky / s, kk = kx * kx + ky * ky, mx = x + w / 2, my = y + h / 2;
+        // Phase von Gitter 2 bei Verschiebung: auf seinem Normalenvektor gemessen
+        const ph = sch / (e.p2 * s), R2 = Math.sqrt(w * w + h * h), nmax = Math.ceil(R2 * Math.sqrt(kk)) + 2;
+        for (let n = -nmax; n <= nmax; n++) {
+          const c = n - ph, px = mx + kx * c / kk, py = my + ky * c / kk, dx = -ky, dy = kx, l = R2 / Math.sqrt(kk);
+          strecke(cx, px - dx * l, py - dy * l, px + dx * l, py + dy * l, ORANGE, 2.5, [8, 5]);
+        }
+        cx.restore();
+        cx.fillStyle = PAPIER; cx.fillRect(xs + 2, y + 3, 64, 18); T(cx, 'berechnet', xs + 6, y + 12, 'left', 10, true, ORANGE);
+      }
+      T(cx, 'p₁ = ' + zz(e.p1, 2) + ' mm, p₂ = ' + zz(e.p2, 2) + ' mm, θ = ' + zz(e.th, 1) + '°', 10, 13, 'left', 11, true);
+      TWU(cx, 'Moiré-Streifen alle ' + lang(m.pM, 1) + ' mm' + (isFinite(m.pM) && m.pM * s > h * 1.5 ? ' – größer als das Bild, Winkel oder Unterschied vergrößern' : '') + ' · Maßstab ' + zz(s, 1) + ' px je mm', 10, H - 12, B - 20, 11, false, GRAU);
+    }
+    function zeigeKreise(cx, B, H, t, r, e) {
+      const x = 8, y = 26, w = B - 16, h = H - 62, s = Math.max(3.2 / e.p1, Math.min(10, Math.min(w, h) / (e.p1 * 12)));
+      const d = e.d * (1 + 0.25 * Math.sin(t * 0.6)) * s, mx = x + w / 2, my = y + h / 2, c1 = [mx - d / 2, my], c2 = [mx + d / 2, my], p = e.p1 * s;
+      cx.fillStyle = PAPIER; cx.fillRect(x, y, w, h);
+      cx.save(); cx.beginPath(); cx.rect(x, y, w, h); cx.clip(); cx.strokeStyle = DUNKEL; cx.lineWidth = p / 2;
+      const Rm = Math.sqrt(w * w + h * h) / 2 + d, n = Math.min(1500, Math.ceil(Rm / p));
+      [c1, c2].forEach(function (c) { for (let i = 0; i <= n; i++) { cx.beginPath(); cx.arc(c[0], c[1], (i + 0.25) * p, 0, BK.PI2); cx.stroke(); } });
+      cx.restore();
+      kreis(cx, c1[0], c1[1], 4, ROT); kreis(cx, c2[0], c2[1], 4, BLAU);
+      T(cx, 'Ringabstand ' + zz(e.p1, 2) + ' mm, Mittelpunkte ' + zz(d / s, 1) + ' mm auseinander', 10, 13, 'left', 11, true);
+      TWU(cx, 'Zwischen den Mittelpunkten entstehen ' + Math.floor(d / s / e.p1) + ' helle Hyperbeln (Gangunterschied ganzzahlig wie bei Interferenz)', 10, H - 12, B - 20, 11, false, GRAU);
+    }
+    function zeigeAbtastung(cx, B, H, t, r, e) {
+      const x = 8, w = B - 16, a = r.al, schmal = B < 600;
+      const s = Math.max(4 / Math.min(e.p1, e.p2), Math.min(16, w / (Math.max(a.pa === Infinity ? 0 : Math.min(a.pa, 400), e.p1, e.p2) * 2.2)));
+      const hb = schmal ? 92 : 104, y1 = 30, y2 = y1 + hb + 28, v = e.p1 * 0.6, sh = (t * v) % (e.p1 * 1000);
+      const wert = function (xmm) { return 0.5 + 0.5 * Math.cos(2 * Math.PI * (xmm - sh) / e.p1); };
+      const grau = function (q) { const g = Math.round(21 + q * 234); return 'rgb(' + g + ',' + g + ',' + (g + 2) + ')'; };
+      T(cx, 'Motiv (Periode ' + zz(e.p1, 2) + ' mm) mit Pixelraster ' + zz(e.p2, 2) + ' mm', x, 14, 'left', 11, true);
+      for (let i = 0; i < w; i++) { cx.fillStyle = grau(wert(i / s)); cx.fillRect(x + i, y1, 1.2, hb); }
+      const pa = e.p2 * s, np = Math.floor(w / pa);
+      cx.strokeStyle = 'rgba(192,57,43,0.55)'; cx.lineWidth = 1;
+      for (let i = 0; i <= np; i++) { cx.beginPath(); cx.moveTo(x + i * pa, y1); cx.lineTo(x + i * pa, y1 + hb); cx.stroke(); kreis(cx, x + (i + 0.5) * pa, y1 + hb / 2, 2, i < np ? ROT : null); }
+      T(cx, 'Foto: jedes Pixel zeigt den Wert in seiner Mitte', x, y2 - 10, 'left', 11, true);
+      for (let i = 0; i < np; i++) { cx.fillStyle = grau(wert((i + 0.5) * e.p2)); cx.fillRect(x + i * pa, y2, pa + 0.5, hb); }
+      cx.strokeStyle = F('--linie'); cx.strokeRect(x, y2, np * pa, hb);
+      // Diagramm: Alias-Frequenz über Motivfrequenz
+      const yd = y2 + hb + 10, hd = H - yd - 6, fs = a.fs, fmax = Math.max(2.2 * fs, a.f * 1.15), pts = [];
+      for (let i = 0; i <= 240; i++) { const f = fmax * i / 240; pts.push([f / fs, Math.abs(f - Math.round(f / fs) * fs) / fs]); }
+      diagramm(cx, x, yd, w, hd, [{ name: 'gesehene Frequenz', farbe: ROT, punkte: pts, punkt: [a.f / fs, Math.abs(a.fa) / fs] }, { name: 'ohne Aliasing', farbe: GRAU, punkte: [[0, 0], [0.5, 0.5], [fmax / fs, fmax / fs]], strich: [4, 4] }],
+        { titel: 'Frequenz im Foto', xr: [0, fmax / fs], yr: [0, 0.6], xl: 'Motiv f / Pixelfrequenz fₛ' });
+    }
+    ansicht = (ansichten(seite, [['linien', 'Liniengitter'], ['kreise', 'Ringmuster'], ['abtastung', 'Abtastung (Foto)']], 'linien', function (a) { ansicht = a; }))();
+    const main = document.querySelector('main'), faq = main.querySelector('.seo-info');
+    main.insertBefore(document.getElementById('wissen'), faq);
+  })();
+  </script>
+</body>
+</html>
