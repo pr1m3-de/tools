@@ -70,7 +70,13 @@
       if (gE) gE.setAttribute('aria-expanded', String(Z.eigen));
       eigenText();
       try { localStorage.setItem(o.schluessel, JSON.stringify(Z)); } catch (e) { /* ohne Speicher */ }
-      if (istVoll()) neuZeichnen();
+      if (istVoll()) { neuZeichnen(); einpassen(); }
+    }
+    // nach dem Ein- und Ausklappen die Zeichnung an die neue Fläche anpassen (wo die Seite das wünscht)
+    let passenUhr = 0;
+    function einpassen() {
+      if (!o.passenNachWechsel || !o.zoom || !o.zoom.passen) return;
+      clearTimeout(passenUhr); passenUhr = setTimeout(function () { const b = document.getElementById(o.zoom.passen); if (b) b.click(); }, 90);
     }
     function vollbild(an) {
       app.classList.toggle('pl-voll', an); document.documentElement.classList.toggle('pl-voll-aktiv', an);
@@ -79,8 +85,7 @@
         if (an && app.requestFullscreen && !document.fullscreenElement) { const p = app.requestFullscreen(); if (p && p.catch) p.catch(function () { /* nur CSS-Vollbild */ }); }
         if (!an && document.fullscreenElement && document.exitFullscreen) { const p = document.exitFullscreen(); if (p && p.catch) p.catch(function () { /* egal */ }); }
       } catch (e) { /* nur CSS-Vollbild */ }
-      zeigen(); neuZeichnen();
-      if (o.passenNachWechsel && o.zoom && o.zoom.passen) setTimeout(function () { const b = document.getElementById(o.zoom.passen); if (b) b.click(); }, 90);
+      zeigen(); neuZeichnen(); einpassen();
       if (!an) setTimeout(function () { app.scrollIntoView({ block: 'start' }); }, 40);
     }
     document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && istVoll()) vollbild(false); else neuZeichnen(); });
