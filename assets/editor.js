@@ -11,9 +11,23 @@
  *
  * Editor.verlauf({ holen, setzen, zurueck, vor, max })
  *   Rückgängig/Wiederholen über Schnappschüsse (Text). Nach jeder Änderung merke() aufrufen.
+ *   zurueck/vor: ein Knopf oder eine Liste von Knöpfen (mehrere Editoren mit gemeinsamem Verlauf).
  *
  * Editor.tasten(app, { zurueck, vor, loeschen, esc })
  *   Tastenkürzel, solange kein Eingabefeld den Fokus hat und die App sichtbar ist.
+ *   Optional: alle (Strg+A), damit z. B. Editor.auswahl().alle angebunden werden kann.
+ *
+ * Editor.auswahl({ elemente, rahmen, schluessel, wechsel, ganz })
+ *   Mehrfachauswahl: Klick wählt eins, Umschalt- oder Strg-Klick schaltet dazu/weg, Rahmen aufziehen wählt alle darin.
+ *   elemente:   function () -> Liste aller wählbaren Elemente
+ *   rahmen:     function (e) -> [x0, y0, x1, y1] in Weltkoordinaten
+ *   schluessel: function (e) -> eindeutige Kennung (Zahl oder Text), sonst das Element selbst
+ *   wechsel:    function (liste) – nach jeder Änderung der Auswahl
+ *   ganz:       true = nur Elemente ganz im Rahmen, sonst reicht Berühren
+ *   Rückgabe: { klick(e, dazu), start(x, y, dazu), ziehen(x, y), ende(), aktiv(), zeichne(cx, s),
+ *               ist(e), liste(), anzahl(), alle(), leeren(), setze(liste), bewege(dx, dy, schieben), aufraeumen() }
+ *   Die Seite ruft start/ziehen/ende aus ihren eigenen Zeigerereignissen auf (Weltkoordinaten aus ansicht.welt)
+ *   und zeichnet den Rahmen mit zeichne(cx, ansicht.s()) am Ende ihrer Zeichnung.
  *
  * Editor.palettenZiehen(knopf, cv, ablegen)
  *   Baustein aus der Palette auf die Zeichenfläche ziehen; ablegen(ev) wird nur über dem Canvas gerufen.
@@ -101,15 +115,18 @@
   function verlauf(o) {
     const max = o.max || 60;
     let zurueck = [], vor = [], jetzt = o.holen();
-    function knoepfe() { if (o.zurueck) o.zurueck.disabled = !zurueck.length; if (o.vor) o.vor.disabled = !vor.length; }
+    // Knöpfe: einzelner Knopf oder Liste (mehrere Editoren auf einer Seite teilen sich einen Verlauf)
+    const liste = function (k) { return !k ? [] : k.length !== undefined && !k.tagName ? Array.prototype.slice.call(k) : [k]; };
+    const zk = liste(o.zurueck), vk = liste(o.vor);
+    function knoepfe() { zk.forEach(function (k) { k.disabled = !zurueck.length; }); vk.forEach(function (k) { k.disabled = !vor.length; }); }
     const V = {
       merke: function () { const t = o.holen(); if (t === jetzt) return; zurueck.push(jetzt); if (zurueck.length > max) zurueck.shift(); vor = []; jetzt = t; knoepfe(); },
       zurueck: function () { if (!zurueck.length) return false; vor.push(jetzt); jetzt = zurueck.pop(); o.setzen(jetzt); knoepfe(); return true; },
       vor: function () { if (!vor.length) return false; zurueck.push(jetzt); jetzt = vor.pop(); o.setzen(jetzt); knoepfe(); return true; },
       neu: function () { zurueck = []; vor = []; jetzt = o.holen(); knoepfe(); }
     };
-    if (o.zurueck) o.zurueck.addEventListener('click', V.zurueck);
-    if (o.vor) o.vor.addEventListener('click', V.vor);
+    zk.forEach(function (k) { k.addEventListener('click', V.zurueck); });
+    vk.forEach(function (k) { k.addEventListener('click', V.vor); });
     knoepfe();
     return V;
   }
@@ -125,6 +142,7 @@
       if (strg && k === 'z' && !ev.shiftKey && o.zurueck) { ev.preventDefault(); o.zurueck(); }
       else if (strg && (k === 'y' || (k === 'z' && ev.shiftKey)) && o.vor) { ev.preventDefault(); o.vor(); }
       else if ((ev.key === 'Delete' || ev.key === 'Backspace') && o.loeschen) { if (o.loeschen()) ev.preventDefault(); }
+      else if (strg && k === 'a' && !ev.shiftKey && o.alle) { ev.preventDefault(); o.alle(); }
       else if (ev.key === 'Escape' && o.esc) o.esc();
     });
   }
@@ -153,6 +171,66 @@
     knopf.addEventListener('pointercancel', function (ev) { ende(ev, false); });
   }
 
+  function auswahl(o) {
+    const schluessel = o.schluessel || function (e) { return e; };
+    let gewaehlt = [], rahmen = null, vorher = [];
+    function melden() { if (o.wechsel) o.wechsel(gewaehlt.slice()); }
+    function index(e) { const k = schluessel(e); for (let i = 0; i < gewaehlt.length; i++) if (schluessel(gewaehlt[i]) === k) return i; return -1; }
+    function gleich(a, b) { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (schluessel(a[i]) !== schluessel(b[i])) return false; return true; }
+    function setzen(neu) { const alt = gewaehlt; gewaehlt = neu; if (!gleich(alt, neu)) melden(); }
+    function imRahmen(e, r) {
+      const b = o.rahmen(e); if (!b) return false;
+      const x0 = Math.min(r[0], r[2]), y0 = Math.min(r[1], r[3]), x1 = Math.max(r[0], r[2]), y1 = Math.max(r[1], r[3]);
+      const bx0 = Math.min(b[0], b[2]), by0 = Math.min(b[1], b[3]), bx1 = Math.max(b[0], b[2]), by1 = Math.max(b[1], b[3]);
+      return o.ganz ? bx0 >= x0 && bx1 <= x1 && by0 >= y0 && by1 <= y1 : bx1 >= x0 && bx0 <= x1 && by1 >= y0 && by0 <= y1;
+    }
+    const A = {
+      // Klick auf ein Element (oder ins Leere: e = null)
+      klick: function (e, dazu) {
+        if (!e) { if (!dazu) setzen([]); return; }
+        const i = index(e);
+        if (dazu) { const n = gewaehlt.slice(); if (i >= 0) n.splice(i, 1); else n.push(e); setzen(n); }
+        else if (i < 0 || gewaehlt.length > 1) setzen([e]);
+      },
+      // Rahmen aufziehen
+      start: function (x, y, dazu) { rahmen = [x, y, x, y]; vorher = dazu ? gewaehlt.slice() : []; if (!dazu) setzen([]); },
+      ziehen: function (x, y) {
+        if (!rahmen) return;
+        rahmen[2] = x; rahmen[3] = y;
+        const n = vorher.slice();
+        o.elemente().forEach(function (e) { if (imRahmen(e, rahmen) && !n.some(function (v) { return schluessel(v) === schluessel(e); })) n.push(e); });
+        setzen(n);
+      },
+      ende: function () { const war = !!rahmen; rahmen = null; vorher = []; return war; },
+      aktiv: function () { return !!rahmen; },
+      // gestrichelter Rahmen in Weltkoordinaten; s = Maßstab der Ansicht für gleich dicke Linien
+      zeichne: function (cx, s) {
+        if (!rahmen) return;
+        const k = 1 / (s || 1), f = (window.Thema && window.Thema.farbe('--akzent')) || '#C3E27A';
+        cx.save();
+        cx.fillStyle = f; cx.globalAlpha = 0.12;
+        cx.fillRect(Math.min(rahmen[0], rahmen[2]), Math.min(rahmen[1], rahmen[3]), Math.abs(rahmen[2] - rahmen[0]), Math.abs(rahmen[3] - rahmen[1]));
+        cx.globalAlpha = 1; cx.strokeStyle = f; cx.lineWidth = 1.2 * k; cx.setLineDash([5 * k, 4 * k]);
+        cx.strokeRect(Math.min(rahmen[0], rahmen[2]), Math.min(rahmen[1], rahmen[3]), Math.abs(rahmen[2] - rahmen[0]), Math.abs(rahmen[3] - rahmen[1]));
+        cx.restore();
+      },
+      ist: function (e) { return index(e) >= 0; },
+      liste: function () { return gewaehlt.slice(); },
+      anzahl: function () { return gewaehlt.length; },
+      alle: function () { setzen(o.elemente().slice()); },
+      leeren: function () { setzen([]); },
+      setze: function (l) { setzen((l || []).slice()); },
+      // alle gewählten verschieben: schieben(e, dx, dy) erledigt die Seite
+      bewege: function (dx, dy, schieben) { gewaehlt.forEach(function (e) { schieben(e, dx, dy); }); },
+      // nach Löschen oder Laden: nur noch Elemente behalten, die es gibt
+      aufraeumen: function () {
+        const da = o.elemente().map(schluessel);
+        setzen(gewaehlt.filter(function (e) { return da.indexOf(schluessel(e)) >= 0; }).map(function (e) { const k = schluessel(e); return o.elemente().filter(function (x) { return schluessel(x) === k; })[0]; }));
+      }
+    };
+    return A;
+  }
+
   // Abstand Punkt–Strecke (für Treffer auf Linien)
   function abstand(px, py, ax, ay, bx, by) {
     const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
@@ -160,5 +238,5 @@
     return Math.hypot(px - ax - t * dx, py - ay - t * dy);
   }
 
-  window.Editor = { ansicht: ansicht, verlauf: verlauf, tasten: tasten, palettenZiehen: palettenZiehen, abstand: abstand };
+  window.Editor = { ansicht: ansicht, verlauf: verlauf, tasten: tasten, auswahl: auswahl, palettenZiehen: palettenZiehen, abstand: abstand };
 })();
