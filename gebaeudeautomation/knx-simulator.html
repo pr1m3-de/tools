@@ -1424,6 +1424,32 @@
         AW.setze(neu); aenderung(); meld(neu.length + (neu.length === 1 ? ' Gerät' : ' Geräte') + ' eingefügt – mit eigener Adresse, noch nicht programmiert.');
         return true;
       }
+      // Vorlagen: ausgewählte Geräte samt Verbrauchern im Browser speichern und in jedem Plan einsetzen
+      const VORLAGEN = Editor.vorlagen({ schluessel: 'knx-simulator-vorlagen', klasse: 'ed-knopf', melden: function (t, f) { meld(t, f); },
+        sammeln: function () {
+          const l = AW.liste(); if (!l.length) return null;
+          return { g: l, l: P.lasten.filter(function (L) { return l.some(function (g) { return g.id === L.g; }); }) };
+        },
+        // über die strenge Projektprüfung bereinigen: Typen, Parameter, Flags, Lage; Gruppenadressen nur, wenn es sie im Plan gibt
+        pruefen: function (d) {
+          if (!d || !Array.isArray(d.g) || !Array.isArray(d.l) || !d.g.length || d.g.length > 80 || d.l.length > 200) return null;
+          const t = { ga: JSON.parse(JSON.stringify(P.ga)), geraete: d.g, lasten: d.l, raeume: [], szenario: 'fertig' };
+          if (!pruefen(t)) return null;
+          const x0 = Math.min.apply(null, t.geraete.map(function (g) { return g.x; }).concat(t.lasten.map(function (L) { return L.x; })));
+          const y0 = Math.min.apply(null, t.geraete.map(function (g) { return g.y; }).concat(t.lasten.map(function (L) { return L.y; })));
+          t.geraete.forEach(function (g) { g.x -= x0; g.y -= y0; g.raum = ''; }); t.lasten.forEach(function (L) { L.x -= x0; L.y -= y0; L.raum = ''; });
+          return { g: t.geraete, l: t.lasten };
+        },
+        einsetzen: function (d) {
+          if (P.geraete.length + d.g.length > 80) { meld('Höchstens 80 Geräte.', true); return false; }
+          const b = rahmen(), dx = fang(b[2] + 40), dy = fang(b[1]);
+          d.g.forEach(function (g) { g.x += dx; g.y += dy; }); d.l.forEach(function (L) { L.x += dx; L.y += dy; });
+          const neu = einsetzen(d.g, d.l, 0);
+          neu.forEach(function (k, i) { k.name = d.g[i].name; });
+          AW.setze(neu); aenderung(); A.passen(); A.neu();
+          meld(neu.length + (neu.length === 1 ? ' Gerät' : ' Geräte') + ' aus der Vorlage eingesetzt – mit eigener Adresse, noch nicht programmiert.');
+          return true;
+        } });
       // Kopien anlegen: neue Kennung und Adresse, Verbraucher mit; Aktoren auf freie Plätze im Verteiler
       function einsetzen(quellen, lasten, versatz) {
         return quellen.map(function (g) {
@@ -1528,6 +1554,7 @@
           z.append(rk);
           z.append(knoten('h4', '', 'Ausrichten'));
           Editor.ausrichtLeiste(z, AW, function (g, dx, dy) { g.x = Math.round(g.x + dx); g.y = Math.round(g.y + dy); }, function () { A.neu(); alleZuordnen(); aenderung(); });
+          vorlagenTeil(z);
           return;
         }
         if (l.length === 1) {
@@ -1591,7 +1618,9 @@
         knopf('Raum anlegen', function () { raumAnlegen(null); });
         knopf('Draußen: ' + (S.draussenPerson ? 'Person geht' : 'Person kommt'), function () { personUmschalten(''); eigen(); });
         z.append(rk);
+        vorlagenTeil(z);
       }
+      function vorlagenTeil(z) { const v = knoten('div'); z.append(knoten('h4', '', 'Vorlagen'), v); VORLAGEN.leiste(v); }
       function werteText(g) { return TYPEN[g.typ].obj.map(function (o) { return o[1].replace(/^Wippe |^Kanal |^Taste /, '') + ': ' + DPT[o[2]].text(S.wert[g.id + '.' + o[0]] || 0); }).slice(0, 4).join(' · '); }
 
       $('an-zoom-minus').addEventListener('click', function () { A.zoom(1 / 1.25); });

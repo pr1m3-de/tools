@@ -38,6 +38,15 @@
  *   Knopfreihe zum Ausrichten und Verteilen der Auswahl in ziel einfügen. fertig() nach jeder Änderung
  *   (neu zeichnen, Verlauf merken). Verteilen braucht mindestens drei Elemente. klasse: CSS-Klasse der Knöpfe.
  *
+ * Editor.vorlagen({ schluessel, sammeln, einsetzen, pruefen, melden, max, klasse })
+ *   Auswahl als benannte Vorlage im Browser speichern und später (auch in anderen Plänen) wieder einsetzen.
+ *   sammeln():     -> Daten der aktuellen Auswahl (JSON-fähig) oder null, wenn nichts gewählt ist
+ *   pruefen(d):    -> bereinigte Daten oder null (streng: Daten kommen aus dem Speicher)
+ *   einsetzen(d):  setzt die geprüften Daten ein (Seite merkt Verlauf, zeichnet neu)
+ *   melden(text, fehler): Rückmeldung; max: höchstens so viele Vorlagen (Vorgabe 30)
+ *   Rückgabe: { leiste(ziel), liste(), speichern(name), einsetzen(i), loeschen(i) }
+ *   leiste(ziel) baut Namensfeld, Speichern-Knopf und die Liste mit Einsetzen/Löschen (Löschen mit zweitem Klick).
+ *
  * Editor.palettenZiehen(knopf, cv, ablegen)
  *   Baustein aus der Palette auf die Zeichenfläche ziehen; ablegen(ev) wird nur über dem Canvas gerufen.
  *   Ein normaler Klick bleibt ein Klick.
@@ -299,6 +308,79 @@
     return reihe;
   }
 
+  // Vorlagen: benannte Bausteine im Browser-Speicher
+  function vorlagen(o) {
+    const MAX = o.max || 30, GROESSE = 150000;
+    const melden = o.melden || function () {};
+    function lesen() {
+      let l = [];
+      try { l = JSON.parse(localStorage.getItem(o.schluessel) || '[]'); } catch (e) { l = []; }
+      if (!Array.isArray(l)) return [];
+      return l.filter(function (v) { return v && typeof v.n === 'string' && v.d !== undefined && typeof v.z === 'number'; })
+        .slice(0, MAX).map(function (v) { return { n: v.n.slice(0, 40), z: v.z, d: v.d }; });
+    }
+    function schreiben(l) {
+      try { localStorage.setItem(o.schluessel, JSON.stringify(l)); return true; }
+      catch (e) { melden('Der Speicher des Browsers ist voll oder gesperrt – Vorlage nicht gespeichert.', true); return false; }
+    }
+    let ziel = null, loeschFrage = -1;
+    const V = {
+      liste: function () { return lesen(); },
+      speichern: function (name) {
+        const d = o.sammeln(); if (!d) { melden('Zuerst Elemente auswählen, dann als Vorlage speichern.', true); return false; }
+        const geprueft = o.pruefen(JSON.parse(JSON.stringify(d)));
+        if (!geprueft) { melden('Diese Auswahl lässt sich nicht als Vorlage speichern.', true); return false; }
+        const text = JSON.stringify(geprueft);
+        if (text.length > GROESSE) { melden('Die Auswahl ist zu groß für eine Vorlage.', true); return false; }
+        const l = lesen(), n = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Vorlage ' + (l.length + 1);
+        const alt = l.map(function (v) { return v.n; }).indexOf(n);
+        if (alt >= 0) l.splice(alt, 1);
+        else if (l.length >= MAX) { melden('Höchstens ' + MAX + ' Vorlagen – bitte zuerst eine löschen.', true); return false; }
+        l.unshift({ n: n, z: Date.now(), d: geprueft });
+        if (!schreiben(l)) return false;
+        melden(alt >= 0 ? 'Vorlage „' + n + '“ ersetzt.' : 'Als Vorlage „' + n + '“ gespeichert.'); V.neu(); return true;
+      },
+      einsetzen: function (i) {
+        const v = lesen()[i]; if (!v) return false;
+        const d = o.pruefen(JSON.parse(JSON.stringify(v.d)));
+        if (!d) { melden('Die Vorlage „' + v.n + '“ ist beschädigt und wird nicht eingesetzt.', true); return false; }
+        return o.einsetzen(d) !== false;
+      },
+      loeschen: function (i) { const l = lesen(); if (!l[i]) return false; const n = l[i].n; l.splice(i, 1); if (schreiben(l)) melden('Vorlage „' + n + '“ gelöscht.'); loeschFrage = -1; V.neu(); return true; },
+      // Oberfläche
+      leiste: function (z) { ziel = z; V.neu(); },
+      neu: function () {
+        if (!ziel) return;
+        ziel.textContent = '';
+        const box = document.createElement('div'); box.className = 'vorlagen';
+        const zeile = document.createElement('div'); zeile.className = 'knopfreihe';
+        const feld = document.createElement('input'); feld.type = 'text'; feld.maxLength = 40; feld.placeholder = 'Name der Vorlage'; feld.setAttribute('aria-label', 'Name der Vorlage'); feld.setAttribute('data-nicht-merken', '');
+        const sp = document.createElement('button'); sp.type = 'button'; sp.className = o.klasse || 'ed-knopf'; sp.textContent = 'Auswahl als Vorlage speichern';
+        sp.disabled = !o.sammeln();
+        sp.addEventListener('click', function () { if (V.speichern(feld.value)) feld.value = ''; });
+        feld.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); sp.click(); } });
+        zeile.append(feld, sp); box.append(zeile);
+        const l = lesen();
+        if (!l.length) { const p = document.createElement('p'); p.className = 'hilfe'; p.textContent = 'Noch keine Vorlagen. Elemente auswählen, Namen eingeben und speichern – die Vorlage bleibt in diesem Browser und lässt sich in jedem Plan einsetzen.'; box.append(p); }
+        else {
+          const ul = document.createElement('ul'); ul.className = 'vorlagen-liste';
+          l.forEach(function (v, i) {
+            const li = document.createElement('li'), n = document.createElement('span');
+            n.textContent = v.n; n.title = new Date(v.z).toLocaleString('de-DE');
+            const ein = document.createElement('button'); ein.type = 'button'; ein.className = o.klasse || 'ed-knopf'; ein.textContent = 'Einsetzen'; ein.setAttribute('aria-label', 'Vorlage ' + v.n + ' einsetzen');
+            ein.addEventListener('click', function () { V.einsetzen(i); });
+            const weg = document.createElement('button'); weg.type = 'button'; weg.className = o.klasse || 'ed-knopf'; weg.textContent = loeschFrage === i ? 'Wirklich löschen?' : 'Löschen'; weg.setAttribute('aria-label', 'Vorlage ' + v.n + ' löschen');
+            weg.addEventListener('click', function () { if (loeschFrage === i) V.loeschen(i); else { loeschFrage = i; V.neu(); } });
+            li.append(n, ein, weg); ul.append(li);
+          });
+          box.append(ul);
+        }
+        ziel.append(box);
+      }
+    };
+    return V;
+  }
+
   // Abstand Punkt–Strecke (für Treffer auf Linien)
   function abstand(px, py, ax, ay, bx, by) {
     const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
@@ -306,5 +388,5 @@
     return Math.hypot(px - ax - t * dx, py - ay - t * dy);
   }
 
-  window.Editor = { ansicht: ansicht, verlauf: verlauf, tasten: tasten, auswahl: auswahl, ausrichtLeiste: ausrichtLeiste, ausrichtenListe: ausrichtenListe, palettenZiehen: palettenZiehen, abstand: abstand };
+  window.Editor = { ansicht: ansicht, verlauf: verlauf, tasten: tasten, auswahl: auswahl, ausrichtLeiste: ausrichtLeiste, ausrichtenListe: ausrichtenListe, vorlagen: vorlagen, palettenZiehen: palettenZiehen, abstand: abstand };
 })();
