@@ -27,9 +27,16 @@
  *   wechsel:    function (liste) – nach jeder Änderung der Auswahl
  *   ganz:       true = nur Elemente ganz im Rahmen, sonst reicht Berühren
  *   Rückgabe: { klick(e, dazu), start(x, y, dazu), ziehen(x, y), ende(), aktiv(), zeichne(cx, s),
- *               ist(e), liste(), anzahl(), alle(), leeren(), setze(liste), bewege(dx, dy, schieben), aufraeumen() }
+ *               ist(e), liste(), anzahl(), alle(), leeren(), setze(liste), bewege(dx, dy, schieben), ausrichten(art, schieben), aufraeumen() }
+ *   ausrichten(art, schieben): gewählte Elemente an der gemeinsamen Kante oder Mitte ausrichten bzw. gleichmäßig verteilen.
+ *     art: 'links', 'mitteX', 'rechts', 'oben', 'mitteY', 'unten', 'verteilenX', 'verteilenY'
+ *     schieben(e, dx, dy) verschiebt ein Element (die Seite rastet ggf. selbst ein). Liefert true, wenn sich etwas bewegt hat.
  *   Die Seite ruft start/ziehen/ende aus ihren eigenen Zeigerereignissen auf (Weltkoordinaten aus ansicht.welt)
  *   und zeichnet den Rahmen mit zeichne(cx, ansicht.s()) am Ende ihrer Zeichnung.
+ *
+ * Editor.ausrichtLeiste(ziel, auswahl, schieben, fertig, klasse)
+ *   Knopfreihe zum Ausrichten und Verteilen der Auswahl in ziel einfügen. fertig() nach jeder Änderung
+ *   (neu zeichnen, Verlauf merken). Verteilen braucht mindestens drei Elemente. klasse: CSS-Klasse der Knöpfe.
  *
  * Editor.palettenZiehen(knopf, cv, ablegen)
  *   Baustein aus der Palette auf die Zeichenfläche ziehen; ablegen(ev) wird nur über dem Canvas gerufen.
@@ -231,6 +238,7 @@
       setze: function (l) { setzen((l || []).slice()); },
       // alle gewählten verschieben: schieben(e, dx, dy) erledigt die Seite
       bewege: function (dx, dy, schieben) { gewaehlt.forEach(function (e) { schieben(e, dx, dy); }); },
+      ausrichten: function (art, schieben) { return ausrichtenListe(gewaehlt, o.rahmen, art, schieben); },
       // nach Löschen oder Laden: nur noch Elemente behalten, die es gibt
       aufraeumen: function () {
         const da = o.elemente().map(schluessel);
@@ -240,6 +248,57 @@
     return A;
   }
 
+  // Ausrichten und Verteilen einer Liste von Elementen über ihre Rahmen [x0, y0, x1, y1]
+  const AUSRICHT_ARTEN = ['links', 'mitteX', 'rechts', 'oben', 'mitteY', 'unten', 'verteilenX', 'verteilenY'];
+  function ausrichtenListe(liste, rahmen, art, schieben) {
+    if (AUSRICHT_ARTEN.indexOf(art) < 0) return false;
+    const l = [];
+    liste.forEach(function (e) {
+      const b = rahmen(e); if (!b || !b.every(function (v) { return typeof v === 'number' && isFinite(v); })) return;
+      l.push({ e: e, x0: Math.min(b[0], b[2]), y0: Math.min(b[1], b[3]), x1: Math.max(b[0], b[2]), y1: Math.max(b[1], b[3]) });
+    });
+    const verteilen = art === 'verteilenX' || art === 'verteilenY';
+    if (l.length < (verteilen ? 3 : 2)) return false;
+    const waag = art === 'links' || art === 'mitteX' || art === 'rechts' || art === 'verteilenX';
+    const a0 = waag ? 'x0' : 'y0', a1 = waag ? 'x1' : 'y1';
+    const min = Math.min.apply(null, l.map(function (q) { return q[a0]; })), max = Math.max.apply(null, l.map(function (q) { return q[a1]; }));
+    const ziel = [];
+    if (!verteilen) {
+      l.forEach(function (q) {
+        const d = art === 'links' || art === 'oben' ? min - q[a0] : art === 'rechts' || art === 'unten' ? max - q[a1] : (min + max) / 2 - (q[a0] + q[a1]) / 2;
+        ziel.push([q, d]);
+      });
+    } else {
+      // nach Mitte sortieren; äußere bleiben stehen, dazwischen gleiche Lücken (bei Überlappung gleiche Mittenabstände)
+      l.sort(function (p, q) { return (p[a0] + p[a1]) - (q[a0] + q[a1]); });
+      const erst = l[0], letzt = l[l.length - 1], summe = l.reduce(function (s, q) { return s + q[a1] - q[a0]; }, 0);
+      const luecke = (letzt[a1] - erst[a0] - summe) / (l.length - 1);
+      if (luecke >= 0) { let pos = erst[a0]; l.forEach(function (q) { ziel.push([q, pos - q[a0]]); pos += q[a1] - q[a0] + luecke; }); }
+      else {
+        const m0 = (erst[a0] + erst[a1]) / 2, m1 = (letzt[a0] + letzt[a1]) / 2;
+        l.forEach(function (q, i) { ziel.push([q, m0 + (m1 - m0) * i / (l.length - 1) - (q[a0] + q[a1]) / 2]); });
+      }
+    }
+    let bewegt = false;
+    ziel.forEach(function (z) { if (Math.abs(z[1]) > 1e-9) { bewegt = true; if (waag) schieben(z[0].e, z[1], 0); else schieben(z[0].e, 0, z[1]); } });
+    return bewegt;
+  }
+  function ausrichtLeiste(ziel, A, schieben, fertig, klasse) {
+    const reihe = document.createElement('div'); reihe.className = 'knopfreihe ausricht-leiste'; reihe.setAttribute('role', 'group'); reihe.setAttribute('aria-label', 'Ausrichten und verteilen');
+    const n = A.anzahl();
+    [['links', '⇤ Links', 'Linke Kanten bündig'], ['mitteX', '↔ Mitte', 'Waagrecht mittig'], ['rechts', 'Rechts ⇥', 'Rechte Kanten bündig'],
+      ['oben', '⤒ Oben', 'Obere Kanten bündig'], ['mitteY', '↕ Mitte', 'Senkrecht mittig'], ['unten', '⤓ Unten', 'Untere Kanten bündig'],
+      ['verteilenX', '⇹ Verteilen', 'Waagrecht gleichmäßig verteilen'], ['verteilenY', '⇳ Verteilen', 'Senkrecht gleichmäßig verteilen']].forEach(function (k) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = klasse || 'ed-knopf'; b.textContent = k[1]; b.title = k[2]; b.setAttribute('aria-label', k[2]);
+      b.setAttribute('data-ausrichten', k[0]); b.setAttribute('data-nicht-merken', '');
+      b.disabled = n < (k[0].indexOf('verteilen') === 0 ? 3 : 2);
+      b.addEventListener('click', function () { if (A.ausrichten(k[0], schieben) && fertig) fertig(); });
+      reihe.append(b);
+    });
+    ziel.append(reihe);
+    return reihe;
+  }
+
   // Abstand Punkt–Strecke (für Treffer auf Linien)
   function abstand(px, py, ax, ay, bx, by) {
     const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
@@ -247,5 +306,5 @@
     return Math.hypot(px - ax - t * dx, py - ay - t * dy);
   }
 
-  window.Editor = { ansicht: ansicht, verlauf: verlauf, tasten: tasten, auswahl: auswahl, palettenZiehen: palettenZiehen, abstand: abstand };
+  window.Editor = { ansicht: ansicht, verlauf: verlauf, tasten: tasten, auswahl: auswahl, ausrichtLeiste: ausrichtLeiste, ausrichtenListe: ausrichtenListe, palettenZiehen: palettenZiehen, abstand: abstand };
 })();
