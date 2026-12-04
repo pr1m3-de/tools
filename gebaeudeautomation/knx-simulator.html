@@ -1525,7 +1525,10 @@
         if (l.length > 1) {
           z.append(knoten('h3', '', l.length + ' Geräte gewählt'), knoten('p', 'hilfe', l.map(function (g) { return g.name; }).join(', ')));
           knopf('Duplizieren', duplizieren); knopf('Entfernen', loeschen); knopf('Auswahl aufheben', function () { AW.leeren(); });
-          z.append(rk); return;
+          z.append(rk);
+          z.append(knoten('h4', '', 'Ausrichten'));
+          Editor.ausrichtLeiste(z, AW, function (g, dx, dy) { g.x = Math.round(g.x + dx); g.y = Math.round(g.y + dy); }, function () { A.neu(); alleZuordnen(); aenderung(); });
+          return;
         }
         if (l.length === 1) {
           const g = l[0], t = TYPEN[g.typ], z1 = zustandVon(g);
