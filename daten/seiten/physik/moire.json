@@ -1,0 +1,19 @@
+{
+  "nr": 1410,
+  "titel": "Moiré-Effekt",
+  "gruppe": "Schwingungen und Licht",
+  "bereich": "Physik",
+  "themen": ["Moiré", "Moiré-Effekt", "Gitter", "Überlagerung", "Schwebung", "Ortsfrequenz", "Aliasing", "Abtasttheorem", "Nyquist", "Rasterwinkel", "Interferenz", "Nonius", "Bildschirm fotografieren"],
+  "text": "Moiré-Effekt verstehen und berechnen: Streifenabstand zweier gedrehter oder verschieden feiner Gitter, Verstärkung bei Verschiebung, Kreismuster und Aliasing beim Fotografieren von Bildschirmen – mit Animation.",
+  "tex": "p_M = \\frac{p}{2 \\sin(\\theta/2)}",
+  "fragen": [
+    ["Zwei gleiche Gitter mit 1 mm Linienabstand sind um 2° gedreht. Wie groß ist der Streifenabstand ungefähr?", "etwa 29 mm", ["etwa 2 mm", "etwa 0,5 mm", "etwa 290 mm"], "p_M = p / (2 sin 1°) ≈ 1 mm / 0,0349 ≈ 28,6 mm."],
+    ["Was passiert mit den Moiré-Streifen, wenn der Drehwinkel kleiner wird?", "Sie werden breiter", ["Sie werden schmaler", "Sie bleiben gleich", "Sie werden farbig"], "Für kleine Winkel gilt p_M ≈ p / θ."],
+    ["Zwei parallele Gitter haben 2 mm und 2,1 mm Linienabstand. Wie groß ist der Streifenabstand?", "42 mm", ["0,1 mm", "4,1 mm", "21 mm"], "p_M = p₁ p₂ / (p₂ − p₁) = 4,2 / 0,1 = 42 mm."],
+    ["Welcher akustische Effekt folgt derselben Formel wie Moiré paralleler Gitter?", "die Schwebung", ["der Doppler-Effekt", "der Nachhall", "die Resonanz"], "Differenzfrequenz f₁ − f₂ wie 1/p₁ − 1/p₂."],
+    ["Warum entsteht Moiré beim Fotografieren eines Bildschirms?", "Das Pixelraster der Kamera tastet das feinere Raster des Bildschirms ab (Aliasing)", ["Der Bildschirm flimmert", "Die Linse ist verschmutzt", "Die Farben sind falsch eingestellt"], "Ist das Motiv feiner als zwei Sensorpixel, entstehen Scheinstreifen."],
+    ["Was besagt das Abtasttheorem für ein Muster mit Periode p und Pixelabstand a?", "p muss mindestens 2a sein", ["p muss kleiner als a sein", "p muss gleich a sein", "a muss mindestens 2p sein"], "Mindestens zwei Abtastwerte je Periode (Nyquist-Grenze)."],
+    ["Gitter 2 (p₂ = 2 mm) wird um 0,1 mm verschoben, die Streifen haben 40 mm Abstand. Wie weit wandern sie?", "2 mm", ["0,1 mm", "20 mm", "40 mm"], "V = p_M / p₂ = 20, Verschiebung 20 · 0,1 mm = 2 mm."],
+    ["Warum druckt man die Farbraster im Vierfarbdruck unter verschiedenen Winkeln?", "um sichtbare Moiré-Streifen zwischen den Rastern zu vermeiden", ["damit die Farbe schneller trocknet", "um Farbe zu sparen", "wegen der Papierfaser"], "Große Winkelunterschiede ergeben sehr feine, unauffällige Muster."]
+  ]
+}
