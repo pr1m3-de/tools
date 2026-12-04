@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KNX-Simulator: programmieren, bedienen, Telegramme lesen – Formeln &amp; Rechner</title>
-  <meta name="description" content="KNX im Browser ausprobieren: Gruppenadressen anlegen, Kommunikationsobjekte verknüpfen, physikalische Adresse mit der Programmiertaste vergeben, Applikation laden, Taster, Präsenzmelder, Wetterstation und Raumtemperaturregler bedienen und jedes Telegramm im Busmonitor Byte für Byte lesen – mit Fehlersuche-Aufgaben.">
+  <meta name="description" content="KNX im Browser: eigene Anlage mit Räumen und Unterverteilung bauen, aus 23 Bauteilen wählen, Gruppenadressen anlegen, Objekte verknüpfen, Adressen und Applikationen programmieren und jedes Telegramm im Busmonitor lesen – mit Fehlersuch-Aufgaben.">
   <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="../manifest.webmanifest">
@@ -31,6 +31,14 @@
     .sim-raster { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 18px; margin-top: 18px; align-items: start; }
     @media (max-width: 1000px) { .sim-raster { grid-template-columns: 1fr; } }
     .sim-raster > .tafel.abstand { margin-top: 0; }
+    .sim-eins { grid-template-columns: minmax(0, 1fr); }
+    #an-eigen .bedienung { margin: 4px 0 8px; }
+    #an-eigen label { display: flex; flex-direction: column; gap: 3px; font-size: .85rem; margin: 6px 0; }
+    #an-eigen label input, #an-eigen label select { padding: 6px 8px; border: 1.5px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); color: var(--text); font: inherit; }
+    #an-eigen label.regler { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px; }
+    #an-eigen .knopfreihe { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    #an-eigen h4 { margin: 12px 0 4px; font-size: .9rem; }
+    #an-kacheln .ed-kachel b { color: var(--farbe, var(--text)); }
     #raum { width: 100%; height: 300px; display: block; border-radius: var(--rund); }
     .geraete { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 10px; margin-top: 12px; }
     .geraet { border: 1px solid var(--linie); border-left: 4px solid var(--farbe, var(--linie)); border-radius: var(--rund); padding: 8px 10px; background: var(--flaeche2); min-width: 0; }
@@ -109,7 +117,7 @@
   <main class="seite">
     <section class="tafel">
       <h1><span class="unterstrichen">KNX-Simulator</span></h1>
-      <p>Eine KNX-Linie mit Taster, Präsenzmelder, Raumtemperaturregler, Fensterkontakt, Wetterstation und vier Aktoren – zum Bedienen, Programmieren und Fehlersuchen. Wie in echt: Ein Gerät reagiert erst, wenn es eine physikalische Adresse und seine Applikation hat, und nur auf Gruppenadressen, die mit seinen Kommunikationsobjekten verknüpft sind. Jedes Telegramm erscheint im Busmonitor. Grundlagen und Planung: <a href="knx-planung.html">KNX: Topologie, Adressen und Planung</a>.</p>
+      <p>Eine eigene KNX-Anlage bauen und in Betrieb nehmen: Räume und Unterverteilung anlegen, aus 23 Bauteilen wählen (Tastsensoren, Präsenz- und Bewegungsmelder, Raumtemperaturregler, Binäreingänge, Wetterstation, CO₂-, Rauch- und Wassermelder, Zeitschaltuhr, Logik- und Szenenbaustein, Schalt-, Dimm-, Jalousie- und Heizungsaktoren, Anzeige) und alles bedienen, programmieren und auf Fehler untersuchen. Wie in echt: Ein Gerät reagiert erst, wenn es eine physikalische Adresse und seine Applikation hat, und nur auf Gruppenadressen, die mit seinen Kommunikationsobjekten verknüpft sind. Jedes Telegramm erscheint im Busmonitor. Grundlagen und Planung: <a href="knx-planung.html">KNX: Topologie, Adressen und Planung</a>.</p>
       <div class="sim-leiste">
         <label>Ausgangslage
           <select id="szenario" data-nicht-merken></select>
@@ -122,14 +130,35 @@
       <div class="aufgabe" id="aufgabe" aria-live="polite"></div>
     </section>
 
-    <div class="sim-raster">
-      <section class="tafel abstand" aria-labelledby="h-raum">
-        <h2 id="h-raum">Raum und Geräte</h2>
-        <canvas id="raum" role="img" aria-label="Wohnraum mit Leuchte, Steckdose, Jalousie, Heizkörper, Fenster und Thermometer; zeigt den Zustand der Aktoren"></canvas>
-        <p class="meldung-sim" id="status" role="status"></p>
-        <div class="geraete" id="geraete"></div>
+    <section class="tafel abstand" aria-labelledby="h-anlage" id="anlage">
+      <h2 id="h-anlage">Anlage bauen und bedienen</h2>
+      <p class="hilfe">Wie auf der Baustelle: Sensoren sitzen in den Räumen an der Wand, Aktoren als Reiheneinbaugeräte in der Unterverteilung, ihre Verbraucher hängen an 230-V-Leitungen. Bauteile aus der Palette ziehen, antippen zum Bedienen und Programmieren.</p>
+      <div id="an-app" class="ed-app">
+      <section id="an-zeichnen" aria-label="Anlage bearbeiten">
+      <div class="ed-leiste" id="an-leiste">
+        <span class="gruppe-k">
+          <button type="button" id="an-zurueck" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>
+          <button type="button" id="an-vor" title="Wiederholen (Strg+Y)" aria-label="Wiederholen">↷</button>
+          <button type="button" id="an-zoom-minus" aria-label="Verkleinern">−</button>
+          <button type="button" id="an-zoom-plus" aria-label="Vergrößern">+</button>
+          <button type="button" id="an-einpassen" title="Alles einpassen">Einpassen</button>
+        </span>
+      </div>
+      <div class="ed-arbeit" id="an-arbeit">
+        <div class="ed-palette" id="an-palette" aria-label="Bauteile">
+          <h3>Bauteile</h3>
+          <div id="an-kacheln" class="ed-gruppen"></div>
+        </div>
+        <div class="ed-flaeche" id="an-flaeche"><canvas id="an-bild" tabindex="0" role="img" aria-label="Grundriss mit Räumen, Unterverteilung, Sensoren, Aktoren und ihren Verbrauchern; zeigt Licht, Jalousien, Heizung und Busleitung"></canvas></div>
+        <div class="ed-eigen" id="an-eigen" aria-live="polite"></div>
+      </div>
       </section>
+      </div>
+      <p class="ed-meldung" id="an-meldung" role="status"></p>
+      <p class="meldung-sim" id="status" role="status"></p>
+    </section>
 
+    <div class="sim-raster sim-eins">
       <section class="tafel abstand" aria-labelledby="h-ib">
         <h2 id="h-ib">Inbetriebnahme</h2>
         <div class="reiter-sim" role="tablist" aria-label="Inbetriebnahme">
@@ -245,6 +274,7 @@
         <details><summary>Warum reagiert ein Aktor nicht, obwohl der Taster sendet?</summary><p>Die häufigsten Ursachen: Sendet der Taster auf eine andere Gruppenadresse, als der Aktor kennt? Hat der Aktor seine Applikation bekommen – und nach der letzten Änderung erneut? Ist am Objekt das Flag K (und für empfangene Werte S) gesetzt? Hat der Aktor Busspannung? Im Busmonitor sieht man, ob und wohin das Telegramm wirklich geht.</p></details>
         <details><summary>Warum muss der Taster die Rückmeldung des Aktors kennen?</summary><p>Beim „Umschalten“ sendet der Taster das Gegenteil seines eigenen Objektwerts. Schaltet jemand das Licht über den Präsenzmelder ein, weiß der Taster davon nichts – er sendet dann noch einmal EIN und man muss zweimal drücken. Hört das Tasterobjekt auch auf die Status-Gruppenadresse des Aktors, bleibt es aktuell.</p></details>
         <details><summary>Was ist die sendende Gruppenadresse?</summary><p>Ein Objekt kann mit mehreren Gruppenadressen verknüpft sein. Gesendet wird immer nur an die erste (im Simulator fett), empfangen auf allen. So kann der Dimmaktor auf den Taster (1/0/1) und den Präsenzmelder (1/0/3) hören.</p></details>
+        <details><summary>Warum sitzt der Aktor in der Unterverteilung und nicht bei der Leuchte?</summary><p>Schalt-, Dimm-, Jalousie- und Heizungsaktoren sind meist Reiheneinbaugeräte auf der Hutschiene im Verteiler. Von dort führt eine 230-V-Leitung zum Verbraucher im Raum: Leuchte, Steckdose, Jalousiemotor oder Stellantrieb am Heizkörper. Sensoren wie Taster und Präsenzmelder sitzen dagegen im Raum an der Wand oder Decke. Im Simulator wirkt jeder Verbraucher dort, wo er liegt: Licht und Wärme im Raum, in den du ihn ziehst.</p></details>
         <details><summary>Warum gibt es die Programmiertaste?</summary><p>Neue Geräte haben alle die Adresse 15.15.255. Damit die Inbetriebnahme-Software weiß, welches Gerät eine Adresse bekommen soll, drückt man an genau diesem Gerät die Programmiertaste – die rote LED leuchtet, nur dieses Gerät nimmt die Adresse an.</p></details>
       </div>
     </section>
@@ -259,7 +289,7 @@
     const bewegungAus = false;
     const $ = function (id) { return document.getElementById(id); };
     const SPEICHER = 'knx-simulator-1';
-    let VK = null;
+    let VK = null, PV = null;
     const LILA = '#9333EA', BLAU = '#2B7BB9', ORANGE = '#E07A1F', GRUEN = '#2E8B57', ROT = '#C0392B', GRAU = '#6B7785';
     const SCHNITTSTELLE = '1.1.250';
     const knoten = function (tag, klasse, txt) { const e = document.createElement(tag); if (klasse) e.className = klasse; if (txt !== undefined) e.textContent = txt; return e; };
@@ -275,30 +305,163 @@
       '5.001': { name: 'Prozent', bit: 8, text: function (v) { return zahl(v, 0) + ' %'; } },
       '9.001': { name: 'Temperatur', bit: 16, text: function (v) { return zahl(v, 2) + ' °C'; } },
       '9.004': { name: 'Helligkeit', bit: 16, text: function (v) { return zahl(v, 0) + ' lx'; } },
-      '9.005': { name: 'Geschwindigkeit', bit: 16, text: function (v) { return zahl(v, 1) + ' m/s'; } }
+      '9.005': { name: 'Geschwindigkeit', bit: 16, text: function (v) { return zahl(v, 1) + ' m/s'; } },
+      '9.008': { name: 'Luftqualität', bit: 16, text: function (v) { return zahl(v, 0) + ' ppm'; } },
+      '17.001': { name: 'Szenennummer', bit: 8, text: function (v) { return 'Szene ' + (Math.round(v) + 1); } }
     };
     const groesse = function (d) { return DPT[d] ? DPT[d].bit : 0; };
 
-    // ---------- Gerätetypen: Kommunikationsobjekte [Schlüssel, Name, DPT, Standard-Flags], Parameter ----------
+    // ---------- Gerätetypen ----------
+    // obj:   Kommunikationsobjekte [Schlüssel, Name, DPT, Standard-Flags]
+    // param: Parameter [Schlüssel, Name, 'zahl' [min, max] | 'wahl' [[Wert, Text], …], Standard] – werden mit der Applikation geladen
+    // gruppe: Abschnitt in der Bauteil-Palette, sym: Symbol im Plan, last: Verbraucher an den Kanälen (Anzahl)
+    // Verhalten: start(g) → Laufzeitzustand, bedien(g, B) → Bedienelemente, wirkung(g, obj, wert, c), takt(g, dt, c), zyklus(g, c)
+    const EIN_UM = [['um', 'Umschalten'], ['ein', 'nur Ein'], ['aus', 'nur Aus']];
     const TYPEN = {
-      taster: { name: 'Tastsensor 3-fach', art: 'Sensor', farbe: BLAU, obj: [['a', 'Wippe A: Schalten', '1.001', 'KSÜ'], ['b_aufab', 'Wippe B: Auf/Ab (lang)', '1.008', 'KÜ'], ['b_stopp', 'Wippe B: Stopp/Lamelle (kurz)', '1.007', 'KÜ'], ['c', 'Wippe C: Schalten', '1.001', 'KSÜ']],
-        param: [['funkA', 'Wippe A Funktion', 'wahl', [['um', 'Umschalten'], ['ein', 'nur Ein'], ['aus', 'nur Aus']], 'um'], ['funkC', 'Wippe C Funktion', 'wahl', [['um', 'Umschalten'], ['ein', 'nur Ein'], ['aus', 'nur Aus']], 'um']] },
-      praesenz: { name: 'Präsenzmelder', art: 'Sensor', farbe: BLAU, obj: [['praesenz', 'Präsenz', '1.001', 'KLÜ'], ['hell', 'Helligkeit', '9.004', 'KLÜ']],
-        param: [['nachlauf', 'Nachlaufzeit in s', 'zahl', [5, 600], 20]] },
-      rtr: { name: 'Raumtemperaturregler', art: 'Sensor', farbe: BLAU, obj: [['ist', 'Ist-Temperatur', '9.001', 'KLÜ'], ['soll', 'Sollwert', '9.001', 'KLSÜ'], ['stell', 'Stellgröße Heizen', '5.001', 'KLÜ']],
-        param: [['soll', 'Sollwert in °C', 'zahl', [5, 30], 21], ['p', 'Proportionalbereich in K', 'zahl', [0.5, 10], 2]] },
-      binaer: { name: 'Binäreingang', art: 'Sensor', farbe: BLAU, obj: [['fenster', 'Eingang 1: Fensterkontakt', '1.019', 'KLÜ']], param: [] },
-      wetter: { name: 'Wetterstation', art: 'Sensor', farbe: BLAU, obj: [['wind', 'Windgeschwindigkeit', '9.005', 'KLÜ'], ['windalarm', 'Windalarm', '1.005', 'KLÜ'], ['lux', 'Helligkeit außen', '9.004', 'KLÜ']],
-        param: [['grenze', 'Windalarm ab m/s', 'zahl', [3, 30], 10]] },
-      dimm: { name: 'Dimmaktor', art: 'Aktor', farbe: ORANGE, obj: [['schalten', 'Schalten', '1.001', 'KS'], ['wert', 'Helligkeitswert', '5.001', 'KS'], ['status', 'Status Ein/Aus', '1.001', 'KLÜ'], ['statuswert', 'Status Helligkeit', '5.001', 'KLÜ']],
-        param: [['ein', 'Einschalthelligkeit in %', 'zahl', [1, 100], 80]] },
-      schalt: { name: 'Schaltaktor', art: 'Aktor', farbe: ORANGE, obj: [['a', 'Kanal A: Schalten', '1.001', 'KS'], ['astatus', 'Kanal A: Status', '1.001', 'KLÜ']],
-        param: [['treppe', 'Treppenlicht in s (0 = aus)', 'zahl', [0, 600], 0]] },
-      jal: { name: 'Jalousieaktor', art: 'Aktor', farbe: ORANGE, obj: [['aufab', 'Auf/Ab', '1.008', 'KS'], ['stopp', 'Stopp/Lamelle', '1.007', 'KS'], ['pos', 'Position anfahren', '5.001', 'KS'], ['statuspos', 'Status Position', '5.001', 'KLÜ'], ['wind', 'Windalarm', '1.005', 'KS']],
-        param: [['fahrzeit', 'Fahrzeit in s', 'zahl', [5, 120], 15]] },
-      heiz: { name: 'Heizungsaktor', art: 'Aktor', farbe: ORANGE, obj: [['stell', 'Stellgröße', '5.001', 'KS'], ['fenster', 'Fensterkontakt', '1.019', 'KS'], ['status', 'Status Ventil', '5.001', 'KLÜ']],
-        param: [['frost', 'Ventil bei offenem Fenster in %', 'zahl', [0, 30], 0]] }
+      taster: { name: 'Tastsensor 3-fach', art: 'Sensor', gruppe: 'Bedienen', farbe: BLAU, sym: 'taster', obj: [['a', 'Wippe A: Schalten', '1.001', 'KSÜ'], ['b_aufab', 'Wippe B: Auf/Ab (lang)', '1.008', 'KÜ'], ['b_stopp', 'Wippe B: Stopp/Lamelle (kurz)', '1.007', 'KÜ'], ['c', 'Wippe C: Schalten', '1.001', 'KSÜ']],
+        param: [['funkA', 'Wippe A Funktion', 'wahl', EIN_UM, 'um'], ['funkC', 'Wippe C Funktion', 'wahl', EIN_UM, 'um']],
+        bedien: function (g, B) { B.knopf('A', function () { wippe(g, 'a', 'funkA'); }, 'Wippe A drücken'); B.knopf('B ▲', function () { jalTaste(g, 'b_aufab', 'b_stopp', 'auf'); }, 'Wippe B oben lang: Auf'); B.knopf('B ▼', function () { jalTaste(g, 'b_aufab', 'b_stopp', 'ab'); }, 'Wippe B unten lang: Ab'); B.knopf('B ■', function () { jalTaste(g, 'b_aufab', 'b_stopp', 'stopp'); }, 'Wippe B kurz: Stopp'); B.knopf('C', function () { wippe(g, 'c', 'funkC'); }, 'Wippe C drücken'); } },
+      taster1: { name: 'Tastsensor 1-fach', art: 'Sensor', gruppe: 'Bedienen', farbe: BLAU, sym: 'taster', obj: [['a', 'Wippe: Schalten', '1.001', 'KSÜ']],
+        param: [['funkA', 'Wippe Funktion', 'wahl', EIN_UM, 'um']],
+        bedien: function (g, B) { B.knopf('Wippe', function () { wippe(g, 'a', 'funkA'); }, 'Wippe drücken'); } },
+      taster4: { name: 'Tastsensor 4-fach', art: 'Sensor', gruppe: 'Bedienen', farbe: BLAU, sym: 'taster', obj: [['a', 'Taste 1: Schalten', '1.001', 'KSÜ'], ['b', 'Taste 2: Schalten', '1.001', 'KSÜ'], ['c', 'Taste 3: Schalten', '1.001', 'KSÜ'], ['d', 'Taste 4: Schalten', '1.001', 'KSÜ']],
+        param: [['funkA', 'Taste 1', 'wahl', EIN_UM, 'um'], ['funkB', 'Taste 2', 'wahl', EIN_UM, 'um'], ['funkC', 'Taste 3', 'wahl', EIN_UM, 'um'], ['funkD', 'Taste 4', 'wahl', EIN_UM, 'um']],
+        bedien: function (g, B) { [['a', 'funkA', '1'], ['b', 'funkB', '2'], ['c', 'funkC', '3'], ['d', 'funkD', '4']].forEach(function (x) { B.knopf(x[2], function () { wippe(g, x[0], x[1]); }, 'Taste ' + x[2] + ' drücken'); }); } },
+      dimmtaster: { name: 'Tastsensor Dimmen', art: 'Sensor', gruppe: 'Bedienen', farbe: BLAU, sym: 'taster', obj: [['schalten', 'Schalten', '1.001', 'KSÜ'], ['wert', 'Helligkeitswert', '5.001', 'KÜ']],
+        param: [['schritt', 'Helligkeit beim Drehen in %', 'zahl', [1, 100], 50]],
+        bedien: function (g, B) {
+          B.knopf('Ein', function () { druck(g, 'schalten', 1); }, 'Einschalten'); B.knopf('Aus', function () { druck(g, 'schalten', 0); }, 'Ausschalten');
+          B.regler('Helligkeit', 0, 100, 5, S.wert[g.id + '.wert'] || 50, ' %', function (v) { druck(g, 'wert', v); });
+        } },
+      szenentaster: { name: 'Szenentaster 4-fach', art: 'Sensor', gruppe: 'Bedienen', farbe: BLAU, sym: 'szene', obj: [['szene', 'Szene aufrufen', '17.001', 'KÜ']], param: [],
+        bedien: function (g, B) { [1, 2, 3, 4].forEach(function (n) { B.knopf('Szene ' + n, function () { druck(g, 'szene', n - 1); }, 'Szene ' + n + ' aufrufen'); }); } },
+      praesenz: { name: 'Präsenzmelder', art: 'Sensor', gruppe: 'Melden und Messen', farbe: BLAU, sym: 'auge', obj: [['praesenz', 'Präsenz', '1.001', 'KLÜ'], ['hell', 'Helligkeit', '9.004', 'KLÜ']],
+        param: [['nachlauf', 'Nachlaufzeit in s', 'zahl', [5, 600], 20]],
+        bedien: function (g, B) { const r = raumZ(g); B.knopf(r.person ? 'Person geht' : 'Person kommt', function () { personUmschalten(g.raum); }, 'Person im Raum'); },
+        zyklus: function (g, c) { const r = raumZ(g), lux = Math.round(raumLux(g.raum)); if (Math.abs(lux - (zst(g).lux || -999)) > 50) { zst(g).lux = lux; senden(g, 'hell', lux); } void c; },
+        takt: function (g, dt, c, jetzt) { meldertakt(g, c, jetzt, 'praesenz', true); } },
+      bewegung: { name: 'Bewegungsmelder außen', art: 'Sensor', gruppe: 'Melden und Messen', farbe: BLAU, sym: 'auge', obj: [['bewegung', 'Bewegung', '1.001', 'KLÜ']],
+        param: [['nachlauf', 'Nachlaufzeit in s', 'zahl', [5, 600], 30], ['schwelle', 'Nur bei Dunkelheit unter lx', 'zahl', [0, 100000], 200]],
+        bedien: function (g, B) { const r = raumZ(g); B.knopf(r.person ? 'Person geht' : 'Person kommt', function () { personUmschalten(g.raum); }, 'Person im Erfassungsbereich'); },
+        takt: function (g, dt, c, jetzt) { meldertakt(g, c, jetzt, 'bewegung', S.wetter.sonne < c.p.schwelle); } },
+      rtr: { name: 'Raumtemperaturregler', art: 'Sensor', gruppe: 'Melden und Messen', farbe: BLAU, sym: 'thermo', obj: [['ist', 'Ist-Temperatur', '9.001', 'KLÜ'], ['soll', 'Sollwert', '9.001', 'KLSÜ'], ['stell', 'Stellgröße Heizen', '5.001', 'KLÜ']],
+        param: [['soll', 'Sollwert in °C', 'zahl', [5, 30], 21], ['p', 'Proportionalbereich in K', 'zahl', [0.5, 10], 2]],
+        start: function (g) { return { letzteIst: -99, letzteStell: -1 }; },
+        bedien: function (g, B) { B.knopf('Soll −', function () { sollAendern(g, -0.5); }, 'Sollwert senken'); B.knopf('Soll +', function () { sollAendern(g, 0.5); }, 'Sollwert erhöhen'); B.text('Ist ' + zahl(raumZ(g).temp, 1) + ' °C · Soll ' + zahl(S.wert[g.id + '.soll'] || 21, 1) + ' °C'); },
+        zyklus: function (g, c) {
+          const z = zst(g), t = raumZ(g).temp, soll = S.wert[g.id + '.soll'] || c.p.soll;
+          if (Math.abs(t - z.letzteIst) >= 0.2) { z.letzteIst = Math.round(t * 10) / 10; senden(g, 'ist', z.letzteIst); }
+          const stell = Math.round(Math.max(0, Math.min(100, (soll - t) / c.p.p * 100)));
+          if (Math.abs(stell - z.letzteStell) >= 5 || (stell === 0 && z.letzteStell > 0) || (stell === 100 && z.letzteStell < 100)) { z.letzteStell = stell; senden(g, 'stell', stell); }
+        } },
+      binaer: { name: 'Binäreingang Fenster', art: 'Sensor', gruppe: 'Melden und Messen', farbe: BLAU, sym: 'fenster', obj: [['fenster', 'Eingang 1: Fensterkontakt', '1.019', 'KLÜ']], param: [],
+        bedien: function (g, B) { const r = raumZ(g); B.knopf(r.fenster ? 'Fenster schließen' : 'Fenster öffnen', function () { r.fenster = !r.fenster; senden(g, 'fenster', r.fenster ? 1 : 0); AN.neu(); }, 'Fenster'); } },
+      binaer4: { name: 'Binäreingang 4-fach', art: 'Sensor', gruppe: 'Melden und Messen', farbe: BLAU, sym: 'kontakt', obj: [['e1', 'Eingang 1', '1.001', 'KLÜ'], ['e2', 'Eingang 2', '1.001', 'KLÜ'], ['e3', 'Eingang 3', '1.001', 'KLÜ'], ['e4', 'Eingang 4', '1.001', 'KLÜ']], param: [],
+        bedien: function (g, B) { ['e1', 'e2', 'e3', 'e4'].forEach(function (k, i) { const an = !!S.wert[g.id + '.' + k]; B.knopf('Kontakt ' + (i + 1) + (an ? ' ●' : ' ○'), function () { druck(g, k, an ? 0 : 1); S.wert[g.id + '.' + k] = an ? 0 : 1; AN.neu(); }, 'Kontakt ' + (i + 1) + (an ? ' öffnen' : ' schließen')); }); } },
+      wetter: { name: 'Wetterstation', art: 'Sensor', gruppe: 'Melden und Messen', farbe: BLAU, sym: 'wetter', obj: [['wind', 'Windgeschwindigkeit', '9.005', 'KLÜ'], ['windalarm', 'Windalarm', '1.005', 'KLÜ'], ['lux', 'Helligkeit außen', '9.004', 'KLÜ']],
+        param: [['grenze', 'Windalarm ab m/s', 'zahl', [3, 30], 10]],
+        bedien: function (g, B) {
+          B.regler('Wind', 0, 25, 0.5, S.wetter.wind, ' m/s', function (v) { S.wetter.wind = v; senden(g, 'wind', v); zyklusAlle(); });
+          B.knopf(S.wetter.sonne > 2000 ? 'Sonne weg' : 'Sonne', function () { S.wetter.sonne = S.wetter.sonne > 2000 ? 300 : 30000; senden(g, 'lux', S.wetter.sonne); AN.neu(); }, 'Sonne');
+        },
+        zyklus: function (g, c) { const alarm = S.wetter.wind >= c.p.grenze ? 1 : 0; if (alarm !== S.wert[g.id + '.windalarm']) senden(g, 'windalarm', alarm); } },
+      co2: { name: 'Luftqualitätssensor (CO₂)', art: 'Sensor', gruppe: 'Melden und Messen', farbe: BLAU, sym: 'co2', obj: [['co2', 'CO₂-Konzentration', '9.008', 'KLÜ'], ['luften', 'Lüften nötig', '1.001', 'KLÜ']],
+        param: [['grenze', 'Lüften nötig ab ppm', 'zahl', [600, 3000], 1200]],
+        start: function () { return { letzt: -999 }; },
+        bedien: function (g, B) { B.text('CO₂ ' + zahl(raumZ(g).co2, 0) + ' ppm' + (raumZ(g).person ? ' · Person im Raum' : '')); B.knopf(raumZ(g).person ? 'Person geht' : 'Person kommt', function () { personUmschalten(g.raum); }, 'Person im Raum'); },
+        zyklus: function (g, c) {
+          const z = zst(g), v = Math.round(raumZ(g).co2);
+          if (Math.abs(v - z.letzt) >= 50) { z.letzt = v; senden(g, 'co2', v); }
+          const l = v >= c.p.grenze ? 1 : 0; if (l !== S.wert[g.id + '.luften']) senden(g, 'luften', l);
+        } },
+      rauch: { name: 'Rauchwarnmelder', art: 'Sensor', gruppe: 'Melden und Messen', farbe: ROT, sym: 'rauch', obj: [['alarm', 'Alarm', '1.005', 'KLÜ']], param: [],
+        bedien: function (g, B) { const an = !!S.wert[g.id + '.alarm']; B.knopf(an ? 'Alarm zurücksetzen' : 'Rauch auslösen', function () { druck(g, 'alarm', an ? 0 : 1); AN.neu(); }, 'Rauch'); } },
+      wasser: { name: 'Wassermelder', art: 'Sensor', gruppe: 'Melden und Messen', farbe: ROT, sym: 'wasser', obj: [['alarm', 'Wasseralarm', '1.005', 'KLÜ']], param: [],
+        bedien: function (g, B) { const an = !!S.wert[g.id + '.alarm']; B.knopf(an ? 'Trocken' : 'Wasser am Boden', function () { druck(g, 'alarm', an ? 0 : 1); AN.neu(); }, 'Wasser'); } },
+      uhr: { name: 'Zeitschaltuhr', art: 'Sensor', gruppe: 'Logik und Zeit', farbe: LILA, sym: 'uhr', obj: [['k1', 'Kanal 1: Schalten', '1.001', 'KÜ']],
+        param: [['ein', 'Ein um Uhr', 'zahl', [0, 23], 18], ['aus', 'Aus um Uhr', 'zahl', [0, 23], 23]],
+        start: function () { return { letzt: -1 }; },
+        bedien: function (g, B) { B.text('Simulierte Uhrzeit ' + uhrText()); B.knopf('+1 Stunde', function () { S.wetter.zeit = (S.wetter.zeit + 60) % 1440; zyklusAlle(); AN.neu(); }, 'Uhr eine Stunde vor'); },
+        zyklus: function (g, c) { const h = Math.floor(S.wetter.zeit / 60), z = zst(g); if (h === z.letzt) return; z.letzt = h; if (h === Math.round(c.p.ein)) senden(g, 'k1', 1); if (h === Math.round(c.p.aus)) senden(g, 'k1', 0); } },
+      logik: { name: 'Logikmodul', art: 'Aktor', reihe: true, gruppe: 'Logik und Zeit', farbe: LILA, sym: 'logik', obj: [['e1', 'Eingang 1', '1.001', 'KS'], ['e2', 'Eingang 2', '1.001', 'KS'], ['aus', 'Ausgang', '1.001', 'KLÜ']],
+        param: [['fkt', 'Verknüpfung', 'wahl', [['und', 'UND'], ['oder', 'ODER'], ['xor', 'Exklusiv-ODER'], ['nicht', 'NICHT (Eingang 1)']], 'und']],
+        bedien: function (g, B) { B.text('E1 ' + (S.wert[g.id + '.e1'] ? 1 : 0) + ' · E2 ' + (S.wert[g.id + '.e2'] ? 1 : 0) + ' → Ausgang ' + (S.wert[g.id + '.aus'] ? 1 : 0)); },
+        wirkung: function (g, obj, v, c) {
+          if (obj === 'aus') return;
+          const a = !!S.wert[g.id + '.e1'], b = !!S.wert[g.id + '.e2'], f = c.p.fkt;
+          const r = f === 'und' ? a && b : f === 'oder' ? a || b : f === 'xor' ? a !== b : !a;
+          if ((r ? 1 : 0) !== S.wert[g.id + '.aus']) senden(g, 'aus', r ? 1 : 0);
+        } },
+      szenenbaustein: { name: 'Szenenbaustein', art: 'Aktor', reihe: true, gruppe: 'Logik und Zeit', farbe: LILA, sym: 'szene', obj: [['szene', 'Szene empfangen', '17.001', 'KS'], ['schalten', 'Ausgang Schalten', '1.001', 'KÜ'], ['wert', 'Ausgang Helligkeit', '5.001', 'KÜ'], ['pos', 'Ausgang Jalousie', '5.001', 'KÜ']],
+        param: [['s1l', 'Szene 1: Licht in %', 'zahl', [0, 100], 100], ['s1j', 'Szene 1: Jalousie in %', 'zahl', [0, 100], 0], ['s2l', 'Szene 2: Licht in %', 'zahl', [0, 100], 30], ['s2j', 'Szene 2: Jalousie in %', 'zahl', [0, 100], 80],
+          ['s3l', 'Szene 3: Licht in %', 'zahl', [0, 100], 0], ['s3j', 'Szene 3: Jalousie in %', 'zahl', [0, 100], 100], ['s4l', 'Szene 4: Licht in %', 'zahl', [0, 100], 0], ['s4j', 'Szene 4: Jalousie in %', 'zahl', [0, 100], 0]],
+        bedien: function (g, B) { B.text('Letzte Szene: ' + (zst(g).szene ? zst(g).szene : '–')); },
+        wirkung: function (g, obj, v, c) {
+          if (obj !== 'szene') return;
+          const n = Math.max(0, Math.min(3, Math.round(v))) + 1, l = c.p['s' + n + 'l'], j = c.p['s' + n + 'j'];
+          zst(g).szene = n; senden(g, 'schalten', l > 0 ? 1 : 0); senden(g, 'wert', l); senden(g, 'pos', j);
+        } },
+      dimm: { name: 'Dimmaktor', art: 'Aktor', gruppe: 'Schalten und Fahren', farbe: ORANGE, sym: 'modul', last: 1, lastFest: 'leuchte', reihe: true, obj: [['schalten', 'Schalten', '1.001', 'KS'], ['wert', 'Helligkeitswert', '5.001', 'KS'], ['status', 'Status Ein/Aus', '1.001', 'KLÜ'], ['statuswert', 'Status Helligkeit', '5.001', 'KLÜ']],
+        param: [['ein', 'Einschalthelligkeit in %', 'zahl', [1, 100], 80]],
+        start: function () { return { k: [0] }; },
+        bedien: function (g, B) { B.text('Leuchte ' + zahl(zst(g).k[0], 0) + ' %'); },
+        wirkung: function (g, obj, v, c) {
+          const z = zst(g);
+          if (obj === 'schalten') z.k[0] = v ? (z.k[0] || c.p.ein) : 0;
+          else if (obj === 'wert') z.k[0] = Math.max(0, Math.min(100, v));
+          else return;
+          S.wert[g.id + '.wert'] = Math.round(z.k[0]); senden(g, 'status', z.k[0] > 0 ? 1 : 0); senden(g, 'statuswert', Math.round(z.k[0]));
+        } },
+      schalt: { name: 'Schaltaktor 1-fach', art: 'Aktor', gruppe: 'Schalten und Fahren', farbe: ORANGE, sym: 'modul', last: 1, reihe: true, obj: [['a', 'Kanal A: Schalten', '1.001', 'KS'], ['astatus', 'Kanal A: Status', '1.001', 'KLÜ']],
+        param: [['treppe', 'Treppenlicht in s (0 = aus)', 'zahl', [0, 600], 0]],
+        start: function () { return { k: [0], bis: [0] }; },
+        bedien: function (g, B) { B.text(lastName(g, 0) + ' ' + (zst(g).k[0] ? 'ein' : 'aus')); },
+        wirkung: function (g, obj, v, c) { if (obj !== 'a') return; schaltKanal(g, 0, v, c.p.treppe); },
+        takt: function (g) { treppenTakt(g, ['astatus']); } },
+      schalt4: { name: 'Schaltaktor 4-fach', art: 'Aktor', gruppe: 'Schalten und Fahren', farbe: ORANGE, sym: 'modul', last: 4, reihe: true,
+        obj: [['a', 'Kanal A: Schalten', '1.001', 'KS'], ['astatus', 'Kanal A: Status', '1.001', 'KLÜ'], ['b', 'Kanal B: Schalten', '1.001', 'KS'], ['bstatus', 'Kanal B: Status', '1.001', 'KLÜ'],
+          ['c', 'Kanal C: Schalten', '1.001', 'KS'], ['cstatus', 'Kanal C: Status', '1.001', 'KLÜ'], ['d', 'Kanal D: Schalten', '1.001', 'KS'], ['dstatus', 'Kanal D: Status', '1.001', 'KLÜ']],
+        param: [['treppe', 'Treppenlicht für alle Kanäle in s (0 = aus)', 'zahl', [0, 600], 0]],
+        start: function () { return { k: [0, 0, 0, 0], bis: [0, 0, 0, 0] }; },
+        bedien: function (g, B) { B.text(['A', 'B', 'C', 'D'].map(function (x, i) { return x + ' ' + lastName(g, i) + ' ' + (zst(g).k[i] ? 'ein' : 'aus'); }).join(' · ')); },
+        wirkung: function (g, obj, v, c) { const i = ['a', 'b', 'c', 'd'].indexOf(obj); if (i >= 0) schaltKanal(g, i, v, c.p.treppe); },
+        takt: function (g) { treppenTakt(g, ['astatus', 'bstatus', 'cstatus', 'dstatus']); } },
+      jal: { name: 'Jalousieaktor', art: 'Aktor', gruppe: 'Schalten und Fahren', farbe: ORANGE, sym: 'modul', last: 1, lastFest: 'jalousie', reihe: true, obj: [['aufab', 'Auf/Ab', '1.008', 'KS'], ['stopp', 'Stopp/Lamelle', '1.007', 'KS'], ['pos', 'Position anfahren', '5.001', 'KS'], ['statuspos', 'Status Position', '5.001', 'KLÜ'], ['wind', 'Windalarm', '1.005', 'KS']],
+        param: [['fahrzeit', 'Fahrzeit in s', 'zahl', [5, 120], 15]],
+        start: function () { return { pos: 0, ziel: 0, sperre: false }; },
+        bedien: function (g, B) { const z = zst(g); B.text('Jalousie ' + zahl(z.pos, 0) + ' % geschlossen' + (z.sperre ? ' · Windalarm' : '')); },
+        wirkung: function (g, obj, v) {
+          const z = zst(g);
+          if (z.sperre && obj !== 'wind') return;
+          if (obj === 'aufab') z.ziel = v ? 100 : 0;
+          if (obj === 'stopp') z.ziel = z.pos;
+          if (obj === 'pos') z.ziel = Math.max(0, Math.min(100, v));
+          if (obj === 'wind') { z.sperre = !!v; if (v) z.ziel = 0; }
+        },
+        takt: function (g, dt, c) {
+          const z = zst(g);
+          if (Math.abs(z.ziel - z.pos) > 0.01) { const d = 100 / c.p.fahrzeit * dt; z.pos += Math.max(-d, Math.min(d, z.ziel - z.pos)); if (Math.abs(z.ziel - z.pos) <= 0.01) { z.pos = z.ziel; senden(g, 'statuspos', Math.round(z.pos)); } }
+        } },
+      heiz: { name: 'Heizungsaktor', art: 'Aktor', gruppe: 'Heizen und Lüften', farbe: ORANGE, sym: 'modul', last: 1, lastFest: 'heizkoerper', reihe: true, obj: [['stell', 'Stellgröße', '5.001', 'KS'], ['fenster', 'Fensterkontakt', '1.019', 'KS'], ['status', 'Status Ventil', '5.001', 'KLÜ']],
+        param: [['frost', 'Ventil bei offenem Fenster in %', 'zahl', [0, 30], 0]],
+        start: function () { return { ventil: 0 }; },
+        bedien: function (g, B) { B.text('Ventil ' + zahl(zst(g).ventil, 0) + ' %'); },
+        wirkung: function (g, obj, v, c) {
+          if (obj !== 'stell' && obj !== 'fenster') return;
+          const z = zst(g); z.ventil = S.wert[g.id + '.fenster'] ? c.p.frost : (S.wert[g.id + '.stell'] || 0);
+          senden(g, 'status', Math.round(z.ventil));
+        } },
+      anzeige: { name: 'Anzeige / Visualisierung', art: 'Aktor', gruppe: 'Logik und Zeit', farbe: LILA, sym: 'anzeige', obj: [['schalten', 'Anzeige Ein/Aus', '1.001', 'KS'], ['prozent', 'Anzeige Prozent', '5.001', 'KS'], ['temp', 'Anzeige Temperatur', '9.001', 'KS'], ['alarm', 'Anzeige Alarm', '1.005', 'KS']], param: [],
+        bedien: function (g, B) { B.text(anzeigeText(g)); } }
     };
+    // Verbraucher an Aktorkanälen (physisch angeschlossen, kein Parameter)
+    // wählbar an Schaltaktoren; Jalousiemotor und Heizkörper gehören fest zu ihrem Aktor
+    const LASTEN = [['leuchte', 'Leuchte'], ['steckdose', 'Steckdose'], ['luefter', 'Lüfter'], ['signal', 'Signalgeber'], ['pumpe', 'Pumpe']];
+    const LAST_NAME = { leuchte: 'Leuchte', steckdose: 'Steckdose', luefter: 'Lüfter', signal: 'Signalgeber', pumpe: 'Pumpe', jalousie: 'Jalousie mit Motor', heizkoerper: 'Heizkörper mit Stellantrieb' };
+    const LAST_START = { schalt: 'steckdose', schalt4: 'leuchte', dimm: 'leuchte' };
+    const ZEICHEN = { taster: '▤', taster1: '▭', taster4: '▦', dimmtaster: '◐', szenentaster: '❖', praesenz: '◉', bewegung: '◎', rtr: '°C', binaer: '◫', binaer4: '⋮⋮', wetter: '☼', co2: 'CO₂', rauch: '◌', wasser: '≈',
+      uhr: '◷', logik: '&', szenenbaustein: 'SZ', dimm: '◑', schalt: '1×', schalt4: '4×', jal: '≡', heiz: '⫼', anzeige: '▣' };
+    const PALETTE = ['Bedienen', 'Melden und Messen', 'Schalten und Fahren', 'Heizen und Lüften', 'Logik und Zeit'];
     const FLAGS = ['K', 'L', 'S', 'Ü'];
 
     // ---------- Projekt ----------
@@ -324,8 +487,14 @@
       ['j1', 'jal', 'Jalousieaktor', '1.1.8', { aufab: ['g2_0_1'], stopp: ['g2_0_2'], pos: ['g2_0_3'], statuspos: ['g2_0_4'], wind: ['g2_0_5'] }],
       ['h1', 'heiz', 'Heizungsaktor', '1.1.9', { stell: ['g3_0_2'], fenster: ['g3_0_3'] }]
     ];
+    // Lage im Plan: Sensoren an der Wand im Wohnzimmer, Aktoren in der Unterverteilung, Wetterstation draußen
+    const LAGE = { t1: [30, 50, 'raum1'], p1: [200, 50, 'raum1'], r1: [370, 50, 'raum1'], b1: [30, 130, 'raum1'], w1: [700, 40, ''],
+      d1: [710, 170, 'raum3'], s1: [876, 170, 'raum3'], j1: [710, 236, 'raum3'], h1: [876, 236, 'raum3'] };
+    const RAEUME = [{ id: 'raum1', name: 'Wohnen', art: 'raum', x: 0, y: 0, w: 560, h: 400 }, { id: 'raum2', name: 'Flur', art: 'raum', x: 0, y: 420, w: 560, h: 160 },
+      { id: 'raum3', name: 'Unterverteilung', art: 'verteiler', x: 700, y: 140, w: 350, h: 220 }];
+    const LASTEN_PLAN = [{ id: 'L1', g: 'd1', k: 0, x: 280, y: 200 }, { id: 'L2', g: 's1', k: 0, x: 480, y: 340 }, { id: 'L3', g: 'j1', k: 0, x: 110, y: 330 }, { id: 'L4', g: 'h1', k: 0, x: 250, y: 360 }];
     function geraetNeu(z, mitVerknuepfung) {
-      const t = TYPEN[z[1]], g = { id: z[0], typ: z[1], name: z[2], paSoll: z[3], pa: null, param: {}, obj: {}, flags: {}, geladen: null };
+      const t = TYPEN[z[1]], l = LAGE[z[0]] || [0, 0, ''], g = { id: z[0], typ: z[1], name: z[2], paSoll: z[3], pa: null, param: {}, obj: {}, flags: {}, geladen: null, x: l[0], y: l[1], raum: l[2], last: [] };
       t.param.forEach(function (p) { g.param[p[0]] = p[4]; });
       t.obj.forEach(function (o) { g.obj[o[0]] = mitVerknuepfung ? (z[4][o[0]] || []).slice() : []; g.flags[o[0]] = o[3]; });
       return g;
@@ -334,6 +503,7 @@
     function programmiert(g) { g.pa = g.paSoll; g.geladen = cfg(g); return g; }
     const SZENARIEN = [
       ['fertig', 'Fertige Anlage (alles programmiert)'],
+      ['frei', 'Eigene Anlage: leer, Räume und Geräte selbst bauen'],
       ['neu', 'Montiert, aber nicht programmiert'],
       ['leer', 'Neues Projekt: Gruppenadressen und Verknüpfungen selbst anlegen'],
       ['f1', 'Fehlersuche 1: Licht geht nicht'],
@@ -344,11 +514,12 @@
       ['f6', 'Fehlersuche 6: Heizung läuft bei offenem Fenster']
     ];
     function projekt(art) {
-      const p = { v: 1, szenario: art, ga: PLAN_GA.map(function (g) { return Object.assign({}, g); }), geraete: [] };
+      const p = { v: 2, szenario: art, ga: PLAN_GA.map(function (g) { return Object.assign({}, g); }), geraete: [], raeume: RAEUME.map(function (r) { return Object.assign({}, r); }), lasten: LASTEN_PLAN.map(function (L) { return Object.assign({ raum: 'raum1' }, L); }) };
       PLAN_GER.forEach(function (z) { p.geraete.push(programmiert(geraetNeu(z, true))); });
       const G = function (id) { return p.geraete.filter(function (g) { return g.id === id; })[0]; };
       if (art === 'neu') p.geraete.forEach(function (g) { g.pa = null; g.geladen = null; });
       if (art === 'leer') { p.ga = []; p.geraete = PLAN_GER.map(function (z) { return geraetNeu(z, false); }); }
+      if (art === 'frei') { p.ga = []; p.geraete = []; p.lasten = []; p.raeume = [{ id: 'raum1', name: 'Raum 1', art: 'raum', x: 0, y: 0, w: 480, h: 340 }, { id: 'raum2', name: 'Unterverteilung', art: 'verteiler', x: 520, y: 0, w: 360, h: 290 }]; }
       if (art === 'f1') { G('t1').obj.a = ['g1_1_1', 'g1_0_2']; programmiert(G('t1')); }
       if (art === 'f2') { G('p1').flags.praesenz = 'KL'; programmiert(G('p1')); }
       if (art === 'f3') { G('j1').obj.wind = []; programmiert(G('j1')); }
@@ -358,6 +529,7 @@
       return p;
     }
     const AUFGABEN = {
+      frei: ['Eigene Anlage bauen', 'Lege Räume an, ziehe Sensoren an die Wand und Aktoren in die Unterverteilung – ihr Verbraucher erscheint dort, wo du ihn ablegst. Dann wie auf der Baustelle: Gruppenadressen anlegen, Objekte verknüpfen, Adressen vergeben, Applikationen laden und ausprobieren.', []],
       fertig: ['Erkunden', 'Bediene Taster, Präsenzmelder, Fenster und Wetterstation. Beobachte im Busmonitor, wer an welche Gruppenadresse sendet und welche Aktoren mit einer Statusmeldung antworten. Tippe ein Telegramm an und lies die Bytes.', []],
       neu: ['Inbetriebnahme', 'Alle Geräte sind montiert und im Projekt fertig verknüpft, haben aber noch die Werksadresse 15.15.255. Vergib jedem Gerät seine physikalische Adresse (Programmiertaste!) und lade die Applikationen. Danach muss alles funktionieren.', ['alleProgrammiert']],
       leer: ['Projekt anlegen', 'Lege die Gruppenadressen an und verknüpfe die Objekte so, dass Wippe A das Licht (Dimmaktor) schaltet und der Präsenzmelder es ebenfalls einschaltet, Wippe B die Jalousie fährt und das Fenster die Heizung sperrt. Dann programmieren und testen. Tipp: 1/0/1 Licht schalten, 1/0/3 Präsenz, 2/0/1 Jalousie Auf/Ab, 2/0/2 Stopp, 3/0/3 Fenster.', ['lichtTaster', 'lichtPraesenz', 'jalousie', 'fenster', 'alleProgrammiert']],
@@ -375,7 +547,7 @@
 
     // strenge Prüfung (Link, Speicher)
     function pruefen(p) {
-      if (!p || typeof p !== 'object' || !Array.isArray(p.ga) || !Array.isArray(p.geraete) || p.ga.length > 300 || p.geraete.length > 40) return false;
+      if (!p || typeof p !== 'object' || !Array.isArray(p.ga) || !Array.isArray(p.geraete) || p.ga.length > 300 || p.geraete.length > 80) return false;
       const ids = {};
       const okGa = p.ga.every(function (g) {
         if (!g || typeof g.id !== 'string' || !/^g\d{1,2}_\d_\d{1,3}$/.test(g.id) || ids[g.id]) return false;
@@ -388,7 +560,7 @@
       if (!okGa) return false;
       const gids = {};
       return p.geraete.every(function (g) {
-        if (!g || !TYPEN[g.typ] || typeof g.id !== 'string' || !/^[a-z]\d{1,2}$/.test(g.id) || gids[g.id]) return false;
+        if (!g || !TYPEN[g.typ] || typeof g.id !== 'string' || !/^[a-z]{1,2}\d{1,3}$/.test(g.id) || gids[g.id]) return false;
         gids[g.id] = 1;
         const t = TYPEN[g.typ];
         g.name = String(g.name || t.name).slice(0, 40);
@@ -408,9 +580,54 @@
         });
         g.obj = obj; g.flags = flags;
         g.geladen = typeof g.geladen === 'string' && g.geladen.length < 4000 ? g.geladen : null;
+        const l0 = LAGE[g.id];
+        g.x = isFinite(+g.x) ? Math.max(-5000, Math.min(5000, Math.round(+g.x))) : l0 ? l0[0] : 0;
+        g.y = isFinite(+g.y) ? Math.max(-5000, Math.min(5000, Math.round(+g.y))) : l0 ? l0[1] : 0;
+        g.raum = typeof g.raum === 'string' ? g.raum.slice(0, 8) : l0 ? l0[2] : '';
+        const lasten = LASTEN.map(function (x) { return x[0]; });
+        g.last = (Array.isArray(g.last) ? g.last : []).slice(0, 4).map(function (x) { return lasten.indexOf(x) >= 0 ? x : ''; });
         p.szenario = AUFGABEN[p.szenario] ? p.szenario : 'fertig';
         return true;
+      }) && raeumePruefen(p, gids);
+    }
+    // Räume und Verbraucher; ältere Stände ohne Plan bekommen die Standardaufteilung
+    function raeumePruefen(p, gids) {
+      if (!Array.isArray(p.raeume)) p.raeume = RAEUME.map(function (r) { return Object.assign({}, r); });
+      if (p.raeume.length > 20) return false;
+      const rids = {};
+      const ok = p.raeume.every(function (r) {
+        if (!r || typeof r.id !== 'string' || !/^raum\d{1,2}$/.test(r.id) || rids[r.id]) return false;
+        rids[r.id] = 1;
+        r.name = String(r.name || 'Raum').slice(0, 30); r.art = r.art === 'verteiler' ? 'verteiler' : 'raum';
+        ['x', 'y'].forEach(function (k) { r[k] = isFinite(+r[k]) ? Math.max(-5000, Math.min(5000, Math.round(+r[k]))) : 0; });
+        r.w = isFinite(+r.w) ? Math.max(200, Math.min(3000, Math.round(+r.w))) : 320; r.h = isFinite(+r.h) ? Math.max(120, Math.min(3000, Math.round(+r.h))) : 220;
+        return true;
       });
+      if (!ok) return false;
+      p.geraete.forEach(function (g) { if (g.raum && !rids[g.raum]) g.raum = ''; });
+      if (!Array.isArray(p.lasten)) p.lasten = [];
+      if (p.lasten.length > 200) return false;
+      const lids = {};
+      p.lasten = p.lasten.filter(function (L) {
+        if (!L || typeof L.id !== 'string' || !/^L\d{1,3}$/.test(L.id) || lids[L.id] || !gids[L.g]) return false;
+        const g = p.geraete.filter(function (x) { return x.id === L.g; })[0], n = TYPEN[g.typ].last || 0;
+        L.k = Math.round(+L.k); if (!(L.k >= 0 && L.k < n)) return false;
+        lids[L.id] = 1;
+        L.x = isFinite(+L.x) ? Math.max(-5000, Math.min(5000, Math.round(+L.x))) : g.x; L.y = isFinite(+L.y) ? Math.max(-5000, Math.min(5000, Math.round(+L.y))) : g.y - 60;
+        L.raum = typeof L.raum === 'string' && rids[L.raum] ? L.raum : '';
+        return true;
+      });
+      // fehlende Verbraucher (ältere Stände) ergänzen
+      p.geraete.forEach(function (g) {
+        const n = TYPEN[g.typ].last || 0;
+        for (let k = 0; k < n; k++) {
+          if (p.lasten.some(function (L) { return L.g === g.id && L.k === k; })) continue;
+          let i = 1; while (lids['L' + i]) i++; lids['L' + i] = 1;
+          const vor = LASTEN_PLAN.filter(function (L) { return L.g === g.id && L.k === k; })[0];
+          p.lasten.push(vor ? Object.assign({ raum: 'raum1' }, vor, { id: 'L' + i }) : { id: 'L' + i, g: g.id, k: k, x: g.x + k * 50, y: g.y - 70, raum: '' });
+        }
+      });
+      return true;
     }
     function paOk(a) { if (typeof a !== 'string') return false; const m = /^(\d{1,2})\.(\d{1,2})\.(\d{1,3})$/.exec(a); return !!m && +m[1] <= 15 && +m[2] <= 15 && +m[3] <= 255; }
 
@@ -419,14 +636,35 @@
     function speichern() { clearTimeout(uhr); uhr = setTimeout(speichernJetzt, 300); }
     window.addEventListener('pagehide', function () { clearTimeout(uhr); speichernJetzt(); });
 
-    // ---------- Laufzeit: Werte in den Geräten, Raum, Bus ----------
+    // ---------- Laufzeit: Werte in den Geräten, Räume, Wetter, Bus ----------
+    // S.d[id]  Zustand eines Geräts (Kanäle, Position …), S.raum[id]  Raumklima, S.wetter  draußen
     let S = null;
     function laufzeitNeu() {
-      S = { bus: true, prog: {}, wert: {}, raum: { temp: 19.5, aussen: 6, fenster: false, person: false, wind: 3, sonne: 12000 },
-        licht: 0, steckdose: false, jalPos: 0, jalZiel: 0, jalSperre: false, ventil: 0, monitor: [], nr: 0, start: performance.now(), letzteStell: -1, letzteIst: -99, praesenzBis: 0, treppeBis: 0, gewaehlt: -1 };
-      P.geraete.forEach(function (g) { TYPEN[g.typ].obj.forEach(function (o) { S.wert[g.id + '.' + o[0]] = 0; }); });
-      S.wert['r1.soll'] = 21; S.wert['w1.wind'] = S.raum.wind; S.wert['w1.lux'] = S.raum.sonne; S.wert['r1.ist'] = S.raum.temp;
+      S = { bus: true, prog: {}, wert: {}, d: {}, raum: {}, wetter: { aussen: 6, wind: 3, sonne: 12000, zeit: 17 * 60 },
+        monitor: [], nr: 0, start: performance.now(), gewaehlt: -1, blink: {} };
+      P.geraete.forEach(function (g) { zst(g); });
     }
+    // Zustand eines Geräts; neue Geräte bekommen ihn beim ersten Zugriff
+    function zst(g) {
+      let z = S.d[g.id];
+      if (!z) {
+        const t = TYPEN[g.typ];
+        z = S.d[g.id] = t.start ? t.start(g) : {};
+        t.obj.forEach(function (o) { if (S.wert[g.id + '.' + o[0]] === undefined) S.wert[g.id + '.' + o[0]] = 0; });
+        if (g.typ === 'rtr') S.wert[g.id + '.soll'] = g.param.soll;
+        if (g.typ === 'wetter') { S.wert[g.id + '.wind'] = S.wetter.wind; S.wert[g.id + '.lux'] = S.wetter.sonne; }
+      }
+      return z;
+    }
+    // Raumklima; „draußen“ (kein Raum) folgt dem Wetter
+    function raumZ(g) {
+      const id = typeof g === 'string' ? g : g.raum;
+      if (!id || !raumVon(id)) return { temp: S.wetter.aussen, fenster: true, person: !!S.draussenPerson, co2: 420, aussen: true };
+      let r = S.raum[id];
+      if (!r) r = S.raum[id] = { temp: 19.5, fenster: false, person: false, co2: 600 };
+      return r;
+    }
+    const raumVon = function (id) { return P.raeume.filter(function (r) { return r.id === id; })[0]; };
     const geladenCfg = function (g) { try { return g.geladen ? JSON.parse(g.geladen) : null; } catch (e) { return null; } };
     // Gerät arbeitet, wenn Busspannung, Adresse und Applikation da sind – mit dem GELADENEN Stand
     function aktiv(g) { return S.bus && g.pa && g.geladen; }
@@ -449,6 +687,7 @@
       if (dienst === 'Lesen') return [0x00, apci];
       const b = groesse(dpt);
       if (b <= 6) return [0x00, apci | ((v ? 1 : 0) & 0x3F)];
+      if (dpt === '17.001') return [0x00, apci, Math.max(0, Math.min(63, Math.round(v)))];
       if (b === 8) return [0x00, apci, Math.round(Math.max(0, Math.min(100, v)) * 255 / 100)];
       return [0x00, apci].concat(dpt9(v));
     }
@@ -474,6 +713,7 @@
       const zg = gaVon(l[0]); if (!zg) return false;
       const dpt = TYPEN[g.typ].obj.filter(function (o) { return o[0] === obj; })[0][2];
       warteschlange.push({ quelle: g.pa, ga: zg, dienst: 'Schreiben', dpt: dpt, wert: wert });
+      S.blink[g.id] = performance.now();
       return true;
     }
     function busSenden(t) {
@@ -503,233 +743,73 @@
           // andere Datenpunktgröße: der Empfänger liest die Bits auf seine Weise
           if (groesse(o[2]) !== groesse(t.dpt)) wert = groesse(o[2]) === 1 ? (t.wert ? 1 : 0) : groesse(o[2]) === 8 ? (t.wert ? 100 : 0) : t.wert;
           S.wert[g.id + '.' + o[0]] = wert;
-          wirkung(g, o[0], wert, c);
+          S.blink[g.id] = performance.now();
+          zst(g);
+          if (TYPEN[g.typ].wirkung) TYPEN[g.typ].wirkung(g, o[0], wert, c);
         });
       });
     }
-    // was ein Aktor mit einem empfangenen Wert macht
-    function wirkung(g, obj, v, c) {
-      const p = c.p;
-      if (g.typ === 'dimm') {
-        if (obj === 'schalten') { S.licht = v ? (S.licht || p.ein) : 0; dimmStatus(g); }
-        if (obj === 'wert') { S.licht = Math.max(0, Math.min(100, v)); dimmStatus(g); }
-      }
-      if (g.typ === 'schalt' && obj === 'a') {
-        S.steckdose = !!v; S.treppeBis = v && p.treppe > 0 ? performance.now() + p.treppe * 1000 : 0;
-        senden(g, 'astatus', v ? 1 : 0);
-      }
-      if (g.typ === 'jal') {
-        if (S.jalSperre && obj !== 'wind') return;
-        if (obj === 'aufab') S.jalZiel = v ? 100 : 0;
-        if (obj === 'stopp') S.jalZiel = S.jalPos;
-        if (obj === 'pos') S.jalZiel = Math.max(0, Math.min(100, v));
-        if (obj === 'wind') { S.jalSperre = !!v; if (v) S.jalZiel = 0; }
-      }
-      if (g.typ === 'heiz') heizStellen(g, c);
-      if (g.typ === 'taster' && (obj === 'a' || obj === 'c')) { /* Status nachgeführt */ }
-    }
-    function dimmStatus(g) { S.wert[g.id + '.wert'] = Math.round(S.licht); senden(g, 'status', S.licht > 0 ? 1 : 0); senden(g, 'statuswert', Math.round(S.licht)); }
-    function heizStellen(g, c) {
-      const fenster = S.wert[g.id + '.fenster'];
-      S.ventil = fenster ? c.p.frost : S.wert[g.id + '.stell'];
-      senden(g, 'status', Math.round(S.ventil));
-    }
 
-    // ---------- Bedienung der Sensoren ----------
-    function tasterA(wippe) {
-      const g = G('t1'); if (!g) return;
-      if (!aktiv(g)) { status(g.name + ': ' + grund(g), true); return; }
-      const c = geladenCfg(g), funk = c.p[wippe === 'a' ? 'funkA' : 'funkC'];
-      const alt = S.wert[g.id + '.' + wippe];
-      const neu = funk === 'ein' ? 1 : funk === 'aus' ? 0 : (alt ? 0 : 1);
-      if (!senden(g, wippe, neu)) status('Wippe ' + wippe.toUpperCase() + ': Objekt nicht verknüpft oder ohne Flag K/Ü – es geht kein Telegramm raus.', true);
+    // ---------- Bausteine für das Verhalten der Geräte ----------
+    function bereit(g) { if (aktiv(g)) return true; status(g.name + ': ' + grund(g), true); return false; }
+    function druck(g, obj, wert) {
+      if (!bereit(g)) return false;
+      if (!senden(g, obj, wert)) { status(g.name + ': Objekt „' + objName(g, obj) + '“ nicht verknüpft oder ohne Flag K/Ü – es geht kein Telegramm raus.', true); return false; }
+      return true;
     }
-    function tasterB(art) {
-      const g = G('t1'); if (!g) return;
-      if (!aktiv(g)) { status(g.name + ': ' + grund(g), true); return; }
-      const ok = art === 'stopp' ? senden(g, 'b_stopp', 1) : senden(g, 'b_aufab', art === 'ab' ? 1 : 0);
-      if (!ok) status('Wippe B: Objekt nicht verknüpft – kein Telegramm.', true);
+    function wippe(g, obj, paramName) {
+      if (!bereit(g)) return;
+      const c = geladenCfg(g), funk = c.p[paramName] || 'um', alt = S.wert[g.id + '.' + obj];
+      druck(g, obj, funk === 'ein' ? 1 : funk === 'aus' ? 0 : (alt ? 0 : 1));
     }
+    function jalTaste(g, aufab, stopp, art) { if (art === 'stopp') druck(g, stopp, 1); else druck(g, aufab, art === 'ab' ? 1 : 0); }
+    function objName(g, k) { const o = TYPEN[g.typ].obj.filter(function (x) { return x[0] === k; })[0]; return o ? o[1] : k; }
+    function personUmschalten(raumId) {
+      const r = raumZ(raumId || '');
+      if (r.aussen) S.draussenPerson = !S.draussenPerson; else r.person = !r.person;
+      P.geraete.forEach(function (g) { if ((g.typ === 'praesenz' || g.typ === 'bewegung') && (g.raum || '') === (raumId || '')) { const z = zst(g); z.bis = 0; } });
+      AN.neu();
+    }
+    // Präsenz- und Bewegungsmelder: sofort Ein, nach Nachlauf Aus
+    function meldertakt(g, c, jetzt, obj, darf) {
+      const z = zst(g), r = raumZ(g), da = r.aussen ? !!S.draussenPerson : r.person;
+      if (da && darf && !S.wert[g.id + '.' + obj]) { z.bis = 0; if (!senden(g, obj, 1)) { if (!z.gewarnt) { z.gewarnt = true; status(g.name + ' erkennt die Person, sendet aber nichts (Objekt nicht verknüpft oder ohne Flag Ü).', true); } } else z.gewarnt = false; }
+      if (!da && S.wert[g.id + '.' + obj]) { if (!z.bis) z.bis = jetzt + c.p.nachlauf * 1000 / 4; else if (jetzt > z.bis) { z.bis = 0; senden(g, obj, 0); } }
+      if (da && z.bis) z.bis = 0;
+    }
+    function sollAendern(g, d) { if (!bereit(g)) return; const v = Math.max(5, Math.min(30, (S.wert[g.id + '.soll'] || 21) + d)); senden(g, 'soll', v); zst(g).letzteStell = -1; zyklusAlle(); AN.neu(); }
+    function schaltKanal(g, i, v, treppe) {
+      const z = zst(g); z.k[i] = v ? 1 : 0; z.bis[i] = v && treppe > 0 ? performance.now() + treppe * 1000 : 0;
+      senden(g, ['astatus', 'bstatus', 'cstatus', 'dstatus'][i], z.k[i]);
+    }
+    function treppenTakt(g, st) { const z = zst(g), j = performance.now(); z.bis.forEach(function (b, i) { if (b && j > b) { z.bis[i] = 0; z.k[i] = 0; senden(g, st[i], 0); } }); }
+    // Verbraucher: Art aus dem Aktor (fest) oder aus der Wahl am Kanal
+    function lastArt(g, i) { const t = TYPEN[g.typ]; return t.lastFest || (g.last || [])[i] || LAST_START[g.typ] || 'steckdose'; }
+    function lastName(g, i) { return LAST_NAME[lastArt(g, i)] || 'Verbraucher'; }
+    // Zustand des Verbrauchers: 0…100 (Leuchte, Heizventil, Jalousie geschlossen) bzw. 0/1
+    function lastWert(L) { const g = G(L.g); if (!g) return 0; const z = zst(g); if (g.typ === 'jal') return z.pos; if (g.typ === 'heiz') return z.ventil; return z.k ? (z.k[L.k] || 0) : 0; }
+    const lastenIn = function (raumId) { return P.lasten.filter(function (L) { return (L.raum || '') === raumId && G(L.g); }); };
+    function uhrText() { const m = S.wetter.zeit; return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + Math.floor(m % 60)).slice(-2) + ' Uhr'; }
+    function anzeigeText(g) {
+      const w = function (k) { return S.wert[g.id + '.' + k] || 0; };
+      return (w('schalten') ? 'Ein' : 'Aus') + ' · ' + zahl(w('prozent'), 0) + ' % · ' + zahl(w('temp'), 1) + ' °C' + (w('alarm') ? ' · ALARM' : '');
+    }
+    // Helligkeit im Raum in lx: Leuchten im Raum plus Tageslicht durch die Fenster (Jalousien dämpfen)
+    function raumLux(raumId) {
+      const rm = raumId && raumVon(raumId);
+      if (!rm) return S.wetter.sonne;
+      if (rm.art === 'verteiler') return 250;
+      let licht = 0; const jal = [];
+      lastenIn(raumId).forEach(function (L) { const a = lastArt(G(L.g), L.k), v = lastWert(L); if (a === 'leuchte' && v) licht += (G(L.g).typ === 'dimm' ? v : 100) * 3.2; if (a === 'jalousie') jal.push(v); });
+      const offen = jal.length ? jal.reduce(function (s2, p) { return s2 + (1 - p / 100); }, 0) / jal.length : 1;
+      return licht + S.wetter.sonne * 0.02 * offen;
+    }
+    function zyklusAlle() { P.geraete.forEach(function (g) { const t = TYPEN[g.typ]; if (t.zyklus && aktiv(g)) { const c = geladenCfg(g); if (c) t.zyklus(g, c); } }); }
     function grund(g) {
       if (!S.bus) return 'keine Busspannung.';
       if (!g.pa) return 'noch keine physikalische Adresse (15.15.255).';
       if (!g.geladen) return 'Applikation nicht geladen – das Gerät tut nichts.';
       return '';
-    }
-
-    // ---------- Simulation in der Zeit ----------
-    let letzte = performance.now(), monitorNeu = false, takt = 0, letzterTakt = 0;
-    function schritt(jetzt) {
-      const dt = Math.min(0.2, (jetzt - letzte) / 1000); letzte = jetzt;
-      // Bus: höchstens ein Telegramm je 25 ms
-      if (warteschlange.length && jetzt - letzterTakt > 25) { busSenden(warteschlange.shift()); letzterTakt = jetzt; }
-      const j = G('j1');
-      if (j) {
-        const c = geladenCfg(j), fz = c ? c.p.fahrzeit : 15;
-        if (aktiv(j) && Math.abs(S.jalZiel - S.jalPos) > 0.01) {
-          const d = 100 / fz * dt;
-          S.jalPos += Math.max(-d, Math.min(d, S.jalZiel - S.jalPos));
-          if (Math.abs(S.jalZiel - S.jalPos) <= 0.01) { S.jalPos = S.jalZiel; senden(j, 'statuspos', Math.round(S.jalPos)); }
-        }
-      }
-      // Raumtemperatur im Zeitraffer (1 s = 1 min)
-      const r = S.raum, k = r.fenster ? 0.06 : 0.008;
-      r.temp += (S.ventil / 100 * 0.12 - (r.temp - r.aussen) * k) * dt;
-      // Treppenlicht
-      if (S.treppeBis && jetzt > S.treppeBis) { S.treppeBis = 0; S.steckdose = false; const s = G('s1'); if (s) senden(s, 'astatus', 0); }
-      // Präsenzmelder: Nachlauf
-      const pm = G('p1');
-      if (pm && S.praesenzBis && jetzt > S.praesenzBis && !r.person) { S.praesenzBis = 0; senden(pm, 'praesenz', 0); }
-      takt += dt;
-      if (takt > 1) { takt = 0; zyklisch(); }
-    }
-    function zyklisch() {
-      const r1 = G('r1');
-      if (r1 && aktiv(r1)) {
-        const c = geladenCfg(r1), soll = S.wert['r1.soll'] || c.p.soll;
-        if (Math.abs(S.raum.temp - S.letzteIst) >= 0.2) { S.letzteIst = Math.round(S.raum.temp * 10) / 10; senden(r1, 'ist', S.letzteIst); }
-        const stell = Math.round(Math.max(0, Math.min(100, (soll - S.raum.temp) / c.p.p * 100)));
-        if (Math.abs(stell - S.letzteStell) >= 5 || (stell === 0 && S.letzteStell > 0) || (stell === 100 && S.letzteStell < 100)) { S.letzteStell = stell; senden(r1, 'stell', stell); }
-      }
-      const w = G('w1');
-      if (w && aktiv(w)) {
-        const c = geladenCfg(w), alarm = S.raum.wind >= c.p.grenze ? 1 : 0;
-        if (alarm !== S.wert['w1.windalarm']) senden(w, 'windalarm', alarm);
-      }
-    }
-
-    // ---------- Darstellung: Raum ----------
-    const cv = $('raum'), cx = cv.getContext('2d');
-    let B = 600, H = 300;
-    function F(n) { return Thema.farbe(n); }
-    function groesseSetzen() { const d = window.devicePixelRatio || 1; B = cv.clientWidth || 600; H = B < 520 ? 260 : 300; cv.style.height = H + 'px'; cv.width = B * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); }
-    function T(t, x, y, a, g, f, c) { cx.font = (f ? '700 ' : '') + (g || 12) + 'px ' + (F('--technik') || 'sans-serif'); cx.textAlign = a || 'left'; cx.textBaseline = 'middle'; cx.fillStyle = c || F('--text'); cx.fillText(t, x, y); }
-    function zeichnen(t) {
-      cx.clearRect(0, 0, B, H);
-      const boden = H - 30, decke = 42, wandL = 14, wandR = B - 14;
-      // Raum
-      const hell = Math.min(1, S.licht / 100 * 0.8 + (1 - S.jalPos / 100) * S.raum.sonne / 40000);
-      cx.fillStyle = 'rgba(255, 214, 120,' + (0.04 + hell * 0.25) + ')'; cx.fillRect(wandL, decke, wandR - wandL, boden - decke);
-      cx.strokeStyle = F('--text'); cx.lineWidth = 3; cx.strokeRect(wandL, decke, wandR - wandL, boden - decke);
-      // Fenster mit Jalousie
-      const fx = wandL + 24, fy = decke + 30, fb = Math.min(170, B * 0.28), fh = boden - decke - 90;
-      cx.fillStyle = '#9fd3f0'; cx.globalAlpha = 0.55; cx.fillRect(fx, fy, fb, fh); cx.globalAlpha = 1;
-      if (S.raum.sonne > 2000) { cx.fillStyle = '#F2A541'; cx.beginPath(); cx.arc(fx + fb - 26, fy + 24, 12, 0, 6.3); cx.fill(); }
-      cx.strokeStyle = F('--text'); cx.lineWidth = 2;
-      if (S.raum.fenster) { cx.beginPath(); cx.moveTo(fx + fb, fy); cx.lineTo(fx + fb + 30, fy + 18); cx.lineTo(fx + fb + 30, fy + fh + 6); cx.lineTo(fx + fb, fy + fh); cx.stroke(); T('offen', fx + fb + 4, fy + fh + 16, 'left', 11, true, ROT); }
-      cx.strokeRect(fx, fy, fb, fh);
-      // Wind
-      if (S.raum.wind > 0.5) { cx.strokeStyle = GRAU; cx.lineWidth = 1.5; for (let i = 0; i < 3; i++) { const o = ((t / 1000 * S.raum.wind * 6 + i * 40) % (fb + 40)) - 20; cx.beginPath(); cx.moveTo(fx + o, fy + 50 + i * 16); cx.lineTo(fx + o + 18, fy + 50 + i * 16); cx.stroke(); } }
-      const lam = fh * S.jalPos / 100;
-      cx.fillStyle = '#8C96A0'; cx.fillRect(fx, fy, fb, lam);
-      cx.strokeStyle = '#5F6A75'; cx.lineWidth = 1; for (let y = fy + 6; y < fy + lam; y += 7) { cx.beginPath(); cx.moveTo(fx, y); cx.lineTo(fx + fb, y); cx.stroke(); }
-      cx.fillStyle = '#5F6A75'; cx.fillRect(fx - 4, fy - 8, fb + 8, 8);
-      T('Jalousie ' + zahl(S.jalPos, 0) + ' %' + (S.jalSperre ? ' · Windalarm' : ''), fx, fy - 18, 'left', 11, true, S.jalSperre ? ROT : F('--text'));
-      // Heizkörper
-      const hx = fx + 10, hy = boden - 46;
-      cx.fillStyle = S.ventil > 0 ? 'rgba(192, 57, 43,' + (0.25 + S.ventil / 160) + ')' : F('--flaeche2'); cx.fillRect(hx, hy, fb - 20, 32);
-      cx.strokeStyle = F('--text'); cx.strokeRect(hx, hy, fb - 20, 32);
-      for (let x = hx + 8; x < hx + fb - 24; x += 10) { cx.beginPath(); cx.moveTo(x, hy + 3); cx.lineTo(x, hy + 29); cx.stroke(); }
-      T('Ventil ' + zahl(S.ventil, 0) + ' %', hx + fb - 20, hy - 9, 'right', 11, true, S.ventil > 0 ? ROT : F('--leise'));
-      // Leuchte
-      const lx = (wandL + wandR) / 2 + 40, ly = decke;
-      cx.strokeStyle = F('--text'); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(lx, ly); cx.lineTo(lx, ly + 34); cx.stroke();
-      if (S.licht > 0) { const gr = cx.createRadialGradient(lx, ly + 44, 4, lx, ly + 44, 40 + S.licht * 0.9); gr.addColorStop(0, 'rgba(255, 210, 90,' + (0.35 + S.licht / 200) + ')'); gr.addColorStop(1, 'rgba(255, 210, 90, 0)'); cx.fillStyle = gr; cx.beginPath(); cx.arc(lx, ly + 44, 40 + S.licht * 0.9, 0, 6.3); cx.fill(); }
-      cx.fillStyle = S.licht > 0 ? '#FFD45A' : F('--flaeche2'); cx.beginPath(); cx.moveTo(lx - 24, ly + 46); cx.lineTo(lx + 24, ly + 46); cx.lineTo(lx + 12, ly + 32); cx.lineTo(lx - 12, ly + 32); cx.closePath(); cx.fill(); cx.stroke();
-      T('Licht ' + zahl(S.licht, 0) + ' %', lx + 30, ly + 40, 'left', 11, true);
-      // Person
-      if (S.raum.person) { const px = lx - 10, py = boden; cx.fillStyle = BLAU; cx.beginPath(); cx.arc(px, py - 74, 9, 0, 6.3); cx.fill(); cx.fillRect(px - 8, py - 63, 16, 34); cx.fillRect(px - 8, py - 30, 6, 30); cx.fillRect(px + 2, py - 30, 6, 30); }
-      // Steckdose mit Stehleuchte
-      const sx = wandR - 50, sy = boden - 30;
-      cx.fillStyle = F('--flaeche2'); cx.strokeStyle = F('--text'); cx.lineWidth = 1.5; cx.beginPath(); cx.arc(sx, sy, 10, 0, 6.3); cx.fill(); cx.stroke();
-      cx.fillStyle = F('--text'); cx.beginPath(); cx.arc(sx - 3.5, sy, 1.6, 0, 6.3); cx.arc(sx + 3.5, sy, 1.6, 0, 6.3); cx.fill();
-      cx.strokeStyle = F('--text'); cx.beginPath(); cx.moveTo(sx - 20, boden); cx.lineTo(sx - 20, boden - 110); cx.stroke();
-      cx.fillStyle = S.steckdose ? '#FFD45A' : F('--flaeche2'); cx.beginPath(); cx.moveTo(sx - 36, boden - 110); cx.lineTo(sx - 4, boden - 110); cx.lineTo(sx - 12, boden - 132); cx.lineTo(sx - 28, boden - 132); cx.closePath(); cx.fill(); cx.stroke();
-      T('Steckdose ' + (S.steckdose ? 'ein' : 'aus'), sx + 12, sy - 22, 'right', 11, true, S.steckdose ? ORANGE : F('--leise'));
-      // Thermometer und Werte
-      T(zahl(S.raum.temp, 1) + ' °C (Soll ' + zahl(S.wert['r1.soll'] || 21, 1) + ')', wandR, 11, 'right', 13, true, S.raum.temp < (S.wert['r1.soll'] || 21) - 0.5 ? BLAU : GRUEN);
-      T('außen ' + zahl(S.raum.aussen, 0) + ' °C · Wind ' + zahl(S.raum.wind, 1) + ' m/s', wandR, 27, 'right', 11, false, F('--leise'));
-      // Busleitung
-      cx.strokeStyle = S.bus ? '#2E8B57' : '#8C96A0'; cx.lineWidth = 3; cx.setLineDash(S.bus ? [] : [6, 5]);
-      cx.beginPath(); cx.moveTo(wandL, H - 12); cx.lineTo(wandR, H - 12); cx.stroke(); cx.setLineDash([]);
-      T(S.bus ? 'Busleitung KNX TP · Linie 1.1 · 29 V' : 'Busleitung ohne Spannung', wandL + 4, H - 22, 'left', 10, true, S.bus ? GRUEN : GRAU);
-      // laufendes Telegramm
-      const neu = S.monitor[S.monitor.length - 1];
-      if (neu && (performance.now() - S.start) / 1000 - neu.zeit < 0.6) {
-        const f = ((performance.now() - S.start) / 1000 - neu.zeit) / 0.6;
-        cx.fillStyle = LILA; cx.beginPath(); cx.arc(wandL + (wandR - wandL) * f, H - 12, 6, 0, 6.3); cx.fill();
-      }
-    }
-
-    // ---------- Darstellung: Gerätekarten ----------
-    let gewaehltesGeraet = 'd1', ansicht = 'ga';
-    function geraeteAufbauen() {
-      const z = $('geraete'); z.innerHTML = '';
-      const nt = knoten('div', 'geraet'); nt.style.setProperty('--farbe', GRAU);
-      const k = knoten('div', 'geraet-kopf'), tt = knoten('div');
-      tt.append(knoten('b', '', 'Spannungsversorgung 640 mA'), knoten('small', '', 'Systemkomponente · ohne Adresse'));
-      k.append(tt); nt.append(k);
-      nt.append(knoten('span', 'zustand-chip ' + (S.bus ? 'gut' : 'schlecht'), S.bus ? '29 V auf der Linie' : 'ausgeschaltet'));
-      z.append(nt);
-      const ip = knoten('div', 'geraet'); ip.style.setProperty('--farbe', GRAU);
-      const k2 = knoten('div', 'geraet-kopf'), t2 = knoten('div');
-      t2.append(knoten('b', '', 'IP-Schnittstelle'), knoten('small', '', 'Systemkomponente · ' + SCHNITTSTELLE));
-      k2.append(t2); ip.append(k2, knoten('span', 'zustand-chip gut', 'Zugang für die Inbetriebnahme'));
-      z.append(ip);
-      P.geraete.forEach(function (g) {
-        const t = TYPEN[g.typ], karte = knoten('div', 'geraet' + (aktiv(g) ? '' : ' aus')); karte.style.setProperty('--farbe', t.farbe);
-        karte.id = 'karte-' + g.id;
-        const kopf = knoten('div', 'geraet-kopf'), titel = knoten('div');
-        titel.append(knoten('b', '', g.name), knoten('small', '', t.art + ' · ' + (g.pa || '15.15.255')));
-        const prog = knoten('button', 'prog' + (S.prog[g.id] ? ' an' : '')); prog.type = 'button';
-        prog.append(knoten('span', 'led'), document.createTextNode('Prog.'));
-        prog.setAttribute('aria-pressed', S.prog[g.id] ? 'true' : 'false');
-        prog.title = 'Programmiertaste';
-        prog.addEventListener('click', function () { if (!S.bus) { status('Ohne Busspannung leuchtet keine LED.', true); return; } S.prog[g.id] = !S.prog[g.id]; geraeteAufbauen(); progListe(); });
-        kopf.append(titel, prog); karte.append(kopf);
-        const z1 = zustandVon(g); karte.append(knoten('span', 'zustand-chip ' + z1[1], z1[0]));
-        const bed = knoten('div', 'bedienung'), knopf = function (txt, fn, lab) { const b = knoten('button', 'knopf', txt); b.type = 'button'; if (lab) b.setAttribute('aria-label', lab); b.addEventListener('click', fn); bed.append(b); return b; };
-        if (g.typ === 'taster') {
-          knopf('A', function () { tasterA('a'); }, 'Wippe A drücken');
-          knopf('B ▲', function () { tasterB('auf'); }, 'Wippe B oben lang: Auf');
-          knopf('B ▼', function () { tasterB('ab'); }, 'Wippe B unten lang: Ab');
-          knopf('B ■', function () { tasterB('stopp'); }, 'Wippe B kurz: Stopp');
-          knopf('C', function () { tasterA('c'); }, 'Wippe C drücken');
-        }
-        if (g.typ === 'praesenz') {
-          const b = knopf(S.raum.person ? 'Person geht' : 'Person kommt', function () {
-            S.raum.person = !S.raum.person;
-            const c = geladenCfg(g);
-            if (S.raum.person) { S.praesenzBis = 0; if (aktiv(g) && !S.wert['p1.praesenz']) { if (!senden(g, 'praesenz', 1)) status('Präsenzmelder erkennt die Person, sendet aber nichts (Objekt nicht verknüpft oder Flag fehlt).', true); } }
-            else if (aktiv(g)) S.praesenzBis = performance.now() + (c ? c.p.nachlauf : 20) * 1000 / 4;
-            geraeteAufbauen();
-          });
-          void b;
-        }
-        if (g.typ === 'rtr') {
-          knopf('Soll −', function () { soll(-0.5); }, 'Sollwert senken');
-          knopf('Soll +', function () { soll(0.5); }, 'Sollwert erhöhen');
-        }
-        if (g.typ === 'binaer') knopf(S.raum.fenster ? 'Fenster schließen' : 'Fenster öffnen', function () { S.raum.fenster = !S.raum.fenster; senden(g, 'fenster', S.raum.fenster ? 1 : 0); geraeteAufbauen(); });
-        if (g.typ === 'wetter') {
-          const l = knoten('label', '', 'Wind'), r = knoten('input'); r.type = 'range'; r.min = 0; r.max = 25; r.step = 0.5; r.value = S.raum.wind; r.setAttribute('data-nicht-merken', ''); r.setAttribute('aria-label', 'Windgeschwindigkeit');
-          r.addEventListener('input', function () { S.raum.wind = +r.value; wz.textContent = zahl(S.raum.wind, 1) + ' m/s'; });
-          r.addEventListener('change', function () { senden(g, 'wind', S.raum.wind); zyklisch(); });
-          const wz = knoten('span', 'wert-zeile', zahl(S.raum.wind, 1) + ' m/s');
-          bed.append(l, r, wz);
-          knopf(S.raum.sonne > 2000 ? 'Sonne weg' : 'Sonne', function () { S.raum.sonne = S.raum.sonne > 2000 ? 300 : 30000; senden(g, 'lux', S.raum.sonne); geraeteAufbauen(); });
-        }
-        if (bed.childNodes.length) karte.append(bed);
-        const werte = TYPEN[g.typ].obj.map(function (o) { const v = S.wert[g.id + '.' + o[0]]; return o[1].replace(/^Wippe |^Kanal /, '') + ': ' + DPT[o[2]].text(v || 0); });
-        karte.append(knoten('div', 'wert-zeile', werte.slice(0, 3).join(' · ')));
-        z.append(karte);
-      });
-    }
-    function soll(d) {
-      const g = G('r1'); if (!g) return;
-      if (!aktiv(g)) { status(g.name + ': ' + grund(g), true); return; }
-      const v = Math.max(5, Math.min(30, (S.wert['r1.soll'] || 21) + d));
-      senden(g, 'soll', v); S.letzteStell = -1; zyklisch();
     }
     function zustandVon(g) {
       if (!S.bus) return ['ohne Busspannung', 'schlecht'];
@@ -740,6 +820,448 @@
       return ['betriebsbereit', 'gut'];
     }
 
+    // ---------- Simulation in der Zeit ----------
+    let letzte = performance.now(), monitorNeu = false, takt = 0, letzterTakt = 0;
+    function schritt(jetzt) {
+      const dt = Math.min(0.2, (jetzt - letzte) / 1000); letzte = jetzt;
+      // Bus: höchstens ein Telegramm je 25 ms
+      if (warteschlange.length && jetzt - letzterTakt > 25) { busSenden(warteschlange.shift()); letzterTakt = jetzt; }
+      P.geraete.forEach(function (g) { const t = TYPEN[g.typ]; if (t.takt && aktiv(g)) { const c = geladenCfg(g); if (c) t.takt(g, dt, c, jetzt); } });
+      // Raumklima im Zeitraffer (1 s = 1 min): Heizkörper, Fenster, Personen, Lüfter
+      P.raeume.forEach(function (rm) {
+        const r = raumZ(rm.id); let heiz = 0, luefter = 0;
+        lastenIn(rm.id).forEach(function (L) { const a = lastArt(G(L.g), L.k), v = lastWert(L); if (a === 'heizkoerper') heiz += v / 100; if (a === 'luefter' && v) luefter++; });
+        const k = r.fenster ? 0.06 : 0.008;
+        r.temp += (Math.min(2, heiz) * 0.12 - (r.temp - S.wetter.aussen) * k) * dt;
+        r.co2 += ((r.person ? 18 : 0) - (r.co2 - 420) * (r.fenster ? 0.08 : 0.004 + luefter * 0.04)) * dt;
+      });
+      S.wetter.zeit = (S.wetter.zeit + dt) % 1440;
+      takt += dt;
+      if (takt > 1) { takt = 0; zyklusAlle(); }
+    }
+
+    // ---------- Anlage: Räume und Geräte auf dem Plan (gemeinsamer Editor-Kern) ----------
+    const KB = 156, KH = 54, RASTER = 10;   // Größe einer Gerätekarte im Plan
+    const AN = (function () {
+      const acv = $('an-bild');
+      let ax = acv.getContext('2d'), Z = null, raumGew = null, lastGew = null, meldUhr = 0;
+      const FX = function (n) { return Thema.farbe(n); };
+      const fang = function (v) { return Math.round(v / RASTER) * RASTER; };
+      function TX(t, x, y, a, gr, fett, f, mono) { ax.font = (fett ? '700 ' : '') + gr + 'px ' + (mono ? (FX('--zahl') || 'monospace') : (FX('--technik') || 'sans-serif')); ax.textAlign = a || 'left'; ax.textBaseline = 'middle'; ax.fillStyle = f || FX('--text'); ax.fillText(t, x, y); }
+      function kurz(t, w, gr, fett) { ax.font = (fett ? '700 ' : '') + gr + 'px ' + (FX('--technik') || 'sans-serif'); if (ax.measureText(t).width <= w) return t; while (t.length > 1 && ax.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
+      function rund(x, y, w, h, r) { ax.beginPath(); ax.moveTo(x + r, y); ax.arcTo(x + w, y, x + w, y + h, r); ax.arcTo(x + w, y + h, x, y + h, r); ax.arcTo(x, y + h, x, y, r); ax.arcTo(x, y, x + w, y, r); ax.closePath(); }
+      const geraetRahmen = function (g) { return [g.x, g.y, g.x + KB, g.y + KH]; };
+      const AW = Editor.auswahl({ elemente: function () { return P.geraete; }, rahmen: geraetRahmen, schluessel: function (g) { return g.id; }, wechsel: function () { raumGew = null; lastGew = null; eigen(); A.neu(); } });
+
+      // ---- Symbole: zeigen den Zustand des Geräts bzw. seines Verbrauchers ----
+      function symbol(g, x, y) {
+        const t = TYPEN[g.typ], z = zst(g), s = t.sym, text = FX('--text'), leise = FX('--leise');
+        ax.save(); ax.translate(x, y); ax.lineWidth = 1.6; ax.strokeStyle = text; ax.fillStyle = text;
+        const kreis = function (cx2, cy, r, f) { ax.beginPath(); ax.arc(cx2, cy, r, 0, 2 * Math.PI); if (f) { ax.fillStyle = f; ax.fill(); } ax.stroke(); };
+        if (s === 'taster' || s === 'szene') { rund(-14, -14, 28, 28, 5); ax.stroke(); ax.beginPath(); ax.moveTo(-14, 0); ax.lineTo(14, 0); if (s === 'szene') { ax.moveTo(0, -14); ax.lineTo(0, 14); } ax.stroke(); }
+        else if (s === 'auge') { const an = S.wert[g.id + '.' + (g.typ === 'bewegung' ? 'bewegung' : 'praesenz')]; kreis(0, 2, 12, an ? '#2E8B57' : null); ax.beginPath(); ax.arc(0, 2, 5, 0, 2 * Math.PI); ax.fillStyle = text; ax.fill(); }
+        else if (s === 'thermo') { rund(-4, -15, 8, 22, 4); ax.stroke(); kreis(0, 10, 6, raumZ(g).temp < (S.wert[g.id + '.soll'] || 21) - 0.5 ? BLAU : ROT); }
+        else if (s === 'fenster') { const offen = raumZ(g).fenster; ax.strokeRect(-12, -14, 24, 28); if (offen) { ax.beginPath(); ax.moveTo(12, -14); ax.lineTo(20, -9); ax.lineTo(20, 18); ax.lineTo(12, 14); ax.stroke(); } }
+        else if (s === 'kontakt') { [0, 1, 2, 3].forEach(function (i) { kreis(-11 + i * 7.4, 0, 3, S.wert[g.id + '.e' + (i + 1)] ? '#2E8B57' : null); }); }
+        else if (s === 'wetter') { kreis(-4, -4, 8, S.wetter.sonne > 2000 ? '#F2A541' : null); ax.beginPath(); for (let i = 0; i < 3; i++) { ax.moveTo(-14, 6 + i * 5); ax.lineTo(14 - i * 4, 6 + i * 5); } ax.stroke(); }
+        else if (s === 'co2') { const v = raumZ(g).co2; kreis(0, 0, 13, v > 1200 ? 'rgba(192,57,43,.35)' : v > 900 ? 'rgba(232,163,61,.35)' : 'rgba(46,139,87,.3)'); TX('CO₂', 0, 0, 'center', 9, true, text); }
+        else if (s === 'rauch' || s === 'wasser') { const an = S.wert[g.id + '.alarm']; kreis(0, 0, 13, an && Math.floor(performance.now() / 300) % 2 ? ROT : null); TX(s === 'rauch' ? 'R' : 'W', 0, 1, 'center', 12, true, an ? '#fff' : text); }
+        else if (s === 'uhr') { kreis(0, 0, 13); const m = S.wetter.zeit, wz = (m % 60) / 60 * 2 * Math.PI, wh = (m / 720) * 2 * Math.PI; ax.beginPath(); ax.moveTo(0, 0); ax.lineTo(Math.sin(wh) * 7, -Math.cos(wh) * 7); ax.moveTo(0, 0); ax.lineTo(Math.sin(wz) * 10, -Math.cos(wz) * 10); ax.stroke(); }
+        else if (s === 'logik') { rund(-14, -12, 28, 24, 4); ax.stroke(); TX(({ und: '&', oder: '≥1', xor: '=1', nicht: '1' })[g.param.fkt] || '&', 0, 1, 'center', 11, true, text); if (g.param.fkt === 'nicht') kreis(16, 0, 2.5); }
+        else if (s === 'anzeige') { rund(-15, -12, 30, 22, 3); ax.fillStyle = S.wert[g.id + '.alarm'] ? 'rgba(192,57,43,.4)' : 'rgba(43,123,185,.25)'; ax.fill(); ax.stroke(); TX(zahl(S.wert[g.id + '.temp'] || 0, 1) + '°', 0, -1, 'center', 9, true, text); }
+        else if (s === 'jalousie') { ax.strokeRect(-13, -14, 26, 28); const h = 28 * z.pos / 100; ax.fillStyle = '#8C96A0'; ax.fillRect(-13, -14, 26, h); ax.strokeStyle = '#5F6A75'; for (let yy = -10; yy < -14 + h; yy += 5) { ax.beginPath(); ax.moveTo(-13, yy); ax.lineTo(13, yy); ax.stroke(); } if (z.sperre) TX('!', 0, 0, 'center', 14, true, ROT); }
+        else if (s === 'heizung') { const v = z.ventil; ax.fillStyle = v > 0 ? 'rgba(192,57,43,' + (0.25 + v / 160) + ')' : 'transparent'; ax.fillRect(-14, -10, 28, 20); ax.strokeRect(-14, -10, 28, 20); ax.beginPath(); for (let xx = -9; xx < 14; xx += 6) { ax.moveTo(xx, -8); ax.lineTo(xx, 8); } ax.stroke(); }
+        else if (s === 'modul') {   // Reiheneinbaugerät im Verteiler: Status-LED je Kanal
+          rund(-15, -16, 30, 32, 3); ax.fillStyle = FX('--flaeche'); ax.fill(); ax.stroke();
+          ax.fillStyle = leise; ax.fillRect(-15, -2, 30, 1);
+          if (g.typ === 'jal') { const fahr = Math.abs(z.ziel - z.pos) > 0.01; TX(fahr ? (z.ziel > z.pos ? '▼' : '▲') : '■', 0, -9, 'center', 9, true, fahr ? '#2F9E44' : leise); TX(zahl(z.pos, 0), 0, 8, 'center', 8, true, text, true); }
+          else if (g.typ === 'heiz') { TX(zahl(z.ventil, 0) + '%', 0, -9, 'center', 8, true, z.ventil > 0 ? ROT : leise, true); TX('Ventil', 0, 8, 'center', 7, false, leise); }
+          else if (z.k) { const n = z.k.length; z.k.forEach(function (v, i) { const cx2 = n > 1 ? -10.5 + i * 7 : 0; kreis(cx2, -9, 2.6, v ? '#FFB020' : FX('--flaeche2')); }); TX(n > 1 ? 'A B C D' : (g.typ === 'dimm' ? zahl(z.k[0], 0) + '%' : 'K1'), 0, 8, 'center', 7, true, leise, true); }
+          else { kreis(0, -9, 2.6, S.wert[g.id + '.aus'] || zst(g).szene ? '#FFB020' : FX('--flaeche2')); TX(g.typ === 'logik' ? (({ und: '&', oder: '≥1', xor: '=1', nicht: '1' })[g.param.fkt] || '&') : 'SZ', 0, 8, 'center', 8, true, leise, true); }
+        }
+        ax.restore(); void leise;
+      }
+      // Verbraucher im Raum: zeigt, was der Aktor tatsächlich bewirkt
+      const LR = 22;
+      function lastZeichnen(L) {
+        const g = G(L.g); if (!g) return;
+        const a = lastArt(g, L.k), v = lastWert(L), an = v > 0, text = FX('--text'), x = L.x, y = L.y, gew = lastGew === L.id;
+        ax.save(); ax.lineWidth = 1.6; ax.strokeStyle = gew ? FX('--akzent') : text;
+        const kreis = function (cx2, cy, r, f) { ax.beginPath(); ax.arc(cx2, cy, r, 0, 2 * Math.PI); if (f) { ax.fillStyle = f; ax.fill(); } ax.stroke(); };
+        if (a === 'leuchte') {
+          if (an) { const st = g.typ === 'dimm' ? v / 100 : 1, gr = ax.createRadialGradient(x, y, 3, x, y, 30 + st * 50); gr.addColorStop(0, 'rgba(255, 210, 90,' + (0.35 + st * 0.4) + ')'); gr.addColorStop(1, 'rgba(255,210,90,0)'); ax.fillStyle = gr; ax.beginPath(); ax.arc(x, y, 30 + st * 50, 0, 2 * Math.PI); ax.fill(); }
+          kreis(x, y, 12, an ? '#FFD45A' : FX('--flaeche')); ax.beginPath(); ax.moveTo(x - 8, y - 8); ax.lineTo(x + 8, y + 8); ax.moveTo(x + 8, y - 8); ax.lineTo(x - 8, y + 8); ax.stroke();
+        } else if (a === 'steckdose') { kreis(x, y, 12, an ? '#FFD45A' : FX('--flaeche')); ax.beginPath(); ax.arc(x - 4, y, 1.8, 0, 6.3); ax.arc(x + 4, y, 1.8, 0, 6.3); ax.fillStyle = text; ax.fill(); ax.beginPath(); ax.moveTo(x - 12, y); ax.lineTo(x - 15, y); ax.moveTo(x + 12, y); ax.lineTo(x + 15, y); ax.stroke(); }
+        else if (a === 'luefter') { kreis(x, y, 13, an ? 'rgba(43,123,185,.3)' : FX('--flaeche')); const wi = an ? performance.now() / 90 : 0; ax.beginPath(); for (let j = 0; j < 3; j++) { const w2 = wi + j * 2.1; ax.moveTo(x, y); ax.lineTo(x + Math.cos(w2) * 11, y + Math.sin(w2) * 11); } ax.stroke(); }
+        else if (a === 'signal') { kreis(x, y, 12, an && Math.floor(performance.now() / 250) % 2 ? ROT : FX('--flaeche')); TX('!', x, y + 1, 'center', 13, true, an ? '#fff' : text); }
+        else if (a === 'pumpe') { kreis(x, y, 12, an ? 'rgba(46,139,87,.35)' : FX('--flaeche')); ax.beginPath(); ax.moveTo(x - 5, y - 7); ax.lineTo(x + 8, y); ax.lineTo(x - 5, y + 7); ax.closePath(); ax.stroke(); }
+        else if (a === 'jalousie') {   // Fenster mit Behang von oben
+          ax.fillStyle = 'rgba(159, 211, 240, .5)'; ax.fillRect(x - 26, y - 18, 52, 36); ax.strokeRect(x - 26, y - 18, 52, 36);
+          if (S.wetter.sonne > 2000) { ax.fillStyle = 'rgba(242,165,65,.8)'; ax.beginPath(); ax.arc(x + 16, y - 9, 5, 0, 6.3); ax.fill(); }
+          const h = 36 * v / 100; ax.fillStyle = '#8C96A0'; ax.fillRect(x - 26, y - 18, 52, h); ax.strokeStyle = '#5F6A75'; ax.lineWidth = 1; for (let yy = y - 14; yy < y - 18 + h; yy += 4) { ax.beginPath(); ax.moveTo(x - 26, yy); ax.lineTo(x + 26, yy); ax.stroke(); }
+          ax.fillStyle = '#5F6A75'; ax.fillRect(x - 28, y - 22, 56, 4);
+        } else if (a === 'heizkoerper') {
+          ax.fillStyle = v > 0 ? 'rgba(192,57,43,' + (0.2 + v / 160) + ')' : FX('--flaeche'); ax.fillRect(x - 24, y - 12, 48, 24); ax.strokeRect(x - 24, y - 12, 48, 24);
+          ax.beginPath(); for (let xx = x - 18; xx < x + 24; xx += 6) { ax.moveTo(xx, y - 10); ax.lineTo(xx, y + 10); } ax.stroke();
+          ax.fillStyle = text; ax.fillRect(x + 24, y - 16, 6, 8);
+        }
+        TX(kurz(lastName(g, L.k), 110, 9, true), x, y + (a === 'jalousie' ? 30 : 24), 'center', 9, true, FX('--leise'));
+        ax.restore();
+      }
+      function zeichne(c) {
+        ax = c;
+        const text = FX('--text'), leise = FX('--leise'), linie = FX('--linie'), akz = FX('--akzent'), fl = FX('--flaeche'), fl2 = FX('--flaeche2');
+        const b = rahmen();
+        // Busleitung: Stamm unter allem, Abgänge zu jedem Gerät
+        const stamm = b[3] - 16;
+        ax.strokeStyle = S.bus ? '#2E8B57' : '#8C96A0'; ax.lineWidth = 2; ax.setLineDash(S.bus ? [] : [6, 5]);
+        ax.beginPath(); ax.moveTo(b[0] + 6, stamm); ax.lineTo(b[2] - 6, stamm); ax.stroke();
+        ax.globalAlpha = 0.35; ax.lineWidth = 1;
+        P.geraete.forEach(function (g) { ax.beginPath(); ax.moveTo(g.x + KB / 2, g.y + KH); ax.lineTo(g.x + KB / 2, stamm); ax.stroke(); });
+        ax.globalAlpha = 1; ax.setLineDash([]);
+        TX(S.bus ? 'Busleitung KNX TP · Linie 1.1 · 29 V · Spannungsversorgung 640 mA · IP-Schnittstelle ' + SCHNITTSTELLE : 'Busleitung ohne Spannung', b[0] + 8, stamm + 10, 'left', 10, true, S.bus ? GRUEN : GRAU);
+        // Räume
+        P.raeume.forEach(function (rm) {
+          const r = raumZ(rm.id), lux = raumLux(rm.id), hell = Math.min(1, lux / 700), gew = raumGew === rm.id;
+          if (rm.art === 'verteiler') {   // Unterverteilung: Gehäuse mit Hutschienen
+            ax.fillStyle = fl2; ax.fillRect(rm.x, rm.y, rm.w, rm.h); ax.strokeStyle = gew ? akz : leise; ax.lineWidth = gew ? 3 : 2; ax.strokeRect(rm.x, rm.y, rm.w, rm.h);
+            ax.fillStyle = linie; for (let yy = rm.y + 30 + KH / 2; yy < rm.y + rm.h - 10; yy += KH + 12) ax.fillRect(rm.x + 6, yy - 3, rm.w - 12, 6);
+            TX(kurz(rm.name, rm.w - 20, 12, true), rm.x + 10, rm.y + 14, 'left', 12, true, text);
+            if (gew) { ax.fillStyle = akz; ax.fillRect(rm.x + rm.w - 9, rm.y + rm.h - 9, 12, 12); }
+            return;
+          }
+          ax.fillStyle = fl; ax.fillRect(rm.x, rm.y, rm.w, rm.h);
+          ax.fillStyle = 'rgba(255, 214, 120,' + (hell * 0.14) + ')'; ax.fillRect(rm.x, rm.y, rm.w, rm.h);
+          ax.strokeStyle = gew ? akz : text; ax.lineWidth = gew ? 3 : 2.2; ax.strokeRect(rm.x, rm.y, rm.w, rm.h);
+          TX(kurz(rm.name, rm.w - 190, 13, true), rm.x + 10, rm.y + 14, 'left', 13, true, text);
+          TX(zahl(r.temp, 1) + ' °C · ' + Math.round(lux) + ' lx' + (r.fenster ? ' · Fenster offen' : '') + (r.person ? ' · Person' : ''), rm.x + rm.w - 10, rm.y + 14, 'right', 10, false, leise);
+          if (r.person) { const px = rm.x + rm.w - 22, py = rm.y + rm.h - 14; ax.fillStyle = BLAU; ax.beginPath(); ax.arc(px, py - 30, 5, 0, 6.3); ax.fill(); ax.fillRect(px - 4, py - 24, 8, 16); ax.fillRect(px - 4, py - 8, 3, 8); ax.fillRect(px + 1, py - 8, 3, 8); }
+          if (gew) { ax.fillStyle = akz; ax.fillRect(rm.x + rm.w - 9, rm.y + rm.h - 9, 12, 12); }
+        });
+        // 230-V-Leitungen vom Aktorkanal zum Verbraucher, dann die Verbraucher
+        P.lasten.forEach(function (L) {
+          const g = G(L.g); if (!g) return;
+          const an = lastWert(L) > 0, n = TYPEN[g.typ].last || 1, sx = g.x + KB / 2 + (n > 1 ? (L.k - (n - 1) / 2) * 14 : 0);
+          ax.strokeStyle = an ? '#E8A33D' : 'rgba(140,143,151,.45)'; ax.lineWidth = an ? 1.8 : 1.1; ax.setLineDash([4, 3]);
+          ax.beginPath(); ax.moveTo(sx, g.y); ax.bezierCurveTo(sx, g.y - 40, L.x, L.y + 50, L.x, L.y); ax.stroke(); ax.setLineDash([]);
+        });
+        P.lasten.forEach(lastZeichnen);
+        // Geräte
+        const jetzt = performance.now();
+        P.geraete.forEach(function (g) {
+          const t = TYPEN[g.typ], gew = AW.ist(g), an = aktiv(g), z1 = zustandVon(g);
+          ax.globalAlpha = an ? 1 : 0.62;
+          rund(g.x, g.y, KB, KH, 9); ax.fillStyle = fl2; ax.fill();
+          ax.strokeStyle = gew ? akz : linie; ax.lineWidth = gew ? 2.5 : 1.2; ax.stroke();
+          ax.fillStyle = t.farbe; ax.fillRect(g.x + 1, g.y + 9, 3, KH - 18);
+          symbol(g, g.x + 26, g.y + KH / 2);
+          TX(kurz(g.name, KB - 64, 11, true), g.x + 48, g.y + 17, 'left', 11, true, text);
+          TX(kurz((g.pa || '15.15.255') + ' · ' + t.name, KB - 56, 9), g.x + 48, g.y + 33, 'left', 9, false, leise, true);
+          ax.globalAlpha = 1;
+          const farbeZ = z1[1] === 'gut' ? '#2F9E44' : z1[1] === 'warn' ? '#C2410C' : '#C0392B';
+          ax.fillStyle = farbeZ; ax.beginPath(); ax.arc(g.x + KB - 10, g.y + KH - 10, 3.5, 0, 6.3); ax.fill();
+          if (S.prog[g.id]) { ax.fillStyle = '#ff3b30'; ax.beginPath(); ax.arc(g.x + KB - 10, g.y + 10, 4.5, 0, 6.3); ax.fill(); }
+          const bl = S.blink[g.id];
+          if (bl && jetzt - bl < 500) { ax.strokeStyle = LILA; ax.globalAlpha = 1 - (jetzt - bl) / 500; ax.lineWidth = 3; rund(g.x - 3, g.y - 3, KB + 6, KH + 6, 11); ax.stroke(); ax.globalAlpha = 1; }
+        });
+        if (!P.geraete.length) TX('Bauteile aus der Palette in einen Raum ziehen.', (b[0] + b[2]) / 2, (b[1] + b[3]) / 2 - 20, 'center', 13, false, leise);
+        AW.zeichne(ax, A.s());
+        if (Z && Z.ablage) { ax.strokeStyle = akz; ax.setLineDash([5, 4]); ax.lineWidth = 1.5; rund(Z.ablage[0], Z.ablage[1], KB, KH, 9); ax.stroke(); ax.setLineDash([]); }
+      }
+      function rahmen() {
+        let x0 = 0, y0 = 0, x1 = 400, y1 = 300;
+        P.raeume.forEach(function (r) { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); });
+        P.geraete.forEach(function (g) { x0 = Math.min(x0, g.x); y0 = Math.min(y0, g.y); x1 = Math.max(x1, g.x + KB); y1 = Math.max(y1, g.y + KH); });
+        return [x0 - 20, y0 - 20, x1 + 20, y1 + 60];
+      }
+      const A = Editor.ansicht({ cv: acv, zeichne: zeichne, rahmen: rahmen, min: 0.25, max: 2.5 });
+
+      // ---- Treffer ----
+      function geraetBei(w) { for (let i = P.geraete.length - 1; i >= 0; i--) { const g = P.geraete[i]; if (w[0] >= g.x && w[0] <= g.x + KB && w[1] >= g.y && w[1] <= g.y + KH) return g; } return null; }
+      function lastBei(w) { for (let i = P.lasten.length - 1; i >= 0; i--) { const L = P.lasten[i]; if (Math.abs(w[0] - L.x) <= (lastArt(G(L.g) || {}, L.k) === 'jalousie' ? 28 : LR) && Math.abs(w[1] - L.y) <= LR) return L; } return null; }
+      function raumBei(w) { for (let i = P.raeume.length - 1; i >= 0; i--) { const r = P.raeume[i]; if (w[0] >= r.x && w[0] <= r.x + r.w && w[1] >= r.y && w[1] <= r.y + r.h) return r; } return null; }
+      function griffBei(w) { const r = raumGew && raumVon(raumGew); if (!r) return null; const tol = 12 / A.s(); return Math.abs(w[0] - r.x - r.w) < tol && Math.abs(w[1] - r.y - r.h) < tol ? r : null; }
+      // Raum eines Geräts aus seiner Lage (Mitte der Karte)
+      function raumZuordnen(g) { const r = raumBei(g.typ ? [g.x + KB / 2, g.y + KH / 2] : [g.x, g.y]); g.raum = r ? r.id : ''; }
+      function alleZuordnen() { P.geraete.forEach(raumZuordnen); P.lasten.forEach(raumZuordnen); }
+      function meld(t, s) { const m = $('an-meldung'); m.textContent = t; m.className = 'ed-meldung ' + (s ? 'schlecht' : 'gut'); clearTimeout(meldUhr); meldUhr = setTimeout(function () { m.textContent = ''; }, 5000); }
+
+      // ---- Zeiger: Gerät ziehen, Raum ziehen/Größe ändern, Rahmen (Umschalt), sonst Ansicht verschieben ----
+      acv.addEventListener('pointerdown', function (ev) {
+        if (ev.button || A.gesten()) { Z = null; return; }
+        acv.focus({ preventScroll: true });
+        const w = A.welt(ev), dazu = ev.shiftKey || ev.ctrlKey || ev.metaKey, gr = griffBei(w), g = gr ? null : geraetBei(w), L = gr || g ? null : lastBei(w), r = gr || g || L ? null : raumBei(w);
+        if (gr) Z = { art: 'groesse', r: gr, w0: gr.w, h0: gr.h };
+        else if (L) Z = { art: 'last', L: L, x0: L.x, y0: L.y };
+        else if (g) { if (!AW.ist(g) || dazu) AW.klick(g, dazu); Z = { art: 'geraet', g: g, lage: AW.liste().map(function (x) { return [x, x.x, x.y]; }) }; }
+        else if (dazu) { AW.start(w[0], w[1], true); Z = { art: 'rahmen' }; }
+        else if (r) Z = { art: 'raum', r: r, x0: r.x, y0: r.y, mit: P.geraete.concat(P.lasten).filter(function (x) { return x.raum === r.id; }).map(function (x) { return [x, x.x, x.y]; }) };
+        else Z = { art: 'pan', x: ev.clientX, y: ev.clientY };
+        Z.start = w; Z.bewegt = false;
+        try { acv.setPointerCapture(ev.pointerId); } catch (x) { /* egal */ }
+      });
+      acv.addEventListener('pointermove', function (ev) {
+        const w = A.welt(ev);
+        if (!Z) { acv.style.cursor = griffBei(w) ? 'nwse-resize' : geraetBei(w) || lastBei(w) ? 'grab' : raumBei(w) ? 'move' : 'default'; return; }
+        if (A.gesten()) { Z = null; return; }
+        if (!Z.bewegt && Math.hypot(w[0] - Z.start[0], w[1] - Z.start[1]) * A.s() < 5) return;
+        Z.bewegt = true;
+        const dx = w[0] - Z.start[0], dy = w[1] - Z.start[1];
+        if (Z.art === 'pan') { A.verschiebe(ev.clientX - Z.x, ev.clientY - Z.y); Z.x = ev.clientX; Z.y = ev.clientY; return; }
+        if (Z.art === 'rahmen') AW.ziehen(w[0], w[1]);
+        if (Z.art === 'geraet') Z.lage.forEach(function (l) { l[0].x = fang(l[1] + dx); l[0].y = fang(l[2] + dy); });
+        if (Z.art === 'last') { Z.L.x = fang(Z.x0 + dx); Z.L.y = fang(Z.y0 + dy); }
+        if (Z.art === 'raum') { Z.r.x = fang(Z.x0 + dx); Z.r.y = fang(Z.y0 + dy); Z.mit.forEach(function (l) { l[0].x = l[1] + (Z.r.x - Z.x0); l[0].y = l[2] + (Z.r.y - Z.y0); }); }
+        if (Z.art === 'groesse') { Z.r.w = Math.max(200, fang(Z.w0 + dx)); Z.r.h = Math.max(120, fang(Z.h0 + dy)); }
+        A.neu();
+      });
+      function ende(abbruch) {
+        const z = Z; Z = null; if (!z) return;
+        if (z.art === 'rahmen') { AW.ende(); return; }
+        if (abbruch) return;
+        if (!z.bewegt) {
+          if (z.art === 'pan') { AW.klick(null); raumGew = null; lastGew = null; eigen(); A.neu(); }
+          if (z.art === 'raum') { AW.leeren(); raumGew = z.r.id; lastGew = null; eigen(); A.neu(); }
+          if (z.art === 'last') { AW.leeren(); raumGew = null; lastGew = z.L.id; eigen(); A.neu(); }
+          if (z.art === 'geraet' && !(z.start && (z.dazu))) { /* Auswahl schon gesetzt */ }
+          return;
+        }
+        if (z.art === 'geraet') { z.lage.forEach(function (l) { raumZuordnen(l[0]); }); aenderung(); }
+        if (z.art === 'last') { raumZuordnen(z.L); aenderung(); }
+        if (z.art === 'raum' || z.art === 'groesse') { alleZuordnen(); aenderung(); }
+      }
+      acv.addEventListener('pointerup', function () { ende(false); });
+      acv.addEventListener('pointercancel', function () { ende(true); });
+      acv.addEventListener('dblclick', function (ev) { const g = geraetBei(A.welt(ev)); if (g) { AW.klick(g); const k = $('an-eigen').querySelector('.bedienung .knopf'); if (k) k.click(); } });
+
+      // ---- Anlegen ----
+      function neueId(typ) {
+        const p = ({ taster: 't', taster1: 't', taster4: 't', dimmtaster: 't', szenentaster: 'st', praesenz: 'p', bewegung: 'bm', rtr: 'r', binaer: 'b', binaer4: 'be', wetter: 'w', co2: 'q', rauch: 'rm', wasser: 'wm', uhr: 'u', logik: 'lg', szenenbaustein: 'sz', dimm: 'd', schalt: 's', schalt4: 'sa', jal: 'j', heiz: 'h', anzeige: 'a' })[typ] || 'x';
+        let n = 1; while (G(p + n)) n++; return p + n;
+      }
+      function freiePa() { let n = 1; while (P.geraete.some(function (g) { return g.paSoll === '1.1.' + n || g.pa === '1.1.' + n; }) && n < 249) n++; return '1.1.' + n; }
+      // freier Platz auf den Hutschienen eines Verteilers
+      function verteilerPlatz(v) {
+        for (let y = v.y + 30; y + KH <= v.y + v.h - 6; y += KH + 12) for (let x = v.x + 10; x + KB <= v.x + v.w - 6; x += KB + 10) {
+          if (!P.geraete.some(function (g) { return g.x < x + KB && g.x + KB > x && g.y < y + KH && g.y + KH > y; })) return [x, y];
+        }
+        return null;
+      }
+      function verteiler() {
+        let v = P.raeume.filter(function (r) { return r.art === 'verteiler'; })[0];
+        if (!v) { const b = rahmen(); let n = 1; while (raumVon('raum' + n)) n++; v = { id: 'raum' + n, name: 'Unterverteilung', art: 'verteiler', x: fang(b[2] + 20), y: fang(b[1] + 20), w: 360, h: 290 }; P.raeume.push(v); }
+        return v;
+      }
+      function lastenAnlegen(g, w) {
+        const t = TYPEN[g.typ]; if (!t.last) return;
+        for (let k = 0; k < t.last; k++) {
+          let n = 1; while (P.lasten.some(function (L) { return L.id === 'L' + n; })) n++;
+          const L = { id: 'L' + n, g: g.id, k: k, x: fang(w[0] + (t.last > 1 ? (k - 1.5) * 60 : 0)), y: fang(w[1]) };
+          P.lasten.push(L); raumZuordnen(L);
+        }
+      }
+      function geraetAnlegen(typ, w) {
+        if (P.geraete.length >= 80) return meld('Höchstens 80 Geräte in einer Linie im Simulator.', true);
+        const t = TYPEN[typ], id = neueId(typ);
+        const n = P.geraete.filter(function (g) { return g.typ === typ; }).length + 1;
+        const g = geraetNeu([id, typ, (t.name + (n > 1 ? ' ' + n : '')).slice(0, 40), freiePa(), {}], false);
+        let hinweis = '';
+        if (t.reihe) {
+          // Reiheneinbaugerät: sitzt im Verteiler, nur der Verbraucher kommt an die Ablagestelle
+          const imVert = raumBei(w), v = imVert && imVert.art === 'verteiler' ? imVert : verteiler(), platz = verteilerPlatz(v);
+          let platz2 = platz;
+          for (let n = 0; !platz2 && n < 4 && v.h < 3000; n++) { v.h += KH + 12; platz2 = verteilerPlatz(v); }   // voll: Verteiler um Hutschienen erweitern
+          if (platz2) { g.x = platz2[0]; g.y = platz2[1]; } else { g.x = fang(v.x + v.w + 20); g.y = fang(v.y); }
+          if (t.last && !(imVert && imVert.art === 'verteiler')) lastenAnlegen(g, w);
+          else if (t.last) lastenAnlegen(g, [v.x - 60, v.y + 60]);
+          hinweis = ' Reiheneinbaugerät – sitzt in „' + v.name + '“' + (t.last ? ', der Verbraucher ist über eine 230-V-Leitung angeschlossen' : '') + '.';
+        } else { g.x = fang(w[0] - KB / 2); g.y = fang(w[1] - KH / 2); }
+        raumZuordnen(g);
+        P.geraete.push(g); zst(g); AW.setze([g]);
+        aenderung();
+        meld(g.name + ' eingebaut.' + hinweis + ' Noch ohne Adresse und Applikation.');
+      }
+      function raumAnlegen(w) {
+        if (P.raeume.length >= 20) return meld('Höchstens 20 Räume.', true);
+        let n = 1; while (raumVon('raum' + n)) n++;
+        const b = rahmen(), x = w ? fang(w[0] - 160) : fang(b[2] + 10), y = w ? fang(w[1] - 100) : fang(b[1] + 20);
+        P.raeume.push({ id: 'raum' + n, name: 'Raum ' + n, art: 'raum', x: x, y: y, w: 320, h: 220 });
+        AW.leeren(); raumGew = 'raum' + n; lastGew = null; alleZuordnen(); aenderung(); A.neu();
+        meld('Raum angelegt. Rechts benennen; am grünen Griff unten rechts die Größe ändern.');
+      }
+      function loeschen() {
+        const l = AW.liste();
+        if (l.length) {
+          const ids = l.map(function (g) { return g.id; });
+          P.geraete = P.geraete.filter(function (g) { return ids.indexOf(g.id) < 0; });
+          P.lasten = P.lasten.filter(function (L) { return ids.indexOf(L.g) < 0; });
+          ids.forEach(function (id) { delete S.d[id]; delete S.prog[id]; });
+          AW.leeren(); aenderung(); meld(l.length === 1 ? l[0].name + ' entfernt.' : l.length + ' Geräte entfernt.'); return true;
+        }
+        if (raumGew) { const r = raumVon(raumGew); P.raeume = P.raeume.filter(function (x) { return x.id !== raumGew; }); raumGew = null; alleZuordnen(); aenderung(); meld('„' + r.name + '“ entfernt – die Geräte bleiben stehen.'); return true; }
+        return false;
+      }
+      function duplizieren() {
+        const l = AW.liste(); if (!l.length) return;
+        if (P.geraete.length + l.length > 80) return meld('Höchstens 80 Geräte.', true);
+        const neu = l.map(function (g) {
+          const k = JSON.parse(JSON.stringify(g)); k.id = neueId(g.typ); k.x = g.x + 20; k.y = g.y + 20; k.pa = null; k.geladen = null; k.paSoll = freiePa();
+          k.name = (g.name + ' Kopie').slice(0, 40); P.geraete.push(k); raumZuordnen(k); zst(k);
+          P.lasten.filter(function (L) { return L.g === g.id; }).forEach(function (L) { let n = 1; while (P.lasten.some(function (x) { return x.id === 'L' + n; })) n++; const L2 = { id: 'L' + n, g: k.id, k: L.k, x: L.x + 20, y: L.y + 20 }; P.lasten.push(L2); raumZuordnen(L2); });
+          if (TYPEN[g.typ].reihe) { const v = raumVon(g.raum); const pl = v && verteilerPlatz(v); if (pl) { k.x = pl[0]; k.y = pl[1]; raumZuordnen(k); } }
+          return k;
+        });
+        AW.setze(neu); aenderung(); meld(neu.length + (neu.length === 1 ? ' Gerät' : ' Geräte') + ' kopiert – mit eigener Adresse, noch nicht programmiert.');
+      }
+
+      // ---- Palette ----
+      (function () {
+        const ziel = $('an-kacheln');
+        const gr0 = knoten('div', 'ed-gruppe'); gr0.append(knoten('h4', '', 'Gebäude'));
+        const k0 = knoten('div', 'ed-kacheln'), rb = knoten('button', 'ed-kachel'); rb.type = 'button'; rb.setAttribute('data-name', 'Raum'); rb.title = 'Antippen oder auf den Plan ziehen: neuer Raum';
+        rb.append(knoten('b', '', '▭'), knoten('span', '', 'Raum'));
+        rb.addEventListener('click', function () { if (rb.getAttribute('data-gezogen')) return; raumAnlegen(null); });
+        Editor.palettenZiehen(rb, acv, function (ev) { raumAnlegen(A.welt(ev)); });
+        const vb = knoten('button', 'ed-kachel'); vb.type = 'button'; vb.setAttribute('data-name', 'Unterverteilung'); vb.title = 'Verteiler für Aktoren, Spannungsversorgung und Schnittstelle';
+        vb.append(knoten('b', '', '▤'), knoten('span', '', 'Unterverteilung'));
+        const vert = function (w) { if (P.raeume.length >= 20) return meld('Höchstens 20 Räume.', true); let n = 1; while (raumVon('raum' + n)) n++; const b = rahmen(); P.raeume.push({ id: 'raum' + n, name: 'Unterverteilung' + (P.raeume.some(function (r) { return r.art === 'verteiler'; }) ? ' ' + n : ''), art: 'verteiler', x: w ? fang(w[0] - 180) : fang(b[2] + 10), y: w ? fang(w[1] - 140) : fang(b[1] + 20), w: 360, h: 290 }); AW.leeren(); raumGew = 'raum' + n; alleZuordnen(); aenderung(); meld('Unterverteilung angelegt – Aktoren rasten hier auf der Hutschiene ein.'); };
+        vb.addEventListener('click', function () { if (vb.getAttribute('data-gezogen')) return; vert(null); });
+        Editor.palettenZiehen(vb, acv, function (ev) { vert(A.welt(ev)); });
+        k0.append(rb, vb); gr0.append(k0); ziel.append(gr0);
+        PALETTE.forEach(function (name) {
+          const gr = knoten('div', 'ed-gruppe'); gr.append(knoten('h4', '', name));
+          const k = knoten('div', 'ed-kacheln');
+          Object.keys(TYPEN).forEach(function (typ) {
+            const t = TYPEN[typ]; if (t.gruppe !== name) return;
+            const b = knoten('button', 'ed-kachel'); b.type = 'button'; b.setAttribute('data-name', t.name); b.title = t.name + ' – auf den Plan ziehen oder antippen';
+            b.style.setProperty('--farbe', t.farbe);
+            b.append(knoten('b', '', ZEICHEN[typ] || (t.art === 'Sensor' ? 'S' : 'A')), knoten('span', '', t.name));
+            b.addEventListener('click', function () { if (b.getAttribute('data-gezogen')) return; const r = raumGew ? raumVon(raumGew) : P.raeume[0], m = r ? [r.x + 40 + KB / 2 + (P.geraete.length % 3) * 20, r.y + 40 + KH / 2 + (P.geraete.length % 4) * 14] : A.mitte(); geraetAnlegen(typ, m); });
+            Editor.palettenZiehen(b, acv, function (ev) { geraetAnlegen(typ, A.welt(ev)); });
+            k.append(b);
+          });
+          gr.append(k); ziel.append(gr);
+        });
+        const ul = knoten('ul', 'ed-tipps');
+        ['Sensoren dorthin ziehen, wo sie an der Wand sitzen. Aktoren rasten in der Unterverteilung ein; an der Ablagestelle erscheint ihr Verbraucher (Leuchte, Steckdose, Jalousie, Heizkörper).', 'Verbraucher lassen sich frei in jeden Raum ziehen – dort wirken sie.', 'Gerät antippen: rechts bedienen, benennen, programmieren.', 'Umschalt + ziehen: mehrere wählen, dann gemeinsam verschieben.', 'Raum antippen und am Griff unten rechts die Größe ändern.', 'Strg+Z rückgängig, Entf löscht die Auswahl.'].forEach(function (t) { ul.append(knoten('li', '', t)); });
+        ziel.append(ul);
+      })();
+
+      // ---- Eigenschaften und Bedienung ----
+      function bedienHelfer(ziel) {
+        return {
+          knopf: function (t, fn, lab) { const b = knoten('button', 'knopf', t); b.type = 'button'; if (lab) b.setAttribute('aria-label', lab); b.addEventListener('click', function () { fn(); eigen(); }); ziel.append(b); return b; },
+          regler: function (name, min, max, schritt, wert, einheit, fn) {
+            const l = knoten('label', 'regler'), r = knoten('input'), z = knoten('span', 'wert-zeile', zahl(wert, 1) + einheit);
+            r.type = 'range'; r.min = min; r.max = max; r.step = schritt; r.value = wert; r.setAttribute('data-nicht-merken', ''); r.setAttribute('aria-label', name);
+            r.addEventListener('input', function () { z.textContent = zahl(+r.value, 1) + einheit; });
+            r.addEventListener('change', function () { fn(+r.value); });
+            l.append(knoten('span', '', name), r, z); ziel.append(l);
+          },
+          text: function (t) { ziel.append(knoten('p', 'wert-zeile', t)); }
+        };
+      }
+      function feld(z, name, wert, max, fn) {
+        const l = knoten('label', '', name), i = knoten('input'); i.type = 'text'; i.maxLength = max; i.value = wert; i.setAttribute('data-nicht-merken', '');
+        i.addEventListener('change', function () { fn(i.value.trim().slice(0, max)); }); l.append(i); z.append(l); return i;
+      }
+      function eigen() {
+        const z = $('an-eigen'); z.textContent = '';
+        const rk = knoten('div', 'knopfreihe');
+        const knopf = function (t, fn, ziel) { const b = knoten('button', 'ed-knopf', t); b.type = 'button'; b.addEventListener('click', fn); (ziel || rk).append(b); return b; };
+        const l = AW.liste();
+        if (l.length > 1) {
+          z.append(knoten('h3', '', l.length + ' Geräte gewählt'), knoten('p', 'hilfe', l.map(function (g) { return g.name; }).join(', ')));
+          knopf('Duplizieren', duplizieren); knopf('Entfernen', loeschen); knopf('Auswahl aufheben', function () { AW.leeren(); });
+          z.append(rk); return;
+        }
+        if (l.length === 1) {
+          const g = l[0], t = TYPEN[g.typ], z1 = zustandVon(g);
+          z.append(knoten('h3', '', g.name), knoten('p', 'hilfe', t.name + ' · ' + t.art + ' · ' + (g.raum ? raumVon(g.raum).name : 'außerhalb der Räume') + ' · ' + (g.pa || '15.15.255')));
+          z.append(knoten('span', 'zustand-chip ' + z1[1], z1[0]));
+          const bed = knoten('div', 'bedienung');
+          if (t.bedien) t.bedien(g, bedienHelfer(bed));
+          if (bed.childNodes.length) { z.append(knoten('h4', '', 'Bedienen')); z.append(bed); }
+          const wz = knoten('p', 'wert-zeile an-werte'); wz.setAttribute('data-geraet', g.id); wz.textContent = werteText(g); z.append(wz);
+          z.append(knoten('h4', '', 'Gerät'));
+          feld(z, 'Name', g.name, 40, function (v) { g.name = v || t.name; aenderung(); });
+          if (t.last) {
+            for (let i = 0; i < t.last; i++) {
+              const lb = knoten('label', '', t.last > 1 ? 'Verbraucher Kanal ' + 'ABCD'[i] : 'Verbraucher'), s = knoten('select'); s.setAttribute('data-nicht-merken', '');
+              if (t.lastFest) continue;
+              LASTEN.forEach(function (x) { const o = knoten('option', '', x[1]); o.value = x[0]; s.append(o); });
+              s.value = (g.last || [])[i] || LAST_START[g.typ] || 'steckdose';
+              s.addEventListener('change', function () { g.last = g.last || []; g.last[i] = s.value; aenderung(); });
+              lb.append(s); z.append(lb);
+            }
+          }
+          const pr = knopf((S.prog[g.id] ? '● ' : '') + 'Programmiertaste', function () { if (!S.bus) { status('Ohne Busspannung leuchtet keine LED.', true); return; } S.prog[g.id] = !S.prog[g.id]; progListe(); eigen(); A.neu(); }, z);
+          pr.setAttribute('aria-pressed', S.prog[g.id] ? 'true' : 'false');
+          knopf('Adresse vergeben', function () { $('t-prog').click(); $('p-prog').scrollIntoView({ behavior: 'smooth', block: 'start' }); S.prog[g.id] = true; Object.keys(S.prog).forEach(function (k) { if (k !== g.id) S.prog[k] = false; }); progListe(); A.neu(); status('Programmiertaste an ' + g.name + ' gedrückt – jetzt „Physikalische Adresse programmieren“.'); });
+          knopf('Parameter und Objekte', function () { gewaehltesGeraet = g.id; reiter('obj'); $('t-obj').click(); $('p-obj').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+          knopf('Verknüpfen', function () { $('vk-filter').value = g.id; $('vk-filter').dispatchEvent(new Event('change')); $('verknuepfen').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+          knopf('Duplizieren', duplizieren); knopf('Entfernen', loeschen);
+          z.append(rk); return;
+        }
+        const Lg = lastGew && P.lasten.filter(function (x) { return x.id === lastGew; })[0];
+        if (Lg && G(Lg.g)) {
+          const ag = G(Lg.g), at = TYPEN[ag.typ], v = lastWert(Lg);
+          z.append(knoten('h3', '', lastName(ag, Lg.k)), knoten('p', 'hilfe', 'Angeschlossen an ' + ag.name + (at.last > 1 ? ', Kanal ' + 'ABCD'[Lg.k] : '') + ' · ' + (Lg.raum ? raumVon(Lg.raum).name : 'außerhalb der Räume')));
+          z.append(knoten('p', 'wert-zeile', ag.typ === 'jal' ? 'Behang ' + zahl(v, 0) + ' % geschlossen' : ag.typ === 'heiz' ? 'Ventil ' + zahl(v, 0) + ' % offen' : ag.typ === 'dimm' ? 'Helligkeit ' + zahl(v, 0) + ' %' : v ? 'eingeschaltet' : 'aus'));
+          if (!at.lastFest) {
+            const lb = knoten('label', '', 'Art des Verbrauchers'), sel = knoten('select'); sel.setAttribute('data-nicht-merken', '');
+            LASTEN.forEach(function (x) { const o = knoten('option', '', x[1]); o.value = x[0]; sel.append(o); });
+            sel.value = lastArt(ag, Lg.k); sel.addEventListener('change', function () { ag.last = ag.last || []; ag.last[Lg.k] = sel.value; aenderung(); });
+            lb.append(sel); z.append(lb);
+          }
+          z.append(knoten('p', 'hilfe', 'Der Verbraucher hat keine Busadresse: Er hängt an der 230-V-Leitung des Aktorkanals. Geschaltet wird im Aktor.'));
+          knopf('Aktor zeigen', function () { lastGew = null; AW.setze([ag]); });
+          z.append(rk); return;
+        }
+        const r = raumGew && raumVon(raumGew);
+        if (r) {
+          const rz = raumZ(r.id);
+          z.append(knoten('h3', '', r.name));
+          feld(z, 'Name', r.name, 30, function (v) { r.name = v || 'Raum'; aenderung(); });
+          z.append(knoten('p', 'wert-zeile', zahl(rz.temp, 1) + ' °C · ' + Math.round(raumLux(r.id)) + ' lx · CO₂ ' + zahl(rz.co2, 0) + ' ppm' + (rz.fenster ? ' · Fenster offen' : '')));
+          z.append(knoten('p', 'hilfe', P.geraete.filter(function (g) { return g.raum === r.id; }).length + ' Geräte im Raum'));
+          const bed = knoten('div', 'bedienung'), B = bedienHelfer(bed);
+          B.knopf(rz.person ? 'Person verlässt den Raum' : 'Person betritt den Raum', function () { personUmschalten(r.id); });
+          z.append(bed);
+          knopf('Raum entfernen', loeschen);
+          z.append(rk); return;
+        }
+        z.append(knoten('h3', '', 'Anlage'), knoten('p', 'hilfe', P.raeume.length + ' Räume · ' + P.geraete.length + ' Geräte · ' + P.ga.length + ' Gruppenadressen'));
+        z.append(knoten('p', 'leer', 'Gerät oder Raum antippen. Neue Bauteile links aus der Palette ziehen.'));
+        knopf('Raum anlegen', function () { raumAnlegen(null); });
+        knopf('Draußen: ' + (S.draussenPerson ? 'Person geht' : 'Person kommt'), function () { personUmschalten(''); eigen(); });
+        z.append(rk);
+      }
+      function werteText(g) { return TYPEN[g.typ].obj.map(function (o) { return o[1].replace(/^Wippe |^Kanal |^Taste /, '') + ': ' + DPT[o[2]].text(S.wert[g.id + '.' + o[0]] || 0); }).slice(0, 4).join(' · '); }
+
+      $('an-zoom-minus').addEventListener('click', function () { A.zoom(1 / 1.25); });
+      $('an-zoom-plus').addEventListener('click', function () { A.zoom(1.25); });
+      $('an-einpassen').addEventListener('click', function () { A.passen(); A.neu(); });
+      Editor.tasten($('an-app'), { zurueck: function () { PV.zurueck(); }, vor: function () { PV.vor(); }, alle: function () { AW.alle(); },
+        esc: function () { AW.leeren(); raumGew = null; eigen(); A.neu(); },
+        loeschen: function () { const ae = document.activeElement; if (ae !== acv && !(ae && ae.closest && ae.closest('#an-eigen'))) return false; if (ae && /INPUT|SELECT/.test(ae.tagName)) return false; return loeschen(); } });
+      Vollbild.einrichten({ app: $('an-app'), zeichnen: $('an-zeichnen'), leisten: [$('an-leiste')], arbeit: $('an-arbeit'), palette: $('an-palette'), eigen: $('an-eigen'), flaeche: $('an-flaeche'), meldung: $('an-meldung'), ansicht: A });
+      let werteUhr = 0;
+      return {
+        neu: function () { AW.aufraeumen(); if (raumGew && !raumVon(raumGew)) raumGew = null; if (lastGew && !P.lasten.some(function (L) { return L.id === lastGew; })) lastGew = null; eigen(); A.neu(); },
+        start: function () { eigen(); A.passen(); A.neu(); },
+        zeichnen: function () { A.neu(); },
+        werte: function () {
+          // Werte und Bedienzustand im Eigenschaftsfeld nachziehen, ohne Eingaben zu stören
+          const ae = document.activeElement, imFeld = ae && ae.closest && ae.closest('#an-eigen') && /INPUT|SELECT/.test(ae.tagName);
+          const w = $('an-eigen').querySelector('.an-werte'); if (w) { const g = G(w.getAttribute('data-geraet')); if (g) w.textContent = werteText(g); }
+          clearTimeout(werteUhr); if (!imFeld) werteUhr = setTimeout(eigen, 400);
+        },
+        auswahl: AW
+      };
+    })();
+
+    let gewaehltesGeraet = 'd1', ansicht = 'ga';
     // ---------- Inbetriebnahme: Gruppenadressen ----------
     function gaBaum() {
       const u = $('gaBaum'); u.innerHTML = '';
@@ -1002,7 +1524,7 @@
     // ---------- Ablauf ----------
     function status(t, schlecht) { const s = $('status'); s.textContent = t; s.className = 'meldung-sim ' + (schlecht ? 'schlecht' : 'gut'); }
     function aenderung(nurProjekt, ohneVerlauf) {
-      speichern(); gaBaum(); progListe(); geraeteAufbauen();
+      speichern(); gaBaum(); progListe(); AN.neu();
       if (ansicht === 'obj') { geraetWahl(); geraetDetail(); }
       aufgabeZeigen(false);
       if (VK) VK.neu(ohneVerlauf);
@@ -1020,13 +1542,13 @@
     SZENARIEN.forEach(function (s) { const o = knoten('option', '', s[1]); o.value = s[0]; $('szenario').append(o); });
     $('szenario').value = P.szenario;
     $('laden').addEventListener('click', function () {
-      P = projekt($('szenario').value); laufzeitNeu(); S.bus = true; busKnopf(); aenderung(); status('Ausgangslage geladen: ' + $('szenario').selectedOptions[0].textContent + '.');
+      P = projekt($('szenario').value); laufzeitNeu(); S.bus = true; busKnopf(); aenderung(); AN.start(); status('Ausgangslage geladen: ' + $('szenario').selectedOptions[0].textContent + '.');
       $('detail').innerHTML = ''; monitorNeu = true;
     });
     function busKnopf() { $('busspannung').textContent = 'Spannungsversorgung: ' + (S.bus ? 'an' : 'aus'); $('busspannung').setAttribute('aria-pressed', S.bus ? 'true' : 'false'); }
     $('busspannung').addEventListener('click', function () {
       S.bus = !S.bus; if (!S.bus) { S.prog = {}; warteschlange = []; }
-      busKnopf(); geraeteAufbauen(); progListe();
+      busKnopf(); AN.neu(); progListe();
       status(S.bus ? 'Busspannung wieder da. Die Geräte starten neu.' : 'Spannungsversorgung aus: Kein Gerät kann senden, Aktoren behalten ihren Zustand.', !S.bus);
     });
 
@@ -1035,7 +1557,7 @@
     const vorherKnopf = Teilen.knopf($('teilen').parentNode, SPEICHER, function (roh) {
       let p = null; try { p = JSON.parse(roh); } catch (e) { p = null; }
       if (!p || !pruefen(p)) { status('Kein gültiger vorheriger Stand gefunden.', true); return; }
-      P = p; laufzeitNeu(); $('szenario').value = P.szenario; aenderung(); status('Vorherige Anlage wiederhergestellt.');
+      P = p; laufzeitNeu(); $('szenario').value = P.szenario; aenderung(); AN.start(); status('Vorherige Anlage wiederhergestellt.');
     }, 'Anlage');
 
     // ---------- Verknüpfungen grafisch ----------
@@ -1235,7 +1757,8 @@
       $('vk-zoom-minus').addEventListener('click', function () { A2.zoom(1 / 1.25); });
       $('vk-zoom-plus').addEventListener('click', function () { A2.zoom(1.25); });
       $('vk-einpassen').addEventListener('click', function () { A2.passen(); A2.neu(); });
-      VV = Editor.verlauf({ holen: function () { return JSON.stringify(P); }, setzen: function (t) { const p = JSON.parse(t); if (!pruefen(p)) return; P = p; VS = null; aenderung(true, true); }, zurueck: $('vk-zurueck'), vor: $('vk-vor') });
+      // ein Verlauf für beide Editoren (Anlage und Verknüpfungen)
+      PV = VV = Editor.verlauf({ holen: function () { return JSON.stringify(P); }, setzen: function (t) { const p = JSON.parse(t); if (!pruefen(p)) return; P = p; VS = null; aenderung(true, true); }, zurueck: [$('vk-zurueck'), $('an-zurueck')], vor: [$('vk-vor'), $('an-vor')] });
       Editor.tasten($('vk-app'), { zurueck: VV.zurueck, vor: VV.vor, esc: function () { VS = null; eigen(); }, loeschen: function () { const ae = document.activeElement; if (!VS || (ae !== vcv && !(ae && ae.closest && ae.closest('#vk-palette')))) return false; if (VS.art === 'link') return trennen(); if (VS.art === 'ga') return gaLoeschen(); return false; } });
       Vollbild.einrichten({ app: $('vk-app'), zeichnen: $('vk-zeichnen'), leisten: [$('vk-leiste')], arbeit: $('vk-arbeit'), palette: $('vk-palette'), eigen: $('vk-eigen'), flaeche: $('vk-flaeche'), meldung: $('vk-meldung'), knopfIn: $('vk-leiste'), zoom: { minus: 'vk-zoom-minus', plus: 'vk-zoom-plus', passen: 'vk-einpassen' }, paletteName: 'Bausteine', schluessel: 'knx-simulator-vollbild', passenNachWechsel: true });
       return {
@@ -1244,32 +1767,25 @@
         zeichnen: function () { A2.neu(); }
       };
     })();
+    let werteZeit = 0;
     function schleife(t) {
-      schritt(t); zeichnen(t);
+      schritt(t); AN.zeichnen();
       if (monitorNeu) VK.zeichnen();
-      if (monitorNeu) { monitorNeu = false; monitorZeigen(); geraeteWerte(); }
+      if (monitorNeu) { monitorNeu = false; monitorZeigen(); }
+      if (t - werteZeit > 700) { werteZeit = t; AN.werte(); }
       requestAnimationFrame(schleife);
     }
-    // Werte in den Karten aktualisieren, ohne die Karten neu zu bauen
-    function geraeteWerte() {
-      P.geraete.forEach(function (g) {
-        const k = $('karte-' + g.id); if (!k) return;
-        const w = k.querySelector('.wert-zeile:last-child'); if (!w) return;
-        w.textContent = TYPEN[g.typ].obj.map(function (o) { return o[1].replace(/^Wippe |^Kanal /, '') + ': ' + DPT[o[2]].text(S.wert[g.id + '.' + o[0]] || 0); }).slice(0, 3).join(' · ');
-      });
-    }
 
-    laufzeitNeu(); groesseSetzen(); busKnopf();
+    laufzeitNeu(); busKnopf();
     Array.prototype.forEach.call(document.querySelectorAll('#sim-wissen [data-tex]'), function (el) { Formel.setze(el, el.getAttribute('data-tex'), true); });
-    aenderung(); reiter('ga'); VK.start();
-    window.addEventListener('resize', groesseSetzen);
+    aenderung(); reiter('ga'); VK.start(); AN.start();
     requestAnimationFrame(schleife);
     Teilen.lesen('anlage').then(function (p) {
       if (!p) return;
       if (!pruefen(p)) throw new Error('ungültig');
       const text = JSON.stringify(p), gesichert = Teilen.sichern(SPEICHER, text);
       P = p; clearTimeout(uhr); try { localStorage.setItem(SPEICHER, text); } catch (e) { /* ohne Speicher */ }
-      laufzeitNeu(); $('szenario').value = P.szenario; aenderung(); vorherKnopf.zeigen();
+      laufzeitNeu(); $('szenario').value = P.szenario; aenderung(); AN.start(); vorherKnopf.zeigen();
       status('Anlage aus dem Link geladen und gespeichert.' + (gesichert ? ' Dein vorheriger Stand ist gesichert.' : ''));
     }).catch(function () { status('Der Link ist unvollständig oder beschädigt – es gilt die gespeicherte Anlage.', true); });
     void bewegungAus;

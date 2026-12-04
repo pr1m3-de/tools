@@ -11,6 +11,7 @@
  *
  * Editor.verlauf({ holen, setzen, zurueck, vor, max })
  *   Rückgängig/Wiederholen über Schnappschüsse (Text). Nach jeder Änderung merke() aufrufen.
+ *   zurueck/vor: ein Knopf oder eine Liste von Knöpfen (mehrere Editoren mit gemeinsamem Verlauf).
  *
  * Editor.tasten(app, { zurueck, vor, loeschen, esc })
  *   Tastenkürzel, solange kein Eingabefeld den Fokus hat und die App sichtbar ist.
@@ -114,15 +115,18 @@
   function verlauf(o) {
     const max = o.max || 60;
     let zurueck = [], vor = [], jetzt = o.holen();
-    function knoepfe() { if (o.zurueck) o.zurueck.disabled = !zurueck.length; if (o.vor) o.vor.disabled = !vor.length; }
+    // Knöpfe: einzelner Knopf oder Liste (mehrere Editoren auf einer Seite teilen sich einen Verlauf)
+    const liste = function (k) { return !k ? [] : k.length !== undefined && !k.tagName ? Array.prototype.slice.call(k) : [k]; };
+    const zk = liste(o.zurueck), vk = liste(o.vor);
+    function knoepfe() { zk.forEach(function (k) { k.disabled = !zurueck.length; }); vk.forEach(function (k) { k.disabled = !vor.length; }); }
     const V = {
       merke: function () { const t = o.holen(); if (t === jetzt) return; zurueck.push(jetzt); if (zurueck.length > max) zurueck.shift(); vor = []; jetzt = t; knoepfe(); },
       zurueck: function () { if (!zurueck.length) return false; vor.push(jetzt); jetzt = zurueck.pop(); o.setzen(jetzt); knoepfe(); return true; },
       vor: function () { if (!vor.length) return false; zurueck.push(jetzt); jetzt = vor.pop(); o.setzen(jetzt); knoepfe(); return true; },
       neu: function () { zurueck = []; vor = []; jetzt = o.holen(); knoepfe(); }
     };
-    if (o.zurueck) o.zurueck.addEventListener('click', V.zurueck);
-    if (o.vor) o.vor.addEventListener('click', V.vor);
+    zk.forEach(function (k) { k.addEventListener('click', V.zurueck); });
+    vk.forEach(function (k) { k.addEventListener('click', V.vor); });
     knoepfe();
     return V;
   }
