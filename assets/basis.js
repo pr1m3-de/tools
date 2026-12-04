@@ -798,7 +798,7 @@
     ziel.innerHTML =
       '<a class="sprung" href="#' + (haupt ? haupt.id : 'inhalt') + '">Zum Inhalt</a>' +
       '<header class="seitenkopf">' +
-        '<a class="marke" href="' + wurzel + 'index.html"><span class="marke-zeichen" aria-hidden="true"></span><span class="marke-name">Formeln &amp; Rechner</span></a>' +
+        '<a class="marke" href="' + wurzel + 'index.html" aria-label="pr1m3 Formeln und Rechner, Startseite"><span class="marke-zeichen" aria-hidden="true"></span><span class="marke-name">pr1m3</span><span class="marke-zusatz">Formeln &amp; Rechner</span></a>' +
         '<nav class="reiter" aria-label="Hauptnavigation">' + NAV.map(function (n) {
           const an = navAktiv(n[2], hier);
           return '<a href="' + wurzel + n[1] + '"' + (an ? ' aria-current="page"' : '') + ' title="' + n[3] + '">' + n[0] + '</a>';
@@ -876,7 +876,7 @@
     ziel.innerHTML =
       '<footer class="seitenfuss">' +
         '<div class="fuss-raster">' +
-          '<div class="fuss-marke"><a class="marke" href="' + w + 'index.html"><span class="marke-zeichen" aria-hidden="true"></span><span class="marke-name">Formeln &amp; Rechner</span></a>' +
+          '<div class="fuss-marke"><a class="marke" href="' + w + 'index.html" aria-label="pr1m3 Formeln und Rechner, Startseite"><span class="marke-zeichen" aria-hidden="true"></span><span class="marke-name">pr1m3</span><span class="marke-zusatz">Formeln &amp; Rechner</span></a>' +
             '<p>Technik verstehen, Schritt für Schritt: rechnen, zusehen, üben. Ein Angebot von pr1m3.de.</p><span class="netz" role="status"></span></div>' +
           spalte('Fächer', [['Elektro und Automation', 'index.html#thema=Elektro%20und%20Automation'], ['Haustechnik und Bau', 'index.html#thema=Haustechnik%20und%20Bau'], ['Grundlagen', 'index.html#thema=Grundlagen'], ['Sicherheit und Betrieb', 'index.html#thema=Sicherheit%20und%20Betrieb']]) +
           spalte('Lernen', [['Aufgaben üben', 'lernen.html#aufgaben'], ['Formelkarten', 'lernen.html#karten'], ['Formelsammlung', 'lernen.html#formeln'], ['Aufgabenblätter', 'lernen.html#blaetter'], ['Kopfrechnen', 'lernen.html#kopfrechnen'], ['Klassenarbeit', 'lernen.html#klassenarbeit']]) +
