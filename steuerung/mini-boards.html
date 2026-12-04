@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mikrocontroller und Einplatinencomputer erklärt – Formeln &amp; Rechner</title>
+  <meta name="description" content="Mikrocontroller-Boards, WLAN-Module, Einplatinencomputer und Mini-PCs verständlich erklärt: Board-Finder nach Anforderungen, Vergleichstabelle, interaktive Pinbelegung mit GPIO, I²C, SPI und UART sowie Akkurechner mit Tiefschlaf.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <link rel="stylesheet" href="../assets/baukasten.css">
+  <script src="../assets/basis.js"></script>
+  <style>
+    .wunsch { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; margin: 10px 0 14px; }
+    .wunsch label { display: flex; gap: 8px; align-items: flex-start; font-size: .95rem; cursor: pointer; padding: 6px 8px; border-radius: var(--rund-klein); border: 1px solid var(--linie); background: var(--flaeche); }
+    .wunsch input { margin-top: 3px; accent-color: #2B7BB9; flex: none; }
+    .wunsch label:has(input:checked) { border-color: #2B7BB9; background: var(--flaeche2); }
+    .treffer { display: grid; gap: 10px; }
+    .treffer article { border: 1px solid var(--linie); border-left: 5px solid var(--farbe, var(--linie)); border-radius: var(--rund); padding: 10px 14px; background: var(--flaeche); }
+    .treffer article h3 { margin: 0 0 4px; font-size: 1.05rem; }
+    .treffer .platz { font-family: var(--technik); font-size: .8rem; color: var(--leise); }
+    .treffer ul { margin: 6px 0 0; padding-left: 4px; list-style: none; }
+    .treffer li { margin: 2px 0; }
+    .treffer li.minus { color: var(--leise); }
+    .treffer .raus { font-size: .9rem; color: var(--leise); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+    .chips span { font-size: .78rem; padding: 2px 8px; border-radius: 999px; background: var(--flaeche2); border: 1px solid var(--linie); }
+    .stift-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+    .stift-filter button { border: 1.5px solid var(--farbe); background: var(--flaeche); color: var(--text); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: .86rem; cursor: pointer; }
+    .stift-filter button[aria-pressed="true"] { background: var(--farbe); color: #FFFFFF; }
+    .stift-bereich { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 18px; align-items: start; }
+    @media (max-width: 760px) { .stift-bereich { grid-template-columns: minmax(0, 1fr); } }
+    .leiste40 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 6px; padding: 10px; border-radius: var(--rund); background: #1F5A3A; }
+    .leiste40 button { display: flex; align-items: center; gap: 6px; min-width: 0; border: 2px solid transparent; border-radius: 6px; background: rgba(0,0,0,0.28); color: #FFFFFF; font: inherit; font-size: .78rem; padding: 3px 6px; cursor: pointer; text-align: left; }
+    .leiste40 button:nth-child(even) { flex-direction: row-reverse; text-align: right; }
+    .leiste40 button i { flex: none; width: 15px; height: 15px; border-radius: 50%; background: var(--farbe); border: 2px solid #D8C79A; }
+    .leiste40 button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .leiste40 button.aus { opacity: .28; }
+    .leiste40 button[aria-pressed="true"] { border-color: #FFFFFF; background: rgba(255,255,255,0.18); }
+    .stift-info { border: 1px solid var(--linie); border-radius: var(--rund); padding: 12px 14px; background: var(--flaeche); min-height: 120px; }
+    .stift-info h3 { margin: 0 0 6px; }
+    .stift-info p { margin: 6px 0; }
+    .vgl td:first-child { font-weight: 600; min-width: 150px; }
+    .vgl td { font-size: .9rem; }
+    @media print { .stift-filter, .wunsch { display: none; } }
+  </style>
+</head>
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+  <main class="seite" data-rechner>
+    <section class="tafel abstand" id="finder" aria-labelledby="h-finder" data-nicht-merken>
+      <h2 id="h-finder">Board-Finder: Was brauche ich?</h2>
+      <p class="hilfe">Ankreuzen, was das Projekt können muss. Die passenden Board-Arten erscheinen sortiert darunter, mit Stärken, Schwächen und dem, was man beachten sollte.</p>
+      <div class="wunsch" id="wunsch"></div>
+      <div class="treffer" id="treffer" aria-live="polite"></div>
+    </section>
+    <section class="tafel abstand" id="pins" aria-labelledby="h-pins">
+      <h2 id="h-pins">Pinbelegung der 40-poligen Stiftleiste</h2>
+      <p class="hilfe">Diese Belegung ist bei vielen Einplatinencomputern gleich. Auf einen Stift tippen erklärt ihn, die Knöpfe heben eine Funktion hervor. Mikrocontroller-Boards haben eigene, kürzere Leisten, die Funktionen heißen aber genauso.</p>
+      <div class="stift-filter" id="stiftfilter" data-nicht-merken></div>
+      <div class="stift-bereich">
+        <div class="leiste40" id="leiste" role="group" aria-label="Stiftleiste mit 40 Stiften, links ungerade, rechts gerade Nummern" data-nicht-merken></div>
+        <div class="stift-info" id="stiftinfo" aria-live="polite"></div>
+      </div>
+    </section>
+    <section class="tafel abstand" id="vergleich" aria-labelledby="h-vgl">
+      <h2 id="h-vgl">Board-Arten im Vergleich</h2>
+      <p class="hilfe">Typische Werte der jeweiligen Klasse (Stand 2026). Einzelne Modelle liegen darüber oder darunter.</p>
+      <div class="rahmen"><table class="tabelle vgl" id="vgltab"></table></div>
+    </section>
+    <section class="tafel abstand" id="wissen" aria-labelledby="h-wissen">
+      <h2 id="h-wissen">Grundlagen</h2>
+      <div class="wissen-raster">
+        <article class="wissen-karte" style="--farbe:#2B7BB9"><h3>Mikrocontroller oder Einplatinencomputer?</h3><p>Ein Mikrocontroller ist ein ganzer Rechner in einem Chip: Kern, Arbeitsspeicher, Programmspeicher und Anschlüsse. Er führt genau ein Programm aus, startet in Millisekunden und braucht im Schlaf nur Mikroampere. Ein Einplatinencomputer hat einen Prozessor mit Gigabyte-Speicher und startet ein Betriebssystem wie Linux, mit Desktop, Netzwerkdiensten und Programmen – braucht dafür aber Watt statt Milliwatt.</p></article>
+        <article class="wissen-karte" style="--farbe:#C0392B"><h3>3,3 V oder 5 V</h3><p>Fast alle neueren Boards arbeiten mit 3,3-V-Logik. Ein 5-V-Signal an einem solchen Eingang kann den Chip zerstören. Dazwischen gehört ein Pegelwandler oder ein Spannungsteiler. Die Stromstärke je Ausgang ist klein (wenige Milliampere): Motoren, Relais und LED-Streifen schaltet man über Transistor, Treiber oder Relaismodul.</p></article>
+        <article class="wissen-karte" style="--farbe:#2E8B57"><h3>Busse: I²C, SPI, UART</h3><p>I²C braucht zwei Leitungen (SDA, SCL) und Pull-up-Widerstände, viele Sensoren hängen mit eigener Adresse daran. SPI ist schneller, braucht vier Leitungen und je Teilnehmer eine Auswahlleitung (CS). UART ist die serielle Schnittstelle mit TX und RX über Kreuz, z. B. für GPS-Module oder die Konsole.</p></article>
+        <article class="wissen-karte" style="--farbe:#E07A1F"><h3>Stromversorgung</h3><p>Einplatinencomputer reagieren empfindlich auf zu schwache Netzteile: Bricht die Spannung ein, gibt es Abstürze und beschädigte Speicherkarten. Empfohlen sind 5 V mit 3 A bis 5 A je nach Klasse. Mikrocontroller laufen auch an Akku oder Batterie, der Spannungsregler auf dem Board bestimmt dann oft den Ruhestrom.</p></article>
+        <article class="wissen-karte" style="--farbe:#9333EA"><h3>Speicherkarte und Abschalten</h3><p>Das Betriebssystem eines Einplatinencomputers liegt meist auf einer microSD-Karte. Viele kleine Schreibzugriffe und Stromausfall im Betrieb nutzen sie ab. Besser: ordentlich herunterfahren, Protokolle in den Arbeitsspeicher legen, oder eine SSD bzw. eingebauten eMMC-Speicher verwenden.</p></article>
+        <article class="wissen-karte" style="--farbe:#0E7C86"><h3>Weitere Bauformen</h3><p>Rechenmodule sind Einplatinencomputer ohne Anschlüsse, die auf eine eigene Trägerplatine gesteckt werden – für Geräte in Serie und für die Hutschiene. FPGA-Boards enthalten frei verdrahtbare Logik und schaffen Reaktionen im Nanosekundenbereich. Für Steuerungen im Schaltschrank gibt es Industrie-Varianten mit 24-V-Eingängen.</p></article>
+      </div>
+    </section>
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div>
+        <details><summary>Womit fange ich als Einsteiger an?</summary><p>Für Sensoren, LEDs und kleine Steuerungen mit einem günstigen Mikrocontroller-Board, idealerweise mit WLAN. Das Programm ist schnell aufgespielt, nichts muss heruntergefahren werden. Wer Linux lernen, einen kleinen Server oder eine Medienzentrale bauen will, nimmt einen Einplatinencomputer.</p></details>
+        <details><summary>Kann ein Einplatinencomputer eine Steuerung ersetzen?</summary><p>Für Hobby und Hausautomation oft ja. Für Maschinen und sicherheitsrelevante Aufgaben nicht: Es fehlen Zulassungen, robuste 24-V-Ein- und Ausgänge und vorhersagbare Reaktionszeiten. Dort gehören eine SPS oder Kleinsteuerung und eine geprüfte Sicherheitstechnik hin.</p></details>
+        <details><summary>Wie lange hält ein Sensor an der Batterie?</summary><p>Entscheidend ist der Mittelstrom: kurze Wachphasen mit hohem Strom und lange Schlafphasen mit wenigen Mikroampere. Der Rechner oben zeigt das. Oft verbraucht nicht der Chip, sondern der Spannungsregler oder eine Betriebs-LED auf dem Board den Großteil im Schlaf.</p></details>
+        <details><summary>Was bedeutet GPIO?</summary><p>General Purpose Input/Output: ein frei verwendbarer Anschluss, der per Programm als Eingang (Taster, Sensor) oder Ausgang (LED, Transistor) arbeitet. Viele GPIOs haben zusätzlich Sonderfunktionen wie PWM, I²C oder UART.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+
+  <script src="../assets/katex/katex.min.js"></script>
+  <script src="../assets/rechner.js"></script>
+  <script src="../assets/baukasten.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const BK = Baukasten, R = BK.R, tz = BK.tz, E = BK.E, F = BK.F, zz = BK.zz, BLAU = BK.BLAU, ROT = BK.ROT, GRUEN = BK.GRUEN, ORANGE = BK.ORANGE, LILA = BK.LILA, GRAU = BK.GRAU, TUERKIS = BK.TUERKIS, T = BK.T, TWU = BK.TWU, strecke = BK.strecke, ansichten = BK.ansichten;
+    const $ = function (id) { return document.getElementById(id); };
+    function knoten(tag, klasse, text) { const k = document.createElement(tag); if (klasse) k.className = klasse; if (text !== undefined) k.textContent = text; return k; }
+    let ansicht = 'strom';
+
+    // ---------- Akkurechner ----------
+    function rechne(e) {
+      const Is = e.Is / 1000, ta = Math.min(e.ta, e.T), dauer = ta >= e.T;
+      const ladung = e.Ia * ta + Is * (e.T - ta);            // mA·s je Zyklus
+      const Im = ladung / e.T, Iselbst = e.C * e.sd / 100 / (30 * 24);   // Selbstentladung als Ersatzstrom in mA
+      const nutzbar = e.C * e.eta / 100, stunden = nutzbar / (Im + Iselbst);
+      return { Im: Im, Iselbst: Iselbst, stunden: stunden, tage: stunden / 24, ladung: ladung, anteilSchlaf: Is * (e.T - ta) / ladung, zyklen: stunden * 3600 / e.T, dauer: dauer, ta: ta, Is: Is, ohneSchlaf: nutzbar / e.Ia };
+    }
+    function stromText(mA) { return mA < 1 ? zz(mA * 1000, mA < 0.01 ? 2 : 1) + ' µA' : zz(mA, 2) + ' mA'; }
+    function dauerText(h) { if (!isFinite(h)) return '–'; if (h > 24 * 365.25 * 100) return 'über 100 Jahre'; if (h < 48) return zz(h, 1) + ' h'; if (h < 24 * 120) return zz(h / 24, 1) + ' Tage'; return zz(h / 24 / 365.25, 2) + ' Jahre'; }
+
+    const seite = R.seite({
+      titel: 'Mikrocontroller und Einplatinencomputer',
+      einleitung: 'Was der Unterschied zwischen einem Mikrocontroller-Board, einem WLAN-Modul, einem Einplatinencomputer und einem Mini-PC ist, welche Art zu welchem Projekt passt, was an der Stiftleiste anliegt und wie lange ein Akku mit Tiefschlaf hält.',
+      hilfe: 'Beispiel: Ein WLAN-Mikrocontroller misst alle 10 Minuten, ist dafür 4 s wach (120 mA beim Funken) und schläft sonst mit 15 µA, versorgt aus einem Akku mit 2500 mAh.',
+      gruppen: [
+        { titel: 'Akku', farbe: GRUEN, felder: [
+          { k: 'C', tex: 'C', name: 'Kapazität', e: 'mAh', min: 1, max: 1000000 },
+          { k: 'eta', tex: '\\eta', name: 'nutzbarer Anteil (Wandler, Entladeschluss, Kälte)', e: '%', min: 1, max: 100 },
+          { k: 'sd', tex: 's_d', name: 'Selbstentladung je Monat', e: '%', min: 0, max: 50 }
+        ] },
+        { titel: 'Betrieb', farbe: BLAU, felder: [
+          { k: 'Ia', tex: 'I_a', name: 'Strom im Wachbetrieb', e: 'mA', min: 0.001, max: 10000 },
+          { k: 'ta', tex: 't_a', name: 'Wachdauer je Zyklus', e: 's', min: 0.001, max: 10000000 },
+          { k: 'Is', tex: 'I_s', name: 'Strom im Tiefschlaf', e: 'µA', min: 0, max: 1000000 },
+          { k: 'T', tex: 'T', name: 'Zyklusdauer (Messintervall)', e: 's', min: 0.01, max: 10000000 }
+        ] }
+      ],
+      beispiel: { C: 2500, eta: 80, sd: 2, Ia: 120, ta: 4, Is: 15, T: 600 },
+      rechne: rechne,
+      ergebnis: function (r, e, H) {
+        if (r.dauer) H.meldung('Die Wachdauer ist mindestens so lang wie der Zyklus: Das Board schläft nie und braucht dauernd ' + zz(e.Ia, 1) + ' mA.', true);
+        if (e.Ia >= 300 && !r.dauer && e.Is < 50000) H.meldung('Über 300 mA im Wachbetrieb deutet auf einen Einplatinencomputer hin. Der kann nicht in Sekunden schlafen und aufwachen: Ein Start dauert 10 bis 60 s, im „Aus“ fließen oft noch einige Milliampere.');
+        if (r.anteilSchlaf > 0.5) H.meldung('Mehr als die Hälfte der Ladung verbraucht der Schlaf. Hier lohnt ein Board mit sparsamem Spannungsregler und ohne Betriebs-LED.');
+        if (r.stunden > 24 * 365.25 * 15) H.meldung('Rechnerisch über 15 Jahre: Länger halten Akkus und Batterien praktisch nicht, Alterung und Selbstentladung begrenzen die Laufzeit.');
+        if (r.Iselbst > r.Im) H.meldung('Die Selbstentladung des Akkus ist größer als der Verbrauch des Boards. Für Jahre Laufzeit eignen sich Lithium-Primärzellen mit sehr kleiner Selbstentladung.');
+        H.kacheln([
+          [dauerText(r.stunden), 'Laufzeit bis der Akku leer ist', GRUEN],
+          [stromText(r.Im), 'mittlerer Strom des Boards', BLAU],
+          [zz(r.anteilSchlaf * 100, 1) + ' %', 'der Ladung verbraucht der Schlaf', LILA],
+          [zz(r.zyklen, 0), 'Messungen bis leer', ORANGE],
+          [dauerText(r.ohneSchlaf), 'Laufzeit ohne Schlaf (immer wach)', ROT],
+          [zz(r.Iselbst * 1000, 1) + ' µA', 'Selbstentladung als Ersatzstrom', GRAU]
+        ]);
+        H.tabelle('Laufzeit je nach Messintervall (sonst gleiche Werte)', ['Intervall', 'mittlerer Strom', 'Laufzeit'], [10, 60, 300, 600, 1800, 3600, 6 * 3600, 86400].map(function (T) {
+          const q = rechne({ C: e.C, eta: e.eta, sd: e.sd, Ia: e.Ia, ta: e.ta, Is: e.Is, T: T });
+          return [T < 60 ? T + ' s' : T < 3600 ? T / 60 + ' min' : T < 86400 ? T / 3600 + ' h' : '1 Tag', stromText(q.Im), dauerText(q.stunden)];
+        }), { zahl: [1, 2] });
+      },
+      weg: function (r, e) {
+        return [
+          ['Ladung je Zyklus', 'Q = I_a t_a + I_s (T - t_a) = ' + tz(e.Ia, 3) + '\\,\\text{mA} \\cdot ' + tz(r.ta, 3) + '\\,\\text{s} + ' + tz(r.Is, 4) + '\\,\\text{mA} \\cdot ' + tz(e.T - r.ta, 3) + '\\,\\text{s} = ' + tz(r.ladung, 3) + '\\,\\text{mAs}'],
+          ['Mittelstrom', '\\bar I = \\frac{Q}{T} = \\frac{' + tz(r.ladung, 3) + '}{' + tz(e.T, 3) + '} = ' + E(tz(r.Im, 4) + '\\,\\text{mA}')],
+          ['Selbstentladung', 'I_{sd} = \\frac{C \\cdot s_d}{720\\,\\text{h}} = \\frac{' + tz(e.C, 0) + ' \\cdot ' + tz(e.sd / 100, 3) + '}{720} = ' + tz(r.Iselbst, 4) + '\\,\\text{mA}'],
+          ['Laufzeit', 't = \\frac{C \\cdot \\eta}{\\bar I + I_{sd}} = \\frac{' + tz(e.C, 0) + ' \\cdot ' + tz(e.eta / 100, 2) + '}{' + tz(r.Im + r.Iselbst, 4) + '} = ' + E(tz(r.stunden, 1) + '\\,\\text{h}') + ' \\approx ' + tz(r.tage, 1) + '\\,\\text{Tage}']
+        ];
+      },
+      loeser: [
+        { titel: 'Laufzeit', hilfe: 'Nennkapazität geteilt durch mittleren Strom.',
+          felder: [{ k: 't', tex: 't', name: 'Laufzeit', e: 'h', min: 0.01, max: 1000000 }, { k: 'C', tex: 'C', name: 'Kapazität', e: 'mAh', min: 10, max: 100000 }, { k: 'I', tex: '\\bar I', name: 'mittlerer Strom', e: 'mA', min: 0.001, max: 5000 }],
+          beispiel: { C: 2500, I: 1.2 },
+          gleichungen: [{ name: 'Laufzeit', v: ['t', 'C', 'I'], f: function (q) { return [q.t * q.I, q.C]; },
+            loese: { t: function (q) { return q.C / q.I; }, C: function (q) { return q.t * q.I; }, I: function (q) { return q.C / q.t; } },
+            weg: function (k, q) { return k === 't' ? 't = \\frac{C}{\\bar I} = \\frac{' + tz(q.C, 0) + '}{' + tz(q.I, 3) + '} = ' + E(tz(q.t, 1) + '\\,\\text{h}') : k === 'C' ? 'C = t \\cdot \\bar I = ' + E(tz(q.C, 0) + '\\,\\text{mAh}') : '\\bar I = \\frac{C}{t} = ' + E(tz(q.I, 3) + '\\,\\text{mA}'); } }] },
+        { titel: 'Mittelstrom', hilfe: 'Wach mit I_a für t_a, den Rest des Zyklus T im Schlaf mit I_s.',
+          felder: [{ k: 'I', tex: '\\bar I', name: 'mittlerer Strom', e: 'mA', min: 0.001, max: 5000 }, { k: 'Ia', tex: 'I_a', name: 'Strom wach', e: 'mA', min: 1, max: 1000 }, { k: 'ta', tex: 't_a', name: 'Wachdauer', e: 's', min: 0.1, max: 60 }, { k: 'Is', tex: 'I_s', name: 'Strom im Schlaf', e: 'mA', min: 0.001, max: 1 }, { k: 'T', tex: 'T', name: 'Zyklusdauer', e: 's', min: 60, max: 86400 }],
+          beispiel: { Ia: 120, ta: 4, Is: 0.015, T: 600 },
+          gleichungen: [{ name: 'Mittelwert', v: ['I', 'Ia', 'ta', 'Is', 'T'], f: function (q) { return [q.I * q.T, q.Ia * q.ta + q.Is * (q.T - q.ta)]; },
+            loese: { I: function (q) { return (q.Ia * q.ta + q.Is * (q.T - q.ta)) / q.T; }, Ia: function (q) { return (q.I * q.T - q.Is * (q.T - q.ta)) / q.ta; }, ta: function (q) { return q.T * (q.I - q.Is) / (q.Ia - q.Is); }, Is: function (q) { return (q.I * q.T - q.Ia * q.ta) / (q.T - q.ta); }, T: function (q) { return q.ta * (q.Ia - q.Is) / (q.I - q.Is); } },
+            weg: function (k, q) { return k === 'I' ? '\\bar I = \\frac{I_a t_a + I_s (T - t_a)}{T} = \\frac{' + tz(q.Ia, 2) + ' \\cdot ' + tz(q.ta, 2) + ' + ' + tz(q.Is, 3) + ' \\cdot ' + tz(q.T - q.ta, 1) + '}{' + tz(q.T, 0) + '} = ' + E(tz(q.I, 4) + '\\,\\text{mA}') : k === 'Ia' ? 'I_a = \\frac{\\bar I T - I_s (T - t_a)}{t_a} = ' + E(tz(q.Ia, 2) + '\\,\\text{mA}') : k === 'ta' ? 't_a = \\frac{T (\\bar I - I_s)}{I_a - I_s} = ' + E(tz(q.ta, 2) + '\\,\\text{s}') : k === 'Is' ? 'I_s = \\frac{\\bar I T - I_a t_a}{T - t_a} = ' + E(tz(q.Is, 4) + '\\,\\text{mA}') : 'T = \\frac{t_a (I_a - I_s)}{\\bar I - I_s} = ' + E(tz(q.T, 0) + '\\,\\text{s}'); } }] },
+        { titel: 'LED am GPIO', hilfe: 'Vorwiderstand für eine LED an einem 3,3-V- oder 5-V-Ausgang.',
+          felder: [{ k: 'R', tex: 'R', name: 'Vorwiderstand', e: 'Ω', min: 1, max: 100000 }, { k: 'U', tex: 'U', name: 'Ausgangsspannung', e: 'V', min: 1.8, max: 12 }, { k: 'UF', tex: 'U_F', name: 'Flussspannung der LED', e: 'V', min: 1.2, max: 3.4 }, { k: 'I', tex: 'I', name: 'LED-Strom', e: 'mA', min: 0.5, max: 20 }],
+          beispiel: { U: 3.3, UF: 2, I: 5 },
+          gleichungen: [{ name: 'Vorwiderstand', v: ['R', 'U', 'UF', 'I'], f: function (q) { return [q.R * q.I / 1000, q.U - q.UF]; },
+            loese: { R: function (q) { return (q.U - q.UF) / (q.I / 1000); }, U: function (q) { return q.UF + q.R * q.I / 1000; }, UF: function (q) { return q.U - q.R * q.I / 1000; }, I: function (q) { return (q.U - q.UF) / q.R * 1000; } },
+            weg: function (k, q) { return k === 'R' ? 'R = \\frac{U - U_F}{I} = \\frac{' + tz(q.U, 2) + ' - ' + tz(q.UF, 2) + '}{' + tz(q.I / 1000, 4) + '} = ' + E(tz(q.R, 0) + '\\,\\Omega') : k === 'U' ? 'U = U_F + R I = ' + E(tz(q.U, 2) + '\\,\\text{V}') : k === 'UF' ? 'U_F = U - R I = ' + E(tz(q.UF, 2) + '\\,\\text{V}') : 'I = \\frac{U - U_F}{R} = ' + E(tz(q.I, 2) + '\\,\\text{mA}'); } }] },
+        { titel: 'Spannungsteiler am ADC', hilfe: 'Eine höhere Spannung (z. B. 12-V-Akku) auf den Messbereich des Analogeingangs teilen.',
+          felder: [{ k: 'Ua', tex: 'U_{ADC}', name: 'Spannung am Analogeingang', e: 'V', min: 0.1, max: 5 }, { k: 'U', tex: 'U', name: 'zu messende Spannung', e: 'V', min: 1, max: 60 }, { k: 'R1', tex: 'R_1', name: 'oberer Widerstand', e: 'kΩ', min: 1, max: 1000 }, { k: 'R2', tex: 'R_2', name: 'unterer Widerstand (gegen Masse)', e: 'kΩ', min: 1, max: 1000 }],
+          beispiel: { U: 14.4, R1: 100, R2: 22 },
+          gleichungen: [{ name: 'Teiler', v: ['Ua', 'U', 'R1', 'R2'], f: function (q) { return [q.Ua * (q.R1 + q.R2), q.U * q.R2]; },
+            loese: { Ua: function (q) { return q.U * q.R2 / (q.R1 + q.R2); }, U: function (q) { return q.Ua * (q.R1 + q.R2) / q.R2; }, R1: function (q) { return q.R2 * (q.U - q.Ua) / q.Ua; }, R2: function (q) { return q.R1 * q.Ua / (q.U - q.Ua); } },
+            weg: function (k, q) { return k === 'Ua' ? 'U_{ADC} = U \\frac{R_2}{R_1 + R_2} = ' + tz(q.U, 2) + ' \\cdot \\frac{' + tz(q.R2, 1) + '}{' + tz(q.R1 + q.R2, 1) + '} = ' + E(tz(q.Ua, 3) + '\\,\\text{V}') : k === 'U' ? 'U = U_{ADC} \\frac{R_1 + R_2}{R_2} = ' + E(tz(q.U, 2) + '\\,\\text{V}') : k === 'R1' ? 'R_1 = R_2 \\frac{U - U_{ADC}}{U_{ADC}} = ' + E(tz(q.R1, 1) + '\\,\\text{k}\\Omega') : 'R_2 = R_1 \\frac{U_{ADC}}{U - U_{ADC}} = ' + E(tz(q.R2, 1) + '\\,\\text{k}\\Omega'); } }] }
+      ],
+      sammlung: [
+        ['Mittlerer Strom', '\\bar I = \\frac{I_a t_a + I_s (T - t_a)}{T}', 'Wachphase t_a mit I_a, Schlaf mit I_s, Zyklusdauer T'],
+        ['Laufzeit', 't = \\frac{C \\cdot \\eta}{\\bar I + I_{sd}}', 'C in mAh, η nutzbarer Anteil, I_sd Selbstentladung als Ersatzstrom'],
+        ['Leistung', 'P = U \\cdot I', 'z. B. 5 V · 1 A = 5 W für einen Einplatinencomputer unter Last'],
+        ['Vorwiderstand LED', 'R = \\frac{U - U_F}{I}', 'Ausgangsstrom je GPIO klein halten (meist höchstens 8 bis 16 mA)'],
+        ['Spannungsteiler', 'U_{ADC} = U \\cdot \\frac{R_2}{R_1 + R_2}', 'höhere Spannungen auf den Messbereich des Analogeingangs bringen'],
+        ['ADC-Auflösung', '\\Delta U = \\frac{U_{\\text{ref}}}{2^n}', 'z. B. 3,3 V mit 12 bit: 0,81 mV je Stufe'],
+        ['PWM-Mittelwert', '\\bar U = U \\cdot \\frac{t_{\\text{ein}}}{T}', 'Tastgrad zum Dimmen und für Motoren (über Treiber)']
+      ],
+      quellen: 'Typische Werte aus Datenblättern verbreiteter Board-Klassen, Stand 2026. Logikpegel und Grenzströme immer im Datenblatt des konkreten Boards prüfen.',
+      bild: { titel: 'Strom und Akku', label: 'Stromverlauf über mehrere Zyklen und Akkustand', animiert: true,
+        hoehe: function (B) { return B < 600 ? 300 : 320; },
+        hinweis: function (r) { return ansicht === 'strom' ? 'Logarithmische Achse: kurze Spitzen beim Aufwachen und Funken, dazwischen der lange Tiefschlaf. Die gestrichelte Linie ist der Mittelwert.' : 'Der Akku im Zeitraffer: ' + dauerText(r.stunden) + ' Laufzeit.'; },
+        zeichne: function (cx, B, H, t, r, e) { if (ansicht === 'strom') zeigeStrom(cx, B, H, t / 1000, r, e); else zeigeAkku(cx, B, H, t / 1000, r, e); } }
+    });
+    function zeigeStrom(cx, B, H, s, r, e) {
+      const x0 = 56, x1 = B - 12, y0 = 26, y1 = H - 34, zyk = 3, Tg = e.T * zyk;
+      const lo = Math.log10(Math.max(1e-4, Math.min(r.Is || 1e-4, r.Im) / 3)), hi = Math.log10(Math.max(e.Ia, r.Im) * 2);
+      const Y = function (mA) { return y1 - (Math.log10(Math.max(mA, Math.pow(10, lo))) - lo) / (hi - lo) * (y1 - y0); };
+      // Gitter in Zehnerpotenzen
+      for (let k = Math.ceil(lo); k <= Math.floor(hi); k++) { const y = Y(Math.pow(10, k)); strecke(cx, x0, y, x1, y, F('--linie'), 1); const v = Math.pow(10, k); T(cx, v >= 1 ? zz(v, 0) + ' mA' : zz(v * 1000, 0) + ' µA', x0 - 4, y, 'right', 9, false, GRAU); }
+      // Wachphasen nicht maßstäblich zu schmal: mindestens 6 px breit
+      const bw = Math.max(6, r.ta / Tg * (x1 - x0)), zb = (x1 - x0) / zyk;
+      cx.beginPath(); cx.strokeStyle = BLAU; cx.lineWidth = 2;
+      for (let i = 0; i < zyk; i++) { const xa = x0 + i * zb + zb * 0.2; cx.moveTo(i ? x0 + i * zb : x0, Y(r.Is)); cx.lineTo(xa, Y(r.Is)); cx.lineTo(xa, Y(e.Ia)); cx.lineTo(xa + bw, Y(e.Ia)); cx.lineTo(xa + bw, Y(r.Is)); cx.lineTo(x0 + (i + 1) * zb, Y(r.Is)); }
+      cx.stroke();
+      strecke(cx, x0, Y(r.Im), x1, Y(r.Im), ORANGE, 2, [6, 4]); T(cx, 'Mittel ' + stromText(r.Im), x1 - 4, Y(r.Im) - 9, 'right', 10, true, ORANGE);
+      const xc = x0 + ((s * 0.35) % 1) * (x1 - x0); strecke(cx, xc, y0, xc, y1, GRUEN, 1.5);
+      T(cx, 'Strom über ' + zyk + ' Zyklen (Wachphase zur Sichtbarkeit verbreitert)', 10, 12, 'left', 11, true);
+      T(cx, zyk + ' × ' + (e.T < 120 ? zz(e.T, 1) + ' s' : zz(e.T / 60, 1) + ' min'), (x0 + x1) / 2, H - 14, 'center', 10, false, GRAU);
+    }
+    function zeigeAkku(cx, B, H, s, r) {
+      const anteil = 1 - ((s * 0.12) % 1), w = Math.min(B - 40, 360), h = 110, x = (B - w) / 2, y = (H - h) / 2 - 10;
+      cx.strokeStyle = F('--text'); cx.lineWidth = 3; cx.strokeRect(x, y, w, h); cx.fillStyle = F('--text'); cx.fillRect(x + w, y + h * 0.3, 10, h * 0.4);
+      cx.fillStyle = anteil > 0.3 ? GRUEN : anteil > 0.12 ? ORANGE : ROT; cx.fillRect(x + 6, y + 6, (w - 12) * anteil, h - 12);
+      T(cx, zz(anteil * 100, 0) + ' %', x + w / 2, y + h / 2, 'center', 22, true, '#FFFFFF');
+      T(cx, 'nach ' + dauerText(r.stunden * (1 - anteil)) + ' von ' + dauerText(r.stunden), B / 2, y + h + 26, 'center', 12, true);
+      TWU(cx, 'ohne Tiefschlaf wäre er nach ' + dauerText(r.ohneSchlaf) + ' leer', 10, H - 12, B - 20, 11, false, GRAU);
+    }
+    ansicht = (ansichten(seite, [['strom', 'Stromverlauf'], ['akku', 'Akku']], 'strom', function (a) { ansicht = a; }))();
+
+    // ---------- Board-Arten (neutrale Klassen, typische Werte) ----------
+    // f: 2 = gut geeignet, 1 = mit Einschränkung, 0 = nicht geeignet
+    const KLASSEN = [
+      { id: 'mc8', name: '8-Bit-Mikrocontroller-Board (Lernboard)', farbe: '#2B7BB9', kern: '1 Kern, 8 bit, 16 MHz', ram: '2 KB', speicher: '32 KB Flash', funk: 'keiner', pegel: '5 V', leistung: '0,1 W', schlaf: 'wenige mA mit Board-Regler, µA nur ohne', os: 'kein (ein Programm)', preis: '3–25 €',
+        plus: ['sehr einfach, riesige Zahl an Anleitungen und Bibliotheken', '5-V-Pegel passt zu vielen alten Modulen', 'startet sofort, nichts kann „abstürzen“ wie ein Betriebssystem'],
+        minus: ['sehr wenig Speicher und Rechenleistung', 'kein WLAN ohne Zusatzmodul'],
+        f: { linux: 0, bild: 0, kamera: 0, wlan: 0, bt: 0, batterie: 1, echtzeit: 2, adc: 2, einfach: 2, ki: 0, x86: 0, ssd: 0, ethernet: 1, guenstig: 2, usbhost: 0 } },
+      { id: 'mc32', name: '32-Bit-Mikrocontroller-Board', farbe: '#0E7C86', kern: '1–2 Kerne, 32 bit, 48–600 MHz', ram: '64–1024 KB', speicher: '0,25–16 MB Flash', funk: 'je nach Variante WLAN/BLE', pegel: '3,3 V', leistung: '0,1–0,3 W', schlaf: '1–200 µA', os: 'kein oder Echtzeit-Kern', preis: '4–30 €',
+        plus: ['viel schneller als 8 bit, trotzdem sparsam', 'präzise Zeitsteuerung, programmierbare Ein-/Ausgänge', 'mit Skriptsprache oder C/C++ programmierbar'],
+        minus: ['3,3-V-Pegel: 5-V-Signale brauchen Pegelwandler'],
+        f: { linux: 0, bild: 0, kamera: 1, wlan: 1, bt: 1, batterie: 2, echtzeit: 2, adc: 2, einfach: 2, ki: 1, x86: 0, ssd: 0, ethernet: 1, guenstig: 2, usbhost: 1 } },
+      { id: 'mcw', name: 'WLAN- und Bluetooth-Mikrocontroller', farbe: '#2E8B57', kern: '1–2 Kerne, 32 bit, 160–240 MHz', ram: '320–520 KB (+ bis 8 MB extern)', speicher: '4–16 MB Flash', funk: 'WLAN 2,4 GHz, Bluetooth LE', pegel: '3,3 V', leistung: '0,3–1 W beim Funken', schlaf: '5–20 µA (Chip)', os: 'kein oder Echtzeit-Kern', preis: '3–15 €',
+        plus: ['WLAN direkt an Bord: ideal für Sensoren und Hausautomation', 'Tiefschlaf für Batteriebetrieb', 'Varianten mit Kamera oder Display'],
+        minus: ['Analogeingänge eher ungenau', 'Funk zieht kurz bis 0,5 A: kräftige Versorgung nötig'],
+        f: { linux: 0, bild: 0, kamera: 1, wlan: 2, bt: 2, batterie: 2, echtzeit: 1, adc: 1, einfach: 2, ki: 1, x86: 0, ssd: 0, ethernet: 1, guenstig: 2, usbhost: 1 } },
+      { id: 'sbc', name: 'Einplatinencomputer (Einstieg)', farbe: '#E07A1F', kern: '4 Kerne, 64 bit, 1–1,8 GHz', ram: '0,5–2 GB', speicher: 'microSD, teils eMMC', funk: 'WLAN, Bluetooth', pegel: '3,3 V', leistung: '1,5–5 W', schlaf: 'kein echter Schlaf', os: 'Linux', preis: '15–50 €',
+        plus: ['vollwertiges Linux mit Desktop, Python, Webserver', 'HDMI, USB, Kamera-Anschluss, 40-polige Stiftleiste', 'große Gemeinschaft, viele fertige Projekte'],
+        minus: ['braucht Herunterfahren, Speicherkarte nutzt sich ab', 'keine harte Echtzeit, keine Analogeingänge'],
+        f: { linux: 2, bild: 2, kamera: 2, wlan: 2, bt: 2, batterie: 0, echtzeit: 0, adc: 0, einfach: 1, ki: 1, x86: 0, ssd: 1, ethernet: 1, guenstig: 1, usbhost: 2 } },
+      { id: 'sbcp', name: 'Leistungsstarker Einplatinencomputer', farbe: '#C0392B', kern: '4–8 Kerne, 64 bit, bis 2,4 GHz', ram: '4–16 GB', speicher: 'microSD, eMMC, NVMe-SSD', funk: 'WLAN, Bluetooth', pegel: '3,3 V', leistung: '3–12 W', schlaf: 'kein echter Schlaf', os: 'Linux, teils Android', preis: '60–160 €',
+        plus: ['schnell genug als kleiner Server, NAS, Medienzentrale', 'Gigabit-Ethernet, PCIe für SSD, zwei Bildschirme', 'Kamera und Bildverarbeitung'],
+        minus: ['braucht Kühlung und ein kräftiges Netzteil (5 V, 5 A)', 'teurer als ein gebrauchter Mini-PC in manchen Fällen'],
+        f: { linux: 2, bild: 2, kamera: 2, wlan: 2, bt: 2, batterie: 0, echtzeit: 0, adc: 0, einfach: 1, ki: 1, x86: 0, ssd: 2, ethernet: 2, guenstig: 0, usbhost: 2 } },
+      { id: 'npu', name: 'Einplatinencomputer mit KI-Beschleuniger', farbe: '#9333EA', kern: '6–8 Kerne + Grafik + NPU (6–100 TOPS)', ram: '4–32 GB', speicher: 'eMMC, NVMe-SSD', funk: 'WLAN, Bluetooth', pegel: '3,3 V (1,8 V bei manchen)', leistung: '5–25 W', schlaf: 'kein echter Schlaf', os: 'Linux', preis: '90–600 €',
+        plus: ['Objekterkennung in Echtzeit auf mehreren Kameras', 'mehrere Kamera- und Bildschirmanschlüsse'],
+        minus: ['Einarbeitung in Modelle und Werkzeuge nötig', 'teuer, stromhungrig, aktive Kühlung'],
+        f: { linux: 2, bild: 2, kamera: 2, wlan: 1, bt: 1, batterie: 0, echtzeit: 0, adc: 0, einfach: 0, ki: 2, x86: 0, ssd: 2, ethernet: 2, guenstig: 0, usbhost: 2 } },
+      { id: 'x86', name: 'Mini-PC mit x86-Prozessor', farbe: '#6B7785', kern: '4–8 Kerne, 64 bit, 2–4 GHz', ram: '8–32 GB', speicher: 'SSD', funk: 'WLAN, Bluetooth', pegel: 'keine Stiftleiste', leistung: '6–25 W', schlaf: 'Standby 0,5–2 W', os: 'Windows oder Linux', preis: '120–400 €',
+        plus: ['läuft mit allen gewohnten Programmen', 'viel Leistung je Euro, leise, SSD eingebaut'],
+        minus: ['keine GPIO-Stiftleiste: Sensoren nur über USB', 'größer und teurer als ein Einplatinencomputer'],
+        f: { linux: 2, bild: 2, kamera: 1, wlan: 2, bt: 2, batterie: 0, echtzeit: 0, adc: 0, einfach: 1, ki: 1, x86: 2, ssd: 2, ethernet: 2, guenstig: 0, usbhost: 2 } },
+      { id: 'fpga', name: 'FPGA-Board', farbe: '#B87333', kern: 'frei verdrahtbare Logik (1k–100k Zellen)', ram: 'Block-RAM, KB bis MB', speicher: 'Konfigurations-Flash', funk: 'keiner', pegel: '3,3 V / 1,8 V', leistung: '0,1–5 W', schlaf: '–', os: 'keins (Schaltung)', preis: '25–300 €',
+        plus: ['parallele Logik mit Nanosekunden-Reaktion', 'eigene Schnittstellen und Prozessoren nachbaubar'],
+        minus: ['Hardwarebeschreibungssprache statt Programm: schwer für Einsteiger'],
+        f: { linux: 0, bild: 1, kamera: 1, wlan: 0, bt: 0, batterie: 0, echtzeit: 2, adc: 1, einfach: 0, ki: 1, x86: 0, ssd: 0, ethernet: 1, guenstig: 0, usbhost: 0 } }
+    ];
+    const WUENSCHE = [['wlan', 'WLAN'], ['bt', 'Bluetooth'], ['batterie', 'Batteriebetrieb über Wochen bis Jahre'], ['adc', 'Analoge Sensoren direkt messen'], ['echtzeit', 'Harte Echtzeit (Mikrosekunden)'], ['einfach', 'Einstieg, leicht zu lernen'],
+      ['guenstig', 'Sehr günstig (unter 10 €)'], ['linux', 'Betriebssystem (Linux), Server-Programme'], ['bild', 'Monitor über HDMI'], ['kamera', 'Kamera anschließen'], ['usbhost', 'USB-Geräte anschließen (Tastatur, Stick)'],
+      ['ethernet', 'Netzwerkkabel (Ethernet)'], ['ssd', 'SSD, viele Daten speichern'], ['ki', 'Bilderkennung oder KI auf dem Gerät'], ['x86', 'Windows- oder x86-Programme']];
+    const GRUND = { linux: 'kein Betriebssystem wie Linux', bild: 'kein HDMI-Bildschirm', kamera: 'keine Kamera', wlan: 'kein WLAN', bt: 'kein Bluetooth', batterie: 'zu hoher Verbrauch für Batteriebetrieb', echtzeit: 'keine harte Echtzeit', adc: 'keine Analogeingänge', einfach: 'nicht einsteigerfreundlich', ki: 'zu wenig Rechenleistung für KI', x86: 'keine x86-Programme', ssd: 'keine SSD', ethernet: 'kein Ethernet', guenstig: 'nicht unter 10 €', usbhost: 'keine USB-Geräte' };
+    const gewaehlt = {};
+    function finderBauen() {
+      const z = $('wunsch');
+      WUENSCHE.forEach(function (w) {
+        const l = knoten('label'), c = knoten('input'); c.type = 'checkbox'; c.value = w[0]; c.setAttribute('data-nicht-merken', '');
+        c.addEventListener('change', function () { gewaehlt[w[0]] = c.checked; finder(); });
+        l.append(c, knoten('span', '', w[1])); z.append(l);
+      });
+      finder();
+    }
+    function finder() {
+      const z = $('treffer'); z.textContent = '';
+      const an = WUENSCHE.filter(function (w) { return gewaehlt[w[0]]; }).map(function (w) { return w[0]; });
+      if (!an.length) { z.append(knoten('p', 'hilfe', 'Noch nichts angekreuzt. Zum Beispiel „WLAN“ und „Batteriebetrieb“ für einen Funksensor, oder „Linux“ und „SSD“ für einen kleinen Heimserver.')); return; }
+      const passt = [], raus = [];
+      KLASSEN.forEach(function (k) {
+        const fehlt = an.filter(function (w) { return k.f[w] === 0; });
+        if (fehlt.length) raus.push([k, fehlt]); else passt.push([k, an.reduce(function (s, w) { return s + k.f[w]; }, 0), an.filter(function (w) { return k.f[w] === 1; })]);
+      });
+      passt.sort(function (a, b) { return b[1] - a[1]; });
+      if (!passt.length) z.append(knoten('p', 'hinweis fehler', 'Keine Board-Art erfüllt alles auf einmal. Oft hilft eine Kombination: z. B. ein Einplatinencomputer für Linux und Bildschirm plus ein Mikrocontroller für Echtzeit, Analogwerte oder Batteriebetrieb, verbunden über UART oder WLAN.'));
+      passt.forEach(function (p, i) {
+        const k = p[0], a = knoten('article'); a.style.setProperty('--farbe', k.farbe);
+        a.append(knoten('div', 'platz', i === 0 ? 'Beste Wahl' : (i + 1) + '. Wahl'), knoten('h3', '', k.name));
+        const chips = knoten('div', 'chips'); [k.kern, k.ram + ' RAM', k.funk === 'keiner' ? 'ohne Funk' : k.funk, k.leistung, k.preis].forEach(function (c) { chips.append(knoten('span', '', c)); }); a.append(chips);
+        const ul = knoten('ul'); k.plus.forEach(function (t) { ul.append(knoten('li', '', '+ ' + t)); }); k.minus.forEach(function (t) { ul.append(knoten('li', 'minus', '− ' + t)); });
+        if (p[2].length) ul.append(knoten('li', 'minus', 'nur eingeschränkt: ' + p[2].map(function (w) { return WUENSCHE.filter(function (x) { return x[0] === w; })[0][1]; }).join(', ')));
+        a.append(ul); z.append(a);
+      });
+      if (raus.length) { const r = knoten('p', 'raus'); r.textContent = 'Nicht geeignet: ' + raus.map(function (q) { return q[0].name + ' (' + q[1].map(function (w) { return GRUND[w]; }).join(', ') + ')'; }).join('; ') + '.'; z.append(r); }
+    }
+
+    // ---------- 40-polige Stiftleiste ----------
+    const ART = {
+      v33: ['3,3 V', '#E07A1F', '3,3-V-Versorgung für Sensoren und Module. Belastbar meist nur mit einigen hundert Milliampere – für Motoren oder LED-Streifen ein eigenes Netzteil nehmen.'],
+      v5: ['5 V', '#C0392B', 'Direkt mit der 5-V-Versorgung verbunden. Gut für 5-V-Module, aber niemals an einen GPIO-Eingang legen: Die Eingänge vertragen nur 3,3 V.'],
+      gnd: ['Masse', '#3A3F45', 'Masse (0 V, GND). Jedes angeschlossene Modul braucht eine gemeinsame Masse mit dem Board, sonst stimmen die Pegel nicht.'],
+      gpio: ['GPIO', '#2E8B57', 'Frei verwendbarer Ein- oder Ausgang mit 3,3-V-Pegel. Als Eingang mit internem Pull-up oder Pull-down nutzbar (z. B. Taster gegen Masse), als Ausgang für LED mit Vorwiderstand oder Transistor. Höchstens etwa 16 mA je Pin.'],
+      i2c: ['I²C', '#2B7BB9', 'I²C-Bus mit Datenleitung SDA und Takt SCL. Mehrere Sensoren hängen parallel, jeder mit eigener Adresse. Die Leitungen haben auf dem Board schon Pull-up-Widerstände auf 3,3 V.'],
+      spi: ['SPI', '#9333EA', 'SPI-Bus: MOSI (Daten zum Gerät), MISO (Daten vom Gerät), SCLK (Takt) und CE (Geräteauswahl). Schnell, z. B. für Displays, Analog-Digital-Wandler und Funkmodule.'],
+      uart: ['UART', '#0E7C86', 'Serielle Schnittstelle: TX sendet, RX empfängt. Mit einem anderen Gerät über Kreuz verbinden (TX an RX). Oft liegt hier die Konsole des Betriebssystems.'],
+      pwm: ['PWM', '#B87333', 'Pulsweitenmodulation in Hardware: ein schnelles Ein-Aus-Signal mit einstellbarem Tastgrad, z. B. zum Dimmen oder für Servos. Für Motoren immer über einen Treiber.'],
+      id: ['ID-EEPROM', '#6B7785', 'Reserviert für einen Kennungsspeicher auf Aufsteckplatinen, über den das Board erkennt, was aufgesteckt ist. Nicht für eigene Schaltungen verwenden.'],
+      pcm: ['PCM (Audio)', '#C2185B', 'Digitale Audioschnittstelle (I²S/PCM) für Soundkarten-Aufsätze: Takt, Rahmen, Daten ein und aus.']
+    };
+    // [Beschriftung, Art, Zusatz]
+    const STIFTE = [['3,3 V', 'v33'], ['5 V', 'v5'], ['GPIO 2 · SDA', 'i2c'], ['5 V', 'v5'], ['GPIO 3 · SCL', 'i2c'], ['GND', 'gnd'], ['GPIO 4 · Takt', 'gpio', 'kann einen Takt ausgeben, oft für 1-Wire-Sensoren genutzt'], ['GPIO 14 · TX', 'uart'],
+      ['GND', 'gnd'], ['GPIO 15 · RX', 'uart'], ['GPIO 17', 'gpio'], ['GPIO 18 · PWM0', 'pwm', 'auch PCM-Takt für Audio'], ['GPIO 27', 'gpio'], ['GND', 'gnd'], ['GPIO 22', 'gpio'], ['GPIO 23', 'gpio'], ['3,3 V', 'v33'], ['GPIO 24', 'gpio'],
+      ['GPIO 10 · MOSI', 'spi'], ['GND', 'gnd'], ['GPIO 9 · MISO', 'spi'], ['GPIO 25', 'gpio'], ['GPIO 11 · SCLK', 'spi'], ['GPIO 8 · CE0', 'spi'], ['GND', 'gnd'], ['GPIO 7 · CE1', 'spi'], ['ID_SD', 'id'], ['ID_SC', 'id'],
+      ['GPIO 5', 'gpio'], ['GND', 'gnd'], ['GPIO 6', 'gpio'], ['GPIO 12 · PWM0', 'pwm'], ['GPIO 13 · PWM1', 'pwm'], ['GND', 'gnd'], ['GPIO 19 · PCM FS', 'pcm', 'auch MISO des zweiten SPI-Busses'], ['GPIO 16', 'gpio', 'auch CE2 des zweiten SPI-Busses'],
+      ['GPIO 26', 'gpio'], ['GPIO 20 · PCM DIN', 'pcm', 'auch MOSI des zweiten SPI-Busses'], ['GND', 'gnd'], ['GPIO 21 · PCM DOUT', 'pcm', 'auch SCLK des zweiten SPI-Busses']];
+    let filter = null, wahl = 0;
+    function pinsBauen() {
+      const fz = $('stiftfilter');
+      const fk = function (k, t) { const b = knoten('button', '', t); b.type = 'button'; b.style.setProperty('--farbe', k ? ART[k][1] : '#2B7BB9'); b.setAttribute('aria-pressed', String(filter === k)); b.addEventListener('click', function () { filter = filter === k ? null : k; pinsBauen(); }); fz.append(b); };
+      fz.textContent = ''; fk(null, 'Alle'); ['v33', 'v5', 'gnd', 'gpio', 'i2c', 'spi', 'uart', 'pwm', 'pcm'].forEach(function (k) { fk(k, ART[k][0]); });
+      const lz = $('leiste'); lz.textContent = '';
+      STIFTE.forEach(function (s, i) {
+        const b = knoten('button', filter && filter !== s[1] && !(filter === 'gpio' && /GPIO/.test(s[0])) ? 'aus' : ''); b.type = 'button'; b.style.setProperty('--farbe', ART[s[1]][1]);
+        b.setAttribute('aria-pressed', String(wahl === i)); b.setAttribute('aria-label', 'Stift ' + (i + 1) + ': ' + s[0]); b.title = 'Stift ' + (i + 1);
+        b.append(knoten('i'), knoten('span', '', (i + 1) + ' ' + s[0]));
+        b.addEventListener('click', function () { wahl = i; pinsBauen(); });
+        lz.append(b);
+      });
+      const s = STIFTE[wahl], a = ART[s[1]], z = $('stiftinfo'); z.textContent = '';
+      const h = knoten('h3', '', 'Stift ' + (wahl + 1) + ': ' + s[0]); h.style.color = a[1] === '#3A3F45' ? 'inherit' : a[1];
+      z.append(h, knoten('p', '', a[2]));
+      if (s[2]) z.append(knoten('p', '', 'Zusätzlich: ' + s[2] + '.'));
+      const gleich = STIFTE.map(function (x, j) { return x[1] === s[1] ? j + 1 : 0; }).filter(Boolean);
+      z.append(knoten('p', 'hilfe', 'Gleiche Art (' + a[0] + ') an Stift ' + gleich.join(', ') + '. Zählung: Stift 1 ist der mit eckigem Lötauge, ungerade Nummern liegen in der Reihe zur Platinenmitte.'));
+    }
+
+    // ---------- Vergleichstabelle ----------
+    function vergleich() {
+      const t = $('vgltab'), kopf = knoten('tr'), sp = [['name', 'Art'], ['kern', 'Rechenkern'], ['ram', 'Arbeitsspeicher'], ['speicher', 'Programm/Daten'], ['funk', 'Funk'], ['pegel', 'Logikpegel'], ['leistung', 'Leistung'], ['schlaf', 'Schlaf'], ['os', 'Betriebssystem'], ['preis', 'Preis']];
+      sp.forEach(function (s) { kopf.append(knoten('th', '', s[1])); }); t.append(kopf);
+      KLASSEN.forEach(function (k) { const tr = knoten('tr'); sp.forEach(function (s) { const td = knoten('td', '', k[s[0]]); if (s[0] === 'name') td.style.borderLeft = '4px solid ' + k.farbe; tr.append(td); }); t.append(tr); });
+    }
+
+    finderBauen(); pinsBauen(); vergleich();
+    const main = document.querySelector('main'), faq = main.querySelector('.seo-info'), wissen = $('wissen');
+    // Erklärteil zuerst (nach der Einleitung), danach Akkurechner, Löser und Formeln
+    const held = main.querySelector('.held'), erstes = held ? held.nextElementSibling : main.firstElementChild;
+    ['finder', 'vergleich', 'pins', 'wissen'].forEach(function (id) { main.insertBefore($(id), erstes); });
+    main.appendChild(faq);
+  })();
+  </script>
+</body>
+</html>
