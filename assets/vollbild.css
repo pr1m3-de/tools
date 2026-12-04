@@ -25,6 +25,10 @@ html.pl-voll-aktiv { overflow: hidden; }
 .pl-app.pl-voll .pl-palette { width: 210px; max-height: none; border-radius: 0; border-width: 0 1px 0 0; }
 .pl-app.pl-voll .pl-eigen { width: min(330px, 34vw); max-height: none; border-radius: 0; border-width: 0 0 0 1px; grid-column: auto; }
 .pl-app.pl-voll.pl-palette-zu .pl-palette, .pl-app.pl-voll.pl-eigen-zu .pl-eigen { display: none; }
+/* feste Spalten: sonst rutscht die Zeichenfläche beim Einklappen in die schmale erste Spalte und behält ihre alte Breite */
+.pl-app.pl-voll .pl-arbeit > .pl-palette { grid-column: 1; grid-row: 1; }
+.pl-app.pl-voll .pl-arbeit > .pl-flaeche { grid-column: 2; grid-row: 1; }
+.pl-app.pl-voll .pl-arbeit > .pl-eigen { grid-column: 3; grid-row: 1; }
 .pl-app.pl-voll .pl-flaeche { border: none; border-radius: 0; min-height: 0; display: flex; flex-direction: column; }
 .pl-app.pl-voll .pl-flaeche > svg { flex: 1 1 auto; height: 100% !important; min-height: 0 !important; aspect-ratio: auto !important; }
 @media (max-width: 760px) {
