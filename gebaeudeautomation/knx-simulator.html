@@ -68,6 +68,13 @@
     .ga-baum code, .chips code { font-family: var(--technik); background: var(--flaeche); border: 1px solid var(--linie); border-radius: 6px; padding: 0 5px; }
     .ga-neu { display: grid; grid-template-columns: repeat(3, 4.2em) 1fr auto; gap: 6px; margin-top: 10px; align-items: center; }
     @media (max-width: 520px) { .ga-neu { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ga-neu #gaName { grid-column: 1 / -1; } .ga-neu > :last-child { grid-column: 1 / -1; } }
+    .ga-stil { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-weight: 600; margin: 0 0 6px; }
+    .ga-stil select { padding: 6px 8px; border: 1.5px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); color: var(--text); font: inherit; max-width: 100%; }
+    .ga-neu[data-stil="2"] { grid-template-columns: 4.2em 6em 1fr auto; }
+    .ga-neu[data-stil="frei"] { grid-template-columns: 7em 1fr auto; }
+    .ga-neu input[hidden] { display: none; }
+    .ga-baum .u2, .ga-baum .u1 { padding-left: 14px; }
+    .ga-baum .u1 { padding-left: 0; }
     .ga-neu input { width: 100%; padding: 6px; border: 1.5px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); color: var(--text); font: inherit; min-width: 0; }
     .entf { border: 0; background: none; color: var(--leise); cursor: pointer; font-size: 1rem; padding: 2px 6px; min-width: 32px; min-height: 32px; }
     .entf:hover { color: #C0392B; }
@@ -171,7 +178,10 @@
           <button type="button" role="tab" id="t-prog" aria-selected="false" aria-controls="p-prog">3 Programmieren</button>
         </div>
         <div id="p-ga" role="tabpanel" aria-labelledby="t-ga">
-          <p class="hilfe">Dreistufig Hauptgruppe/Mittelgruppe/Untergruppe (0–31/0–7/0–255). In Klammern die zweistufige Schreibweise.</p>
+          <label class="ga-stil">Darstellung der Gruppenadressen
+            <select id="gaStil" data-nicht-merken><option value="3">dreistufig H/M/U, z. B. 1/0/1</option><option value="2">zweistufig H/U, z. B. 1/1</option><option value="frei">frei, eine Zahl, z. B. 2049</option></select>
+          </label>
+          <p class="hilfe" id="gaHilfe">Hauptgruppe/Mittelgruppe/Untergruppe (0–31/0–7/0–255). In Klammern die zweistufige Schreibweise.</p>
           <ul class="ga-baum" id="gaBaum"></ul>
           <div class="ga-neu">
             <input id="gaH" inputmode="numeric" aria-label="Hauptgruppe" placeholder="H" data-nicht-merken>
@@ -248,7 +258,7 @@
         <section class="wissen-karte" style="--farbe:#9333EA">
           <h3>Gruppenadresse im Telegramm</h3>
           <div class="formel-block" data-tex="G = 2048 \cdot H + 256 \cdot M + U"></div>
-          <p>Die dreistufige Adresse 1/0/1 steht als 16-Bit-Zahl 2049 = 0801<sub>hex</sub> im Telegramm. Das Bit „Adresstyp“ in Byte 6 sagt, dass es eine Gruppenadresse ist.</p>
+          <p>Die dreistufige Adresse 1/0/1 steht als 16-Bit-Zahl 2049 = 0801<sub>hex</sub> im Telegramm. Zweistufig heißt dieselbe Adresse 1/1 (G = 2048 · H + U, Untergruppe 0–2047), frei einfach 2049. Das Bit „Adresstyp“ in Byte 6 sagt, dass es eine Gruppenadresse ist.</p>
         </section>
         <section class="wissen-karte" style="--farbe:#2B7BB9">
           <h3>Prozentwert (DPT 5.001)</h3>
@@ -278,6 +288,7 @@
         <details><summary>Warum reagiert ein Aktor nicht, obwohl der Taster sendet?</summary><p>Die häufigsten Ursachen: Sendet der Taster auf eine andere Gruppenadresse, als der Aktor kennt? Hat der Aktor seine Applikation bekommen – und nach der letzten Änderung erneut? Ist am Objekt das Flag K (und für empfangene Werte S) gesetzt? Hat der Aktor Busspannung? Im Busmonitor sieht man, ob und wohin das Telegramm wirklich geht.</p></details>
         <details><summary>Warum muss der Taster die Rückmeldung des Aktors kennen?</summary><p>Beim „Umschalten“ sendet der Taster das Gegenteil seines eigenen Objektwerts. Schaltet jemand das Licht über den Präsenzmelder ein, weiß der Taster davon nichts – er sendet dann noch einmal EIN und man muss zweimal drücken. Hört das Tasterobjekt auch auf die Status-Gruppenadresse des Aktors, bleibt es aktuell.</p></details>
         <details><summary>Was ist die sendende Gruppenadresse?</summary><p>Ein Objekt kann mit mehreren Gruppenadressen verknüpft sein. Gesendet wird immer nur an die erste (im Simulator fett), empfangen auf allen. So kann der Dimmaktor auf den Taster (1/0/1) und den Präsenzmelder (1/0/3) hören.</p></details>
+        <details><summary>Dreistufig, zweistufig oder frei – welche Gruppenadressen gibt es?</summary><p>Im Telegramm ist eine Gruppenadresse immer eine 16-Bit-Zahl. Wie sie geschrieben wird, legt man im Projekt fest: dreistufig Hauptgruppe/Mittelgruppe/Untergruppe (5/3/8 Bit, z. B. 1/0/1), zweistufig Hauptgruppe/Untergruppe (5/11 Bit, z. B. 1/1 mit Untergruppe bis 2047) oder frei als eine Zahl (z. B. 2049). Alle drei meinen dieselbe Adresse; üblich ist dreistufig, nach Gewerk/Funktion/Raum oder Gebäude/Gewerk/Funktion. Im Simulator lässt sich die Darstellung unter „1 Gruppenadressen“ umschalten.</p></details>
         <details><summary>Warum sitzt der Aktor in der Unterverteilung und nicht bei der Leuchte?</summary><p>Schalt-, Dimm-, Jalousie- und Heizungsaktoren sind meist Reiheneinbaugeräte auf der Hutschiene im Verteiler. Von dort führt eine 230-V-Leitung zum Verbraucher im Raum: Leuchte, Steckdose, Jalousiemotor oder Stellantrieb am Heizkörper. Sensoren wie Taster und Präsenzmelder sitzen dagegen im Raum an der Wand oder Decke. Im Simulator wirkt jeder Verbraucher dort, wo er liegt: Licht und Wärme im Raum, in den du ihn ziehst.</p></details>
         <details><summary>Warum gibt es die Programmiertaste?</summary><p>Neue Geräte haben alle die Adresse 15.15.255. Damit die Inbetriebnahme-Software weiß, welches Gerät eine Adresse bekommen soll, drückt man an genau diesem Gerät die Programmiertaste – die rote LED leuchtet, nur dieses Gerät nimmt die Adresse an.</p></details>
       </div>
@@ -632,7 +643,7 @@
       ['f6', 'Fehlersuche 6: Heizung läuft bei offenem Fenster']
     ];
     function projekt(art) {
-      const p = { v: 2, szenario: art, ga: PLAN_GA.map(function (g) { return Object.assign({}, g); }), geraete: [], raeume: RAEUME.map(function (r) { return Object.assign({}, r); }), lasten: LASTEN_PLAN.map(function (L) { return Object.assign({ raum: 'raum1' }, L); }) };
+      const p = { v: 2, gaStil: '3', szenario: art, ga: PLAN_GA.map(function (g) { return Object.assign({}, g); }), geraete: [], raeume: RAEUME.map(function (r) { return Object.assign({}, r); }), lasten: LASTEN_PLAN.map(function (L) { return Object.assign({ raum: 'raum1' }, L); }) };
       PLAN_GER.forEach(function (z) { p.geraete.push(programmiert(geraetNeu(z, true))); });
       const G = function (id) { return p.geraete.filter(function (g) { return g.id === id; })[0]; };
       if (art === 'neu') p.geraete.forEach(function (g) { g.pa = null; g.geladen = null; });
@@ -706,7 +717,7 @@
         g.last = (Array.isArray(g.last) ? g.last : []).slice(0, 4).map(function (x) { return lasten.indexOf(x) >= 0 ? x : ''; });
         p.szenario = AUFGABEN[p.szenario] ? p.szenario : 'fertig';
         return true;
-      }) && raeumePruefen(p, gids);
+      }) && raeumePruefen(p, gids) && (function () { p.gaStil = ['3', '2', 'frei'].indexOf(p.gaStil) >= 0 ? p.gaStil : '3'; return true; })();
     }
     // Räume und Verbraucher; ältere Stände ohne Plan bekommen die Standardaufteilung
     function raeumePruefen(p, gids) {
@@ -788,8 +799,18 @@
     function aktiv(g) { return S.bus && g.pa && g.geladen; }
     const G = function (id) { return P.geraete.filter(function (g) { return g.id === id; })[0]; };
     const gaVon = function (id) { return P.ga.filter(function (x) { return x.id === id; })[0]; };
-    const gaText = function (g) { return g ? g.h + '/' + g.m + '/' + g.u : '?'; };
+    // Gruppenadressen: intern immer 16 Bit (H 5 Bit, M 3 Bit, U 8 Bit); angezeigt und eingegeben je nach Projekteinstellung
+    //   3: dreistufig H/M/U (0–31/0–7/0–255) · 2: zweistufig H/U (0–31/0–2047) · frei: eine Zahl (1–65535)
     const gaZahl = function (g) { return g.h * 2048 + g.m * 256 + g.u; };
+    const gaStufen = { '3': ['dreistufig H/M/U', 'Hauptgruppe/Mittelgruppe/Untergruppe (0–31/0–7/0–255)'], '2': ['zweistufig H/U', 'Hauptgruppe/Untergruppe (0–31/0–2047)'], 'frei': ['frei (eine Zahl)', 'freie Adresse als Zahl (1–65535)'] };
+    function gaIn(g, stil) {
+      if (!g) return '?';
+      if (stil === '2') return g.h + '/' + (g.m * 256 + g.u);
+      if (stil === 'frei') return String(gaZahl(g));
+      return g.h + '/' + g.m + '/' + g.u;
+    }
+    const gaText = function (g) { return gaIn(g, P && P.gaStil); };
+    function gaAusZahl(n) { return { h: n >> 11, m: (n >> 8) & 7, u: n & 255 }; }
     const paZahl = function (a) { const t = a.split('.').map(Number); return t[0] * 4096 + t[1] * 256 + t[2]; };
 
     // ---------- Telegramme ----------
@@ -843,7 +864,7 @@
       if (!S.bus) { status('Keine Busspannung – es kann nichts gesendet werden.', true); return; }
       const bytes = telegramm(t.quelle, t.ga, t.dienst, t.dpt, t.wert, t.system);
       const z = (performance.now() - S.start) / 1000;
-      S.monitor.push({ nr: ++S.nr, zeit: z, quelle: t.quelle, ziel: t.system ? t.zielText : gaText(t.ga) + (t.ga && t.ga.name ? ' ' + t.ga.name : ''), dienst: t.dienst, dpt: t.dpt || '', wert: t.system ? (t.wertText || '') : (DPT[t.dpt] ? DPT[t.dpt].text(t.wert) : String(t.wert)), bytes: bytes, system: !!t.system });
+      S.monitor.push({ nr: ++S.nr, zeit: z, quelle: t.quelle, gaZiel: t.system ? null : t.ga, ziel: t.system ? t.zielText : gaText(t.ga) + (t.ga && t.ga.name ? ' ' + t.ga.name : ''), dienst: t.dienst, dpt: t.dpt || '', wert: t.system ? (t.wertText || '') : (DPT[t.dpt] ? DPT[t.dpt].text(t.wert) : String(t.wert)), bytes: bytes, system: !!t.system });
       if (S.monitor.length > 300) S.monitor.shift();
       monitorNeu = true;
       if (!t.system) empfangen(t);
@@ -1466,11 +1487,12 @@
       const liste = P.ga.slice().sort(function (a, b) { return gaZahl(a) - gaZahl(b); });
       if (!liste.length) u.append(knoten('li', 'hilfe', 'Noch keine Gruppenadressen. Unten anlegen.'));
       let h = -1, m = -1;
+      const stil = P.gaStil, andere = stil === '3' ? '2' : '3';
       liste.forEach(function (g) {
-        if (g.h !== h) { h = g.h; m = -1; u.append(knoten('li', 'h', g.h + ' ' + (HAUPT[g.h] || 'Hauptgruppe ' + g.h))); }
-        if (g.m !== m) { m = g.m; u.append(knoten('li', 'm', g.h + '/' + g.m)); }
-        const li = knoten('li', 'u'), c = knoten('code', '', gaText(g));
-        li.append(c, document.createTextNode(g.name + ' (' + g.h + '/' + (g.m * 256 + g.u) + ')'));
+        if (stil !== 'frei' && g.h !== h) { h = g.h; m = -1; u.append(knoten('li', 'h', g.h + ' ' + (HAUPT[g.h] || 'Hauptgruppe ' + g.h))); }
+        if (stil === '3' && g.m !== m) { m = g.m; u.append(knoten('li', 'm', g.h + '/' + g.m)); }
+        const li = knoten('li', stil === '3' ? 'u' : stil === '2' ? 'u u2' : 'u u1'), c = knoten('code', '', gaText(g));
+        li.append(c, document.createTextNode(g.name + ' (' + gaIn(g, andere) + (stil === 'frei' ? '' : ' · ' + gaZahl(g)) + ')'));
         const nutzer = P.geraete.filter(function (x) { return Object.keys(x.obj).some(function (k) { return x.obj[k].indexOf(g.id) >= 0; }); }).length;
         li.append(knoten('small', 'hilfe', nutzer ? nutzer + ' Gerät' + (nutzer > 1 ? 'e' : '') : 'unbenutzt'));
         const x = knoten('button', 'entf', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Gruppenadresse ' + gaText(g) + ' löschen');
@@ -1484,19 +1506,43 @@
       const gm = $('gmGa'); gm.innerHTML = '';
       liste.forEach(function (g) { const o = knoten('option', '', gaText(g) + ' ' + g.name); o.value = g.id; gm.append(o); });
     }
+    // Eingabefelder passend zur Darstellung: drei, zwei oder ein Feld
+    function gaFormular() {
+      const stil = P.gaStil;
+      $('gaM').hidden = stil !== '3'; $('gaH').hidden = stil === 'frei';
+      $('gaU').placeholder = stil === 'frei' ? 'Adresse' : 'U'; $('gaU').setAttribute('aria-label', stil === 'frei' ? 'Gruppenadresse als Zahl' : 'Untergruppe');
+      $('gaStil').value = stil; $('gaHilfe').textContent = gaStufen[stil][1].charAt(0).toUpperCase() + gaStufen[stil][1].slice(1) + '. In Klammern die ' + (stil === '3' ? 'zweistufige' : 'dreistufige') + ' Schreibweise' + (stil === 'frei' ? '' : ' und die Zahl im Telegramm') + '.';
+      document.querySelector('.ga-neu').setAttribute('data-stil', stil);
+    }
+    $('gaStil').addEventListener('change', function () { P.gaStil = gaStufen[this.value] ? this.value : '3'; gaFormular(); aenderung(); monitorNeu = true; if (S.gewaehlt >= 0 && S.monitor[S.gewaehlt]) detail(S.monitor[S.gewaehlt]); status('Gruppenadressen werden jetzt ' + gaStufen[P.gaStil][0] + ' angezeigt. Im Telegramm ändert sich nichts.'); });
     $('gaAdd').addEventListener('click', function () {
-      const h = +$('gaH').value, m = +$('gaM').value, u = +$('gaU').value, name = $('gaName').value.trim().slice(0, 40);
-      const meld = function (t, s) { $('gaMeldung').textContent = t; $('gaMeldung').className = 'meldung-sim ' + (s ? 'schlecht' : 'gut'); };
-      if (!($('gaH').value !== '' && Number.isInteger(h) && h >= 0 && h <= 31)) return meld('Hauptgruppe 0 bis 31.', true);
-      if (!($('gaM').value !== '' && Number.isInteger(m) && m >= 0 && m <= 7)) return meld('Mittelgruppe 0 bis 7.', true);
-      if (!($('gaU').value !== '' && Number.isInteger(u) && u >= 0 && u <= 255)) return meld('Untergruppe 0 bis 255.', true);
-      if (h === 0 && m === 0 && u === 0) return meld('0/0/0 ist für Rundrufe reserviert.', true);
+      const name = $('gaName').value.trim().slice(0, 40), stil = P.gaStil;
+      const meld = function (t, s2) { $('gaMeldung').textContent = t; $('gaMeldung').className = 'meldung-sim ' + (s2 ? 'schlecht' : 'gut'); };
+      const zahl1 = function (id) { const t = $(id).value.trim(); return /^\d{1,5}$/.test(t) ? +t : NaN; };
+      let h, m, u;
+      if (stil === 'frei') {
+        const n = zahl1('gaU'); if (!(n >= 1 && n <= 65535)) return meld('Freie Gruppenadresse 1 bis 65535.', true);
+        const z = gaAusZahl(n); h = z.h; m = z.m; u = z.u;
+      } else if (stil === '2') {
+        h = zahl1('gaH'); const uu = zahl1('gaU');
+        if (!(h >= 0 && h <= 31)) return meld('Hauptgruppe 0 bis 31.', true);
+        if (!(uu >= 0 && uu <= 2047)) return meld('Untergruppe 0 bis 2047 (zweistufig).', true);
+        m = uu >> 8; u = uu & 255;
+      } else {
+        h = zahl1('gaH'); m = zahl1('gaM'); u = zahl1('gaU');
+        if (!(h >= 0 && h <= 31)) return meld('Hauptgruppe 0 bis 31.', true);
+        if (!(m >= 0 && m <= 7)) return meld('Mittelgruppe 0 bis 7.', true);
+        if (!(u >= 0 && u <= 255)) return meld('Untergruppe 0 bis 255.', true);
+      }
+      const neuG = { h: h, m: m, u: u };
+      if (h === 0 && m === 0 && u === 0) return meld(gaIn(neuG, stil) + ' ist für Rundrufe reserviert.', true);
       const id = 'g' + h + '_' + m + '_' + u;
-      if (gaVon(id)) return meld(h + '/' + m + '/' + u + ' gibt es schon.', true);
+      if (gaVon(id)) return meld(gaIn(neuG, stil) + ' gibt es schon.', true);
       if (P.ga.length >= 300) return meld('Höchstens 300 Gruppenadressen im Simulator.', true);
-      P.ga.push({ id: id, h: h, m: m, u: u, name: name || 'Gruppenadresse ' + h + '/' + m + '/' + u, dpt: '' });
-      $('gaU').value = u < 255 ? u + 1 : ''; $('gaName').value = '';
-      meld(h + '/' + m + '/' + u + ' angelegt. Jetzt unter „2 Geräte und Objekte“ verknüpfen.');
+      P.ga.push({ id: id, h: h, m: m, u: u, name: name || 'Gruppenadresse ' + gaIn(neuG, stil), dpt: '' });
+      const naechste = stil === 'frei' ? gaZahl(neuG) + 1 : stil === '2' ? m * 256 + u + 1 : u + 1, grenze = stil === 'frei' ? 65535 : stil === '2' ? 2047 : 255;
+      $('gaU').value = naechste <= grenze ? naechste : ''; $('gaName').value = '';
+      meld(gaIn(neuG, stil) + ' angelegt. Jetzt unter „2 Geräte und Objekte“ verknüpfen.');
       aenderung();
     });
 
@@ -1628,13 +1674,15 @@
     });
 
     // ---------- Busmonitor ----------
+    // Ziel eines Telegramms in der aktuellen Darstellung (Umschalten ändert auch die Liste)
+    function zielText(m, mitName) { if (m.system || !m.gaZiel) return m.ziel; return gaText(m.gaZiel) + (mitName && m.gaZiel.name ? ' ' + m.gaZiel.name : ''); }
     function monitorZeigen() {
       const tb = $('monitor').querySelector('tbody'), unten = tb.parentNode.parentNode;
       const amEnde = unten.scrollTop + unten.clientHeight >= unten.scrollHeight - 30;
       tb.innerHTML = '';
       S.monitor.forEach(function (m, i) {
         const tr = knoten('tr', (m.system ? 'system' : '') + (i === S.gewaehlt ? ' gewaehlt' : ''));
-        [String(m.nr), zahl(m.zeit, 2) + ' s', m.quelle, m.ziel, m.dienst, m.dpt, m.wert, m.bytes.map(hex).join(' ')].forEach(function (x) { tr.append(knoten('td', '', x)); });
+        [String(m.nr), zahl(m.zeit, 2) + ' s', m.quelle, zielText(m, true), m.dienst, m.dpt, m.wert, m.bytes.map(hex).join(' ')].forEach(function (x) { tr.append(knoten('td', '', x)); });
         tr.tabIndex = 0;
         const w = function () { S.gewaehlt = i; detail(m); monitorNeu = true; };
         tr.addEventListener('click', w); tr.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); w(); } });
@@ -1644,10 +1692,10 @@
     }
     function detail(m) {
       const z = $('detail'); z.innerHTML = '';
-      z.append(knoten('h3', 'zwischen', 'Telegramm Nr. ' + m.nr + ': ' + m.dienst + (m.system ? '' : ' an ' + m.ziel)));
+      z.append(knoten('h3', 'zwischen', 'Telegramm Nr. ' + m.nr + ': ' + m.dienst + (m.system ? '' : ' an ' + zielText(m, true))));
       const b = m.bytes, f = knoten('div', 'bytes');
       const prio = { 0: 'System', 2: 'Alarm', 1: 'hoch', 3: 'niedrig' }[(b[0] >> 2) & 3];
-      const deut = [['Steuerfeld', 'Standardrahmen, Priorität ' + prio], ['Quelle', 'Adresse ' + m.quelle], ['Quelle', ''], ['Ziel', m.system ? m.ziel : 'Gruppe ' + m.ziel.split(' ')[0]], ['Ziel', ''],
+      const deut = [['Steuerfeld', 'Standardrahmen, Priorität ' + prio], ['Quelle', 'Adresse ' + m.quelle], ['Quelle', ''], ['Ziel', m.system ? m.ziel : 'Gruppe ' + zielText(m)], ['Ziel', ''],
         ['Adresstyp, Routing, Länge', ((b[5] & 0x80) ? 'Gruppe' : 'Einzel') + ', Zähler ' + ((b[5] >> 4) & 7) + ', ' + (b[5] & 15) + ' + 1 Byte']];
       b.forEach(function (x, i) {
         let n, d;
@@ -1664,7 +1712,7 @@
       const erkl = knoten('ul');
       [['Steuerfeld ' + hex(b[0]), 'Standardrahmen, Priorität ' + prio + (b[0] & 0x20 ? '' : ', Wiederholung')],
         ['Quelle ' + hex(b[1]) + ' ' + hex(b[2]), m.quelle + ' = ' + paZahl(m.quelle)],
-        ['Ziel ' + hex(b[3]) + ' ' + hex(b[4]), m.system ? m.ziel : m.ziel.split(' ')[0] + ' = ' + ((b[3] << 8) | b[4]) + ' (2048 · H + 256 · M + U)'],
+        ['Ziel ' + hex(b[3]) + ' ' + hex(b[4]), m.system ? m.ziel : zielText(m) + ' = ' + ((b[3] << 8) | b[4]) + (P.gaStil === '2' ? ' (2048 · H + U)' : P.gaStil === 'frei' ? ' (freie Adresse = Zahl im Telegramm)' : ' (2048 · H + 256 · M + U)')],
         ['Byte 6 ' + hex(b[5]), ((b[5] & 0x80) ? 'Gruppenadresse' : 'Einzeladresse') + ', Routingzähler ' + ((b[5] >> 4) & 7) + ', Länge ' + (b[5] & 15)],
         ['Nutzdaten', b.slice(6, -1).map(hex).join(' ') + (m.system ? '' : ' → ' + m.dienst + (m.dienst !== 'Lesen' ? ': ' + m.wert : ''))],
         ['Prüfbyte ' + hex(b[b.length - 1]), 'alle Bytes XOR, dann invertiert']].forEach(function (x) { const li = knoten('li'); li.append(knoten('b', '', x[0] + ': '), document.createTextNode(x[1])); erkl.append(li); });
@@ -1722,7 +1770,7 @@
     // ---------- Ablauf ----------
     function status(t, schlecht) { const s = $('status'); s.textContent = t; s.className = 'meldung-sim ' + (schlecht ? 'schlecht' : 'gut'); }
     function aenderung(nurProjekt, ohneVerlauf) {
-      speichern(); gaBaum(); progListe(); AN.neu();
+      speichern(); gaFormular(); gaBaum(); progListe(); AN.neu();
       if (ansicht === 'obj') { geraetWahl(); geraetDetail(); }
       aufgabeZeigen(false);
       if (VK) VK.neu(ohneVerlauf);
@@ -1976,7 +2024,7 @@
 
     laufzeitNeu(); busKnopf();
     Array.prototype.forEach.call(document.querySelectorAll('#sim-wissen [data-tex]'), function (el) { Formel.setze(el, el.getAttribute('data-tex'), true); });
-    aenderung(); reiter('ga'); VK.start(); AN.start();
+    gaFormular(); aenderung(); reiter('ga'); VK.start(); AN.start();
     requestAnimationFrame(schleife);
     Teilen.lesen('anlage').then(function (p) {
       if (!p) return;
