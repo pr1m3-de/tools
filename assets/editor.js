@@ -15,7 +15,9 @@
  *
  * Editor.tasten(app, { zurueck, vor, loeschen, esc })
  *   Tastenkürzel, solange kein Eingabefeld den Fokus hat und die App sichtbar ist.
- *   Optional: alle (Strg+A), damit z. B. Editor.auswahl().alle angebunden werden kann.
+ *   Optional: alle (Strg+A), kopieren (Strg+C), einfuegen (Strg+V), duplizieren (Strg+D),
+ *   pfeil(dx, dy) (Pfeiltasten, mit Umschalt zehnfach). Liefert eine Funktion false, bleibt die
+ *   Taste beim Browser (z. B. Strg+C ohne Auswahl kopiert weiter markierten Text).
  *
  * Editor.auswahl({ elemente, rahmen, schluessel, wechsel, ganz })
  *   Mehrfachauswahl: Klick wählt eins, Umschalt- oder Strg-Klick schaltet dazu/weg, Rahmen aufziehen wählt alle darin.
@@ -143,6 +145,13 @@
       else if (strg && (k === 'y' || (k === 'z' && ev.shiftKey)) && o.vor) { ev.preventDefault(); o.vor(); }
       else if ((ev.key === 'Delete' || ev.key === 'Backspace') && o.loeschen) { if (o.loeschen()) ev.preventDefault(); }
       else if (strg && k === 'a' && !ev.shiftKey && o.alle) { ev.preventDefault(); o.alle(); }
+      else if (strg && k === 'c' && !ev.shiftKey && o.kopieren) { if (o.kopieren() !== false) ev.preventDefault(); }
+      else if (strg && k === 'v' && !ev.shiftKey && o.einfuegen) { if (o.einfuegen() !== false) ev.preventDefault(); }
+      else if (strg && k === 'd' && !ev.shiftKey && o.duplizieren) { if (o.duplizieren() !== false) ev.preventDefault(); }
+      else if (!strg && o.pfeil && /^Arrow(Left|Right|Up|Down)$/.test(ev.key)) {
+        const f = ev.shiftKey ? 10 : 1, d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+        if (o.pfeil(d[0] * f, d[1] * f) !== false) ev.preventDefault();
+      }
       else if (ev.key === 'Escape' && o.esc) o.esc();
     });
   }
