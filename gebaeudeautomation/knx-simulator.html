@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KNX-Simulator: programmieren, bedienen, Telegramme lesen – Formeln &amp; Rechner</title>
-  <meta name="description" content="KNX im Browser: eigene Anlage mit Räumen und Unterverteilung bauen, aus 47 Bauteilen wählen, Gruppenadressen anlegen, Objekte verknüpfen, Adressen und Applikationen programmieren und jedes Telegramm im Busmonitor lesen – mit Fehlersuch-Aufgaben.">
+  <meta name="description" content="KNX im Browser: eigene Anlage mit Räumen und Unterverteilung bauen, aus 59 Bauteilen wählen, Gruppenadressen anlegen, Objekte verknüpfen, Adressen und Applikationen programmieren und jedes Telegramm im Busmonitor lesen – mit Fehlersuch-Aufgaben.">
   <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="../manifest.webmanifest">
@@ -33,6 +33,8 @@
     .sim-raster > .tafel.abstand { margin-top: 0; }
     .sim-eins { grid-template-columns: minmax(0, 1fr); }
     #an-eigen .bedienung { margin: 4px 0 8px; }
+    #an-eigen .knopf.halten { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    #an-eigen .knopf.halten.gedrueckt { background: var(--akzent); color: var(--akzent-text); border-color: var(--akzent); transform: scale(.97); }
     #an-eigen label { display: flex; flex-direction: column; gap: 3px; font-size: .85rem; margin: 6px 0; }
     #an-eigen label input, #an-eigen label select { padding: 6px 8px; border: 1.5px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); color: var(--text); font: inherit; }
     #an-eigen label.regler { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px; }
@@ -91,6 +93,11 @@
     .param input, .param select { width: 9em; padding: 5px; border: 1.5px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); color: var(--text); font: inherit; }
     .prog-liste { width: 100%; }
     .prog-liste td { vertical-align: middle; }
+    .prog-liste .sn { font-family: var(--zahl); font-size: .8rem; color: var(--leise); white-space: nowrap; }
+    .prog-weg { display: flex; gap: 6px; align-items: center; }
+    .prog-weg select { max-width: 15em; padding: 4px; border: 1.5px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); color: var(--text); font: inherit; font-size: .85rem; }
+    #progErgebnis:empty { display: none; }
+    #progErgebnis td.schlecht { color: #C0392B; font-weight: 600; }
     .monitor-rahmen { max-height: 360px; overflow: auto; border: 1px solid var(--linie); border-radius: var(--rund); }
     .monitor { width: 100%; border-collapse: collapse; font-family: var(--technik); font-size: .82rem; }
     .monitor th { position: sticky; top: 0; background: var(--flaeche); text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--linie); }
@@ -124,7 +131,7 @@
   <main class="seite">
     <section class="tafel">
       <h1><span class="unterstrichen">KNX-Simulator</span></h1>
-      <p>Eine eigene KNX-Anlage bauen und in Betrieb nehmen: Räume und Unterverteilung anlegen, aus 47 Bauteilen wählen (Tastsensoren 1- bis 8-fach, Raumbediengerät, Touchpanel, Schlüsselschalter, Klingeltaster, Präsenz- und Bewegungsmelder, Helligkeits-, Dämmerungs-, Regen-, Temperatur-, Feuchte- und CO₂-Sensoren, Wetterstation, Tür-, Fenster-, Rauch-, Wasser- und Glasbruchmelder, Energiezähler, Zeitschaltuhr, Logik, Zeitglied, Schwellwertschalter, Szenen- und Alarmbaustein, Schalt-, Dimm-, Jalousie-, Rollladen-, Markisen- und Heizungsaktoren bis 8-fach, Lüftungsgerät, Anzeige) und alles bedienen, programmieren und auf Fehler untersuchen. Wie in echt: Ein Gerät reagiert erst, wenn es eine physikalische Adresse und seine Applikation hat, und nur auf Gruppenadressen, die mit seinen Kommunikationsobjekten verknüpft sind. Jedes Telegramm erscheint im Busmonitor. Grundlagen und Planung: <a href="knx-planung.html">KNX: Topologie, Adressen und Planung</a>.</p>
+      <p>Eine eigene KNX-Anlage bauen und in Betrieb nehmen: Räume und Unterverteilung anlegen, aus 59 Bauteilen wählen (frei belegbare Tastsensoren 1- bis 8-fach mit Schalten, Dimmen, Jalousie, Wert und Szene je Wippe, Raumbediengerät, Touchpanel, Schlüsselschalter, Klingeltaster, Präsenz- und Bewegungsmelder, Helligkeits-, Dämmerungs-, Regen-, Temperatur-, Feuchte- und CO₂-Sensoren, Wetterstation, Tür-, Fenster-, Rauch-, Wasser- und Glasbruchmelder, Energiezähler, Zeitschaltuhr, Logik, Zeitglied, Schwellwertschalter, Szenen- und Alarmbaustein, Schalt-, Dimm-, Jalousie-, Rollladen-, Markisen- und Heizungsaktoren bis 16-fach, DALI-Gateway, Lüftungsgerät, Anzeige) und alles bedienen, programmieren und auf Fehler untersuchen. Wie in echt: Ein Gerät reagiert erst, wenn es eine physikalische Adresse und seine Applikation hat, und nur auf Gruppenadressen, die mit seinen Kommunikationsobjekten verknüpft sind. Jedes Telegramm erscheint im Busmonitor. Grundlagen und Planung: <a href="knx-planung.html">KNX: Topologie, Adressen und Planung</a>.</p>
       <div class="sim-leiste">
         <label>Ausgangslage
           <select id="szenario" data-nicht-merken></select>
@@ -197,13 +204,19 @@
           <div id="geraetDetail"></div>
         </div>
         <div id="p-prog" role="tabpanel" aria-labelledby="t-prog" hidden>
-          <p class="hilfe">Erst die <b>physikalische Adresse</b> programmieren (Programmiertaste am Gerät drücken), dann die <b>Applikation</b> laden. Nach jeder Änderung an Parametern, Objekten oder Gruppenadressen muss die Applikation neu geladen werden – sonst arbeitet das Gerät mit dem alten Stand.</p>
+          <p class="hilfe">Zuerst bekommt jedes Gerät seine <b>physikalische Adresse</b>: über die <b>Programmiertaste</b> am Gerät oder ohne Taste über die <b>Seriennummer</b> vom Typenschild. Danach wird die <b>Applikation</b> geladen – vollständig oder nach kleinen Änderungen nur Parameter bzw. nur Gruppenadressen. Erst dann arbeitet das Gerät mit dem neuen Stand.</p>
+          <label class="ga-stil">Zugang für die Inbetriebnahme
+            <select id="schnitt" data-nicht-merken><option value="ip">IP-Schnittstelle (1.1.250)</option><option value="usb">USB-Schnittstelle im Verteiler (1.1.251)</option><option value="router">IP-Router (1.1.0)</option></select>
+          </label>
           <div class="rahmen"><table class="tabelle prog-liste" id="progListe"></table></div>
           <div class="bedienung">
-            <button type="button" class="knopf" id="paProg">Physikalische Adresse programmieren</button>
+            <button type="button" class="knopf" id="paProg">Adresse an Gerät im Programmiermodus</button>
             <button type="button" class="knopf" id="alleLaden">Alle geänderten Applikationen laden</button>
+            <button type="button" class="knopf" id="progSuchen">Programmiermodus abfragen</button>
+            <button type="button" class="knopf" id="scannen">Linie scannen</button>
           </div>
           <p class="meldung-sim" id="progMeldung" role="status"></p>
+          <div id="progErgebnis" class="rahmen"></div>
         </div>
       </section>
     </div>
@@ -288,6 +301,8 @@
         <details><summary>Warum reagiert ein Aktor nicht, obwohl der Taster sendet?</summary><p>Die häufigsten Ursachen: Sendet der Taster auf eine andere Gruppenadresse, als der Aktor kennt? Hat der Aktor seine Applikation bekommen – und nach der letzten Änderung erneut? Ist am Objekt das Flag K (und für empfangene Werte S) gesetzt? Hat der Aktor Busspannung? Im Busmonitor sieht man, ob und wohin das Telegramm wirklich geht.</p></details>
         <details><summary>Warum muss der Taster die Rückmeldung des Aktors kennen?</summary><p>Beim „Umschalten“ sendet der Taster das Gegenteil seines eigenen Objektwerts. Schaltet jemand das Licht über den Präsenzmelder ein, weiß der Taster davon nichts – er sendet dann noch einmal EIN und man muss zweimal drücken. Hört das Tasterobjekt auch auf die Status-Gruppenadresse des Aktors, bleibt es aktuell.</p></details>
         <details><summary>Was ist die sendende Gruppenadresse?</summary><p>Ein Objekt kann mit mehreren Gruppenadressen verknüpft sein. Gesendet wird immer nur an die erste (im Simulator fett), empfangen auf allen. So kann der Dimmaktor auf den Taster (1/0/1) und den Präsenzmelder (1/0/3) hören.</p></details>
+        <details><summary>Wie schaltet und dimmt man mit einer Wippe?</summary><p>Beim frei belegbaren Tastsensor stellt man je Wippe die Funktion „Dimmen“ ein. Kurz drücken oben schaltet ein, unten aus (Objekt Schalten, DPT 1.001). Gedrückt halten oben dimmt heller, unten dunkler: Der Taster sendet „Dimmen relativ“ (DPT 3.007) mit Richtung und Schrittweite, beim Loslassen ein Stopp-Telegramm. Der Dimmaktor dimmt so lange in diese Richtung, bis der Stopp kommt. Als Einzeltaste schaltet kurzes Drücken um, langes Drücken dimmt abwechselnd heller und dunkler.</p></details>
+        <details><summary>Welche Wege gibt es, ein Gerät zu programmieren?</summary><p>Die physikalische Adresse bekommt ein Gerät über die Programmiertaste (dann darf nur dieses eine Gerät im Programmiermodus sein) oder ohne Taste über die Seriennummer vom Typenschild. Die Applikation lädt man vollständig oder nach kleinen Änderungen nur die Parameter bzw. nur die Gruppenadressen – das geht schneller, setzt aber eine geladene Applikation voraus. Dazu kommen Geräteinfo lesen, Neustart, Entladen und das Zurücksetzen auf 15.15.255. „Linie scannen“ zeigt, welche Adressen antworten, und deckt doppelt vergebene Adressen auf. Zugang über IP-Schnittstelle, USB-Schnittstelle oder IP-Router.</p></details>
         <details><summary>Dreistufig, zweistufig oder frei – welche Gruppenadressen gibt es?</summary><p>Im Telegramm ist eine Gruppenadresse immer eine 16-Bit-Zahl. Wie sie geschrieben wird, legt man im Projekt fest: dreistufig Hauptgruppe/Mittelgruppe/Untergruppe (5/3/8 Bit, z. B. 1/0/1), zweistufig Hauptgruppe/Untergruppe (5/11 Bit, z. B. 1/1 mit Untergruppe bis 2047) oder frei als eine Zahl (z. B. 2049). Alle drei meinen dieselbe Adresse; üblich ist dreistufig, nach Gewerk/Funktion/Raum oder Gebäude/Gewerk/Funktion. Im Simulator lässt sich die Darstellung unter „1 Gruppenadressen“ umschalten.</p></details>
         <details><summary>Warum sitzt der Aktor in der Unterverteilung und nicht bei der Leuchte?</summary><p>Schalt-, Dimm-, Jalousie- und Heizungsaktoren sind meist Reiheneinbaugeräte auf der Hutschiene im Verteiler. Von dort führt eine 230-V-Leitung zum Verbraucher im Raum: Leuchte, Steckdose, Jalousiemotor oder Stellantrieb am Heizkörper. Sensoren wie Taster und Präsenzmelder sitzen dagegen im Raum an der Wand oder Decke. Im Simulator wirkt jeder Verbraucher dort, wo er liegt: Licht und Wärme im Raum, in den du ihn ziehst.</p></details>
         <details><summary>Warum gibt es die Programmiertaste?</summary><p>Neue Geräte haben alle die Adresse 15.15.255. Damit die Inbetriebnahme-Software weiß, welches Gerät eine Adresse bekommen soll, drückt man an genau diesem Gerät die Programmiertaste – die rote LED leuchtet, nur dieses Gerät nimmt die Adresse an.</p></details>
@@ -306,7 +321,12 @@
     const SPEICHER = 'knx-simulator-1';
     let VK = null, PV = null;
     const LILA = '#9333EA', BLAU = '#2B7BB9', ORANGE = '#E07A1F', GRUEN = '#2E8B57', ROT = '#C0392B', GRAU = '#6B7785';
-    const SCHNITTSTELLE = '1.1.250';
+    // Zugang für die Inbetriebnahme: IP-Schnittstelle, USB-Schnittstelle im Verteiler oder IP-Router (Koppler x.y.0)
+    const SCHNITTSTELLEN = { ip: ['IP-Schnittstelle', '1.1.250'], usb: ['USB-Schnittstelle', '1.1.251'], router: ['IP-Router', '1.1.0'] };
+    function schnitt() { return (SCHNITTSTELLEN[P && P.schnitt] || SCHNITTSTELLEN.ip)[1]; }
+    function schnittName() { return (SCHNITTSTELLEN[P && P.schnitt] || SCHNITTSTELLEN.ip)[0]; }
+    // Seriennummer vom Typenschild (Hersteller-Kennung:Nummer), für neue Szenarien aus der Kennung abgeleitet
+    function snNeu(id) { let h = 2166136261; const t = String(id) + (id && /^[a-z]{1,2}\d+$/.test(id) ? '' : Math.random()); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return '00C5:' + ('0000000' + h.toString(16).toUpperCase()).slice(-8); }
     const knoten = function (tag, klasse, txt) { const e = document.createElement(tag); if (klasse) e.className = klasse; if (txt !== undefined) e.textContent = txt; return e; };
     const zahl = function (v, n) { return Number(v).toLocaleString('de-DE', { maximumFractionDigits: n === undefined ? 1 : n }); };
 
@@ -317,6 +337,7 @@
       '1.007': { name: 'Schritt', bit: 1, text: function (v) { return v ? 'Schritt (Stopp/Lamelle)' : 'Schritt (Stopp/Lamelle)'; } },
       '1.008': { name: 'Auf/Ab', bit: 1, text: function (v) { return v ? 'Ab' : 'Auf'; } },
       '1.019': { name: 'Fenster/Tür', bit: 1, text: function (v) { return v ? 'offen' : 'geschlossen'; } },
+      '3.007': { name: 'Dimmen relativ', bit: 4, text: function (v) { const s2 = v & 7; return s2 ? (v & 8 ? 'heller' : 'dunkler') + ' (' + [0, 100, 50, 25, 12.5, 6.25, 3.125, 1.56][s2] + ' %)' : 'Stopp'; } },
       '5.001': { name: 'Prozent', bit: 8, text: function (v) { return zahl(v, 0) + ' %'; } },
       '9.001': { name: 'Temperatur', bit: 16, text: function (v) { return zahl(v, 2) + ' °C'; } },
       '9.004': { name: 'Helligkeit', bit: 16, text: function (v) { return zahl(v, 0) + ' lx'; } },
@@ -335,17 +356,19 @@
     // gruppe: Abschnitt in der Bauteil-Palette, sym: Symbol im Plan, last: Verbraucher an den Kanälen (Anzahl)
     // Verhalten: start(g) → Laufzeitzustand, bedien(g, B) → Bedienelemente, wirkung(g, obj, wert, c), takt(g, dt, c), zyklus(g, c)
     const EIN_UM = [['um', 'Umschalten'], ['ein', 'nur Ein'], ['aus', 'nur Aus']];
+    const TASTFKT = [['schalten', 'Schalten'], ['dimmen', 'Dimmen (kurz Ein/Aus, lang heller/dunkler)'], ['jalousie', 'Jalousie (lang Auf/Ab, kurz Stopp/Lamelle)'], ['wert', 'Wert senden'], ['szene', 'Szene aufrufen']];
+    const TASTOBJ = { schalten: ['schalten'], dimmen: ['schalten', 'dimmen'], jalousie: ['aufab', 'stopp'], wert: ['wert'], szene: ['szene'] };
     const TYPEN = {
-      taster: { name: 'Tastsensor 3-fach', art: 'Sensor', gruppe: 'Bedienen', farbe: BLAU, sym: 'taster', obj: [['a', 'Wippe A: Schalten', '1.001', 'KSÜ'], ['b_aufab', 'Wippe B: Auf/Ab (lang)', '1.008', 'KÜ'], ['b_stopp', 'Wippe B: Stopp/Lamelle (kurz)', '1.007', 'KÜ'], ['c', 'Wippe C: Schalten', '1.001', 'KSÜ']],
+      taster: { name: 'Tastsensor 3-fach (fest belegt)', art: 'Sensor', gruppe: 'Bedienen', farbe: BLAU, sym: 'taster', obj: [['a', 'Wippe A: Schalten', '1.001', 'KSÜ'], ['b_aufab', 'Wippe B: Auf/Ab (lang)', '1.008', 'KÜ'], ['b_stopp', 'Wippe B: Stopp/Lamelle (kurz)', '1.007', 'KÜ'], ['c', 'Wippe C: Schalten', '1.001', 'KSÜ']],
         param: [['funkA', 'Wippe A Funktion', 'wahl', EIN_UM, 'um'], ['funkC', 'Wippe C Funktion', 'wahl', EIN_UM, 'um']],
         bedien: function (g, B) { B.knopf('A', function () { wippe(g, 'a', 'funkA'); }, 'Wippe A drücken'); B.knopf('B ▲', function () { jalTaste(g, 'b_aufab', 'b_stopp', 'auf'); }, 'Wippe B oben lang: Auf'); B.knopf('B ▼', function () { jalTaste(g, 'b_aufab', 'b_stopp', 'ab'); }, 'Wippe B unten lang: Ab'); B.knopf('B ■', function () { jalTaste(g, 'b_aufab', 'b_stopp', 'stopp'); }, 'Wippe B kurz: Stopp'); B.knopf('C', function () { wippe(g, 'c', 'funkC'); }, 'Wippe C drücken'); } },
-      taster1: { name: 'Tastsensor 1-fach', art: 'Sensor', gruppe: 'Bedienen', farbe: BLAU, sym: 'taster', obj: [['a', 'Wippe: Schalten', '1.001', 'KSÜ']],
+      taster1: { name: 'Tastsensor 1-fach (fest belegt)', art: 'Sensor', gruppe: '', farbe: BLAU, sym: 'taster', obj: [['a', 'Wippe: Schalten', '1.001', 'KSÜ']],
         param: [['funkA', 'Wippe Funktion', 'wahl', EIN_UM, 'um']],
         bedien: function (g, B) { B.knopf('Wippe', function () { wippe(g, 'a', 'funkA'); }, 'Wippe drücken'); } },
-      taster4: { name: 'Tastsensor 4-fach', art: 'Sensor', gruppe: 'Bedienen', farbe: BLAU, sym: 'taster', obj: [['a', 'Taste 1: Schalten', '1.001', 'KSÜ'], ['b', 'Taste 2: Schalten', '1.001', 'KSÜ'], ['c', 'Taste 3: Schalten', '1.001', 'KSÜ'], ['d', 'Taste 4: Schalten', '1.001', 'KSÜ']],
+      taster4: { name: 'Tastsensor 4-fach (fest belegt)', art: 'Sensor', gruppe: '', farbe: BLAU, sym: 'taster', obj: [['a', 'Taste 1: Schalten', '1.001', 'KSÜ'], ['b', 'Taste 2: Schalten', '1.001', 'KSÜ'], ['c', 'Taste 3: Schalten', '1.001', 'KSÜ'], ['d', 'Taste 4: Schalten', '1.001', 'KSÜ']],
         param: [['funkA', 'Taste 1', 'wahl', EIN_UM, 'um'], ['funkB', 'Taste 2', 'wahl', EIN_UM, 'um'], ['funkC', 'Taste 3', 'wahl', EIN_UM, 'um'], ['funkD', 'Taste 4', 'wahl', EIN_UM, 'um']],
         bedien: function (g, B) { [['a', 'funkA', '1'], ['b', 'funkB', '2'], ['c', 'funkC', '3'], ['d', 'funkD', '4']].forEach(function (x) { B.knopf(x[2], function () { wippe(g, x[0], x[1]); }, 'Taste ' + x[2] + ' drücken'); }); } },
-      dimmtaster: { name: 'Tastsensor Dimmen', art: 'Sensor', gruppe: 'Bedienen', farbe: BLAU, sym: 'taster', obj: [['schalten', 'Schalten', '1.001', 'KSÜ'], ['wert', 'Helligkeitswert', '5.001', 'KÜ']],
+      dimmtaster: { name: 'Tastsensor Dimmen (fest belegt)', art: 'Sensor', gruppe: '', farbe: BLAU, sym: 'taster', obj: [['schalten', 'Schalten', '1.001', 'KSÜ'], ['wert', 'Helligkeitswert', '5.001', 'KÜ']],
         param: [['schritt', 'Helligkeit beim Drehen in %', 'zahl', [1, 100], 50]],
         bedien: function (g, B) {
           B.knopf('Ein', function () { druck(g, 'schalten', 1); }, 'Einschalten'); B.knopf('Aus', function () { druck(g, 'schalten', 0); }, 'Ausschalten');
@@ -420,10 +443,10 @@
           zst(g).szene = n; senden(g, 'schalten', l > 0 ? 1 : 0); senden(g, 'wert', l); senden(g, 'pos', j);
         } },
       // ---- weitere Bediengeräte ----
-      taster2: { name: 'Tastsensor 2-fach', art: 'Sensor', gruppe: 'Bedienen', farbe: BLAU, sym: 'taster', obj: [['a', 'Wippe A: Schalten', '1.001', 'KSÜ'], ['b_aufab', 'Wippe B: Auf/Ab (lang)', '1.008', 'KÜ'], ['b_stopp', 'Wippe B: Stopp/Lamelle (kurz)', '1.007', 'KÜ']],
+      taster2: { name: 'Tastsensor 2-fach (fest belegt)', art: 'Sensor', gruppe: '', farbe: BLAU, sym: 'taster', obj: [['a', 'Wippe A: Schalten', '1.001', 'KSÜ'], ['b_aufab', 'Wippe B: Auf/Ab (lang)', '1.008', 'KÜ'], ['b_stopp', 'Wippe B: Stopp/Lamelle (kurz)', '1.007', 'KÜ']],
         param: [['funkA', 'Wippe A Funktion', 'wahl', EIN_UM, 'um']],
         bedien: function (g, B) { B.knopf('A', function () { wippe(g, 'a', 'funkA'); }, 'Wippe A drücken'); B.knopf('B ▲', function () { jalTaste(g, 'b_aufab', 'b_stopp', 'auf'); }, 'Wippe B oben: Auf'); B.knopf('B ▼', function () { jalTaste(g, 'b_aufab', 'b_stopp', 'ab'); }, 'Wippe B unten: Ab'); B.knopf('B ■', function () { jalTaste(g, 'b_aufab', 'b_stopp', 'stopp'); }, 'Wippe B kurz: Stopp'); } },
-      taster8: { name: 'Tastsensor 8-fach', art: 'Sensor', gruppe: 'Bedienen', farbe: BLAU, sym: 'taster', obj: 'abcdefgh'.split('').map(function (k, i) { return [k, 'Taste ' + (i + 1) + ': Schalten', '1.001', 'KSÜ']; }),
+      taster8: { name: 'Tastsensor 8-fach (fest belegt)', art: 'Sensor', gruppe: '', farbe: BLAU, sym: 'taster', obj: 'abcdefgh'.split('').map(function (k, i) { return [k, 'Taste ' + (i + 1) + ': Schalten', '1.001', 'KSÜ']; }),
         param: [['funk', 'Funktion aller Tasten', 'wahl', EIN_UM, 'um']],
         bedien: function (g, B) { 'abcdefgh'.split('').forEach(function (k, i) { B.knopf(String(i + 1), function () { wippe(g, k, 'funk'); }, 'Taste ' + (i + 1) + ' drücken'); }); } },
       raumbedien: { name: 'Raumbediengerät mit Display', art: 'Sensor', gruppe: 'Bedienen', farbe: BLAU, sym: 'anzeige', obj: [['a', 'Taste 1: Schalten', '1.001', 'KSÜ'], ['b', 'Taste 2: Schalten', '1.001', 'KSÜ'], ['szene', 'Szene', '17.001', 'KÜ'], ['soll', 'Sollwert', '9.001', 'KSÜ'], ['anzeige', 'Anzeige Temperatur', '9.001', 'KS']],
@@ -494,7 +517,30 @@
           if (obj === 'scharf') { senden(g, 'status', s2 ? 1 : 0); if (!s2 && S.wert[g.id + '.sirene']) senden(g, 'sirene', 0); return; }
           if (s2 && v && !S.wert[g.id + '.sirene']) senden(g, 'sirene', 1);
         } },
-      dimm: dimmTyp('Dimmaktor', ['']), dimm4: dimmTyp('Dimmaktor 4-fach', ['a', 'b', 'c', 'd']),
+      // ---- frei belegbare Tastsensoren: Funktion je Wippe per Parameter (wie in der Applikation echter Geräte) ----
+      tsu1: tastTyp('Tastsensor 1-fach', 1), tsu2: tastTyp('Tastsensor 2-fach', 2), tsu4: tastTyp('Tastsensor 4-fach', 4), tsu6: tastTyp('Tastsensor 6-fach', 6), tsu8: tastTyp('Tastsensor 8-fach', 8),
+      bewegunginnen: { name: 'Bewegungsmelder innen (Decke)', art: 'Sensor', gruppe: 'Melden und Messen', farbe: BLAU, sym: 'auge', obj: [['bewegung', 'Bewegung', '1.001', 'KLÜ']],
+        param: [['nachlauf', 'Nachlaufzeit in s', 'zahl', [5, 600], 60]],
+        bedien: function (g, B) { const r = raumZ(g); B.knopf(r.person ? 'Person geht' : 'Person kommt', function () { personUmschalten(g.raum); }, 'Person im Raum'); },
+        takt: function (g, dt, c, jetzt) { meldertakt(g, c, jetzt, 'bewegung', true); } },
+      konstantlicht: { name: 'Präsenzmelder mit Konstantlicht', art: 'Sensor', gruppe: 'Melden und Messen', farbe: BLAU, sym: 'auge', obj: [['praesenz', 'Präsenz', '1.001', 'KLÜ'], ['hell', 'Helligkeit', '9.004', 'KLÜ'], ['licht', 'Konstantlicht: Helligkeitswert', '5.001', 'KLÜ']],
+        param: [['nachlauf', 'Nachlaufzeit in s', 'zahl', [5, 600], 30], ['soll', 'Sollhelligkeit in lx', 'zahl', [50, 1500], 400]],
+        start: function () { return { stell: 0 }; },
+        bedien: function (g, B) { const r = raumZ(g); B.text('Gemessen ' + Math.round(raumLux(g.raum)) + ' lx · Stellwert ' + Math.round(zst(g).stell) + ' %'); B.knopf(r.person ? 'Person geht' : 'Person kommt', function () { personUmschalten(g.raum); }, 'Person im Raum'); },
+        takt: function (g, dt, c, jetzt) { meldertakt(g, c, jetzt, 'praesenz', true); },
+        zyklus: function (g, c) {
+          // Regelung: Stellwert so nachführen, dass im Raum die Sollhelligkeit erreicht wird (Tageslicht wird mitgemessen)
+          const z = zst(g), da = !!S.wert[g.id + '.praesenz'], ist = raumLux(g.raum);
+          let neu = da ? Math.max(0, Math.min(100, z.stell + (c.p.soll - ist) / 12)) : 0;
+          neu = Math.round(neu);
+          if (Math.abs(neu - z.stell) >= 3 || (neu === 0 && z.stell > 0) || (neu === 100 && z.stell < 100)) { z.stell = neu; senden(g, 'licht', neu); senden(g, 'hell', Math.round(ist)); }
+        } },
+      binaer8: binaerTyp('Binäreingang 8-fach', 8),
+      dimm: dimmTyp('Dimmaktor 1-fach', ['']), dimm2: dimmTyp('Dimmaktor 2-fach', ['a', 'b']), dimm4: dimmTyp('Dimmaktor 4-fach', ['a', 'b', 'c', 'd']), dimm6: dimmTyp('Dimmaktor 6-fach', ['a', 'b', 'c', 'd', 'e', 'f']),
+      dali: Object.assign(dimmTyp('DALI-Gateway (8 Gruppen)', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']), { gruppe: 'Schalten und Fahren' }),
+      schalt2: schaltTyp('Schaltaktor 2-fach', 'ab'), schalt12: schaltTyp('Schaltaktor 12-fach', 'abcdefghijkl'), schalt16: schaltTyp('Schaltaktor 16-fach', 'abcdefghijklmnop'),
+      jal2: jalTyp('Jalousieaktor 2-fach', ['a', 'b'], 'jalousie'), jal8: jalTyp('Jalousieaktor 8-fach', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], 'jalousie'),
+      heiz2: heizTyp('Heizungsaktor 2-fach', ['a', 'b'], 'heizkoerper'),
       schalt: Object.assign(schaltTyp('Schaltaktor 1-fach', 'a'), { start: function () { return { k: [0], bis: [0] }; } }),
       schalt4: schaltTyp('Schaltaktor 4-fach', 'abcd'), schalt8: schaltTyp('Schaltaktor 8-fach', 'abcdefgh'),
       jal: jalTyp('Jalousieaktor', [''], 'jalousie'), jal4: jalTyp('Jalousieaktor 4-fach', ['a', 'b', 'c', 'd'], 'jalousie'),
@@ -507,24 +553,103 @@
       anzeige: { name: 'Anzeige / Visualisierung', art: 'Aktor', gruppe: 'Logik und Zeit', farbe: LILA, sym: 'anzeige', obj: [['schalten', 'Anzeige Ein/Aus', '1.001', 'KS'], ['prozent', 'Anzeige Prozent', '5.001', 'KS'], ['temp', 'Anzeige Temperatur', '9.001', 'KS'], ['alarm', 'Anzeige Alarm', '1.005', 'KS']], param: [],
         bedien: function (g, B) { B.text(anzeigeText(g)); } }
     };
+    // ---- Tastsensor mit frei belegbaren Wippen ----
+    // je Wippe: Funktion (Schalten, Dimmen, Jalousie, Wert, Szene) und Bedienung (Wippe oben/unten oder Einzeltaste)
+    // kurz drücken / lang drücken (≥ 0,4 s) / loslassen – wie beim echten Gerät
+    function tastTyp(name, n) {
+      const obj = [], param = [];
+      for (let i = 1; i <= n; i++) {
+        const k = 'k' + i + '_', w = (n > 1 ? 'Wippe ' + i + ': ' : 'Wippe: ');
+        obj.push([k + 'schalten', w + 'Schalten', '1.001', 'KSÜ'], [k + 'dimmen', w + 'Dimmen relativ', '3.007', 'KÜ'], [k + 'aufab', w + 'Jalousie Auf/Ab', '1.008', 'KÜ'], [k + 'stopp', w + 'Jalousie Stopp/Lamelle', '1.007', 'KÜ'], [k + 'wert', w + 'Wert', '5.001', 'KÜ'], [k + 'szene', w + 'Szene', '17.001', 'KÜ']);
+        param.push([k + 'fkt', w + 'Funktion', 'wahl', TASTFKT, i === 1 ? 'dimmen' : i === 2 ? 'jalousie' : 'schalten'], [k + 'bed', w + 'Bedienung', 'wahl', [['wippe', 'Wippe (oben/unten)'], ['taste', 'Einzeltaste (eine Fläche)']], 'wippe'],
+          [k + 'wertP', w + 'Wert in %', 'zahl', [0, 100], 50], [k + 'szeneP', w + 'Szene Nummer', 'zahl', [1, 64], 1]);
+      }
+      return { name: name, art: 'Sensor', gruppe: 'Bedienen', farbe: BLAU, sym: 'taster', obj: obj, param: param,
+        start: function () { const r = []; for (let i = 0; i < n; i++) r.push(1); return { richtung: r }; },
+        // nur Objekte der eingestellten Funktion anzeigen (wie in der Inbetriebnahme-Software)
+        objSichtbar: function (g, key) { const m = /^k(\d+)_(.+)$/.exec(key); if (!m) return true; const f = g.param['k' + m[1] + '_fkt']; return (TASTOBJ[f] || []).indexOf(m[2]) >= 0; },
+        bedien: function (g, B) {
+          for (let i = 1; i <= n; i++) {
+            const c = geladenCfg(g), p = c ? c.p : g.param, f = p['k' + i + '_fkt'], bed = p['k' + i + '_bed'], nr = n > 1 ? String(i) : '';
+            const kurz = (TASTFKT.filter(function (x) { return x[0] === f; })[0] || ['', ''])[1].split(' (')[0];
+            if (bed === 'taste') B.halten((nr ? nr + ' ' : '') + '● ' + kurz, function (art) { taste(g, i, 'taste', art); });
+            else { B.halten((nr ? nr + ' ' : '') + '▲ ' + kurz, function (art) { taste(g, i, 'oben', art); }); B.halten((nr ? nr + ' ' : '') + '▼', function (art) { taste(g, i, 'unten', art); }); }
+          }
+          B.text('Kurz tippen schaltet bzw. stoppt, gedrückt halten dimmt bzw. fährt.');
+        } };
+    }
+    // Wippe/Taste betätigt: art = 'kurz' | 'lang' (Beginn des langen Drückens) | 'los' (nach langem Drücken losgelassen)
+    function taste(g, i, seite, art) {
+      if (!bereit(g)) return;
+      const c = geladenCfg(g), p = c.p, k = 'k' + i + '_', f = p[k + 'fkt'], z = zst(g);
+      const an = !!S.wert[g.id + '.' + k + 'schalten'];
+      if (f === 'schalten') { if (art === 'los') return; druck(g, k + 'schalten', seite === 'oben' ? 1 : seite === 'unten' ? 0 : (an ? 0 : 1)); return; }
+      if (f === 'dimmen') {
+        if (art === 'kurz') { druck(g, k + 'schalten', seite === 'oben' ? 1 : seite === 'unten' ? 0 : (an ? 0 : 1)); return; }
+        if (art === 'lang') {
+          let heller = seite === 'oben' ? true : seite === 'unten' ? false : !an || z.richtung[i - 1] < 0;
+          if (seite === 'taste') z.richtung[i - 1] = heller ? 1 : -1;
+          druck(g, k + 'dimmen', heller ? 0x09 : 0x01);   // Richtung + Stufe 1 (100 %): bis zum Loslassen dimmen
+          return;
+        }
+        druck(g, k + 'dimmen', 0x00); return;               // Stopp
+      }
+      if (f === 'jalousie') {
+        if (art === 'los') return;
+        if (art === 'kurz') { druck(g, k + 'stopp', 1); return; }
+        let ab = seite === 'unten' ? true : seite === 'oben' ? false : z.richtung[i - 1] > 0;
+        if (seite === 'taste') z.richtung[i - 1] = ab ? -1 : 1;
+        druck(g, k + 'aufab', ab ? 1 : 0); return;
+      }
+      if (art === 'los') return;
+      if (f === 'wert') druck(g, k + 'wert', p[k + 'wertP']);
+      if (f === 'szene') druck(g, k + 'szene', Math.round(p[k + 'szeneP']) - 1);
+    }
+    function binaerTyp(name, n) {
+      const obj = []; for (let i = 1; i <= n; i++) obj.push(['e' + i, 'Eingang ' + i, '1.001', 'KLÜ']);
+      return { name: name, art: 'Sensor', gruppe: 'Melden und Messen', farbe: BLAU, sym: 'kontakt', obj: obj, param: [],
+        bedien: function (g, B) { obj.forEach(function (o, i) { const an = !!S.wert[g.id + '.' + o[0]]; B.knopf((i + 1) + (an ? ' ●' : ' ○'), function () { druck(g, o[0], an ? 0 : 1); S.wert[g.id + '.' + o[0]] = an ? 0 : 1; AN.neu(); }, 'Kontakt ' + (i + 1)); }); } };
+    }
     // ---- Bauvorlagen für Aktoren mit mehreren Kanälen (Schlüssel wie bisher, damit alte Anlagen gültig bleiben) ----
     function kanalName(p, n) { return n > 1 ? 'Kanal ' + p.toUpperCase() + ': ' : ''; }
     function dimmTyp(name, ks) {
       const n = ks.length, k = function (p, x) { return p ? p + '_' + x : x; };
       const obj = []; ks.forEach(function (p) { const v = kanalName(p, n); obj.push([k(p, 'schalten'), v + 'Schalten', '1.001', 'KS'], [k(p, 'wert'), v + 'Helligkeitswert', '5.001', 'KS'], [k(p, 'status'), v + 'Status Ein/Aus', '1.001', 'KLÜ'], [k(p, 'statuswert'), v + 'Status Helligkeit', '5.001', 'KLÜ']); });
+      ks.forEach(function (p) { obj.push([k(p, 'dimmen'), kanalName(p, n) + 'Dimmen relativ', '3.007', 'KS']); });
       return { name: name, art: 'Aktor', gruppe: 'Schalten und Fahren', farbe: ORANGE, sym: 'modul', last: n, lastFest: 'leuchte', reihe: true, obj: obj,
-        param: [['ein', 'Einschalthelligkeit in %', 'zahl', [1, 100], 80]],
-        start: function () { return { k: ks.map(function () { return 0; }) }; },
+        param: [['ein', 'Einschalthelligkeit in %', 'zahl', [1, 100], 80], ['dimmzeit', 'Dimmzeit 0–100 % in s', 'zahl', [1, 60], 4]],
+        start: function () { return { k: ks.map(function () { return 0; }), d: ks.map(function () { return 0; }) }; },
+        takt: function (g, dt, c) {
+          const z = zst(g);
+          z.d.forEach(function (d, i) {
+            if (!d) return;
+            z.k[i] = Math.max(0, Math.min(100, z.k[i] + d * 100 / c.p.dimmzeit * dt));
+            S.wert[g.id + '.' + k(ks[i], 'wert')] = Math.round(z.k[i]);
+            if (z.k[i] <= 0 || z.k[i] >= 100) { z.d[i] = 0; dimmMelden(g, ks, i); }
+          });
+        },
         bedien: function (g, B) { B.text(ks.map(function (p, i) { return (n > 1 ? p.toUpperCase() + ' ' : 'Leuchte ') + zahl(zst(g).k[i], 0) + ' %'; }).join(' · ')); },
         wirkung: function (g, o, v, c) {
           ks.forEach(function (p, i) {
             const z = zst(g);
-            if (o === k(p, 'schalten')) z.k[i] = v ? (z.k[i] || c.p.ein) : 0;
-            else if (o === k(p, 'wert')) z.k[i] = Math.max(0, Math.min(100, v));
+            if (o === k(p, 'schalten')) { z.d[i] = 0; z.k[i] = v ? (z.k[i] || c.p.ein) : 0; }
+            else if (o === k(p, 'wert')) { z.d[i] = 0; z.k[i] = Math.max(0, Math.min(100, v)); }
+            else if (o === k(p, 'dimmen')) {
+              // DPT 3.007: Bit 3 Richtung (1 = heller), Bits 0–2 Schrittweite (0 = Stopp)
+              const stufe = v & 7;
+              if (!stufe) { if (z.d[i]) { z.d[i] = 0; dimmMelden(g, ks, i); } return; }
+              z.d[i] = v & 8 ? 1 : -1;
+              if (z.d[i] > 0 && z.k[i] < 1) z.k[i] = 1;   // aus dem Aus heller: Leuchte geht an
+              return;
+            }
             else return;
-            S.wert[g.id + '.' + k(p, 'wert')] = Math.round(z.k[i]); senden(g, k(p, 'status'), z.k[i] > 0 ? 1 : 0); senden(g, k(p, 'statuswert'), Math.round(z.k[i]));
+            dimmMelden(g, ks, i);
           });
         } };
+    }
+    function dimmMelden(g, ks, i) {
+      const k = function (p, x) { return p ? p + '_' + x : x; }, z = zst(g), p = ks[i];
+      S.wert[g.id + '.' + k(p, 'wert')] = Math.round(z.k[i]); senden(g, k(p, 'status'), z.k[i] > 0 ? 1 : 0); senden(g, k(p, 'statuswert'), Math.round(z.k[i]));
     }
     function schaltTyp(name, ks) {
       const l = ks.split(''), n = l.length, obj = [];
@@ -565,11 +690,11 @@
           });
         } };
     }
-    function heizTyp(name, ks) {
+    function heizTyp(name, ks, artFest) {
       const n = ks.length, k = function (p, x) { return p ? p + '_' + x : x; }, obj = [];
       ks.forEach(function (p) { const v = kanalName(p, n); obj.push([k(p, 'stell'), v + 'Stellgröße', '5.001', 'KS'], [k(p, 'status'), v + 'Status Ventil', '5.001', 'KLÜ']); });
       obj.splice(n > 1 ? obj.length : 1, 0, ['fenster', 'Fensterkontakt', '1.019', 'KS']);
-      return { name: name, art: 'Aktor', gruppe: 'Heizen und Lüften', farbe: ORANGE, sym: 'modul', last: n, lastFest: n > 1 ? 'fussboden' : 'heizkoerper', reihe: true, heiz: true, obj: obj,
+      return { name: name, art: 'Aktor', gruppe: 'Heizen und Lüften', farbe: ORANGE, sym: 'modul', last: n, lastFest: artFest || (n > 1 ? 'fussboden' : 'heizkoerper'), reihe: true, heiz: true, obj: obj,
         param: [['frost', 'Ventil bei offenem Fenster in %', 'zahl', [0, 30], 0]],
         start: function () { return { v: ks.map(function () { return 0; }) }; },
         bedien: function (g, B) { B.text(ks.map(function (p, i) { return (n > 1 ? p.toUpperCase() + ' ' : 'Ventil ') + zahl(zst(g).v[i], 0) + ' %'; }).join(' · ')); },
@@ -586,7 +711,7 @@
     // Leistungsaufnahme in W für den Energiezähler (vereinfacht)
     const LAST_W = { leuchte: 40, steckdose: 230, luefter: 35, signal: 15, pumpe: 60, gong: 5, tueroeffner: 8, boiler: 2000, wallbox: 11000, jalousie: 120, rollladen: 120, markise: 150, heizkoerper: 2, fussboden: 2, kwl: 60 };
     const LAST_START = { schalt: 'steckdose', schalt4: 'leuchte', schalt8: 'leuchte' };
-    const ZEICHEN = { taster: '▤', taster1: '▭', taster2: '▥', taster4: '▦', taster8: '▩', dimmtaster: '◐', szenentaster: '❖', raumbedien: '▣', touchpanel: '▢', schluessel: '⚿', klingel: '♪',
+    const ZEICHEN = { tsu1: '▭', tsu2: '▥', tsu4: '▦', tsu6: '▦', tsu8: '▩', bewegunginnen: '◎', konstantlicht: '◉', binaer8: '⋮⋮', dimm2: '◑2', dimm6: '◑6', dali: 'DALI', schalt2: '2×', schalt12: '12×', schalt16: '16×', jal2: '≡2', jal8: '≡8', heiz2: '⫼2', taster: '▤', taster1: '▭', taster2: '▥', taster4: '▦', taster8: '▩', dimmtaster: '◐', szenentaster: '❖', raumbedien: '▣', touchpanel: '▢', schluessel: '⚿', klingel: '♪',
       praesenz: '◉', bewegung: '◎', helligkeit: '☀', daemmerung: '◑', rtr: '°C', binaer: '◫', binaer4: '⋮⋮', tuer: '◧', wetter: '☼', regen: '☂', aussentemp: '°', feuchte: '%', co2: 'CO₂', rauch: '◌', wasser: '≈', glasbruch: '✕', zaehler: 'kWh',
       uhr: '◷', logik: '&', szenenbaustein: 'SZ', zeitglied: 't', schwelle: '≥', alarmzentrale: '!', anzeige: '▣',
       dimm: '◑', dimm4: '◑4', schalt: '1×', schalt4: '4×', schalt8: '8×', jal: '≡', jal4: '≡4', rollladen: '▤', markise: '◠', heiz: '⫼', heiz6: '⫼6', kwl: '❋' };
@@ -623,7 +748,7 @@
       { id: 'raum3', name: 'Unterverteilung', art: 'verteiler', x: 700, y: 140, w: 350, h: 220 }];
     const LASTEN_PLAN = [{ id: 'L1', g: 'd1', k: 0, x: 280, y: 200 }, { id: 'L2', g: 's1', k: 0, x: 480, y: 340 }, { id: 'L3', g: 'j1', k: 0, x: 110, y: 330 }, { id: 'L4', g: 'h1', k: 0, x: 250, y: 360 }];
     function geraetNeu(z, mitVerknuepfung) {
-      const t = TYPEN[z[1]], l = LAGE[z[0]] || [0, 0, ''], g = { id: z[0], typ: z[1], name: z[2], paSoll: z[3], pa: null, param: {}, obj: {}, flags: {}, geladen: null, x: l[0], y: l[1], raum: l[2], last: [] };
+      const t = TYPEN[z[1]], l = LAGE[z[0]] || [0, 0, ''], g = { id: z[0], typ: z[1], name: z[2], paSoll: z[3], pa: null, param: {}, obj: {}, flags: {}, geladen: null, x: l[0], y: l[1], raum: l[2], last: [], sn: snNeu(z[0]) };
       t.param.forEach(function (p) { g.param[p[0]] = p[4]; });
       t.obj.forEach(function (o) { g.obj[o[0]] = mitVerknuepfung ? (z[4][o[0]] || []).slice() : []; g.flags[o[0]] = o[3]; });
       return g;
@@ -708,7 +833,11 @@
           flags[o[0]] = FLAGS.filter(function (x) { return f.indexOf(x) >= 0; }).join('');
         });
         g.obj = obj; g.flags = flags;
+        if (typeof g.geladen === 'string') { try { const c0 = JSON.parse(g.geladen); if (c0 && c0.p && c0.o && c0.f) {
+          t.param.forEach(function (q) { if (!(q[0] in c0.p)) c0.p[q[0]] = q[4]; }); t.obj.forEach(function (o) { if (!(o[0] in c0.o)) { c0.o[o[0]] = []; c0.f[o[0]] = o[3]; } });
+          g.geladen = JSON.stringify(c0); } } catch (e) { /* bleibt */ } }
         g.geladen = typeof g.geladen === 'string' && g.geladen.length < 4000 ? g.geladen : null;
+        g.sn = typeof g.sn === 'string' && /^[0-9A-F]{4}:[0-9A-F]{8}$/.test(g.sn) ? g.sn : snNeu(g.id);
         const l0 = LAGE[g.id];
         g.x = isFinite(+g.x) ? Math.max(-5000, Math.min(5000, Math.round(+g.x))) : l0 ? l0[0] : 0;
         g.y = isFinite(+g.y) ? Math.max(-5000, Math.min(5000, Math.round(+g.y))) : l0 ? l0[1] : 0;
@@ -717,7 +846,7 @@
         g.last = (Array.isArray(g.last) ? g.last : []).slice(0, 4).map(function (x) { return lasten.indexOf(x) >= 0 ? x : ''; });
         p.szenario = AUFGABEN[p.szenario] ? p.szenario : 'fertig';
         return true;
-      }) && raeumePruefen(p, gids) && (function () { p.gaStil = ['3', '2', 'frei'].indexOf(p.gaStil) >= 0 ? p.gaStil : '3'; return true; })();
+      }) && raeumePruefen(p, gids) && (function () { p.gaStil = ['3', '2', 'frei'].indexOf(p.gaStil) >= 0 ? p.gaStil : '3'; p.schnitt = ['ip', 'usb', 'router'].indexOf(p.schnitt) >= 0 ? p.schnitt : 'ip'; return true; })();
     }
     // Räume und Verbraucher; ältere Stände ohne Plan bekommen die Standardaufteilung
     function raeumePruefen(p, gids) {
@@ -825,6 +954,7 @@
       const apci = dienst === 'Lesen' ? 0x00 : dienst === 'Antwort' ? 0x40 : 0x80;
       if (dienst === 'Lesen') return [0x00, apci];
       const b = groesse(dpt);
+      if (dpt === '3.007') return [0x00, apci | (Math.round(v) & 0x0F)];
       if (b <= 6) return [0x00, apci | ((v ? 1 : 0) & 0x3F)];
       if (dpt === '17.001') return [0x00, apci, Math.max(0, Math.min(63, Math.round(v)))];
       if (b === 32) {   // 4 Byte: 14.xxx IEEE-754-Gleitkomma, 13.xxx vorzeichenbehaftete Ganzzahl
@@ -1085,7 +1215,7 @@
         ax.globalAlpha = 0.35; ax.lineWidth = 1;
         P.geraete.forEach(function (g) { ax.beginPath(); ax.moveTo(g.x + KB / 2, g.y + KH); ax.lineTo(g.x + KB / 2, stamm); ax.stroke(); });
         ax.globalAlpha = 1; ax.setLineDash([]);
-        TX(S.bus ? 'Busleitung KNX TP · Linie 1.1 · 29 V · Spannungsversorgung 640 mA · IP-Schnittstelle ' + SCHNITTSTELLE : 'Busleitung ohne Spannung', b[0] + 8, stamm + 10, 'left', 10, true, S.bus ? GRUEN : GRAU);
+        TX(S.bus ? 'Busleitung KNX TP · Linie 1.1 · 29 V · Spannungsversorgung 640 mA · ' + schnittName() + ' ' + schnitt() : 'Busleitung ohne Spannung', b[0] + 8, stamm + 10, 'left', 10, true, S.bus ? GRUEN : GRAU);
         // Räume
         P.raeume.forEach(function (rm) {
           const r = raumZ(rm.id), lux = raumLux(rm.id), hell = Math.min(1, lux / 700), gew = raumGew === rm.id;
@@ -1202,7 +1332,7 @@
 
       // ---- Anlegen ----
       function neueId(typ) {
-        const p = ({ taster: 't', taster1: 't', taster2: 't', taster4: 't', taster8: 't', dimmtaster: 't', szenentaster: 'st', raumbedien: 'rb', touchpanel: 'tp', schluessel: 'ks', klingel: 'kl',
+        const p = ({ tsu1: 't', tsu2: 't', tsu4: 't', tsu6: 't', tsu8: 't', bewegunginnen: 'bm', konstantlicht: 'p', binaer8: 'be', dimm2: 'dm', dimm6: 'dm', dali: 'dg', schalt2: 'sa', schalt12: 'sb', schalt16: 'sb', jal2: 'ja', jal8: 'ja', heiz2: 'hz', taster: 't', taster1: 't', taster2: 't', taster4: 't', taster8: 't', dimmtaster: 't', szenentaster: 'st', raumbedien: 'rb', touchpanel: 'tp', schluessel: 'ks', klingel: 'kl',
           praesenz: 'p', bewegung: 'bm', helligkeit: 'hs', daemmerung: 'ds', rtr: 'r', binaer: 'b', binaer4: 'be', tuer: 'tk', wetter: 'w', regen: 'rs', aussentemp: 'at', feuchte: 'f', co2: 'q', rauch: 'rm', wasser: 'wm', glasbruch: 'gb', zaehler: 'ez',
           uhr: 'u', logik: 'lg', szenenbaustein: 'sz', zeitglied: 'zg', schwelle: 'sw', alarmzentrale: 'al', anzeige: 'a',
           dimm: 'd', dimm4: 'dm', schalt: 's', schalt4: 'sa', schalt8: 'sb', jal: 'j', jal4: 'ja', rollladen: 'rl', markise: 'mk', heiz: 'h', heiz6: 'hz', kwl: 'kw' })[typ] || 'x';
@@ -1365,7 +1495,22 @@
             r.addEventListener('change', function () { fn(+r.value); });
             l.append(knoten('span', '', name), r, z); ziel.append(l);
           },
-          text: function (t) { ziel.append(knoten('p', 'wert-zeile', t)); }
+          text: function (t) { ziel.append(knoten('p', 'wert-zeile', t)); },
+          // Taste mit kurzem und langem Drücken: fn('kurz') | fn('lang') beim Erreichen von 0,4 s | fn('los') nach langem Drücken
+          halten: function (t, fn) {
+            const b = knoten('button', 'knopf halten', t); b.type = 'button';
+            let uhr = 0, lang = false, unten = false;
+            const start = function () { if (unten) return; unten = true; lang = false; b.classList.add('gedrueckt'); uhr = setTimeout(function () { lang = true; fn('lang'); }, 400); };
+            const ende = function (abbruch) { if (!unten) return; unten = false; clearTimeout(uhr); b.classList.remove('gedrueckt'); if (lang) fn('los'); else if (!abbruch) fn('kurz'); };
+            b.addEventListener('pointerdown', function (ev) { if (ev.button) return; ev.preventDefault(); try { b.setPointerCapture(ev.pointerId); } catch (e) { /* egal */ } start(); });
+            b.addEventListener('pointerup', function () { ende(false); });
+            b.addEventListener('pointercancel', function () { ende(true); });
+            b.addEventListener('lostpointercapture', function () { ende(false); });
+            b.addEventListener('keydown', function (ev) { if ((ev.key === ' ' || ev.key === 'Enter') && !ev.repeat) { ev.preventDefault(); start(); } });
+            b.addEventListener('keyup', function (ev) { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); ende(false); } });
+            b.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+            ziel.append(b); return b;
+          }
         };
       }
       function feld(z, name, wert, max, fn) {
@@ -1385,7 +1530,7 @@
         if (l.length === 1) {
           const g = l[0], t = TYPEN[g.typ], z1 = zustandVon(g);
           z.append(knoten('h3', '', g.name), knoten('p', 'hilfe', t.name + ' · ' + t.art + ' · ' + (g.raum ? raumVon(g.raum).name : 'außerhalb der Räume') + ' · ' + (g.pa || '15.15.255')));
-          z.append(knoten('span', 'zustand-chip ' + z1[1], z1[0]));
+          z.append(knoten('span', 'zustand-chip ' + z1[1], z1[0]), knoten('p', 'hilfe', 'Seriennummer (Typenschild): ' + g.sn));
           const bed = knoten('div', 'bedienung');
           if (t.bedien) t.bedien(g, bedienHelfer(bed));
           if (bed.childNodes.length) { z.append(knoten('h4', '', 'Bedienen')); z.append(bed); }
@@ -1581,8 +1726,9 @@
       tab.innerHTML = '<thead><tr><th>Nr.</th><th>Objekt</th><th>DPT</th><th>Flags</th><th>Gruppenadressen</th></tr></thead>';
       const tb = knoten('tbody');
       t.obj.forEach(function (o, i) {
+        if (t.objSichtbar && !t.objSichtbar(g, o[0])) return;
         const tr = knoten('tr');
-        tr.append(knoten('td', '', String(i)), knoten('td', '', o[1]), knoten('td', '', o[2] + ' ' + DPT[o[2]].name + ' (' + (DPT[o[2]].bit === 1 ? '1 Bit' : DPT[o[2]].bit / 8 + ' Byte') + ')'));
+        tr.append(knoten('td', '', String(i)), knoten('td', '', o[1]), knoten('td', '', o[2] + ' ' + DPT[o[2]].name + ' (' + (DPT[o[2]].bit < 8 ? DPT[o[2]].bit + ' Bit' : DPT[o[2]].bit / 8 + ' Byte') + ')'));
         const tf = knoten('td', 'flags');
         FLAGS.forEach(function (f) {
           const l = knoten('label'), c = knoten('input'); c.type = 'checkbox'; c.checked = g.flags[o[0]].indexOf(f) >= 0; c.setAttribute('data-nicht-merken', '');
@@ -1619,43 +1765,138 @@
     }
 
     // ---------- Inbetriebnahme: Programmieren ----------
+    // Programmierwege wie in der Inbetriebnahme-Software
+    const WEGE = [
+      ['voll', 'Applikation vollständig laden'], ['pa_voll', 'Adresse und Applikation (Programmiertaste)'], ['pa_taste', 'Adresse über Programmiertaste'], ['pa_sn', 'Adresse über Seriennummer'],
+      ['param', 'Nur Parameter laden'], ['ga', 'Nur Gruppenadressen und Flags laden'], ['info', 'Geräteinfo lesen'], ['reset', 'Gerät neu starten'], ['entladen', 'Gerät entladen'], ['werk', 'Auf Werksadresse zurücksetzen']];
     function progListe() {
-      const t = $('progListe'); t.innerHTML = '<thead><tr><th>Gerät</th><th>Projekt</th><th>im Gerät</th><th>Zustand</th><th></th></tr></thead>';
+      const t = $('progListe'); t.innerHTML = '<thead><tr><th>Gerät</th><th>Projekt</th><th>im Gerät</th><th>Seriennummer</th><th>Zustand</th><th>Programmieren</th></tr></thead>';
       const tb = knoten('tbody');
       P.geraete.forEach(function (g) {
         const tr = knoten('tr'), z1 = zustandVon(g);
         const ad = knoten('input'); ad.value = g.paSoll; ad.setAttribute('aria-label', 'Physikalische Adresse im Projekt für ' + g.name); ad.size = 7; ad.setAttribute('data-nicht-merken', '');
-        ad.addEventListener('change', function () { const v = ad.value.trim(); if (paOk(v) && !/\.0$/.test(v)) { g.paSoll = v; aenderung(); } else { ad.value = g.paSoll; progMeldung('Adresse als Bereich.Linie.Teilnehmer, Teilnehmer 1 bis 255 (x.y.0 ist für Koppler).', true); } });
+        ad.addEventListener('change', function () { const v = ad.value.trim(); if (paOk(v) && !/\.0$/.test(v)) { g.paSoll = v; aenderung(); } else { ad.value = g.paSoll; progMeldung('Adresse als Bereich.Linie.Teilnehmer, Teilnehmer 1 bis 255 (x.y.0 ist für Koppler reserviert).', true); } });
         const tdA = knoten('td'); tdA.append(ad);
-        tr.append(knoten('td', '', g.name + (S.prog[g.id] ? ' ●' : '')), tdA, knoten('td', '', g.pa || '15.15.255'));
-        tr.append(knoten('td', z1[1] === 'gut' ? '' : '', z1[0]));
-        const td = knoten('td'), b = knoten('button', 'knopf', 'Applikation laden'); b.type = 'button';
-        b.addEventListener('click', function () { appLaden(g); });
-        td.append(b); tr.append(td); tb.append(tr);
+        tr.append(knoten('td', '', g.name + (S.prog[g.id] ? ' ●' : '')), tdA, knoten('td', '', g.pa || '15.15.255'), knoten('td', 'sn', g.sn));
+        tr.append(knoten('td', '', z1[0]));
+        const td = knoten('td', 'prog-weg'), sel = knoten('select'); sel.setAttribute('aria-label', 'Programmierweg für ' + g.name); sel.setAttribute('data-nicht-merken', '');
+        WEGE.forEach(function (w) { const o = knoten('option', '', w[1]); o.value = w[0]; sel.append(o); });
+        if (!g.pa) sel.value = S.prog[g.id] ? 'pa_voll' : 'pa_sn'; else if (g.geladen && g.geladen !== cfg(g)) sel.value = 'voll';
+        const b = knoten('button', 'knopf', 'Ausführen'); b.type = 'button';
+        b.addEventListener('click', function () { programmieren(g, sel.value); });
+        td.append(sel, b); tr.append(td); tb.append(tr);
       });
       t.append(tb);
+      $('schnitt').value = P.schnitt || 'ip';
+    }
+    function programmieren(g, weg) {
+      if (!S.bus) return progMeldung('Keine Busspannung – Spannungsversorgung einschalten.', true);
+      if (weg === 'voll') return appLaden(g);
+      if (weg === 'pa_taste') return paUeberTaste(g);
+      if (weg === 'pa_voll') { if (paUeberTaste(g)) appLaden(g, true) && progMeldung(g.name + ': Adresse ' + g.pa + ' und Applikation in einem Durchgang geladen.'); return; }
+      if (weg === 'pa_sn') return paUeberSn(g);
+      if (weg === 'param' || weg === 'ga') return teilweise(g, weg);
+      if (!erreichbar(g)) return;
+      if (weg === 'info') {
+        systemTelegramm(g.pa, 'Gerätebeschreibung lesen', [0x03, 0x00]);
+        warteschlange.push({ system: [0xB0, paZahl(g.pa) >> 8, paZahl(g.pa) & 255, paZahl(schnitt()) >> 8, paZahl(schnitt()) & 255, 0x63, 0x03, 0x40, 0x07, 0xB0], quelle: g.pa, zielText: schnitt(), dienst: 'Gerätebeschreibung Antwort', wertText: 'Maske 07B0' });
+        const c = geladenCfg(g);
+        progMeldung(g.name + ' (' + g.pa + '): Maskenversion 07B0 (KNX TP), Seriennummer ' + g.sn + ', Programmiermodus ' + (S.prog[g.id] ? 'an' : 'aus') + ', Applikation ' + (c ? (g.geladen === cfg(g) ? 'geladen und aktuell' : 'geladen, aber älter als das Projekt') : 'nicht geladen') + '.');
+        return;
+      }
+      if (weg === 'reset') { systemTelegramm(g.pa, 'Neustart', [0x43, 0x80]); delete S.d[g.id]; zst(g); progMeldung(g.name + ' startet neu: gespeicherte Applikation bleibt, Zustände (Kanäle, Werte) beginnen von vorn.'); aenderung(); return; }
+      if (weg === 'entladen') { systemTelegramm(g.pa, 'Gerät entladen', [0x03, 0xD7, 0x05, 0x05, 0x10, 0x01, 0x04]); g.geladen = null; progMeldung(g.name + ' ist entladen: Die Adresse bleibt, das Gerät arbeitet erst nach „Applikation vollständig laden“ wieder.'); aenderung(); return; }
+      if (weg === 'werk') {
+        if (!S.prog[g.id]) return progMeldung('Zum Zurücksetzen auf 15.15.255 erst an ' + g.name + ' die Programmiertaste drücken.', true);
+        systemTelegramm(g.pa, 'Werkseinstellung', [0x03, 0xD7, 0x05, 0x05, 0x10, 0x01, 0x04]); g.pa = null; g.geladen = null; S.prog[g.id] = false;
+        progMeldung(g.name + ' ist auf Werkseinstellung: Adresse 15.15.255, keine Applikation.'); aenderung();
+      }
+    }
+    // Gerät unter seiner Adresse erreichbar? (Adresse im Gerät muss die aus dem Projekt sein und eindeutig)
+    function erreichbar(g) {
+      if (!g.pa || g.pa !== g.paSoll) { progMeldung(g.name + ': Unter ' + g.paSoll + ' antwortet kein Gerät. Erst die physikalische Adresse programmieren.', true); return false; }
+      const doppelt = P.geraete.filter(function (x) { return x !== g && x.pa === g.pa; });
+      if (doppelt.length) { progMeldung('Unter ' + g.pa + ' antworten mehrere Geräte (' + [g].concat(doppelt).map(function (x) { return x.name; }).join(', ') + '). Erst die doppelte Adresse beheben, z. B. per „Linie scannen“ finden.', true); return false; }
+      return true;
+    }
+    // Adresse über Programmiertaste: das Gerät im Programmiermodus bekommt die Adresse dieser Projektzeile
+    function paUeberTaste(g) {
+      if (!S.bus) { progMeldung('Keine Busspannung.', true); return false; }
+      const im = P.geraete.filter(function (x) { return S.prog[x.id]; });
+      if (!im.length) { progMeldung('Warte auf Programmiertaste: An „' + g.name + '“ die Programmiertaste drücken (rote LED), dann erneut ausführen.', true); return false; }
+      if (im.length > 1) { progMeldung('Mehrere Geräte im Programmiermodus (' + im.map(function (x) { return x.name; }).join(', ') + '). Es darf nur eines sein.', true); return false; }
+      const ziel = im[0], belegt = P.geraete.filter(function (x) { return x !== ziel && x.pa === g.paSoll; })[0];
+      if (belegt) { progMeldung('Die Adresse ' + g.paSoll + ' ist schon an „' + belegt.name + '“ vergeben. Jede physikalische Adresse darf nur einmal vorkommen.', true); return false; }
+      const z = paZahl(g.paSoll);
+      warteschlange.push({ system: [0xB0, paZahl(schnitt()) >> 8, paZahl(schnitt()) & 255, 0, 0, 0xE3, 0x00, 0xC0, z >> 8, z & 255], quelle: schnitt(), zielText: 'Rundruf', dienst: 'Adresse schreiben', wertText: g.paSoll });
+      ziel.pa = g.paSoll; S.prog[ziel.id] = false;
+      if (ziel !== g) { progMeldung('Achtung: Im Programmiermodus war „' + ziel.name + '“, nicht „' + g.name + '“. Es hat jetzt die Adresse ' + ziel.pa + ' – wie auf der Baustelle ein typischer Fehler.', true); aenderung(); return false; }
+      progMeldung(g.name + ' hat jetzt die Adresse ' + g.pa + '. Die LED ist aus.'); aenderung(); return true;
+    }
+    // Adresse über Seriennummer: ohne Programmiertaste, das Gerät wird über die Nummer vom Typenschild angesprochen
+    function paUeberSn(g) {
+      const belegt = P.geraete.filter(function (x) { return x !== g && x.pa === g.paSoll; })[0];
+      if (belegt) return progMeldung('Die Adresse ' + g.paSoll + ' ist schon an „' + belegt.name + '“ vergeben.', true);
+      const z = paZahl(g.paSoll), sn = g.sn.replace(':', '').match(/../g).map(function (h) { return parseInt(h, 16); });
+      warteschlange.push({ system: [0xB0, paZahl(schnitt()) >> 8, paZahl(schnitt()) & 255, 0, 0, 0xED, 0x03, 0xDE].concat(sn, [z >> 8, z & 255, 0, 0, 0, 0]), quelle: schnitt(), zielText: 'Rundruf', dienst: 'Adresse über Seriennummer', wertText: g.sn + ' → ' + g.paSoll });
+      g.pa = g.paSoll; S.prog[g.id] = false;
+      progMeldung(g.name + ' (Seriennummer ' + g.sn + ') hat jetzt die Adresse ' + g.pa + ' – ohne Programmiertaste.'); aenderung();
+    }
+    // Teilweise laden: nur Parameter oder nur Gruppenadressen und Flags; setzt eine geladene Applikation voraus
+    function teilweise(g, weg) {
+      if (!erreichbar(g)) return;
+      const c = geladenCfg(g);
+      if (!c) return progMeldung(g.name + ': Im Gerät ist noch keine Applikation. Teilweise laden geht erst danach – zuerst „Applikation vollständig laden“.', true);
+      systemTelegramm(g.pa, 'Verbindung aufbauen', [0x80]);
+      systemTelegramm(g.pa, 'Speicher schreiben', [0x42, 0x80, weg === 'param' ? 0x40 : 0x10, 0x00, 0x05]);
+      systemTelegramm(g.pa, 'Neustart', [0x43, 0x80]);
+      if (weg === 'param') c.p = JSON.parse(JSON.stringify(g.param)); else { c.o = JSON.parse(JSON.stringify(g.obj)); c.f = JSON.parse(JSON.stringify(g.flags)); }
+      g.geladen = JSON.stringify({ p: c.p, o: c.o, f: c.f });
+      progMeldung(g.name + ': ' + (weg === 'param' ? 'Parameter' : 'Gruppenadressen und Flags') + ' geladen' + (g.geladen === cfg(g) ? ' – das Gerät ist aktuell.' : '. Der andere Teil ist noch nicht aktuell.'));
+      aenderung();
     }
     function progMeldung(t, schlecht) { $('progMeldung').textContent = t; $('progMeldung').className = 'meldung-sim ' + (schlecht ? 'schlecht' : 'gut'); }
     function systemTelegramm(ziel, text, bytes) {
-      const z = paZahl(ziel), q = paZahl(SCHNITTSTELLE);
-      warteschlange.push({ system: [0xB0, q >> 8, q & 255, z >> 8, z & 255, 0x60 | (bytes.length - 1)].concat(bytes), quelle: SCHNITTSTELLE, zielText: ziel, dienst: text, wertText: '' });
+      const z = paZahl(ziel), q = paZahl(schnitt());
+      warteschlange.push({ system: [0xB0, q >> 8, q & 255, z >> 8, z & 255, 0x60 | (bytes.length - 1)].concat(bytes), quelle: schnitt(), zielText: ziel, dienst: text, wertText: '' });
     }
     $('paProg').addEventListener('click', function () {
       if (!S.bus) return progMeldung('Keine Busspannung – Spannungsversorgung einschalten.', true);
       const im = P.geraete.filter(function (g) { return S.prog[g.id]; });
       if (!im.length) return progMeldung('Kein Gerät im Programmiermodus. Erst am Gerät die Programmiertaste drücken (rote LED).', true);
       if (im.length > 1) return progMeldung('Mehrere Geräte im Programmiermodus (' + im.map(function (g) { return g.name; }).join(', ') + '). Es darf nur eines sein.', true);
-      const g = im[0], belegt = P.geraete.filter(function (x) { return x !== g && x.pa === g.paSoll; })[0];
-      if (belegt) return progMeldung('Die Adresse ' + g.paSoll + ' ist schon an „' + belegt.name + '“ vergeben. Jede physikalische Adresse darf nur einmal vorkommen.', true);
-      const z = paZahl(g.paSoll);
-      warteschlange.push({ system: [0xB0, paZahl(SCHNITTSTELLE) >> 8, paZahl(SCHNITTSTELLE) & 255, 0, 0, 0xE3, 0x00, 0xC0, z >> 8, z & 255], quelle: SCHNITTSTELLE, zielText: 'Rundruf', dienst: 'Adresse schreiben', wertText: g.paSoll });
-      g.pa = g.paSoll; S.prog[g.id] = false;
-      progMeldung(g.name + ' hat jetzt die Adresse ' + g.pa + '. Die LED ist aus. Als Nächstes die Applikation laden.');
-      aenderung();
+      if (paUeberTaste(im[0])) progMeldung(im[0].name + ' hat jetzt die Adresse ' + im[0].pa + '. Die LED ist aus. Als Nächstes die Applikation laden.');
+    });
+    $('schnitt').addEventListener('change', function () { P.schnitt = SCHNITTSTELLEN[this.value] ? this.value : 'ip'; aenderung(); progMeldung('Inbetriebnahme jetzt über ' + schnittName() + ' (' + schnitt() + ').'); });
+    // Linie scannen: jede Adresse der Linie fragen, wer antwortet – findet auch doppelte Adressen
+    $('scannen').addEventListener('click', function () {
+      if (!S.bus) return progMeldung('Keine Busspannung.', true);
+      const z = $('progErgebnis'); z.textContent = '';
+      const gefunden = {};
+      P.geraete.forEach(function (g) { if (g.pa) (gefunden[g.pa] = gefunden[g.pa] || []).push(g); });
+      const adr = Object.keys(gefunden).sort(function (a, b) { return paZahl(a) - paZahl(b); });
+      adr.slice(0, 12).forEach(function (a) { systemTelegramm(a, 'Gerätebeschreibung lesen', [0x03, 0x00]); });
+      const tab = knoten('table', 'tabelle'); tab.innerHTML = '<thead><tr><th>Adresse</th><th>Antwort</th><th>Im Projekt</th></tr></thead>';
+      const tb = knoten('tbody');
+      adr.forEach(function (a) {
+        const l = gefunden[a], tr = knoten('tr'), proj = P.geraete.filter(function (g) { return g.paSoll === a; }).map(function (g) { return g.name; }).join(', ') || '– nicht im Projekt –';
+        tr.append(knoten('td', '', a), knoten('td', l.length > 1 ? 'schlecht' : '', l.length > 1 ? l.length + ' Geräte antworten: ' + l.map(function (g) { return g.name; }).join(', ') : l[0].name), knoten('td', '', proj));
+        tb.append(tr);
+      });
+      tab.append(tb); z.append(tab);
+      const ohne = P.geraete.filter(function (g) { return !g.pa; }).length, dop = adr.filter(function (a) { return gefunden[a].length > 1; }).length;
+      progMeldung('Linie 1.1 gescannt: ' + adr.length + ' Adressen antworten' + (dop ? ', ' + dop + ' davon doppelt' : '') + (ohne ? '; ' + ohne + ' Geräte noch mit 15.15.255 (antworten nicht)' : '') + '.', dop > 0);
+    });
+    $('progSuchen').addEventListener('click', function () {
+      if (!S.bus) return progMeldung('Keine Busspannung.', true);
+      warteschlange.push({ system: [0xB0, paZahl(schnitt()) >> 8, paZahl(schnitt()) & 255, 0, 0, 0xE1, 0x01, 0x00], quelle: schnitt(), zielText: 'Rundruf', dienst: 'Adresse lesen', wertText: '' });
+      const im = P.geraete.filter(function (g) { return S.prog[g.id]; });
+      im.forEach(function (g) { const a = g.pa || '15.15.255'; warteschlange.push({ system: [0xB0, paZahl(a) >> 8, paZahl(a) & 255, 0, 0, 0xE1, 0x01, 0x40], quelle: a, zielText: 'Rundruf', dienst: 'Adresse Antwort', wertText: a }); });
+      progMeldung(im.length ? 'Im Programmiermodus: ' + im.map(function (g) { return g.name + ' (' + (g.pa || '15.15.255') + ')'; }).join(', ') + '.' : 'Kein Gerät im Programmiermodus.', im.length > 1);
     });
     function appLaden(g, still) {
       if (!S.bus) { progMeldung('Keine Busspannung.', true); return false; }
-      if (!g.pa || g.pa !== g.paSoll) { progMeldung(g.name + ': Unter ' + g.paSoll + ' antwortet kein Gerät. Erst die physikalische Adresse programmieren.', true); return false; }
+      if (!erreichbar(g)) return false;
       systemTelegramm(g.pa, 'Verbindung aufbauen', [0x80]);
       systemTelegramm(g.pa, 'Speicher schreiben', [0x42, 0x80, 0x10, 0x00, 0x05]);
       systemTelegramm(g.pa, 'Speicher schreiben', [0x42, 0x80, 0x10, 0x10, 0x07]);
@@ -1726,11 +1967,11 @@
       const d = g.dpt || (Math.abs(v) <= 1 && v === Math.round(v) ? '1.001' : '5.001');
       if (groesse(d) === 8) v = Math.max(0, Math.min(100, v));
       if (groesse(d) === 1) v = v ? 1 : 0;
-      warteschlange.push({ quelle: SCHNITTSTELLE, ga: g, dienst: 'Schreiben', dpt: d, wert: v });
+      warteschlange.push({ quelle: schnitt(), ga: g, dienst: 'Schreiben', dpt: d, wert: v });
     });
     $('gmLesen').addEventListener('click', function () {
       const g = gaVon($('gmGa').value); if (!g) return status('Erst eine Gruppenadresse anlegen.', true);
-      warteschlange.push({ quelle: SCHNITTSTELLE, ga: g, dienst: 'Lesen', dpt: g.dpt || '1.001', wert: 0 });
+      warteschlange.push({ quelle: schnitt(), ga: g, dienst: 'Lesen', dpt: g.dpt || '1.001', wert: 0 });
     });
     $('gmLeeren').addEventListener('click', function () { S.monitor = []; S.gewaehlt = -1; $('detail').innerHTML = ''; monitorNeu = true; });
 
@@ -1823,7 +2064,7 @@
         P.geraete.forEach(function (g) {
           if (f && g.id !== f) return;
           kopf.push({ g: g, y: y }); y += 30;
-          TYPEN[g.typ].obj.forEach(function (o, i) { ko.push({ g: g, o: o, nr: i, y: y + ZH / 2 }); y += ZH; });
+          TYPEN[g.typ].obj.forEach(function (o, i) { if (TYPEN[g.typ].objSichtbar && !TYPEN[g.typ].objSichtbar(g, o[0])) return; ko.push({ g: g, o: o, nr: i, y: y + ZH / 2 }); y += ZH; });
           y += 10;
         });
         let y2 = 14, hg = -1; const hk = [];
