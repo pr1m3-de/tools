@@ -1,0 +1,22 @@
+{
+  "nr": 1400,
+  "titel": "QR-Codes und Strichcodes verstehen",
+  "gruppe": "Grundlagen",
+  "bereich": "IT und Netzwerk",
+  "themen": ["QR-Code", "Strichcode", "Barcode", "EAN-13", "EAN-8", "GTIN", "Code 128", "Prüfziffer", "Reed-Solomon", "Fehlerkorrektur", "Galoisfeld", "Maske", "Suchmuster", "DataMatrix", "PDF417", "2D-Code"],
+  "text": "QR-Code, EAN-13 und Code 128 Schritt für Schritt erzeugen und verstehen: Suchmuster, Versionen, Fehlerkorrektur mit Reed-Solomon, Masken, Prüfziffer und Strichmuster – mit echtem, scannbarem Ergebnis.",
+  "tex": "P = (10 - \\sum g_i z_i \\bmod 10) \\bmod 10",
+  "projektmappe": {"nr": 1400, "name": "QR-Codes und Strichcodes", "farbe": "#E4572E"},
+  "fragen": [
+    ["Wozu dienen die drei großen Quadrate in den Ecken eines QR-Codes?", "Der Leser erkennt daran Lage, Größe und Drehung des Codes", ["Sie enthalten die Webadresse", "Sie sind nur Verzierung", "Sie speichern die Prüfziffer"], "Die Suchmuster haben in jeder Richtung das Verhältnis 1 : 1 : 3 : 1 : 1 und sind so schnell zu finden."],
+    ["Wie viele Module hat ein QR-Code der Version 3 je Seite?", "29", ["21", "25", "33"], "n = 4 · v + 17 = 4 · 3 + 17 = 29."],
+    ["Welche Fehlerkorrekturstufe stellt beim QR-Code am meisten wieder her?", "H (etwa 30 %)", ["L (etwa 7 %)", "M (etwa 15 %)", "Q (etwa 25 %)"], "H opfert am meisten Platz für Prüfbytes und hält am meisten Schaden aus."],
+    ["Mit welchem Verfahren berechnet ein QR-Code seine Prüfbytes?", "Reed-Solomon im Galoisfeld GF(256)", ["CRC-32", "SHA-256", "Paritätsbit je Zeile"], "Reed-Solomon korrigiert bis zur Hälfte der Prüfbytes je Block."],
+    ["Warum wird der Datenbereich eines QR-Codes maskiert?", "damit keine großen einfarbigen Flächen oder suchmusterähnlichen Folgen entstehen", ["um die Daten zu verschlüsseln", "um Platz zu sparen", "damit der Code farbig wird"], "Von acht Masken wird die mit den wenigsten Strafpunkten gewählt."],
+    ["Wie lautet die Prüfziffer zu 400638133393?", "1", ["3", "7", "0"], "Gewichtete Summe 89, zum nächsten Zehner fehlen 1."],
+    ["Wie wird die erste Ziffer eines EAN-13 gespeichert?", "über das Muster der Zeichensätze L und G in der linken Hälfte", ["als eigenes Strichpaar ganz links", "gar nicht", "in der Prüfziffer"], "Die erste Ziffer legt fest, welche der sechs linken Ziffern mit L und welche mit G kodiert werden."],
+    ["Aus wie vielen Modulen besteht ein Symbol im Code 128?", "11 (3 Striche und 3 Lücken)", ["7", "9", "13"], "Nur das Stoppzeichen hat 13 Module."],
+    ["Was bedeutet die Vorwahl 978 bei einem EAN-13?", "Es ist ein Buch (ISBN)", ["Herstellung in Deutschland", "Gutschein", "Zeitschrift"], "978 und 979 sind für Bücher reserviert, 977 für Zeitschriften."],
+    ["Was braucht jeder Code rundherum, damit er sicher gelesen wird?", "eine freie Ruhezone", ["einen schwarzen Rahmen", "ein Logo", "eine Farbe"], "QR-Code: 4 Module, EAN-13: 11 Module links und 7 rechts."]
+  ]
+}
