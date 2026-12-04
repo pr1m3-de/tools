@@ -172,6 +172,67 @@
     .stellen .stelle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .95rem; }
     .stellen small { grid-column: 2; color: var(--leise); font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     @media (max-width: 700px) { .stellen .art { min-width: 0; } .stellen { padding: 12px; } }
+
+    /* ---------- Gestaltung wie pr1m3.de: Marken, Abschnitte, Kacheln mit Lichtrand ---------- */
+    .marke-label { font: 500 .76rem/1 var(--zahl); letter-spacing: .08em; text-transform: uppercase; color: var(--leise); display: inline-flex; align-items: center; gap: 10px; }
+    .marke-label::before { content: ''; width: 18px; height: 1px; background: var(--linie-stark); }
+    .start-held { position: relative; padding: 56px 0 24px; }
+    .start-held::before { content: ''; position: absolute; inset: 0 -40px; pointer-events: none; z-index: -1; opacity: .5;
+      background: linear-gradient(var(--linie) 1px, transparent 1px) 0 0 / 100% 72px, linear-gradient(90deg, var(--linie) 1px, transparent 1px) 0 0 / 72px 100%;
+      -webkit-mask-image: radial-gradient(70% 70% at 25% 35%, #000, transparent); mask-image: radial-gradient(70% 70% at 25% 35%, #000, transparent); }
+    .start-held h1 { font-size: clamp(2.3rem, 5.2vw, 4.2rem); line-height: .98; letter-spacing: -.045em; max-width: 14ch; margin: 20px 0 0; }
+    .start-held h1::before { content: none !important; }
+    .leise-titel { color: var(--gedimmt); }
+    .start-held .einstieg-text > p:not(.kennzahlen) { font-size: 1.08rem; max-width: 52ch; }
+    .schnell a:hover::after { border-color: var(--akzent); }
+    .schnell a::before { color: var(--akzent); }
+    .werkzeug input:focus { border-color: var(--akzent); outline: none; box-shadow: 0 0 0 3px var(--akzent-flaeche); }
+    .ansicht button[aria-pressed="true"], .reiter button[aria-pressed="true"], .ebene1 button[aria-pressed="true"] { background: var(--akzent) !important; color: var(--akzent-text) !important; border-color: var(--akzent); }
+    .reiter button[aria-pressed="true"] i { background: var(--akzent-text); }
+    .katalog-auswahl .start-held { display: none; }
+    .katalog-auswahl .werkzeug { margin-top: 8px; }
+    .pfad { font: .8rem/1.4 var(--zahl); }
+    .pfad button { text-decoration: none; }
+    .pfad button:first-child { color: var(--akzent); }
+    .pfad .trenner { color: var(--gedimmt); opacity: 1; margin: 0 2px; }
+    .sektion-kopf { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 10px 32px; align-items: end; margin: 64px 0 22px; }
+    .sektion-kopf h2 { margin: 14px 0 0; font-size: clamp(1.7rem, 3.2vw, 2.5rem); letter-spacing: -.04em; line-height: 1.02; }
+    .sektion-kopf p { margin: 0; color: var(--leise); max-width: 52ch; }
+    @media (max-width: 760px) { .sektion-kopf { grid-template-columns: 1fr; margin-top: 48px; } }
+    .feld-b { margin: 30px 0 0; }
+    .feld-titel { border-left: 0; padding-left: 0; }
+    .feld-titel h2 { font-size: 1.25rem; display: inline-flex; align-items: center; gap: 10px; }
+    .feld-titel h2::before { content: ''; width: 8px; height: 8px; border-radius: 2px; transform: rotate(45deg); background: var(--farbe); opacity: .85; }
+    .kachel-b { border-radius: var(--rund-gross); padding: 18px 20px; background: var(--flaeche); transition: transform .5s var(--weich), border-color .3s; }
+    .kachel-b:hover { border-color: color-mix(in srgb, var(--akzent) 45%, var(--linie)); box-shadow: var(--schatten-hoch); transform: translateY(-3px); }
+    .kachel-b h3 { font-size: 1.1rem; letter-spacing: -.02em; }
+    .unter-b button { background: var(--flaeche2); border-color: var(--linie); }
+    .unter-b button:hover { border-color: var(--akzent); }
+    .karte { border-top: 1px solid var(--linie); }
+    .karte .ort { color: var(--leise); }
+    /* Lernwege */
+    .lernwege { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+    .lernweg { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 18px 20px; border: 1px solid var(--linie); border-radius: var(--rund-gross); background: var(--flaeche); color: var(--text); text-decoration: none; transition: transform .5s var(--weich), border-color .3s; }
+    .lernweg:hover { border-color: var(--akzent); transform: translateY(-3px); }
+    .lernweg-nr { grid-row: span 2; font: .8rem var(--zahl); color: var(--akzent); padding-top: 3px; }
+    .lernweg b { font-family: var(--technik); font-size: 1.05rem; font-weight: 600; letter-spacing: -.015em; }
+    .lernweg small { color: var(--leise); font-size: .9rem; line-height: 1.45; }
+    /* Bereich als Inhaltsverzeichnis: Kapitel nummeriert, Seiten als 1.1, 1.2 … */
+    .bereich { counter-reset: kapitel; }
+    .bereich .gruppe-titel { counter-increment: kapitel; display: flex; align-items: baseline; gap: 10px; margin: 26px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--linie); color: var(--text); font-size: 1.05rem; }
+    .bereich .gruppe-titel::before { content: 'Kapitel ' counter(kapitel); font: 500 .72rem var(--zahl); letter-spacing: .08em; text-transform: uppercase; color: var(--akzent); }
+    .bereich .gruppe-titel.fremd { counter-increment: none; }
+    .bereich .gruppe-titel.fremd::before { content: 'Siehe auch'; color: var(--leise); }
+    .bereich .fremd + .zeilen .zeile i::before { content: '→'; }
+    .bereich .zeilen { counter-reset: abschnitt; }
+    .bereich .zeile-huelle { counter-increment: abschnitt; }
+    .bereich .zeile { grid-template-columns: 40px minmax(0, 1fr); border-color: transparent; background: none; border-radius: var(--rund-klein); }
+    .bereich .zeile:hover { background: var(--flaeche); border-color: var(--linie); }
+    .bereich .zeile i { width: auto; height: auto; background: none; border-radius: 0; font: normal .8rem var(--zahl); color: var(--leise); align-self: baseline; }
+    .bereich .zeile i::before { content: counter(kapitel) '.' counter(abschnitt); }
+    .bereich:not(:has(.gruppe-titel)) .zeile i::before { content: counter(abschnitt); }
+    .bereich .zeile small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    @media (max-width: 700px) { .bereich .zeile small { display: none; } }
   </style>
 </head>
 
@@ -181,24 +242,25 @@
   <main class="seite">
     <section class="held start-held">
       <div class="einstieg-text">
-        <h1><span class="unterstrichen">Formeln, Rechner und Simulationen</span></h1>
-        <p>Wert eintragen, zusehen, was passiert, und den Rechenweg Schritt für Schritt nachlesen. Alles läuft im Browser, auch ohne Internet.</p>
+        <span class="marke-label">Lernplattform für Technik und Handwerk</span>
+        <h1>Technik verstehen.<br><span class="leise-titel">Schritt für Schritt.</span></h1>
+        <p>Jedes Thema als eigene Seite: Werte eintragen, zusehen, was passiert, den Rechenweg nachlesen und danach mit Aufgaben üben. Alles läuft im Browser, auch ohne Internet.</p>
         <p class="kennzahlen" id="kennzahlen"></p>
       </div>
-      <nav class="schnell" aria-label="Schnellzugriff">
-        <a href="lernen.html#aufgaben" data-nr="01"><b>Üben</b><small>Aufgaben aus allen Rechnern</small></a>
-        <a href="lernen.html#kopfrechnen" data-nr="02"><b>Kopfrechnen</b><small>Tricks mit Training</small></a>
-        <a href="lernen.html#klassenarbeit" data-nr="03"><b>Klassenarbeit</b><small>Prüfung mit Note</small></a>
-        <a href="projektmappe.html" data-nr="04"><b>Projekte</b><small>Eigene Berechnungen sammeln</small></a>
+      <nav class="schnell" aria-label="So lernst du hier">
+        <a href="#bereiche" data-nr="01"><b>Fach wählen</b><small>Vom Fach zum Kapitel zur Seite</small></a>
+        <a href="lernen.html#aufgaben" data-nr="02"><b>Üben</b><small>Aufgaben aus allen Rechnern</small></a>
+        <a href="lernen.html#blaetter" data-nr="03"><b>Aufgabenblätter</b><small>Zum Ausdrucken, mit Lösungen</small></a>
+        <a href="lernen.html#klassenarbeit" data-nr="04"><b>Prüfen</b><small>Klassenarbeit mit Note</small></a>
       </nav>
     </section>
 
     <div class="werkzeug" id="bereiche">
       <div class="such-zeile">
-        <input type="search" id="suchfeld" placeholder="Seite suchen, z. B. Spannungsfall, Brüche, Legionellen" aria-label="Seiten durchsuchen" autocomplete="off" enterkeyhint="search">
+        <input type="search" id="suchfeld" placeholder="Thema suchen, z. B. Spannungsfall, Brüche, Heizlast" aria-label="Seiten durchsuchen" autocomplete="off" enterkeyhint="search">
         <div class="ansicht" role="group" aria-label="Darstellung">
-          <button type="button" data-ansicht="karten" aria-pressed="true" title="Große Karten mit Formel"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/></svg><span>Karten</span></button>
-          <button type="button" data-ansicht="liste" aria-pressed="false" title="Kompakte Liste"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="3" rx="1.5"/><rect x="2" y="8.5" width="16" height="3" rx="1.5"/><rect x="2" y="14" width="16" height="3" rx="1.5"/></svg><span>Liste</span></button>
+          <button type="button" data-ansicht="liste" aria-pressed="true" title="Inhaltsverzeichnis mit Kapiteln"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="3" rx="1.5"/><rect x="2" y="8.5" width="16" height="3" rx="1.5"/><rect x="2" y="14" width="16" height="3" rx="1.5"/></svg><span>Inhalt</span></button>
+          <button type="button" data-ansicht="karten" aria-pressed="false" title="Große Karten mit Formel"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/></svg><span>Karten</span></button>
         </div>
       </div>
       <div class="reiter ebene1" id="felder" role="group" aria-label="Themenfeld wählen"></div>
@@ -308,7 +370,8 @@
     const ANSICHT = 'uebersicht-ansicht';
     let ansicht = '';
     try { ansicht = localStorage.getItem(ANSICHT) || ''; } catch (x) { /* ohne Speicher */ }
-    if (ansicht !== 'karten' && ansicht !== 'liste') ansicht = window.matchMedia && window.matchMedia('(max-width: 700px)').matches ? 'liste' : 'karten';
+    // ohne eigene Wahl: Inhaltsverzeichnis (übersichtlicher als große Karten)
+    if (ansicht !== 'karten' && ansicht !== 'liste') ansicht = 'liste';
     const ansichtKnoepfe = Array.prototype.slice.call(document.querySelectorAll('[data-ansicht]'));
     function ansichtZeigen() { ansichtKnoepfe.forEach(function (k) { k.setAttribute('aria-pressed', String(k.getAttribute('data-ansicht') === ansicht)); }); }
     ansichtKnoepfe.forEach(function (k) {
@@ -462,11 +525,11 @@
     function pfadZeigen(ziel) {
       if (!feld || feld === FAV) return;
       const nav = knoten('nav', 'pfad'); nav.setAttribute('aria-label', 'Sie sind hier');
-      const stufen = [['Übersicht', function () { setze('', '', '', true); }], [feld, function () { setze(feld, '', '', true); }]];
+      const stufen = [['Fächer', function () { setze('', '', '', true); }], [feld, function () { setze(feld, '', '', true); }]];
       if (bereich) stufen.push([bereich, function () { setze(feld, bereich, '', true); }]);
       if (unter) stufen.push([unter === AUS_ANDEREN ? AUS_ANDEREN : unter, null]);
       stufen.forEach(function (s, i) {
-        if (i) nav.append(knoten('span', 'trenner', '›'));
+        if (i) nav.append(knoten('span', 'trenner', '/'));
         if (i === stufen.length - 1) { const b = knoten('b', '', s[0]); b.setAttribute('aria-current', 'page'); nav.append(b); }
         else { const k = knoten('button', '', s[0]); k.type = 'button'; k.addEventListener('click', s[1]); nav.append(k); }
       });
@@ -552,7 +615,7 @@
         if (mitFilter && unter && g !== unter) return;
         const teil = liste.filter(function (e) { return g === null || gruppeIn(e, b) === g; });
         if (!teil.length) return;
-        if (g !== null) abschnitt.append(knoten('div', 'gruppe-titel', g || 'Weitere'));
+        if (g !== null) abschnitt.append(knoten('div', 'gruppe-titel' + (g === AUS_ANDEREN ? ' fremd' : ''), g || 'Weitere'));
         const raster = behaelter();
         if (g === null) raster.style.marginTop = '14px';
         teil.forEach(function (e) { raster.append(eintrag(e)); });
@@ -687,7 +750,36 @@
     }
 
     // ---------- Inhalt zeichnen ----------
+    // Abschnittskopf wie auf pr1m3.de: kleine Marke mit Nummer, Überschrift, kurzer Satz daneben
+    function sektionsKopf(nr, marke, titel, text) {
+      const k = knoten('div', 'sektion-kopf');
+      const links = knoten('div');
+      links.append(knoten('span', 'marke-label', nr + ' · ' + marke), knoten('h2', '', titel));
+      k.append(links, knoten('p', '', text));
+      return k;
+    }
+    // Lernwege als Kacheln (feste Ziele im Lernbereich)
+    const LERNWEGE = [
+      ['Aufgaben üben', 'Zufällige Werte, Lösungsweg nach dem Prüfen, drei Schwierigkeiten.', 'lernen.html#aufgaben'],
+      ['Formelkarten', 'Karteikarten mit Wiederholung: Formel erkennen, Größen benennen.', 'lernen.html#karten'],
+      ['Formelsammlung', 'Alle Formeln aller Seiten, nach Fach geordnet und durchsuchbar.', 'lernen.html#formeln'],
+      ['Aufgabenblätter', 'Arbeitsblätter zu jedem Kapitel, mit Lösungen und zum Drucken.', 'lernen.html#blaetter'],
+      ['Kopfrechnen', 'Rechentricks mit Training für Prozent, Brüche und Einheiten.', 'lernen.html#kopfrechnen'],
+      ['Klassenarbeit', 'Prüfung mit Zeit und Note aus den gewählten Themen.', 'lernen.html#klassenarbeit']
+    ];
+    function lernenZeigen(ziel) {
+      const r = knoten('div', 'lernwege');
+      LERNWEGE.forEach(function (w, i) {
+        const a = knoten('a', 'lernweg'); a.href = w[2];
+        a.append(knoten('span', 'lernweg-nr', String(i + 1).padStart(2, '0')), knoten('b', '', w[0]), knoten('small', '', w[1]));
+        r.append(a);
+      });
+      ziel.append(r);
+    }
+
     function zeigen() {
+      // Sobald ein Fach, ein Bereich oder eine Suche gewählt ist, tritt der große Einstieg zurück
+      document.documentElement.classList.toggle('katalog-auswahl', !!(feld || anfrage()));
       const ziel = $('liste');
       ziel.innerHTML = '';
       const q = anfrage();
@@ -697,7 +789,14 @@
         return;
       }
       pfadZeigen(ziel);
-      if (!feld) { zuletztZeigen(ziel); favoritenZeigen(ziel, false); felderZeigen(ziel, ''); return; }
+      if (!feld) {
+        zuletztZeigen(ziel); favoritenZeigen(ziel, false);
+        ziel.append(sektionsKopf('01', 'Fächer', 'Wähle ein Fach', 'Jedes Fach ist in Bereiche und Kapitel gegliedert. Ein Klick auf einen Bereich zeigt sein Inhaltsverzeichnis.'));
+        felderZeigen(ziel, '');
+        ziel.append(sektionsKopf('02', 'Lernen', 'Üben und prüfen', 'Aus allen Seiten entstehen Aufgaben, Formelkarten und Prüfungen. Wähle, wie du lernen willst.'));
+        lernenZeigen(ziel);
+        return;
+      }
       if (!bereich) {
         const fd = feldDaten(feld);
         felderZeigen(ziel, feld);

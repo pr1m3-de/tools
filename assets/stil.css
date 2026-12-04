@@ -3,8 +3,8 @@
  * ================================================
  * Einbinden:  <link rel="stylesheet" href="../assets/stil.css">   (Pfad je nach Ordnertiefe)
  *
- * Hell und dunkel: folgt der Systemeinstellung, der Schalter in der Kopfzeile
- * (assets/basis.js) setzt <html data-thema="hell|dunkel">.
+ * Dunkel ist Standard (wie pr1m3.de), der Schalter in der Kopfzeile (assets/basis.js)
+ * setzt <html data-thema="hell|dunkel"> und merkt die Wahl.
  *
  * Bausteine: .seite, .seitenkopf, .held, .chip, .karte, .tafel, .gruppe, .feld,
  *            .knopf, .knopf-haupt, .skala, .hinweis, .weg, .formelblock, .seitenfuss
@@ -15,81 +15,78 @@
 @font-face { font-family: 'Geist Mono'; src: url('schrift/geist-mono.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
 
 /* ---------- Farben und Schriften ---------- */
+/*
+ * Farben wie pr1m3.de: fast schwarzer Grund, ruhige Grautöne, ein Akzent in Limettengrün.
+ * Dunkel ist Standard; „hell“ ist ein ruhiger Lernmodus mit papierhellem Grund (Schalter in der Kopfzeile).
+ * --akzent       Akzent für Linien, Marken, Text auf Grund
+ * --akzent-text  Schrift auf einer Fläche in Akzentfarbe
+ * --akzent-hell  Limettengrün für kleine Marken in beiden Modi
+ */
 :root {
-  /* kühles Neutral (Zink), ein Akzent (Signalorange), Ergebnis in Petrol */
-  --grund: #F4F5F7;
-  --flaeche: #FFFFFF;
-  --flaeche2: #F6F7F9;
-  --text: #16181D;
-  --leise: #5B626E;
-  --linie: #E1E4E9;
-  --linie-stark: #C9CED6;
-  --akzent: #D9542C;
-  --akzent-flaeche: #FBEBE5;
-  --kalt: #2B6CB0;
-  --warm: #D9542C;
+  --grund: #0E0F11;
+  --flaeche: #16171B;
+  --flaeche2: #1B1D21;
+  --text: #EDEDEF;
+  --leise: #8C8F97;
+  --gedimmt: #5E6169;
+  --linie: #24262B;
+  --linie-stark: #33363D;
+  --akzent: #C3E27A;
+  --akzent-text: #15180E;
+  --akzent-hell: #C3E27A;
+  --akzent-flaeche: #232A16;
+  --kalt: #5B9BD5;
+  --warm: #E8794F;
   --heiss: #E8A33D;
-  --ergebnis: #0B6B69;
-  --ergebnis-flaeche: #DDF1EE;
-  --fehler: #B93424;
-  --fehler-flaeche: #FBEAE6;
-  --achtung-flaeche: #FDF3E1;
-  --skala: linear-gradient(90deg, #2B6CB0, #D9542C 78%, #E8A33D);
-  --schatten: 0 1px 2px rgba(22, 24, 29, .04), 0 14px 34px -22px rgba(22, 24, 29, .22);
-  --schatten-hoch: 0 1px 2px rgba(22, 24, 29, .05), 0 22px 44px -24px rgba(22, 24, 29, .3);
+  --ergebnis: #8FE0C8;
+  --ergebnis-flaeche: #12302B;
+  --fehler: #FF8A7A;
+  --fehler-flaeche: #3A1D1A;
+  --achtung-flaeche: #352A15;
+  --skala: linear-gradient(90deg, #5B9BD5, #E8794F 78%, #E8A33D);
+  --schatten: inset 0 1px 0 rgba(255, 255, 255, .03), 0 14px 34px -20px rgba(0, 0, 0, .8);
+  --schatten-hoch: inset 0 1px 0 rgba(255, 255, 255, .05), 0 24px 48px -24px rgba(0, 0, 0, .9);
+  --kopf-grund: rgba(14, 15, 17, .78);
   --weich: cubic-bezier(.16, 1, .3, 1);
 
   --schrift: 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
   --technik: 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
   --zahl: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  --rund-gross: 16px;
-  --rund: 12px;
-  --rund-klein: 8px;
+  --rund-gross: 20px;
+  --rund: 14px;
+  --rund-klein: 9px;
 
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-thema="hell"]) {
-    --grund: #0E0F12;
-    --flaeche: #17191D;
-    --flaeche2: #1D2025;
-    --text: #ECEDEF;
-    --leise: #9CA2AC;
-    --linie: #2A2E35;
-    --linie-stark: #3A3F48;
-    --akzent: #F0784F;
-    --akzent-flaeche: #3A1F16;
-    --ergebnis: #6FD6CB;
-    --ergebnis-flaeche: #12302D;
-    --fehler: #FF8A7A;
-    --fehler-flaeche: #3A1D1A;
-    --achtung-flaeche: #352A15;
-    --schatten: inset 0 1px 0 rgba(255, 255, 255, .03), 0 14px 34px -20px rgba(0, 0, 0, .8);
-    --schatten-hoch: inset 0 1px 0 rgba(255, 255, 255, .04), 0 22px 44px -22px rgba(0, 0, 0, .9);
-    color-scheme: dark;
-  }
-}
-
-:root[data-thema="dunkel"] {
-  --grund: #0E0F12;
-  --flaeche: #17191D;
-  --flaeche2: #1D2025;
-  --text: #ECEDEF;
-  --leise: #9CA2AC;
-  --linie: #2A2E35;
-  --linie-stark: #3A3F48;
-  --akzent: #F0784F;
-  --akzent-flaeche: #3A1F16;
-  --ergebnis: #6FD6CB;
-  --ergebnis-flaeche: #12302D;
-  --fehler: #FF8A7A;
-  --fehler-flaeche: #3A1D1A;
-  --achtung-flaeche: #352A15;
-  --schatten: inset 0 1px 0 rgba(255, 255, 255, .03), 0 14px 34px -20px rgba(0, 0, 0, .8);
-  --schatten-hoch: inset 0 1px 0 rgba(255, 255, 255, .04), 0 22px 44px -22px rgba(0, 0, 0, .9);
   color-scheme: dark;
+}
+
+/* Heller Lernmodus: papierheller Grund, dunkles Oliv als Akzent (gut lesbar auf Weiß) */
+:root[data-thema="hell"] {
+  --grund: #F4F5F1;
+  --flaeche: #FFFFFF;
+  --flaeche2: #F0F1EC;
+  --text: #15171B;
+  --leise: #575C64;
+  --gedimmt: #8A8F96;
+  --linie: #E0E2DB;
+  --linie-stark: #C7CAC1;
+  --akzent: #4D6A12;
+  --akzent-text: #FFFFFF;
+  --akzent-hell: #C3E27A;
+  --akzent-flaeche: #EBF3D6;
+  --kalt: #2B6CB0;
+  --warm: #D9542C;
+  --heiss: #D98A1F;
+  --ergebnis: #0B6B5F;
+  --ergebnis-flaeche: #DDF1EB;
+  --fehler: #B93424;
+  --fehler-flaeche: #FBEAE6;
+  --achtung-flaeche: #FDF3E1;
+  --skala: linear-gradient(90deg, #2B6CB0, #D9542C 78%, #E8A33D);
+  --schatten: 0 1px 2px rgba(21, 23, 27, .04), 0 14px 34px -22px rgba(21, 23, 27, .2);
+  --schatten-hoch: 0 1px 2px rgba(21, 23, 27, .05), 0 22px 44px -24px rgba(21, 23, 27, .28);
+  --kopf-grund: rgba(244, 245, 241, .82);
+  color-scheme: light;
 }
 
 /* ---------- Grundlagen ---------- */
@@ -143,38 +140,29 @@ button b, button strong, .karte h3 { hyphens: auto; -webkit-hyphens: auto; }
 .marke {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   text-decoration: none;
-  font-family: var(--technik);
-  font-weight: 600;
-  font-size: 1.08rem;
-  letter-spacing: -.015em;
+  font-family: var(--zahl);
+  font-weight: 650;
+  font-size: 1.02rem;
+  letter-spacing: -.04em;
+  white-space: nowrap;
 }
+/* Raute in Limettengrün wie das Zeichen von pr1m3.de */
+.marke-zeichen { width: 9px; height: 9px; border-radius: 2px; background: var(--akzent-hell); transform: rotate(45deg); flex: none; margin: 0 2px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--akzent-hell) 18%, transparent); }
 
-.marke-zeichen {
-  width: 30px; height: 30px;
-  border-radius: 8px;
-  background: var(--text);
-  display: inline-flex; align-items: center; justify-content: center;
-  color: var(--grund);
-  font-size: .95rem;
-  box-shadow: inset 0 -3px 0 var(--akzent);
-}
-
-.seitenkopf nav { display: flex; align-items: center; gap: 4px; margin-left: auto; }
-.kopf-knoepfe { display: flex; align-items: center; gap: 4px; margin-left: 4px; }
+.seitenkopf nav { display: flex; align-items: center; gap: 2px; margin-left: auto; padding: 4px; border: 1px solid var(--linie); border-radius: 999px; background: var(--flaeche); }
+.kopf-knoepfe { display: flex; align-items: center; gap: 6px; margin-left: 6px; }
 .seitenkopf nav a {
   text-decoration: none;
   color: var(--leise);
-  padding: 6px 11px;
+  padding: 6px 14px;
   border-radius: 999px;
-  font-size: .95rem;
+  font-size: .92rem;
   transition: color .2s var(--weich), background-color .2s var(--weich);
 }
-.seitenkopf nav a:hover, .seitenkopf nav a[aria-current="page"] { color: var(--text); background: var(--flaeche); box-shadow: inset 0 0 0 1px var(--linie); }
-/* Reiter „Lernen“ als neue Funktion: kleiner Akzentpunkt, sonst ruhig */
-.seitenkopf nav a.neu { position: relative; color: var(--text); }
-.seitenkopf nav a.neu::after { content: ""; position: absolute; top: 4px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--akzent); }
+.seitenkopf nav a:hover { color: var(--text); background: var(--flaeche2); }
+.seitenkopf nav a[aria-current="page"] { color: var(--akzent-text); background: var(--akzent); font-weight: 550; }
 
 .themenschalter {
   width: 38px; height: 38px;
@@ -292,23 +280,20 @@ body:has(> .daten-hinweis) .nach-oben { display: none; }
 @media (max-width: 560px) { .daten-stand { grid-template-columns: 1fr; } .daten-stand dd { margin-bottom: 4px; } }
 
 @media (max-width: 560px) {
-  /* Handy: Logo und Knöpfe oben, alle Reiter als eigene Zeile darunter */
-  .seitenkopf { flex-wrap: wrap; row-gap: 8px; }
+  /* Handy: Logo und Knöpfe oben, die Hauptnavigation als eigene Zeile darunter */
+  .seitenkopf { flex-wrap: wrap; row-gap: 10px; }
   .kopf-knoepfe { margin-left: auto; }
-  .seitenkopf nav.reiter { order: 3; flex: 1 1 100%; margin-left: 0; gap: 2px; overflow-x: auto; scrollbar-width: none; justify-content: space-between; }
+  .seitenkopf nav.reiter { order: 3; flex: 1 1 100%; margin-left: 0; gap: 2px; overflow-x: auto; scrollbar-width: none; }
   .seitenkopf nav.reiter::-webkit-scrollbar { display: none; }
-  .seitenkopf nav.reiter a { padding: 6px 4px; font-size: .9rem; white-space: nowrap; background: var(--flaeche); flex: 1 1 0; min-width: 0; text-align: center; }
-  .seitenkopf nav.reiter a[aria-current="page"] { background: var(--text); color: var(--grund); }
-  .seitenkopf nav.reiter a.neu::after { top: 3px; right: 4px; }
-  .seitenkopf nav.reiter a[aria-current="page"] { box-shadow: none; }
+  .seitenkopf nav.reiter a { padding: 7px 4px; font-size: .88rem; white-space: nowrap; flex: 1 1 0; min-width: 0; text-align: center; }
 }
 @media (max-width: 360px) {
   .seitenkopf .marke { font-size: .95rem; gap: 8px; }
   .seitenkopf { column-gap: 6px; }
-  .seitenkopf .marke-zeichen { width: 26px; height: 26px; }
+  .seitenkopf .marke { font-size: .92rem; }
   .seitenkopf .themenschalter, .seitenkopf .favorit-schalter, .seitenkopf .suche-knopf, .seitenkopf .netz-kopf { width: 32px; height: 32px; }
   .seitenkopf .kopf-knoepfe { gap: 2px; }
-  .seitenkopf nav.reiter a { font-size: .84rem; padding: 6px 2px; }
+  .seitenkopf nav.reiter a { font-size: .8rem; padding: 7px 2px; }
 }
 
 /* ---------- Großer Einstieg ---------- */
@@ -327,7 +312,38 @@ body:has(> .daten-hinweis) .nach-oben { display: none; }
 
 /* Akzentstrich über dem Titel statt Farbverlauf darunter */
 .unterstrichen { display: inline; }
-.held h1::before { content: ''; display: block; width: 44px; height: 4px; border-radius: 2px; background: var(--akzent); margin: 0 0 18px; }
+/* Startseite und Seiten ohne Pfadleiste: kleiner Akzentstrich über dem Titel */
+.held:not(:has(.pfadleiste)) h1::before { content: ''; display: block; width: 36px; height: 3px; border-radius: 2px; background: var(--akzent); margin: 0 0 18px; }
+
+/* ---------- Pfadleiste über dem Titel (Fächer › Bereich › Kapitel › Seite) ---------- */
+.pfadleiste { margin: 0 0 18px; font: .8rem/1.4 var(--zahl); letter-spacing: .01em; }
+.pfadleiste ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
+.pfadleiste li { display: inline-flex; align-items: center; min-width: 0; color: var(--leise); }
+.pfadleiste li + li::before { content: '/'; color: var(--gedimmt); margin: 0 9px; }
+.pfadleiste a { color: var(--leise); text-decoration: none; border-bottom: 1px solid transparent; }
+.pfadleiste a:hover { color: var(--text); border-bottom-color: var(--akzent); }
+.pfadleiste [aria-current] { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 36ch; }
+.pfadleiste li:first-child a { color: var(--akzent); }
+@media (max-width: 560px) { .pfadleiste li:last-child:has([aria-current]) { display: none; } }
+
+/* ---------- Kapitel: Zurück / Weiter am Ende der Seite ---------- */
+.kapitel-nav { margin: 44px 0 0; padding: 18px 0 0; border-top: 1px solid var(--linie); }
+.kapitel-kopf { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 12px; }
+.kapitel-marke { font: 500 .74rem/1 var(--zahl); letter-spacing: .08em; text-transform: uppercase; color: var(--leise); display: inline-flex; align-items: center; gap: 10px; }
+.kapitel-marke::before { content: ''; width: 18px; height: 1px; background: var(--linie-stark); }
+.kapitel-kopf b { font-family: var(--technik); font-weight: 600; }
+.kapitel-alle { margin-left: auto; font-size: .9rem; color: var(--leise); }
+.kapitel-alle:hover { color: var(--text); }
+.kapitel-reihe { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.kapitel-reihe a { display: flex; flex-direction: column; gap: 4px; padding: 14px 18px; border: 1px solid var(--linie); border-radius: var(--rund); background: var(--flaeche); text-decoration: none; color: var(--text); min-width: 0; transition: border-color .2s, transform .3s var(--weich); }
+.kapitel-reihe a:hover { border-color: var(--akzent); transform: translateY(-2px); }
+.kapitel-reihe small { font: .74rem var(--zahl); letter-spacing: .06em; text-transform: uppercase; color: var(--leise); }
+.kapitel-reihe span { font-family: var(--technik); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kapitel-vor small::before { content: '← '; }
+.kapitel-nach { text-align: right; grid-column: 2; }
+.kapitel-nach small::after { content: ' →'; }
+@media (max-width: 560px) { .kapitel-reihe { grid-template-columns: 1fr; } .kapitel-nach { grid-column: auto; } .kapitel-leer { display: none; } }
+@media print { .pfadleiste, .kapitel-nav { display: none !important; } }
 
 /* ---------- Hashtag-Chips ---------- */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -540,26 +556,30 @@ ol.weg li::before {
 
 /* ---------- Fuß ---------- */
 .seitenfuss {
-  margin: 40px 0 0;
-  padding: 18px 0 30px;
+  margin: 56px 0 0;
+  padding: 36px 0 34px;
   border-top: 1px solid var(--linie);
   color: var(--leise);
   font-size: .9rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  justify-content: space-between;
 }
-.seitenfuss .haftung { flex: 1 1 100%; margin: 0 0 6px; padding: 10px 14px; border-radius: var(--rund); background: var(--flaeche); max-width: none; line-height: 1.45; }
+.fuss-raster { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 28px 32px; margin-bottom: 28px; }
+.fuss-marke p { margin: 12px 0 12px; max-width: 34ch; line-height: 1.5; }
+.fuss-marke .marke { color: var(--text); }
+.fuss-spalte h2 { margin: 0 0 12px; font: 500 .74rem/1 var(--zahl); letter-spacing: .08em; text-transform: uppercase; color: var(--gedimmt); }
+.fuss-spalte ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.fuss-spalte a, .fuss-spalte .link-knopf { color: var(--leise); text-decoration: none; text-align: left; }
+.fuss-spalte a:hover, .fuss-spalte .link-knopf:hover { color: var(--text); }
+.seitenfuss .haftung { margin: 0 0 10px; padding: 12px 16px; border: 1px solid var(--linie); border-radius: var(--rund); background: var(--flaeche); max-width: none; line-height: 1.5; }
 .seitenfuss .haftung a { color: var(--text); font-weight: 600; }
-.seitenfuss > span a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
-.seitenfuss > span a:hover { color: var(--text); }
+.fuss-technik { margin: 0; font-size: .82rem; color: var(--gedimmt); line-height: 1.5; }
+@media (max-width: 820px) { .fuss-raster { grid-template-columns: 1fr 1fr; } .fuss-marke { grid-column: 1 / -1; } }
+@media (max-width: 420px) { .fuss-raster { grid-template-columns: 1fr; } }
 .netz { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .netz::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ergebnis); box-shadow: 0 0 0 3px var(--ergebnis-flaeche); flex: none; }
 .netz.netz-aus::before { background: var(--fehler); box-shadow: 0 0 0 3px var(--fehler-flaeche); }
 .netz-kopf { font-size: .8rem; font-weight: 600; color: var(--leise); padding: 5px 10px 5px 9px; border: 1px solid var(--linie); border-radius: 999px; background: var(--flaeche); }
 .netz-kopf.netz-aus { color: var(--fehler); border-color: var(--fehler); }
-.seitenfuss .netz { flex: 1 1 100%; color: var(--text); white-space: normal; }
+.seitenfuss .netz { color: var(--text); white-space: normal; }
 .seitenfuss .netz.netz-aus { color: var(--fehler); font-weight: 600; }
 @media (max-width: 400px) { .netz-kopf { font-size: 0; gap: 0; padding: 0; width: 36px; height: 36px; justify-content: center; } }
 

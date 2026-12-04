@@ -95,6 +95,26 @@ const liste = eintraege.map(function (d) {
 idx = idx.slice(0, ia) + 'const eintraege = [\n' + liste + idx.slice(ib);
 fs.writeFileSync(path.join(ZIEL, 'index.html'), idx);
 
+// ---------- 3b. Pfadleiste und Kapitel auf jeder Seite ----------
+// Bereich, Unterthema und Nachbarn im Unterthema als Attribute an #seitenkopf; basis.js baut daraus
+// die Pfadleiste über dem Titel und „Zurück / Weiter“ am Ende der Seite.
+const attr = function (t) { return String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+eintraege.forEach(function (d) {
+  const datei = path.join(ZIEL, d.pfad);
+  if (!fs.existsSync(datei)) return;
+  let h = fs.readFileSync(datei, 'utf8');
+  const m = /<div id="seitenkopf"([^>]*)>/.exec(h);
+  if (!m || /data-bereich=/.test(m[1])) return;
+  const kapitel = eintraege.filter(function (x) { return x.bereich === d.bereich && (x.gruppe || '') === (d.gruppe || ''); });
+  const i = kapitel.indexOf(d), vor = kapitel[i - 1], nach = kapitel[i + 1];
+  let z = ' data-bereich="' + attr(d.bereich) + '"';
+  if (d.gruppe) z += ' data-gruppe="' + attr(d.gruppe) + '"';
+  if (vor) z += ' data-vor-pfad="' + attr(vor.pfad) + '" data-vor-titel="' + attr(vor.titel) + '"';
+  if (nach) z += ' data-nach-pfad="' + attr(nach.pfad) + '" data-nach-titel="' + attr(nach.titel) + '"';
+  h = h.slice(0, m.index) + '<div id="seitenkopf"' + m[1] + z + '>' + h.slice(m.index + m[0].length);
+  fs.writeFileSync(datei, h);
+});
+
 // ---------- 4. Projektmappe ----------
 const mappeDatei = path.join(ZIEL, 'projektmappe.html');
 if (fs.existsSync(mappeDatei)) {

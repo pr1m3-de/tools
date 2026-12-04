@@ -44,7 +44,7 @@
 .ce-vorschlag { position: absolute; z-index: 5; width: 260px; max-height: 248px; overflow: auto; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; box-shadow: 0 8px 22px rgba(0, 0, 0, .18); padding: 3px; }
 .ce-v { display: flex; flex-direction: column; padding: 3px 8px; border-radius: 6px; cursor: pointer; font: 12.5px/1.25 var(--ce-schrift); }
 .ce-v small { color: var(--leise); font-family: var(--technik); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ce-v.an { background: var(--akzent); color: #fff; }
+.ce-v.an { background: var(--akzent); color: var(--akzent-text); }
 .ce-v.an small { color: rgba(255, 255, 255, .85); }
 .ce-such { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--linie); background: var(--flaeche2); }
 .ce-such input[type=search], .ce-such input[type=text] { flex: 1 1 130px; min-width: 0; padding: 4px 8px; border: 1px solid var(--linie); border-radius: 6px; background: var(--flaeche); color: var(--text); font: 13px var(--ce-schrift); }
