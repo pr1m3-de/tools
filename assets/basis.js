@@ -27,26 +27,28 @@
   }
 
   function aktuellesThema() {
-    const gesetzt = document.documentElement.getAttribute('data-thema');
-    if (gesetzt) return gesetzt;
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dunkel' : 'hell';
+    // Standard ist dunkel wie pr1m3.de; hell nur, wenn man es im Kopf umschaltet
+    return document.documentElement.getAttribute('data-thema') === 'hell' ? 'hell' : 'dunkel';
   }
 
   function themaSetzen(thema, merken) {
     document.documentElement.setAttribute('data-thema', thema);
+    leistenfarbe(thema);
     if (merken) { try { localStorage.setItem(SPEICHER, thema); } catch (e) { /* privates Fenster */ } }
     document.dispatchEvent(new CustomEvent('themawechsel', { detail: thema }));
     schalterAktualisieren();
   }
 
-  const vorher = gespeichertesThema();
-  if (vorher === 'hell' || vorher === 'dunkel') document.documentElement.setAttribute('data-thema', vorher);
-
-  if (window.matchMedia) {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const folgen = function () { if (!gespeichertesThema()) document.dispatchEvent(new CustomEvent('themawechsel', { detail: aktuellesThema() })); };
-    if (mq.addEventListener) mq.addEventListener('change', folgen); else if (mq.addListener) mq.addListener(folgen);
+  // Browserleiste (theme-color) passend zum Thema, unabhängig von der Systemeinstellung
+  function leistenfarbe(thema) {
+    const f = thema === 'hell' ? '#F4F5F1' : '#0E0F11';
+    const metas = document.querySelectorAll('meta[name="theme-color"]');
+    if (!metas.length) return;
+    for (let i = 0; i < metas.length; i++) { metas[i].removeAttribute('media'); metas[i].setAttribute('content', f); }
   }
+  const vorher = gespeichertesThema();
+  document.documentElement.setAttribute('data-thema', vorher === 'hell' ? 'hell' : 'dunkel');
+  document.addEventListener('DOMContentLoaded', function () { leistenfarbe(aktuellesThema()); });
 
   window.Thema = {
     aktuell: aktuellesThema,
@@ -714,6 +716,77 @@
   window.Daten = Daten;
 
   // ---------- Kopf- und Fußzeile ----------
+  // Hauptnavigation wie auf einer Lernplattform: [Text, Ziel, Kennung, Erklärung]
+  const NAV = [
+    ['Fächer', 'index.html#bereiche', 'faecher', 'Alle Fächer und Bereiche'],
+    ['Lernen', 'lernen.html#start', 'lernen', 'Aufgaben, Karten, Prüfung'],
+    ['Formeln', 'lernen.html#formeln', 'formeln', 'Formelsammlung aller Seiten'],
+    ['Blätter', 'lernen.html#blaetter', 'blaetter', 'Aufgabenblätter mit Lösungen'],
+    ['Projekte', 'projektmappe.html', 'projekte', 'Eigene Berechnungen sammeln']
+  ];
+  function navAktiv(k, hier) {
+    const p = location.pathname, h = location.hash;
+    if (k === 'faecher') return hier === 'start' || !!document.querySelector('#seitenkopf[data-bereich]');
+    if (k === 'projekte') return /projektmappe\.html$/.test(p);
+    if (!/lernen\.html$/.test(p)) return false;
+    if (k === 'formeln') return /^#formeln/.test(h);
+    if (k === 'blaetter') return /^#(blaetter|blatt=)/.test(h);
+    return !/^#(formeln|blaetter|blatt=)/.test(h);
+  }
+  function navNachziehen() {
+    const ziel = document.getElementById('seitenkopf');
+    if (!ziel) return;
+    const hier = ziel.getAttribute('data-seite') || '';
+    const links = ziel.querySelectorAll('nav.reiter a');
+    for (let i = 0; i < links.length && i < NAV.length; i++) {
+      if (navAktiv(NAV[i][2], hier)) links[i].setAttribute('aria-current', 'page'); else links[i].removeAttribute('aria-current');
+    }
+  }
+  window.addEventListener('hashchange', navNachziehen);
+  window.Kopf = { nachziehen: navNachziehen };
+
+  // ---------- Pfadleiste und Kapitel-Navigation ----------
+  // bauen.js schreibt Bereich, Unterthema sowie vorige und nächste Seite des Unterthemas an #seitenkopf
+  function pfadleisteBauen() {
+    const kopf = document.getElementById('seitenkopf');
+    if (!kopf || !kopf.hasAttribute('data-bereich')) return;
+    const wurzel = kopf.getAttribute('data-wurzel') || '';
+    const t = function (n) { return (kopf.getAttribute(n) || '').slice(0, 120); };
+    const pfadOk = function (p) { return /^[a-z0-9][a-z0-9\/-]*\.html$/.test(p); };
+    const el = function (tag, klasse, text) { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; };
+    const bereich = t('data-bereich'), gruppe = t('data-gruppe'), titel = (document.querySelector('main h1') || {}).textContent || '';
+    if (!bereich) return;
+    const ziel = wurzel + 'index.html#bereich=' + encodeURIComponent(bereich);
+    const nav = el('nav', 'pfadleiste'); nav.setAttribute('aria-label', 'Pfad');
+    const ol = el('ol');
+    const punkt = function (text, href) { const li = el('li'); if (href) { const a = el('a', '', text); a.href = href; li.append(a); } else { const s = el('span', '', text); s.setAttribute('aria-current', 'page'); li.append(s); } ol.append(li); };
+    punkt('Fächer', wurzel + 'index.html#bereiche');
+    punkt(bereich, ziel);
+    if (gruppe) punkt(gruppe, ziel + '&unter=' + encodeURIComponent(gruppe));
+    if (titel) punkt(titel.replace(/\s+/g, ' ').trim().slice(0, 80), '');
+    nav.append(ol);
+    const held = document.querySelector('main .held') || document.querySelector('main');
+    if (held) held.insertBefore(nav, held.firstChild);
+    // Kapitel: vorige und nächste Seite im selben Unterthema, dazu „alle Seiten“
+    const vp = t('data-vor-pfad'), np = t('data-nach-pfad');
+    const haupt = document.querySelector('main');
+    if (!haupt || (!pfadOk(vp) && !pfadOk(np))) return;
+    const k = el('nav', 'kapitel-nav'); k.setAttribute('aria-label', 'Weiter im Kapitel');
+    const kopfzeile = el('div', 'kapitel-kopf');
+    kopfzeile.append(el('span', 'kapitel-marke', 'Kapitel'), el('b', '', gruppe || bereich));
+    const alle = el('a', 'kapitel-alle', 'Alle Seiten'); alle.href = gruppe ? ziel + '&unter=' + encodeURIComponent(gruppe) : ziel;
+    kopfzeile.append(alle);
+    const reihe = el('div', 'kapitel-reihe');
+    [[vp, t('data-vor-titel'), 'Zurück', 'vor'], [np, t('data-nach-titel'), 'Weiter', 'nach']].forEach(function (x) {
+      if (!pfadOk(x[0])) { reihe.append(el('span', 'kapitel-leer')); return; }
+      const a = el('a', 'kapitel-' + x[3]); a.href = wurzel + x[0];
+      a.append(el('small', '', x[2]), el('span', '', x[1] || x[0]));
+      reihe.append(a);
+    });
+    k.append(kopfzeile, reihe);
+    haupt.append(k);
+  }
+
   function kopfBauen() {
     const ziel = document.getElementById('seitenkopf');
     if (!ziel) return;
@@ -725,12 +798,11 @@
     ziel.innerHTML =
       '<a class="sprung" href="#' + (haupt ? haupt.id : 'inhalt') + '">Zum Inhalt</a>' +
       '<header class="seitenkopf">' +
-        '<a class="marke" href="' + wurzel + 'index.html"><span class="marke-zeichen" aria-hidden="true">∑</span>Formeln &amp; Rechner</a>' +
-        '<nav class="reiter" aria-label="Hauptnavigation">' +
-          '<a href="' + wurzel + 'index.html"' + (hier === 'start' ? ' aria-current="page"' : '') + '>Übersicht</a>' +
-          '<a href="' + wurzel + 'lernen.html"' + (/lernen\.html$/.test(location.pathname) ? ' aria-current="page"' : ' class="neu" title="Neu: Aufgaben, Formelkarten und Aufgabenblätter"') + '>Lernen</a>' +
-          '<a href="' + wurzel + 'index.html#bereiche">Bereiche</a>' +
-          '<a href="' + wurzel + 'projektmappe.html"' + (/projektmappe\.html$/.test(location.pathname) ? ' aria-current="page"' : '') + '>Projekte</a>' +
+        '<a class="marke" href="' + wurzel + 'index.html"><span class="marke-zeichen" aria-hidden="true"></span><span class="marke-name">Formeln &amp; Rechner</span></a>' +
+        '<nav class="reiter" aria-label="Hauptnavigation">' + NAV.map(function (n) {
+          const an = navAktiv(n[2], hier);
+          return '<a href="' + wurzel + n[1] + '"' + (an ? ' aria-current="page"' : '') + ' title="' + n[3] + '">' + n[0] + '</a>';
+        }).join('') +
         '</nav>' +
         '<div class="kopf-knoepfe">' +
           '<button type="button" class="installieren" hidden>App installieren</button>' +
@@ -797,17 +869,28 @@
     const ziel = document.getElementById('seitenfuss');
     if (!ziel) return;
     ziel.className = 'seite';
+    const w = (document.getElementById('seitenkopf') || { getAttribute: function () { return ''; } }).getAttribute('data-wurzel') || '';
+    const spalte = function (titel, links) {
+      return '<div class="fuss-spalte"><h2>' + titel + '</h2><ul>' + links.map(function (l) { return '<li><a href="' + w + l[1] + '">' + l[0] + '</a></li>'; }).join('') + '</ul></div>';
+    };
     ziel.innerHTML =
       '<footer class="seitenfuss">' +
+        '<div class="fuss-raster">' +
+          '<div class="fuss-marke"><a class="marke" href="' + w + 'index.html"><span class="marke-zeichen" aria-hidden="true"></span><span class="marke-name">Formeln &amp; Rechner</span></a>' +
+            '<p>Technik verstehen, Schritt für Schritt: rechnen, zusehen, üben. Ein Angebot von pr1m3.de.</p><span class="netz" role="status"></span></div>' +
+          spalte('Fächer', [['Elektro und Automation', 'index.html#thema=Elektro%20und%20Automation'], ['Haustechnik und Bau', 'index.html#thema=Haustechnik%20und%20Bau'], ['Grundlagen', 'index.html#thema=Grundlagen'], ['Sicherheit und Betrieb', 'index.html#thema=Sicherheit%20und%20Betrieb']]) +
+          spalte('Lernen', [['Aufgaben üben', 'lernen.html#aufgaben'], ['Formelkarten', 'lernen.html#karten'], ['Formelsammlung', 'lernen.html#formeln'], ['Aufgabenblätter', 'lernen.html#blaetter'], ['Kopfrechnen', 'lernen.html#kopfrechnen'], ['Klassenarbeit', 'lernen.html#klassenarbeit']]) +
+          '<div class="fuss-spalte"><h2>Deine Daten</h2><ul>' +
+            '<li><a href="' + w + 'projektmappe.html">Projektmappe</a></li>' +
+            '<li><button type="button" class="link-knopf daten-knopf">Daten sichern oder wiederherstellen</button></li>' +
+            '<li><button type="button" class="link-knopf seite-teilen-knopf" aria-haspopup="dialog">Seite teilen (QR-Code)</button></li>' +
+            '<li><a href="https://github.com/pr1m3-de/tools" rel="noopener">Quelltext auf GitHub</a></li>' +
+          '</ul></div>' +
+        '</div>' +
         '<p class="haftung"><strong>Ohne Gewähr.</strong> Formeln, Tabellenwerte und Ergebnisse sind sorgfältig erstellt, können aber Fehler enthalten. ' +
         'Ergebnisse vor der Ausführung prüfen; maßgeblich sind die gültigen Normen, Herstellerangaben und die Fachplanung. ' +
         'Etwas passt nicht? Bitte melden an <a href="mailto:support@pr1m3.de?subject=' + encodeURIComponent('Hinweis zu: ' + document.title) + '">support@pr1m3.de</a>.</p>' +
-        '<span class="netz" role="status"></span>' +
-        '<span><button type="button" class="link-knopf seite-teilen-knopf" aria-haspopup="dialog">Seite teilen (QR-Code)</button></span>' +
-        '<span><button type="button" class="link-knopf daten-knopf">Daten sichern oder wiederherstellen</button> – gemerkte Eingaben, Favoriten und Planer liegen nur auf diesem Gerät.</span>' +
-        '<span>Läuft komplett offline, ohne externe Dateien' + (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator ? ', einmal geladen auch ohne Netz' : '') + '.</span>' +
-        '<span>Offen: <a href="https://github.com/pr1m3-de/tools" rel="noopener">Quelltext auf GitHub</a> · Code MIT, Aufgabenblätter CC BY 4.0.</span>' +
-        '<span>Formelsatz mit KaTeX (MIT-Lizenz), lokal in assets/katex.</span>' +
+        '<p class="fuss-technik">Gemerkte Eingaben, Favoriten und Planer liegen nur auf diesem Gerät. Läuft ohne externe Dateien' + (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator ? ', einmal geladen auch ohne Netz' : '') + '. Code MIT, Aufgabenblätter CC BY 4.0, Formelsatz mit KaTeX (MIT).</p>' +
       '</footer>';
     netzZeigen();
     ziel.querySelector('.daten-knopf').addEventListener('click', function () { Daten.oeffnen(); });
@@ -1454,6 +1537,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     kopfBauen();
+    pfadleisteBauen();
     fussBauen();
     Formel.alle();
     merkenEinrichten();

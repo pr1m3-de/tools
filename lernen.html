@@ -73,7 +73,7 @@
     .app-tab { display: inline-flex; align-items: center; gap: 7px; padding: 8px 15px; border: none; border-radius: 999px; background: none; color: var(--leise); font: 600 .93rem/1.2 inherit; font-family: inherit; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
     .app-tab svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
     .app-tab:hover { color: var(--text); background: var(--flaeche2); }
-    .app-tab[aria-pressed="true"] { background: var(--text); color: var(--grund); }
+    .app-tab[aria-pressed="true"] { background: var(--akzent); color: var(--akzent-text); }
     .app-tab:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
     @media (max-width: 760px) {
       .app-nav { position: fixed; left: 0; right: 0; bottom: 0; top: auto; margin: 0; width: auto; justify-content: space-around; gap: 0; overflow: visible; z-index: 55;
@@ -2081,6 +2081,7 @@
       if (m === 'kopf') kopfStarten(); else if (kopf) kopf.verlassen();
       if (m !== 'start') schreib(S_MODUS, m);
       if (!ohneAnker && !/[#&]blatt=/.test(location.hash) && history.replaceState) history.replaceState(null, '', '#' + ANKER[m]);
+      if (window.Kopf) window.Kopf.nachziehen();
       themenLeiste();
       if (m === 'start') startZeigen();
       if (m === 'aufgaben' && !aktuelle) neueAufgabe();

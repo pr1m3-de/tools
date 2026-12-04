@@ -3,7 +3,7 @@
 .ed-leiste .gruppe-k { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
 .ed-leiste button { border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: .9rem; cursor: pointer; min-height: 34px; }
 .ed-leiste button:disabled { opacity: .4; cursor: default; }
-.ed-leiste button[aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+.ed-leiste button[aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: var(--akzent-text); }
 .ed-leiste label { display: inline-flex; flex-direction: row; gap: 5px; align-items: center; font-size: .9rem; color: var(--leise); margin: 0; }
 .ed-leiste select { width: auto; margin: 0; padding: 5px 8px; }
 .ed-arbeit { display: grid; grid-template-columns: 190px minmax(0, 1fr) 280px; gap: 10px; align-items: stretch; }
@@ -26,7 +26,7 @@
 .ed-eigen .knopfreihe button { width: auto; }
 .ed-knopf { width: auto; border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); border-radius: 999px; padding: 5px 12px; min-height: 32px; font: inherit; font-size: .88rem; cursor: pointer; }
 .ed-knopf:hover { border-color: var(--akzent); }
-.ed-knopf[aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+.ed-knopf[aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: var(--akzent-text); }
 .ed-eigen h4 { margin: 10px 0 4px; font-size: .86rem; }
 .ed-eigen .ed-liste { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 3px 0; border-bottom: 1px solid var(--linie); font-size: .88rem; }
 .ed-eigen .ed-liste .ed-knopf { min-height: 28px; padding: 2px 9px; }
@@ -36,7 +36,7 @@
 .ed-meldung { min-height: 1.3em; margin: 6px 0 0; font-size: .9rem; }
 .ed-meldung.schlecht { color: #C92A2A; }
 .ed-meldung.gut { color: var(--akzent); }
-.ed-geist { position: fixed; z-index: 90; pointer-events: none; transform: translate(-50%, -120%); padding: 4px 10px; border-radius: 999px; background: var(--akzent); color: #fff; font-size: .85rem; white-space: nowrap; box-shadow: 0 4px 12px rgba(0, 0, 0, .2); }
+.ed-geist { position: fixed; z-index: 90; pointer-events: none; transform: translate(-50%, -120%); padding: 4px 10px; border-radius: 999px; background: var(--akzent); color: var(--akzent-text); font-size: .85rem; white-space: nowrap; box-shadow: 0 4px 12px rgba(0, 0, 0, .2); }
 .ed-app.pl-app.pl-voll { grid-template-rows: auto minmax(0, 1fr); }
 .pl-app.pl-voll .ed-flaeche > canvas { flex: 1 1 auto; height: 100% !important; min-height: 0 !important; max-height: none; }
 
