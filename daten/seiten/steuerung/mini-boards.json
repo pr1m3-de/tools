@@ -1,0 +1,19 @@
+{
+  "nr": 1430,
+  "titel": "Mikrocontroller und Einplatinencomputer",
+  "gruppe": "Mikrocontroller",
+  "bereich": "Steuerungstechnik",
+  "themen": ["Mikrocontroller", "Einplatinencomputer", "Mini-PC", "Entwicklungsboard", "WLAN-Modul", "GPIO", "Stiftleiste", "I²C", "SPI", "UART", "PWM", "Tiefschlaf", "Akkulaufzeit", "Pegelwandler", "3,3 V", "FPGA", "NPU"],
+  "text": "Mikrocontroller-Boards, WLAN-Module, Einplatinencomputer und Mini-PCs verständlich erklärt: Board-Finder nach Anforderungen, Vergleichstabelle, interaktive Pinbelegung mit GPIO, I²C, SPI und UART sowie Akkurechner mit Tiefschlaf.",
+  "tex": "\\bar I = \\frac{I_a t_a + I_s (T - t_a)}{T}",
+  "fragen": [
+    ["Was unterscheidet einen Mikrocontroller von einem Einplatinencomputer?", "Der Mikrocontroller führt ein einzelnes Programm ohne Betriebssystem aus und ist sehr sparsam", ["Der Mikrocontroller ist immer schneller", "Der Einplatinencomputer hat keine Stiftleiste", "Es gibt keinen Unterschied"], "Einplatinencomputer starten ein Betriebssystem wie Linux und brauchen Watt statt Milliwatt."],
+    ["Welche Spannung vertragen die GPIO-Eingänge der meisten neueren Boards?", "3,3 V", ["5 V", "12 V", "24 V"], "5-V-Signale brauchen einen Pegelwandler oder Spannungsteiler."],
+    ["Wie viele Leitungen braucht der I²C-Bus (ohne Versorgung)?", "2 (SDA und SCL)", ["1", "4", "8"], "Mehrere Teilnehmer teilen sich die beiden Leitungen über Adressen."],
+    ["Wie verbindet man UART zwischen zwei Geräten?", "TX an RX und RX an TX, dazu gemeinsame Masse", ["TX an TX und RX an RX", "nur TX an TX", "über einen Pull-up auf 5 V"], "Sender und Empfänger werden über Kreuz verbunden."],
+    ["Ein Sensor ist 4 s je 10 min wach (120 mA) und schläft mit 15 µA. Wie groß ist der Mittelstrom ungefähr?", "etwa 0,8 mA", ["etwa 120 mA", "etwa 15 µA", "etwa 12 mA"], "(120 · 4 + 0,015 · 596) / 600 ≈ 0,81 mA."],
+    ["Welche Board-Art passt für einen Funk-Sensor, der jahrelang an der Batterie laufen soll?", "WLAN- und Bluetooth-Mikrocontroller mit Tiefschlaf", ["Mini-PC mit x86-Prozessor", "Einplatinencomputer mit KI-Beschleuniger", "Leistungsstarker Einplatinencomputer"], "Nur Mikrocontroller schlafen mit wenigen Mikroampere und wachen in Millisekunden auf."],
+    ["Warum soll man einen Einplatinencomputer ordentlich herunterfahren?", "damit die Speicherkarte mit dem Betriebssystem nicht beschädigt wird", ["damit der Akku lädt", "damit die GPIOs auf 5 V gehen", "es ist nicht nötig"], "Stromausfall beim Schreiben kann das Dateisystem zerstören."],
+    ["Wie groß muss der Vorwiderstand einer roten LED (2 V) an 3,3 V für 5 mA sein?", "260 Ω", ["66 Ω", "660 Ω", "2,6 kΩ"], "R = (3,3 V − 2 V) / 0,005 A = 260 Ω, genommen wird z. B. 270 Ω."]
+  ]
+}
