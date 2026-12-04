@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dimensionen vorstellen: vom Punkt zum Tesserakt – Formeln &amp; Rechner</title>
+  <meta name="description" content="Dimensionen verstehen: Punkt, Strecke, Quadrat, Würfel und Tesserakt Schritt für Schritt aufbauen, Hyperwürfel drehen, Schnitte durch höhere Würfel, Ecken, Kanten und Seiten zählen, Volumen der n-dimensionalen Kugel und fraktale Dimension.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <link rel="stylesheet" href="../assets/baukasten.css">
+  <script src="../assets/basis.js"></script>
+</head>
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+  <main class="seite" data-rechner>
+    <section class="tafel abstand" id="wissen" aria-labelledby="h-wissen">
+      <h2 id="h-wissen">Wie man sich Dimensionen vorstellt</h2>
+      <div class="wissen-raster">
+        <article class="wissen-karte" style="--farbe:#2B7BB9"><h3>Was eine Dimension ist</h3><p>Die Zahl der Richtungen, die senkrecht aufeinander stehen, oder einfach: wie viele Zahlen man braucht, um einen Ort anzugeben. Auf einer Linie reicht eine, auf einem Blatt braucht man zwei (x, y), im Raum drei (x, y, z). In vier Dimensionen kommt eine vierte Zahl w dazu, mit einer Richtung, die zu allen drei anderen senkrecht steht.</p></article>
+        <article class="wissen-karte" style="--farbe:#E07A1F"><h3>Aufbauen durch Verschieben</h3><p>Ein Punkt, verschoben, zieht eine Strecke. Die Strecke, senkrecht verschoben, überstreicht ein Quadrat, das Quadrat einen Würfel. Verschiebt man den Würfel in die vierte Richtung, entsteht der Tesserakt: zwei Würfel, deren Ecken paarweise verbunden sind. Jeder Schritt verdoppelt die Ecken.</p></article>
+        <article class="wissen-karte" style="--farbe:#2E8B57"><h3>Flachland</h3><p>Ein Wesen, das nur in einer Ebene lebt, sieht eine Kugel, die durch seine Welt fällt, als Kreis: aus dem Nichts ein Punkt, der wächst und wieder schrumpft. Genauso würden wir eine 4D-Kugel sehen, die durch unseren Raum geht: als Kugel, die auftaucht, größer und wieder kleiner wird und verschwindet.</p></article>
+        <article class="wissen-karte" style="--farbe:#9333EA"><h3>Schatten und Projektionen</h3><p>Ein Würfel auf Papier gezeichnet ist sein 2D-Schatten: Zwei Quadrate, deren Ecken verbunden sind. Der 3D-Schatten eines Tesserakts ist ein Würfel im Würfel. Dreht er sich in der vierten Dimension, scheinen sich die Würfel ineinander zu stülpen, obwohl alle Kanten gleich lang bleiben.</p></article>
+        <article class="wissen-karte" style="--farbe:#C0392B"><h3>Fluch der Dimensionalität</h3><p>In hohen Dimensionen liegt fast das ganze Volumen nahe am Rand, und die einbeschriebene Kugel füllt kaum noch etwas vom Würfel aus. Für Datenanalyse und KI, wo Datenpunkte Hunderte Merkmale (Dimensionen) haben, liegen deshalb alle Punkte fast gleich weit auseinander.</p></article>
+        <article class="wissen-karte" style="--farbe:#0E7C86"><h3>Zeit, Physik und Fraktale</h3><p>In der Relativitätstheorie ist die Zeit die vierte Koordinate der Raumzeit, allerdings mit anderem Vorzeichen im Abstand. Manche Theorien vermuten weitere, winzig aufgerollte Raumdimensionen. Fraktale wie die Koch-Kurve haben dagegen eine gebrochene Dimension zwischen 1 und 2.</p></article>
+      </div>
+    </section>
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div>
+        <details><summary>Kann man sich die vierte Dimension überhaupt vorstellen?</summary><p>Nicht direkt, weil unser Sehen dreidimensional gebaut ist. Man kann sie aber über Analogien erschließen: Muster beim Zählen (Ecken verdoppeln sich), Schatten (Projektionen), Schnitte (Flachland) und Rechnen mit Koordinaten. Genau das zeigt diese Seite.</p></details>
+        <details><summary>Ist die Zeit die vierte Dimension?</summary><p>In der Physik wird die Zeit als vierte Koordinate der Raumzeit benutzt. Mathematisch ist eine vierte Raumdimension aber etwas anderes: eine weitere Richtung wie Länge, Breite und Höhe. Der Tesserakt auf dieser Seite ist ein rein räumliches Objekt.</p></details>
+        <details><summary>Wie viele Ecken, Kanten und Seiten hat ein Tesserakt?</summary><p>16 Ecken, 32 Kanten, 24 quadratische Flächen und 8 würfelförmige Zellen. Allgemein hat ein n-dimensionaler Würfel C(n, k) · 2ⁿ⁻ᵏ Seiten der Dimension k.</p></details>
+        <details><summary>Warum wird die n-dimensionale Kugel ab Dimension 5 kleiner?</summary><p>Ihr Volumen V = πⁿᐟ² / Γ(n/2 + 1) · rⁿ wächst bis n = 5 und fällt dann gegen null. Gemessen am umschließenden Würfel mit Kantenlänge 2r wird sie noch viel schneller winzig: In 10 Dimensionen füllt sie nur 0,25 % davon.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+
+  <script src="../assets/katex/katex.min.js"></script>
+  <script src="../assets/rechner.js"></script>
+  <script src="../assets/baukasten.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const BK = Baukasten, R = BK.R, tz = BK.tz, E = BK.E, F = BK.F, zz = BK.zz, BLAU = BK.BLAU, ROT = BK.ROT, GRUEN = BK.GRUEN, ORANGE = BK.ORANGE, LILA = BK.LILA, GRAU = BK.GRAU, TUERKIS = BK.TUERKIS, T = BK.T, TW = BK.TW, TWU = BK.TWU, kreis = BK.kreis, strecke = BK.strecke, diagramm = BK.diagramm, ansichten = BK.ansichten;
+    const NAMEN = ['Punkt', 'Strecke', 'Quadrat', 'Würfel', 'Tesserakt', 'Penterakt', 'Hexerakt', 'Hepterakt', 'Okterakt'];
+    const SEITEN = ['Ecken', 'Kanten', 'Flächen', 'Zellen', '4D-Zellen', '5D-Zellen', '6D-Zellen', '7D-Zellen', '8D-Zellen'];
+    const SIMPLEX = ['Punkt', 'Strecke', 'Dreieck', 'Tetraeder', 'Pentachoron', '5-Simplex', '6-Simplex', '7-Simplex', '8-Simplex'];
+    const ACHSE = [BLAU, ROT, GRUEN, ORANGE, LILA, TUERKIS, '#B87333', '#E0A800'];
+    let ansicht = 'aufbau';
+    const SIM = { t: 0, alt: null };
+
+    function binom(n, k) { if (k < 0 || k > n) return 0; let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); }
+    // Volumen der n-dimensionalen Einheitskugel über die Rekursion V_n = 2π/n · V_(n−2)
+    function kugelV(n) { let a = 1, b = 2; if (n === 0) return 1; if (n === 1) return 2; for (let k = 2; k <= n; k++) { const c = 2 * Math.PI / k * a; a = b; b = c; } return b; }
+    function rechne(e) {
+      const n = Math.max(0, Math.min(8, Math.round(e.n))), a = e.a;
+      const wuerfel = [], simplex = [];
+      for (let k = 0; k <= n; k++) { wuerfel.push(binom(n, k) * Math.pow(2, n - k)); simplex.push(binom(n + 1, k + 1)); }
+      const vk = kugelV(n);
+      return { n: n, a: a, wuerfel: wuerfel, simplex: simplex, V: Math.pow(a, n), O: n ? 2 * n * Math.pow(a, n - 1) : 0, d: a * Math.sqrt(n), kugel: vk * Math.pow(a / 2, n), anteil: vk / Math.pow(2, n), schale: 1 - Math.pow(0.9, n), euler: wuerfel.reduce(function (s, x, k) { return s + (k % 2 ? -x : x); }, 0) };
+    }
+
+    const seite = R.seite({
+      titel: 'Dimensionen vorstellen',
+      einleitung: 'Vom Punkt über Strecke, Quadrat und Würfel zum Tesserakt und weiter: Aufbauen durch Verschieben, Drehen in der vierten Dimension, Schnitte wie in Flachland, Zählen von Ecken und Kanten und die überraschenden Eigenschaften hochdimensionaler Kugeln.',
+      hilfe: 'Beispiel: Ein Tesserakt (n = 4) mit 1 cm Kantenlänge. Die Dimension lässt sich von 0 bis 8 wählen, die Ansichten über dem Bild zeigen ihn auf verschiedene Weise.',
+      gruppen: [
+        { titel: 'Körper', farbe: BLAU, felder: [
+          { k: 'n', tex: 'n', name: 'Dimension (0 bis 8)', e: '', min: 0, max: 8, n: 0 },
+          { k: 'a', tex: 'a', name: 'Kantenlänge', e: 'cm', min: 0.001, max: 1000 },
+          { k: 'form', name: 'Form zum Drehen', wahl: [['wuerfel', 'Würfel (Hyperwürfel)'], ['simplex', 'Simplex (Dreieck, Tetraeder …)']] }
+        ] }
+      ],
+      beispiel: { n: 4, a: 1, form: 'wuerfel' },
+      rechne: rechne,
+      ergebnis: function (r, e, H) {
+        const n = r.n, w = r.wuerfel, ein = function (k) { return 'cm' + (k === 1 ? '' : ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸'][k]); };
+        if (Math.round(e.n) !== e.n) H.meldung('Dimensionen sind ganze Zahlen; gerechnet wird mit n = ' + n + '. Gebrochene Dimensionen gibt es nur bei Fraktalen (siehe Formelsammlung).');
+        H.kacheln([
+          [NAMEN[n], 'Name des ' + n + '-dimensionalen Würfels', BLAU],
+          [String(w[0]), 'Ecken = 2ⁿ', ROT],
+          [String(n >= 1 ? w[1] : 0), 'Kanten = n · 2ⁿ⁻¹', GRUEN],
+          [String(n >= 1 ? 2 * n : 0), 'Begrenzungen ((n−1)-Würfel)', ORANGE],
+          [zz(r.d, 3) + ' cm', 'Raumdiagonale a · √n', LILA],
+          [zz(r.V, 4) + ' ' + ein(n), 'Inhalt aⁿ (Länge, Fläche, Volumen …)', TUERKIS],
+          [zz(r.anteil * 100, n > 6 ? 3 : 2) + ' %', 'davon füllt die einbeschriebene Kugel', GRAU],
+          [zz(r.schale * 100, 1) + ' %', 'des Inhalts liegen in den äußeren 5 % zum Rand', ROT]
+        ]);
+        H.tabelle('Seiten der Würfel nach Dimension (C(n, k) · 2ⁿ⁻ᵏ)', ['n', 'Name', 'Ecken', 'Kanten', 'Flächen', 'Zellen', '4D-Zellen'], [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (m) {
+          const z = [String(m), NAMEN[m]]; for (let k = 0; k <= 4; k++) z.push(k <= m ? String(binom(m, k) * Math.pow(2, m - k)) : '–'); return z;
+        }), { zahl: [0, 2, 3, 4, 5, 6] });
+        H.tabelle('Simplex (Dreieck, Tetraeder …) in ' + n + ' Dimensionen: ' + SIMPLEX[n], ['Seitendimension k', 'Art', 'Würfel', 'Simplex'], w.map(function (x, k) { return [String(k), SEITEN[k], String(x), String(r.simplex[k])]; }), { zahl: [0, 2, 3] });
+        H.tabelle('n-dimensionale Kugel mit Radius 1', ['n', 'Volumen', 'Anteil am Würfel mit Kante 2'], [1, 2, 3, 4, 5, 6, 7, 8, 10, 20].map(function (m) { return [String(m), zz(kugelV(m), 4), zz(kugelV(m) / Math.pow(2, m) * 100, 4) + ' %']; }), { zahl: [0, 1, 2] });
+      },
+      weg: function (r, e) {
+        const n = r.n;
+        return [
+          ['Ecken', 'E = 2^{n} = 2^{' + n + '} = ' + E(String(r.wuerfel[0]))],
+          ['Kanten', 'K = n \\cdot 2^{n-1} = ' + n + ' \\cdot 2^{' + (n - 1) + '} = ' + E(String(n >= 1 ? r.wuerfel[1] : 0))],
+          ['k-dimensionale Seiten', 'S_k = \\binom{n}{k} 2^{n-k}:\\ ' + r.wuerfel.map(function (x, k) { return 'S_{' + k + '} = ' + x; }).join(',\\ ')],
+          ['Euler-Charakteristik', '\\sum_k (-1)^k S_k = ' + r.wuerfel.map(function (x, k) { return (k ? (k % 2 ? ' - ' : ' + ') : '') + x; }).join('') + ' = ' + E(String(r.euler))],
+          ['Raumdiagonale', 'd = a \\sqrt{n} = ' + tz(r.a, 3) + ' \\cdot \\sqrt{' + n + '} = ' + E(tz(r.d, 3) + '\\,\\text{cm}')],
+          ['Kugel im Würfel', '\\frac{V_{\\text{Kugel}}}{V_{\\text{Würfel}}} = \\frac{\\pi^{n/2}}{\\Gamma(n/2 + 1)\\, 2^n} = ' + E(tz(r.anteil * 100, 3) + '\\,\\%')]
+        ];
+      },
+      loeser: [
+        { titel: 'Inhalt eines n-Würfels', hilfe: 'Länge, Fläche, Volumen und weiter: V = aⁿ.',
+          felder: [{ k: 'V', tex: 'V', name: 'Inhalt', e: '', min: 0.0001, max: 1e9 }, { k: 'a', tex: 'a', name: 'Kantenlänge', e: '', min: 0.1, max: 30 }, { k: 'n', tex: 'n', name: 'Dimension', e: '', min: 1, max: 8, n: 0, fest: true }],
+          beispiel: { a: 3, n: 4 },
+          gleichungen: [{ name: 'Inhalt', v: ['V', 'a', 'n'], f: function (q) { return [q.V, Math.pow(q.a, q.n)]; },
+            loese: { V: function (q) { return Math.pow(q.a, q.n); }, a: function (q) { return Math.pow(q.V, 1 / q.n); }, n: function (q) { return Math.log(q.V) / Math.log(q.a); } },
+            weg: function (k, q) { return k === 'V' ? 'V = a^n = ' + tz(q.a, 3) + '^{' + tz(q.n, 0) + '} = ' + E(tz(q.V, 3)) : k === 'a' ? 'a = \\sqrt[n]{V} = \\sqrt[' + tz(q.n, 0) + ']{' + tz(q.V, 3) + '} = ' + E(tz(q.a, 3)) : 'n = \\frac{\\ln V}{\\ln a} = ' + E(tz(q.n, 2)); } }] },
+        { titel: 'Raumdiagonale', hilfe: 'Längste Strecke im n-Würfel von Ecke zu Ecke: d = a · √n.',
+          felder: [{ k: 'd', tex: 'd', name: 'Raumdiagonale', e: 'cm', min: 0.01, max: 10000 }, { k: 'a', tex: 'a', name: 'Kantenlänge', e: 'cm', min: 0.01, max: 1000 }, { k: 'n', tex: 'n', name: 'Dimension', e: '', min: 1, max: 100 }],
+          beispiel: { a: 2, n: 4 },
+          gleichungen: [{ name: 'Diagonale', v: ['d', 'a', 'n'], f: function (q) { return [q.d * q.d, q.a * q.a * q.n]; },
+            loese: { d: function (q) { return q.a * Math.sqrt(q.n); }, a: function (q) { return q.d / Math.sqrt(q.n); }, n: function (q) { return (q.d / q.a) * (q.d / q.a); } },
+            weg: function (k, q) { return k === 'd' ? 'd = a \\sqrt{n} = ' + tz(q.a, 3) + ' \\cdot \\sqrt{' + tz(q.n, 2) + '} = ' + E(tz(q.d, 3) + '\\,\\text{cm}') : k === 'a' ? 'a = \\frac{d}{\\sqrt{n}} = ' + E(tz(q.a, 3) + '\\,\\text{cm}') : 'n = \\left(\\frac{d}{a}\\right)^2 = ' + E(tz(q.n, 2)); } }] },
+        { titel: 'Fraktale Dimension', hilfe: 'Ein Gebilde besteht aus N Kopien, jede um den Faktor s verkleinert (z. B. Koch-Kurve: 4 Kopien mit s = 1/3).',
+          felder: [{ k: 'D', tex: 'D', name: 'Dimension', e: '', min: 0.1, max: 4 }, { k: 'N', tex: 'N', name: 'Anzahl der Kopien', e: '', min: 2, max: 1000 }, { k: 'k', tex: '1/s', name: 'Verkleinerungsfaktor', e: '', min: 1.5, max: 100 }],
+          beispiel: { N: 4, k: 3 },
+          gleichungen: [{ name: 'Selbstähnlichkeit', v: ['D', 'N', 'k'], f: function (q) { return [Math.log(q.N), q.D * Math.log(q.k)]; },
+            loese: { D: function (q) { return Math.log(q.N) / Math.log(q.k); }, N: function (q) { return Math.pow(q.k, q.D); }, k: function (q) { return Math.pow(q.N, 1 / q.D); } },
+            weg: function (k, q) { return k === 'D' ? 'D = \\frac{\\ln N}{\\ln(1/s)} = \\frac{\\ln ' + tz(q.N, 2) + '}{\\ln ' + tz(q.k, 2) + '} = ' + E(tz(q.D, 3)) : k === 'N' ? 'N = (1/s)^D = ' + tz(q.k, 2) + '^{' + tz(q.D, 3) + '} = ' + E(tz(q.N, 2)) : '1/s = N^{1/D} = ' + E(tz(q.k, 3)); } }] }
+      ],
+      sammlung: [
+        ['Seiten des n-Würfels', 'S_k = \\binom{n}{k}\\, 2^{\\,n-k}', 'Ecken k = 0, Kanten k = 1, Flächen k = 2 …'],
+        ['Ecken und Kanten', 'E = 2^n,\\quad K = n \\cdot 2^{n-1}', 'Tesserakt: 16 Ecken, 32 Kanten'],
+        ['Seiten des Simplex', 'S_k = \\binom{n+1}{k+1}', 'Dreieck, Tetraeder, Pentachoron …'],
+        ['Inhalt und Rand', 'V = a^n,\\quad O = 2n\\, a^{n-1}', 'O: Summe der Inhalte der 2n Begrenzungs-Würfel'],
+        ['Raumdiagonale', 'd = a \\sqrt{n}', 'Satz des Pythagoras in n Dimensionen'],
+        ['Abstand', 'd = \\sqrt{\\sum_{i=1}^{n} (x_i - y_i)^2}', 'euklidischer Abstand zweier Punkte'],
+        ['n-dimensionale Kugel', 'V_n = \\frac{\\pi^{n/2}}{\\Gamma\\!\\left(\\frac{n}{2} + 1\\right)}\\, r^n,\\quad V_n = \\frac{2\\pi r^2}{n}\\, V_{n-2}', 'Maximum bei n = 5 für r = 1'],
+        ['Euler-Charakteristik', '\\chi = \\sum_{k=0}^{n} (-1)^k S_k = 1', 'für jedes konvexe Polytop; Würfel: 8 − 12 + 6 − 1 = 1 mit der Zelle selbst'],
+        ['Fraktale Dimension', 'D = \\frac{\\ln N}{\\ln(1/s)}', 'N Kopien mit Faktor s; Koch-Kurve D ≈ 1,26, Sierpinski-Dreieck D ≈ 1,58']
+      ],
+      quellen: 'H. S. M. Coxeter: Regular Polytopes; E. A. Abbott: Flatland (1884); Volumen der n-Kugel über die Gammafunktion; fraktale Dimension nach Hausdorff und Mandelbrot.',
+      bild: { titel: 'Animation', label: 'Würfel verschiedener Dimensionen: Aufbau, Drehung, Schnitt und Kugelvolumen', animiert: true,
+        hoehe: function (B) { return B < 600 ? 400 : 440; },
+        hinweis: function (r, e) {
+          if (ansicht === 'aufbau') return 'Jede Farbe ist eine neue Richtung. Der ' + NAMEN[Math.max(0, r.n - 1)] + ' wird in die ' + r.n + '. Richtung verschoben, die Ecken ziehen dabei die neuen Kanten. So verdoppeln sich die Ecken mit jeder Dimension.';
+          if (ansicht === 'drehen') return 'Schatten (Projektion) des ' + (e.form === 'simplex' ? SIMPLEX[r.n] : NAMEN[r.n]) + 's, der sich in mehreren Ebenen gleichzeitig dreht. Alle Kanten sind in Wirklichkeit gleich lang – nur der Schatten verzerrt sie.' + (r.n === 4 && e.form !== 'simplex' ? ' Beim Tesserakt sieht man den „Würfel im Würfel“, der sich umstülpt.' : '');
+          if (ansicht === 'schnitt') return r.n >= 2 ? 'Der ' + NAMEN[r.n] + ' geht mit einer Ecke voran durch einen ' + (r.n - 1) + '-dimensionalen Raum. Sichtbar ist nur der Schnitt – so wie Flachland-Wesen einen Würfel als wachsendes Dreieck, dann Sechseck sehen.' : 'Für den Schnitt mindestens n = 2 wählen.';
+          return 'Volumen der Einheitskugel (Radius 1) und ihr Anteil am umschließenden Würfel. Ab n = 5 schrumpft die Kugel, im Würfel bleiben fast nur die Ecken übrig.';
+        },
+        zeichne: function (cx, B, H, t, r, e) { const s = t / 1000, dt = SIM.alt === null ? 0 : Math.max(0, Math.min(0.05, s - SIM.alt)); SIM.alt = s; SIM.t += dt; ({ aufbau: zeigeAufbau, drehen: zeigeDrehen, schnitt: zeigeSchnitt, kugel: zeigeKugel })[ansicht](cx, B, H, r, e); } }
+    });
+
+    // ---------- Projektion: Achse i zeigt im Bild in Richtung i·180°/m ----------
+    function richtungen(m) { const l = []; for (let i = 0; i < m; i++) { const w = Math.PI * i / Math.max(1, m) + (m === 2 ? 0 : -Math.PI / 12); l.push([Math.cos(w), -Math.sin(w)]); } return l; }
+    function drehe(p, ebenen) { const q = p.slice(); ebenen.forEach(function (eb) { const i = eb[0], j = eb[1], c = Math.cos(eb[2]), s = Math.sin(eb[2]), a = q[i], b = q[j]; q[i] = c * a - s * b; q[j] = s * a + c * b; }); return q; }
+    function bild(p, dirs) { let x = 0, y = 0; for (let i = 0; i < p.length; i++) { x += p[i] * dirs[i][0]; y += p[i] * dirs[i][1]; } return [x, y]; }
+    function wuerfelEcken(n) { const l = []; for (let b = 0; b < (1 << n); b++) { const p = []; for (let i = 0; i < n; i++) p.push((b >> i) & 1 ? 0.5 : -0.5); l.push(p); } return l; }
+    function wuerfelKanten(n) { const l = []; for (let b = 0; b < (1 << n); b++) for (let i = 0; i < n; i++) if (!((b >> i) & 1)) l.push([b, b | (1 << i), i]); return l; }
+    // Maßstab so, dass ein Punkt mit Abstand bis rmax (nach Projektion höchstens rmax · Norm der Richtungen) ins Bild passt
+    function passend(B, H, rmax) { return Math.max(10, Math.min(B / 2 - 18, H / 2 - 38) / Math.max(0.5, rmax)); }
+    function kanteZeichnen(cx, a, b, farbe, w) { strecke(cx, a[0], a[1], b[0], b[1], farbe, w); }
+
+    function zeigeAufbau(cx, B, H, r) {
+      const n = r.n, dirs = richtungen(Math.max(n, 1)), dauer = 2.6, phasen = n + 1, z = SIM.t / dauer, k = Math.floor(z) % phasen, tau = Math.min(1, (z - Math.floor(z)) * 1.4);
+      const S = passend(B, H, 0.5 * Math.sqrt(Math.max(n, 1)) * Math.sqrt(Math.max(n, 2) / 2)), mx = B / 2, my = H / 2 + 6;
+      const P = function (p) { const q = []; for (let i = 0; i < n; i++) q.push(i < p.length ? p[i] : 0); const b = bild(q, dirs); return [mx + b[0] * S, my + b[1] * S]; };
+      // aktueller Schritt: k-Würfel entsteht aus (k−1)-Würfel durch Verschieben in Richtung k
+      const ecken = wuerfelEcken(k), kanten = wuerfelKanten(k);
+      const lage = function (p) { const q = p.slice(); if (k > 0) q[k - 1] = -0.5 + (p[k - 1] + 0.5) * tau; return q; };
+      if (n === 0) kreis(cx, mx, my, 6, BLAU);
+      kanten.forEach(function (kk) { const a = P(lage(ecken[kk[0]])), b = P(lage(ecken[kk[1]])); kanteZeichnen(cx, a, b, kk[2] === k - 1 ? ACHSE[kk[2]] : F('--text'), kk[2] === k - 1 ? 3 : 2); });
+      ecken.forEach(function (p) { const q = P(lage(p)); kreis(cx, q[0], q[1], 3.5, F('--text')); });
+      // Achsenkreuz
+      for (let i = 0; i < n; i++) { const x0 = 26, y0 = H - 26, l = 20; strecke(cx, x0, y0, x0 + dirs[i][0] * l, y0 + dirs[i][1] * l, ACHSE[i], 2.5); T(cx, String(i + 1), x0 + dirs[i][0] * (l + 8), y0 + dirs[i][1] * (l + 8), 'center', 9, true, ACHSE[i]); }
+      const kz = k ? k * Math.pow(2, k - 1) : 0;
+      TW(cx, (k ? k + '. Richtung: ' : 'Start: ') + NAMEN[k] + ' – ' + Math.pow(2, k) + (k ? ' Ecken, ' : ' Ecke, ') + kz + (kz === 1 ? ' Kante' : ' Kanten') + (k < n ? ' · nächster Schritt: ' + NAMEN[k + 1] : ''), 10, 14, B - 20, 12, true);
+      if (n === 0) T(cx, 'Ein Punkt hat keine Ausdehnung – Dimension 0', 10, 34, 'left', 11, false, GRAU);
+    }
+    function zeigeDrehen(cx, B, H, r, e) {
+      const n = r.n, simplex = e.form === 'simplex', t = SIM.t;
+      let ecken, kanten, m;
+      if (simplex) {
+        // Regelmäßiges Simplex: Einheitsvektoren im (n+1)-Raum, Schwerpunkt abgezogen
+        m = n + 1; ecken = []; for (let i = 0; i <= n; i++) { const p = []; for (let j = 0; j <= n; j++) p.push((i === j ? 1 : 0) - 1 / (n + 1)); ecken.push(p.map(function (x) { return x * 0.9; })); }
+        kanten = []; for (let i = 0; i <= n; i++) for (let j = i + 1; j <= n; j++) kanten.push([i, j, 0]);
+      } else { m = n; ecken = wuerfelEcken(n); kanten = wuerfelKanten(n); }
+      if (n === 0) { kreis(cx, B / 2, H / 2, 6, BLAU); TW(cx, 'Punkt: nichts zu drehen', 10, 14, B - 20, 12, true); return; }
+      const ebenen = []; for (let i = 0; i < m - 1; i++) ebenen.push([i, (i + 2) % m === i ? i + 1 : (m > 2 ? (i + 2) % m : i + 1), t * (0.35 + 0.13 * i)]);
+      if (m >= 4) ebenen.push([0, m - 1, t * 0.5]);
+      const dirs = richtungen(m === 1 ? 1 : m), S = passend(B, H, (simplex ? 0.9 : 0.5 * Math.sqrt(m)) * Math.sqrt(Math.max(m, 2) / 2)), mx = B / 2, my = H / 2 + 8;
+      const P = ecken.map(function (p) { const q = m >= 2 ? drehe(p, ebenen.filter(function (eb) { return eb[0] !== eb[1] && eb[1] < m; })) : p, b = bild(q, dirs); return [mx + b[0] * S, my + b[1] * S]; });
+      kanten.forEach(function (kk) { kanteZeichnen(cx, P[kk[0]], P[kk[1]], simplex ? BLAU : ACHSE[kk[2]], 2); });
+      P.forEach(function (q) { kreis(cx, q[0], q[1], 3, F('--text')); });
+      TW(cx, (simplex ? SIMPLEX[n] : NAMEN[n]) + ' (' + n + 'D): ' + ecken.length + ' Ecken, ' + kanten.length + ' Kanten', 10, 14, B - 20, 12, true);
+      if (!simplex) TWU(cx, 'Farbe = Richtung der Kante (alle gleich lang)', 10, H - 10, B - 20, 10, false, GRAU);
+    }
+    // Schnitt: n-Würfel [0,1]ⁿ mit Ebene x₁ + … + xₙ = c, gezeichnet in Koordinaten der Schnitt-Ebene
+    function zeigeSchnitt(cx, B, H, r) {
+      const n = r.n;
+      if (n < 2) { TW(cx, 'Für einen Schnitt mindestens Dimension 2 wählen.', 10, 20, B - 20, 12, true); return; }
+      const c = (Math.sin(SIM.t * 0.45 - Math.PI / 2) * 0.5 + 0.5) * n;
+      // Orthonormalbasis der Ebene (Gram-Schmidt aus e_i − e_(i+1))
+      const basis = [];
+      for (let i = 0; i < n - 1; i++) { let v = []; for (let j = 0; j < n; j++) v.push(j === i ? 1 : j === i + 1 ? -1 : 0);
+        basis.forEach(function (b) { const d = v.reduce(function (s, x, j) { return s + x * b[j]; }, 0); v = v.map(function (x, j) { return x - d * b[j]; }); });
+        const l = Math.sqrt(v.reduce(function (s, x) { return s + x * x; }, 0)); basis.push(v.map(function (x) { return x / l; })); }
+      const m = n - 1, dirs = richtungen(m), ebenen = []; if (m >= 3) { ebenen.push([0, 2, SIM.t * 0.3]); ebenen.push([1, 2, 0.5]); } if (m >= 4) ebenen.push([0, m - 1, SIM.t * 0.22]);
+      const links = B < 600 ? 0 : B * 0.36, S = passend(B - links, H, 0.5 * Math.sqrt(n) * Math.sqrt(Math.max(m, 2) / 2)), mx = links + (B - links) / 2, my = H / 2 + 10;
+      const proj = function (p) { const q = basis.map(function (b) { return b.reduce(function (s, x, j) { return s + x * (p[j] - c / n); }, 0); }), d = m >= 3 ? drehe(q, ebenen) : q, b2 = bild(d, dirs); return [mx + b2[0] * S, my + b2[1] * S]; };
+      // jede quadratische Fläche des Würfels schneidet die Ebene in höchstens einer Strecke
+      const segs = [];
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let b = 0; b < (1 << n); b++) {
+        if ((b >> i) & 1 || (b >> j) & 1) continue;
+        const ecke = function (bi, bj) { const p = []; for (let q = 0; q < n; q++) p.push(q === i ? bi : q === j ? bj : (b >> q) & 1); return p; };
+        const vier = [ecke(0, 0), ecke(1, 0), ecke(1, 1), ecke(0, 1)], pkt = [];
+        for (let q = 0; q < 4; q++) { const a = vier[q], z = vier[(q + 1) % 4], sa = a.reduce(function (s, x) { return s + x; }, 0), sz = z.reduce(function (s, x) { return s + x; }, 0);
+          if ((sa - c) * (sz - c) <= 0 && sa !== sz) { const u = (c - sa) / (sz - sa), p = a.map(function (x, k) { return x + (z[k] - x) * u; }); if (!pkt.some(function (o) { return o.every(function (x, k) { return Math.abs(x - p[k]) < 1e-9; }); })) pkt.push(p); } }
+        if (pkt.length === 2) segs.push(pkt);
+      }
+      cx.save(); cx.globalAlpha = 0.12; cx.fillStyle = BLAU; cx.fillRect(links + 6, 26, B - links - 12, H - 50); cx.restore();
+      segs.forEach(function (s) { const a = proj(s[0]), b = proj(s[1]); strecke(cx, a[0], a[1], b[0], b[1], ROT, 2.2); });
+      // links: Lage des Würfels zur Ebene als Balken
+      if (links) {
+        const x0 = 20, y0 = 50, h = H - 110;
+        strecke(cx, x0 + 40, y0, x0 + 40, y0 + h, F('--text'), 2);
+        T(cx, 'Ecke voraus', x0 + 48, y0, 'left', 10, false, GRAU); T(cx, 'gegenüberliegende Ecke', x0 + 48, y0 + h, 'left', 10, false, GRAU);
+        const yc = y0 + h * c / n; strecke(cx, x0, yc, links - 10, yc, BLAU, 3); T(cx, 'Schnitt bei Σx = ' + zz(c, 2), x0 + 48, yc - 10, 'left', 11, true, BLAU);
+        for (let k = 1; k < n; k++) { const y = y0 + h * k / n; strecke(cx, x0 + 34, y, x0 + 46, y, GRAU, 1.5); }
+      }
+      TW(cx, NAMEN[n] + ' geschnitten: sichtbar ist ein ' + (n - 1) + 'D-Körper', 10, 14, B - 20, 12, true);
+      TWU(cx, n === 3 ? 'Dreieck → Sechseck → Dreieck' : n === 4 ? 'Tetraeder → Oktaeder-ähnlich → Tetraeder (Schatten in 2D)' : 'Simplex → … → Simplex', 10, H - 10, B - 20, 10, false, GRAU);
+    }
+    function zeigeKugel(cx, B, H, r) {
+      const pV = [], pA = []; for (let k = 0; k <= 16; k++) { pV.push([k, kugelV(k)]); pA.push([k, kugelV(k) / Math.pow(2, k) * 5.5]); }
+      diagramm(cx, 6, 6, B - 12, H - 12, [{ name: 'Volumen der Einheitskugel', farbe: BLAU, punkte: pV, punkt: [r.n, kugelV(r.n)] }, { name: 'Anteil am Würfel (5,5 = 100 %)', farbe: ROT, punkte: pA, punkt: [r.n, kugelV(r.n) / Math.pow(2, r.n) * 5.5], strich: [5, 4] }],
+        { titel: 'n-dimensionale Kugel, Radius 1', xr: [0, 16], yr: [0, 6], xl: 'Dimension n' });
+    }
+    ansicht = (ansichten(seite, [['aufbau', 'Aufbauen'], ['drehen', 'Drehen'], ['schnitt', 'Schnitt'], ['kugel', 'Kugel']], 'aufbau', function (a) { ansicht = a; SIM.t = 0; }))();
+    const main = document.querySelector('main'), faq = main.querySelector('.seo-info');
+    main.insertBefore(document.getElementById('wissen'), faq);
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "nr": 1420,
+  "titel": "Dimensionen vorstellen",
+  "gruppe": "Geometrie",
+  "bereich": "Mathematik",
+  "themen": ["Dimension", "vierte Dimension", "4D", "Tesserakt", "Hyperwürfel", "Würfel", "Simplex", "Projektion", "Flachland", "n-dimensionale Kugel", "Raumdiagonale", "Euler-Charakteristik", "fraktale Dimension", "Fluch der Dimensionalität"],
+  "text": "Dimensionen verstehen: Punkt, Strecke, Quadrat, Würfel und Tesserakt Schritt für Schritt aufbauen, Hyperwürfel drehen, Schnitte durch höhere Würfel, Ecken, Kanten und Seiten zählen, Volumen der n-dimensionalen Kugel und fraktale Dimension.",
+  "tex": "S_k = \\binom{n}{k} 2^{n-k}",
+  "fragen": [
+    ["Wie viele Ecken hat ein Tesserakt (4D-Würfel)?", "16", ["8", "12", "32"], "Ecken verdoppeln sich mit jeder Dimension: 2⁴ = 16."],
+    ["Wie viele Kanten hat ein Tesserakt?", "32", ["16", "24", "48"], "K = n · 2ⁿ⁻¹ = 4 · 8 = 32."],
+    ["Woraus besteht der Rand eines Tesserakts?", "aus 8 Würfeln", ["aus 6 Quadraten", "aus 16 Würfeln", "aus 4 Tetraedern"], "Ein n-Würfel wird von 2n Würfeln der Dimension n − 1 begrenzt."],
+    ["Wie entsteht ein Würfel aus einem Quadrat?", "durch Verschieben des Quadrats senkrecht zu seiner Fläche", ["durch Drehen des Quadrats", "durch Spiegeln an einer Kante", "durch Verdoppeln der Kantenlänge"], "Das Verschieben in eine neue Richtung erzeugt die nächste Dimension."],
+    ["Wie lang ist die Raumdiagonale eines 4D-Würfels mit 1 cm Kante?", "2 cm", ["1,41 cm", "1,73 cm", "4 cm"], "d = a · √n = 1 cm · √4 = 2 cm."],
+    ["Wie sieht ein Flachland-Wesen eine Kugel, die durch seine Ebene fällt?", "als Kreis, der wächst und wieder schrumpft", ["als Kugel", "gar nicht", "als Quadrat"], "Es sieht nur den Schnitt mit seiner Ebene."],
+    ["In welcher Dimension hat die Einheitskugel das größte Volumen?", "in 5 Dimensionen", ["in 3 Dimensionen", "in 4 Dimensionen", "es wächst immer weiter"], "V₅ ≈ 5,26, danach wird das Volumen wieder kleiner."],
+    ["Welche Dimension hat die Koch-Kurve (4 Kopien, jede 1/3 so groß)?", "etwa 1,26", ["1", "2", "1,5"], "D = ln 4 / ln 3 ≈ 1,26."],
+    ["Wie viele Ecken hat ein Tetraeder (3D-Simplex)?", "4", ["3", "6", "8"], "Ein n-Simplex hat n + 1 Ecken."]
+  ]
+}
