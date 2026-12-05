@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Firmware-Flasher für WLAN-Mikrocontroller im Browser – Formeln &amp; Rechner</title>
+  <meta name="description" content="Firmware direkt im Browser auf WLAN-Mikrocontroller flashen: Chip erkennen, .bin-Dateien an ihre Adressen schreiben, Flash löschen, mit MD5 prüfen und den seriellen Monitor nutzen – ohne Installation, alles bleibt auf dem eigenen Rechner.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <link rel="stylesheet" href="../assets/baukasten.css">
+  <script src="../assets/basis.js"></script>
+  <style>
+    .fl-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 12px; margin: 10px 0; }
+    .fl-raster label, .fl-datei label { display: flex; flex-direction: column; gap: 3px; font-size: .8rem; color: var(--leise); min-width: 0; }
+    .fl-raster select, .fl-raster input, .fl-datei input[type="text"], .fl-monitor-zeile input, .fl-monitor-zeile select { padding: 7px 9px; border: 1.5px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); color: var(--text); font: inherit; font-size: .95rem; min-width: 0; width: 100%; }
+    .fl-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; align-items: center; }
+    .fl-knoepfe button[disabled] { opacity: .45; cursor: not-allowed; }
+    .fl-status { display: inline-flex; align-items: center; gap: 8px; font-family: var(--technik); font-size: .92rem; }
+    .fl-status i { width: 11px; height: 11px; border-radius: 50%; background: #9AA3AD; }
+    .fl-status[data-z="verbunden"] i { background: #2E8B57; }
+    .fl-status[data-z="arbeit"] i { background: #E8A33D; }
+    .fl-status[data-z="fehler"] i { background: #C0392B; }
+    .fl-dateien { display: grid; gap: 8px; margin: 8px 0; }
+    .fl-datei { display: grid; grid-template-columns: minmax(0, 1fr) 130px auto; gap: 8px; align-items: end; padding: 10px; border: 1px solid var(--linie); border-radius: var(--rund); background: var(--flaeche); }
+    .fl-datei .name { grid-column: 1 / -1; font-size: .85rem; color: var(--leise); overflow-wrap: anywhere; min-height: 1.2em; }
+    .fl-datei .name.warn { color: var(--fehler); }
+    .fl-datei input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .fl-datei .waehlen { align-self: start; }
+    .fl-chiptext { margin: 8px 2px 0; font-size: .95rem; }
+    .fl-datei input.falsch { border-color: var(--fehler); background: var(--fehler-flaeche); }
+    .fl-balken { height: 8px; border-radius: 999px; background: var(--flaeche2); overflow: hidden; grid-column: 1 / -1; }
+    .fl-balken > div { height: 100%; width: 0; background: #2E8B57; transition: width .15s; }
+    @media (max-width: 560px) { .fl-datei { grid-template-columns: minmax(0, 1fr) 110px; } .fl-datei .weg { grid-column: 1 / -1; } }
+    .fl-log, .fl-monitor { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .82rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; background: #111315; color: #DDE3E8; border-radius: var(--rund); padding: 10px 12px; height: 220px; overflow-y: auto; margin: 8px 0 0; }
+    .fl-monitor { height: 300px; }
+    .fl-log .ok { color: #7BD88F; } .fl-log .warn { color: #F2C14E; } .fl-log .err { color: #FF7B72; }
+    .fl-monitor-zeile { display: grid; grid-template-columns: minmax(0, 1fr) 130px auto; gap: 8px; margin-top: 8px; }
+    .fl-hinweis-browser { border-left: 4px solid var(--fehler); }
+    .fl-adressen td:first-child, .fl-adressen td:nth-child(2) { font-family: ui-monospace, Menlo, Consolas, monospace; }
+    @media print { .fl-knoepfe, .fl-monitor-zeile, .fl-log, .fl-monitor { display: none; } }
+  </style>
+</head>
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite" data-merken>
+    <section class="held">
+      <h1><span class="unterstrichen">Firmware-Flasher im Browser</span></h1>
+      <p>Firmware auf einen WLAN-Mikrocontroller schreiben, ohne etwas zu installieren: Board per USB anstecken, verbinden, .bin-Dateien wählen und flashen. Die Dateien verlassen dabei nie deinen Rechner – der Browser spricht direkt mit dem Bootloader im Chip.</p>
+    </section>
+
+    <input type="hidden" id="zustand">
+    <div class="hinweis fehler fl-hinweis-browser" id="keinSerial" hidden>Dieser Browser kann nicht auf serielle Schnittstellen zugreifen. Der Flasher braucht die Web-Serial-Schnittstelle, die Chrome, Edge und Opera am Computer (Windows, macOS, Linux, ChromeOS) haben. Firefox, Safari und Browser auf iPhone und iPad können das nicht.</div>
+    <div class="hinweis fehler fl-hinweis-browser" id="keinHttps" hidden>Web Serial funktioniert nur über eine sichere Verbindung (https) oder lokal. Bitte die Seite über https öffnen.</div>
+
+    <section class="tafel abstand" aria-labelledby="h-verb">
+      <h2 id="h-verb">1. Verbinden</h2>
+      <p class="hilfe">Board mit einem Datenkabel anstecken (reine Ladekabel funktionieren nicht), dann „Verbinden“ und im Fenster des Browsers den Port wählen. Klappt die Verbindung nicht, die Boot-Taste gedrückt halten, kurz Reset drücken und erneut verbinden.</p>
+      <div class="fl-raster">
+        <label>Geschwindigkeit beim Flashen
+          <select id="baud">
+            <option value="115200">115 200 Baud (sicher)</option>
+            <option value="230400">230 400 Baud</option>
+            <option value="460800" selected>460 800 Baud (empfohlen)</option>
+            <option value="921600">921 600 Baud (schnell)</option>
+          </select>
+        </label>
+        <label>Flash-Größe (für „Alles löschen“)
+          <select id="groesse">
+            <option value="1">1 MB</option><option value="2">2 MB</option><option value="4" selected>4 MB</option><option value="8">8 MB</option><option value="16">16 MB</option><option value="32">32 MB</option>
+          </select>
+        </label>
+      </div>
+      <div class="fl-knoepfe" data-nicht-merken>
+        <button type="button" class="knopf" id="verbinden">Verbinden</button>
+        <button type="button" class="knopf-leise" id="trennen" disabled>Trennen</button>
+        <button type="button" class="knopf-leise" id="neustart" disabled>Board neu starten</button>
+        <span class="fl-status" id="status" data-z="aus" role="status"><i></i><span>nicht verbunden</span></span>
+      </div>
+      <div class="kacheln" id="chip"></div>
+      <p class="fl-chiptext" id="chiptext"></p>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-dat">
+      <h2 id="h-dat">2. Dateien und Adressen</h2>
+      <p class="hilfe">Eine zusammengeführte Datei („merged“, „factory“) kommt an Adresse 0x0. Einzelne Dateien an die Adressen aus der Anleitung der Firmware, typisch Bootloader, Partitionstabelle und Programm (siehe Tabelle unten).</p>
+      <div class="fl-dateien" id="dateien" data-nicht-merken></div>
+      <div class="fl-knoepfe" data-nicht-merken>
+        <button type="button" class="knopf-leise" id="dazu">+ Datei hinzufügen</button>
+        <label style="display:flex;gap:6px;align-items:center;font-size:.92rem"><input type="checkbox" id="vorherLoeschen" data-nicht-merken> vorher den ganzen Flash löschen</label>
+      </div>
+      <div class="meldungen" id="meldungen"></div>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-flash">
+      <h2 id="h-flash">3. Flashen</h2>
+      <div class="fl-knoepfe" data-nicht-merken>
+        <button type="button" class="knopf" id="flashen" disabled>Flashen</button>
+        <button type="button" class="knopf-leise" id="loeschen" disabled>Nur Flash löschen</button>
+        <span class="fl-status" id="fortschritt"></span>
+      </div>
+      <div class="fl-log" id="log" role="log" aria-live="polite"></div>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-mon">
+      <h2 id="h-mon">4. Serieller Monitor</h2>
+      <p class="hilfe">Zeigt, was das Programm auf dem Board über die serielle Schnittstelle ausgibt – zum Beispiel Startmeldungen, die IP-Adresse oder Fehler. Nach dem Flashen „Monitor starten“ und das Board neu starten.</p>
+      <div class="fl-knoepfe" data-nicht-merken>
+        <label class="fl-raster" style="margin:0;display:block;min-width:170px"><select id="monBaud" aria-label="Baudrate des Monitors">
+          <option value="9600">9 600 Baud</option><option value="57600">57 600 Baud</option><option value="74880">74 880 Baud</option><option value="115200" selected>115 200 Baud</option><option value="230400">230 400 Baud</option><option value="460800">460 800 Baud</option><option value="921600">921 600 Baud</option>
+        </select></label>
+        <button type="button" class="knopf" id="monitor" disabled>Monitor starten</button>
+        <button type="button" class="knopf-leise" id="monLeeren">Leeren</button>
+        <label style="display:flex;gap:6px;align-items:center;font-size:.92rem"><input type="checkbox" id="monZeit" data-nicht-merken> Uhrzeit</label>
+      </div>
+      <div class="fl-monitor" id="monAusgabe" role="log" aria-live="off" tabindex="0"></div>
+      <form class="fl-monitor-zeile" id="monForm" data-nicht-merken>
+        <input type="text" id="monEingabe" placeholder="Text senden …" aria-label="Text an das Board senden" autocomplete="off" spellcheck="false" maxlength="512">
+        <select id="monEnde" aria-label="Zeilenende"><option value="\r\n">CR + LF</option><option value="\n" selected>LF</option><option value="\r">CR</option><option value="">kein Ende</option></select>
+        <button type="submit" class="knopf-leise" id="monSenden" disabled>Senden</button>
+      </form>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-adr">
+      <h2 id="h-adr">Typische Adressen</h2>
+      <p class="hilfe">Gilt für Firmware, die mit dem üblichen Entwicklungsrahmen der Chipfamilie gebaut wurde. Im Zweifel steht die richtige Adresse in der Anleitung oder in der Datei „flasher_args.json“ des Build-Ordners.</p>
+      <div class="rahmen"><table class="tabelle fl-adressen">
+        <tr><th>Adresse</th><th>Datei</th><th>Bedeutung</th></tr>
+        <tr><td>0x0</td><td>merged.bin / factory.bin</td><td>alles in einer Datei – die einfachste Wahl</td></tr>
+        <tr><td>0x1000</td><td>bootloader.bin</td><td>zweiter Bootloader beim Original-Doppelkern (Chip 32) und Chip 32-S2</td></tr>
+        <tr><td>0x0</td><td>bootloader.bin</td><td>zweiter Bootloader bei 32-S3, 32-C2, 32-C3, 32-C6, 32-H2 und Chip 8266</td></tr>
+        <tr><td>0x8000</td><td>partitions.bin</td><td>Partitionstabelle: wo Programm, Daten und Updates liegen</td></tr>
+        <tr><td>0xE000</td><td>boot_app0.bin / ota_data</td><td>merkt sich, welche Programm-Partition startet</td></tr>
+        <tr><td>0x10000</td><td>firmware.bin / app.bin</td><td>das eigentliche Programm</td></tr>
+      </table></div>
+    </section>
+
+    <section class="tafel abstand" id="wissen" aria-labelledby="h-wissen">
+      <h2 id="h-wissen">So funktioniert das Flashen</h2>
+      <div class="wissen-raster">
+        <article class="wissen-karte" style="--farbe:#2B7BB9"><h3>Bootloader im Chip</h3><p>Im Festwertspeicher jedes Chips steckt ein kleiner Bootloader, der nicht überschrieben werden kann. Liegt beim Start der Boot-Pin auf Masse, wartet er auf Befehle über die serielle Schnittstelle: Flash löschen, Daten schreiben, prüfen. Deshalb lässt sich ein Board auch nach einer kaputten Firmware immer wieder flashen.</p></article>
+        <article class="wissen-karte" style="--farbe:#2E8B57"><h3>Automatischer Reset</h3><p>Die meisten Boards haben eine Schaltung aus zwei Transistoren an den Steuerleitungen DTR und RTS des USB-Seriell-Wandlers. Der Flasher zieht darüber erst Reset und Boot-Pin, dann lässt er Reset los: Der Chip startet im Download-Modus, ohne dass man eine Taste drückt. Chips mit eingebautem USB machen das intern.</p></article>
+        <article class="wissen-karte" style="--farbe:#E07A1F"><h3>Pakete und Prüfsummen</h3><p>Jeder Befehl wird als SLIP-Paket gesendet: Anfang und Ende markiert das Byte 0xC0. Die Daten gehen in Blöcken zu 1024 Byte mit laufender Nummer und einer XOR-Prüfsumme. Am Ende berechnet der Chip die MD5-Summe des geschriebenen Bereichs, der Flasher vergleicht sie mit der Datei.</p></article>
+        <article class="wissen-karte" style="--farbe:#C0392B"><h3>Wenn es nicht klappt</h3><p>Anderes USB-Kabel probieren (viele sind nur Ladekabel), ein anderes Programm mit offenem Port schließen, Boot-Taste halten und Reset drücken, niedrigere Geschwindigkeit wählen. Unter Windows braucht ein USB-Seriell-Wandler manchmal einen Treiber des Wandler-Herstellers.</p></article>
+        <article class="wissen-karte" style="--farbe:#9333EA"><h3>Sicherheit</h3><p>Ein Browser darf nur auf den Port zugreifen, den du selbst im Auswahlfenster wählst, und nur nach einem Klick. Die Dateien werden lokal gelesen und nirgendwohin hochgeladen. Chips mit aktivem Secure Boot oder Flash-Verschlüsselung nehmen nur signierte Firmware an – hier hilft nur das Werkzeug des Projekts.</p></article>
+        <article class="wissen-karte" style="--farbe:#0E7C86"><h3>Firmware-Abbild</h3><p>Ein Programm-Abbild beginnt mit dem Byte 0xE9, danach folgen Anzahl der Segmente, Flash-Modus, Größe und Takt sowie bei neueren Chips die Kennung des Chips, für den es gebaut wurde. Der Flasher liest diese Kennung und warnt, wenn die Datei nicht zum angeschlossenen Chip passt.</p></article>
+      </div>
+    </section>
+
+    <section class="tafel abstand formelsammlung" aria-labelledby="h-formeln">
+      <h2 id="h-formeln">Formelsammlung</h2>
+      <div id="sammlung"></div>
+    </section>
+
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div>
+        <details><summary>Welche Chips werden unterstützt?</summary><p>Die WLAN-Mikrocontroller der verbreiteten Chipfamilie: 8266, das Original mit Doppelkern (32) sowie 32-S2, 32-S3, 32-C2, 32-C3, 32-C5, 32-C6, 32-H2 und 32-P4. Erkannt wird der Chip automatisch beim Verbinden.</p></details>
+        <details><summary>Warum ist das Flashen langsamer als mit dem Kommandozeilen-Werkzeug?</summary><p>Hier wird ohne nachgeladenes Hilfsprogramm direkt mit dem Bootloader im Chip gesprochen und unkomprimiert übertragen. Mit 460 800 Baud dauert 1 MB etwa 25 bis 30 Sekunden. Dafür muss nichts installiert und nichts aus dem Internet geladen werden.</p></details>
+        <details><summary>Was ist, wenn mittendrin der Strom weg ist?</summary><p>Nichts Schlimmes: Der Bootloader im Festwertspeicher bleibt immer erhalten. Einfach neu verbinden und noch einmal flashen.</p></details>
+        <details><summary>Geht das auch am Handy?</summary><p>Nur in Browsern mit Web Serial. Am Computer klappt es mit Chrome, Edge und Opera. Auf iPhone und iPad gibt es diese Schnittstelle nicht.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+
+  <script src="../assets/katex/katex.min.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const $ = function (id) { return document.getElementById(id); };
+    function knoten(tag, klasse, text) { const k = document.createElement(tag); if (klasse) k.className = klasse; if (text !== undefined) k.textContent = text; return k; }
+    function warte(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function hex(w, n) { let s = (w >>> 0).toString(16).toUpperCase(); while (s.length < (n || 1)) s = '0' + s; return '0x' + s; }
+    function groesseText(b) { return b >= 1048576 ? (b / 1048576).toFixed(2).replace('.', ',') + ' MB' : b >= 1024 ? (b / 1024).toFixed(1).replace('.', ',') + ' KB' : b + ' Byte'; }
+
+    // ---------- MD5 (RFC 1321), für den Vergleich mit dem Chip ----------
+    const MD5 = (function () {
+      const S = [7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21];
+      const K = []; for (let i = 0; i < 64; i++) K.push(Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) >>> 0);
+      return function (daten) {
+        const n = daten.length, lang = ((n + 8) >>> 6 << 6) + 64, b = new Uint8Array(lang);
+        b.set(daten); b[n] = 0x80;
+        const bits = n * 8; for (let i = 0; i < 4; i++) b[lang - 8 + i] = (bits >>> (8 * i)) & 255;
+        const hoch = Math.floor(n / 536870912); for (let i = 0; i < 4; i++) b[lang - 4 + i] = (hoch >>> (8 * i)) & 255;
+        let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+        const M = new Array(16);
+        for (let o = 0; o < lang; o += 64) {
+          for (let i = 0; i < 16; i++) M[i] = b[o + 4 * i] | b[o + 4 * i + 1] << 8 | b[o + 4 * i + 2] << 16 | b[o + 4 * i + 3] << 24;
+          let A = a0, B = b0, C = c0, D = d0;
+          for (let i = 0; i < 64; i++) {
+            let F, g;
+            if (i < 16) { F = (B & C) | (~B & D); g = i; } else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) & 15; }
+            else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) & 15; } else { F = C ^ (B | ~D); g = (7 * i) & 15; }
+            const x = (A + F + K[i] + M[g]) | 0; A = D; D = C; C = B; B = (B + (x << S[i] | x >>> (32 - S[i]))) | 0;
+          }
+          a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0;
+        }
+        let s = ''; [a0, b0, c0, d0].forEach(function (w) { for (let i = 0; i < 4; i++) { const x = (w >>> (8 * i)) & 255; s += (x < 16 ? '0' : '') + x.toString(16); } });
+        return s;
+      };
+    })();
+
+    // ---------- Chips: Kennung aus Sicherheitsinfo bzw. Magie-Register ----------
+    // name, Beschreibung, Kennung im Abbild, Bootloader-Adresse, verschlüsselt-Flag bei FLASH_BEGIN, Befehle MD5/Baud
+    const CHIPS = {
+      c8266: { name: '8266', text: 'Einkern 80/160 MHz, WLAN', bild: -1, boot: 0x0, flag: false, alt: true },
+      c32: { name: '32', text: 'Original-Doppelkern 240 MHz, WLAN + Bluetooth', bild: 0, boot: 0x1000, flag: false },
+      s2: { name: '32-S2', text: 'Einkern 240 MHz, WLAN, USB', bild: 2, boot: 0x1000, flag: true },
+      s3: { name: '32-S3', text: 'Doppelkern 240 MHz, WLAN + Bluetooth LE, USB, KI-Befehle', bild: 9, boot: 0x0, flag: true },
+      c2: { name: '32-C2', text: 'RISC-V 120 MHz, WLAN + Bluetooth LE', bild: 12, boot: 0x0, flag: true },
+      c3: { name: '32-C3', text: 'RISC-V 160 MHz, WLAN + Bluetooth LE', bild: 5, boot: 0x0, flag: true },
+      c5: { name: '32-C5', text: 'RISC-V 240 MHz, WLAN 2,4 + 5 GHz', bild: 23, boot: 0x2000, flag: true },
+      c6: { name: '32-C6', text: 'RISC-V 160 MHz, WLAN 6, Bluetooth LE, Thread/Zigbee', bild: 13, boot: 0x0, flag: true },
+      c61: { name: '32-C61', text: 'RISC-V 160 MHz, WLAN 6, Bluetooth LE', bild: 20, boot: 0x0, flag: true },
+      h2: { name: '32-H2', text: 'RISC-V 96 MHz, Bluetooth LE, Thread/Zigbee (kein WLAN)', bild: 16, boot: 0x0, flag: true },
+      p4: { name: '32-P4', text: 'RISC-V Doppelkern 400 MHz, ohne Funk, Kamera/Display', bild: 18, boot: 0x2000, flag: true }
+    };
+    const NACH_ID = { 2: 's2', 5: 'c3', 9: 's3', 12: 'c2', 13: 'c6', 16: 'h2', 18: 'p4', 20: 'c61', 23: 'c5' };
+    const MAGIE = { 0xfff0c101: 'c8266', 0x00f01d83: 'c32', 0x000007c6: 's2', 0x9: 's3', 0x6921506f: 'c3', 0x1b31506f: 'c3', 0x4881606f: 'c3', 0x4361606f: 'c3', 0x6f51306f: 'c2', 0x7c41a06f: 'c2', 0x2ce0806f: 'c6', 0xd7b73e80: 'h2' };
+    const BILD_NACH = {}; Object.keys(CHIPS).forEach(function (k) { if (CHIPS[k].bild >= 0) BILD_NACH[CHIPS[k].bild] = CHIPS[k].name; });
+    const FEHLER = { 0x05: 'Befehl nicht unterstützt', 0x06: 'Befehl fehlgeschlagen', 0x07: 'Prüfsumme falsch', 0x08: 'Fehler beim Schreiben in den Flash', 0x09: 'Fehler beim Lesen des Flash', 0x0a: 'falsche Leselänge', 0x0b: 'Entpacken fehlgeschlagen' };
+    const BLOCK = 0x400, ROM_BAUD = 115200;
+
+    // ---------- Verbindung zum Bootloader (SLIP-Pakete über Web Serial) ----------
+    function Lader(port, melde) {
+      let leser = null, schreiber = null, baud = ROM_BAUD, offen = false, imPaket = false, esc = false, puffer = [];
+      let warten = [], monitorZiel = null, dekoder = null, textRest = 0;
+      const L = { chip: null, port: port };
+      function paketFertig(p) {
+        if (p.length < 8 || p[0] !== 1) return;
+        for (let i = 0; i < warten.length; i++) if (warten[i].cmd === p[1]) { const w = warten.splice(i, 1)[0]; clearTimeout(w.uhr); w.ok(p); return; }
+      }
+      function bytesHerein(daten) {
+        if (monitorZiel) { monitorZiel(dekoder.decode(daten, { stream: true })); return; }
+        for (let i = 0; i < daten.length; i++) {
+          const b = daten[i];
+          if (b === 0xC0) { if (imPaket && puffer.length) paketFertig(puffer); puffer = []; imPaket = true; esc = false; continue; }
+          if (!imPaket) { if (textRest < 4000) { textRest++; } continue; }
+          if (esc) { puffer.push(b === 0xDC ? 0xC0 : b === 0xDD ? 0xDB : b); esc = false; }
+          else if (b === 0xDB) esc = true;
+          else { puffer.push(b); if (puffer.length > 70000) { puffer = []; imPaket = false; } }
+        }
+      }
+      function pumpe() {
+        if (!leser) return;
+        leser.read().then(function (r) {
+          if (r.done) return;
+          if (r.value && r.value.length) bytesHerein(r.value);
+          pumpe();
+        }).catch(function (e) { if (offen) melde('Lesefehler: ' + (e && e.message ? e.message : e), 'err'); });
+      }
+      L.oeffnen = function (b) {
+        baud = b;
+        return port.open({ baudRate: b, bufferSize: 65536 }).then(function () {
+          offen = true; leser = port.readable.getReader(); schreiber = port.writable.getWriter(); pumpe();
+        });
+      };
+      L.schliessen = function () {
+        offen = false;
+        warten.forEach(function (w) { clearTimeout(w.uhr); w.nein(new Error('Verbindung getrennt')); }); warten = [];
+        const l = leser, s = schreiber; leser = null; schreiber = null;
+        return Promise.resolve()
+          .then(function () { if (l) return l.cancel().catch(function () {}); })
+          .then(function () { if (l) try { l.releaseLock(); } catch (e) { /* schon frei */ } })
+          .then(function () { if (s) { try { s.releaseLock(); } catch (e) { /* schon frei */ } } })
+          .then(function () { return port.close().catch(function () {}); });
+      };
+      L.wechsle = function (b) { return L.schliessen().then(function () { return warte(60); }).then(function () { return L.oeffnen(b); }); };
+      L.baud = function () { return baud; };
+      L.signale = function (s) { return port.setSignals(s); };
+      L.schreibe = function (bytes) { return schreiber.write(bytes); };
+      L.monitor = function (ziel) { monitorZiel = ziel; dekoder = ziel ? new TextDecoder('utf-8', { fatal: false }) : null; imPaket = false; puffer = []; };
+      function slip(daten) {
+        const a = [0xC0];
+        for (let i = 0; i < daten.length; i++) { const b = daten[i]; if (b === 0xC0) a.push(0xDB, 0xDC); else if (b === 0xDB) a.push(0xDB, 0xDD); else a.push(b); }
+        a.push(0xC0); return new Uint8Array(a);
+      }
+      // Befehl senden und auf die Antwort warten; liefert { wert, daten } oder wirft
+      L.befehl = function (cmd, daten, pruef, zeit, nutz) {
+        daten = daten || new Uint8Array(0);
+        const p = new Uint8Array(8 + daten.length);
+        p[0] = 0; p[1] = cmd; p[2] = daten.length & 255; p[3] = daten.length >> 8;
+        const c = pruef || 0; p[4] = c & 255; p[5] = (c >> 8) & 255; p[6] = (c >> 16) & 255; p[7] = (c >>> 24) & 255;
+        p.set(daten, 8);
+        return new Promise(function (ok, nein) {
+          const w = { cmd: cmd, ok: ok, nein: nein, uhr: setTimeout(function () { warten.splice(warten.indexOf(w), 1); nein(new Error('Zeitüberschreitung')); }, zeit || 3000) };
+          warten.push(w);
+          L.schreibe(slip(p)).catch(function (e) { clearTimeout(w.uhr); warten.splice(warten.indexOf(w), 1); nein(e); });
+        }).then(function (r) {
+          const wert = (r[4] | r[5] << 8 | r[6] << 16 | r[7] << 24) >>> 0, d = r.slice(8), n = nutz || 0;
+          if (n >= 0 && d.length > n && d[n] !== 0) { const e = new Error(FEHLER[d[n + 1]] || 'Fehler ' + hex(d[n + 1], 2)); e.code = d[n + 1]; throw e; }
+          return { wert: wert, daten: d };
+        });
+      };
+      return L;
+    }
+    function wort(a) { const b = new Uint8Array(a.length * 4); a.forEach(function (w, i) { b[4 * i] = w & 255; b[4 * i + 1] = (w >>> 8) & 255; b[4 * i + 2] = (w >>> 16) & 255; b[4 * i + 3] = (w >>> 24) & 255; }); return b; }
+    function kette(liste) { return liste.reduce(function (p, f) { return p.then(f); }, Promise.resolve()); }
+
+    // ---------- Ablauf: Reset in den Download-Modus, Synchronisieren, Chip erkennen ----------
+    const SYNC = (function () { const a = [0x07, 0x07, 0x12, 0x20]; for (let i = 0; i < 32; i++) a.push(0x55); return new Uint8Array(a); })();
+    const RESETS = [
+      ['klassisch', function (L) { return kette([function () { return L.signale({ dataTerminalReady: false, requestToSend: true }); }, function () { return warte(100); }, function () { return L.signale({ dataTerminalReady: true, requestToSend: false }); }, function () { return warte(50); }, function () { return L.signale({ dataTerminalReady: false }); }]); }],
+      ['USB im Chip', function (L) { return kette([function () { return L.signale({ requestToSend: false, dataTerminalReady: false }); }, function () { return warte(100); }, function () { return L.signale({ dataTerminalReady: true, requestToSend: false }); }, function () { return warte(100); }, function () { return L.signale({ requestToSend: true, dataTerminalReady: false }); }, function () { return warte(100); }, function () { return L.signale({ dataTerminalReady: false, requestToSend: false }); }]); }],
+      ['klassisch, langsam', function (L) { return kette([function () { return L.signale({ dataTerminalReady: false, requestToSend: true }); }, function () { return warte(100); }, function () { return L.signale({ dataTerminalReady: true, requestToSend: false }); }, function () { return warte(550); }, function () { return L.signale({ dataTerminalReady: false }); }]); }],
+      ['ohne Reset (Boot-Taste)', function () { return Promise.resolve(); }]
+    ];
+    function synchron(L, versuche) {
+      let n = 0;
+      function einmal() {
+        return L.befehl(0x08, SYNC, 0, 120).then(function () { return warte(100); }, function (e) {
+          if (++n >= versuche) throw e;
+          return warte(30).then(einmal);
+        });
+      }
+      return einmal();
+    }
+    function erkenne(L) {
+      return L.befehl(0x14, null, 0, 500, -1).then(function (r) {
+        const d = r.daten, st = d.length >= 20 ? 20 : 12;
+        if (d.length < 14 || d[st] !== 0) throw new Error('nicht unterstützt');
+        if (d.length === 22 || d.length === 24) { const id = d[12] | d[13] << 8 | d[14] << 16 | d[15] << 24; if (NACH_ID[id]) return NACH_ID[id]; }
+        if (d.length === 14 || d.length === 16) return 's2';
+        throw new Error('unbekannt');
+      }).catch(function () {
+        return L.befehl(0x0A, wort([0x40001000]), 0, 1000).then(function (r) { const k = MAGIE[r.wert]; if (!k) throw new Error('Unbekannter Chip (Kennung ' + hex(r.wert, 8) + ')'); return k; });
+      });
+    }
+
+    // ---------- Oberfläche ----------
+    const logEl = $('log');
+    function melde(t, art) {
+      const z = knoten('div', art || '', t); logEl.append(z);
+      while (logEl.childNodes.length > 400) logEl.removeChild(logEl.firstChild);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+    function status(z, t) { $('status').setAttribute('data-z', z); $('status').lastChild.textContent = t; }
+    let L = null, arbeitet = false, monitorLaeuft = false;
+    function knoepfe() {
+      const v = !!(L && L.chip);
+      $('verbinden').disabled = arbeitet || v || !('serial' in navigator); $('verbinden').textContent = L ? 'Erneut verbinden' : 'Verbinden'; $('trennen').disabled = arbeitet || !L; $('neustart').disabled = arbeitet || !L;
+      $('flashen').disabled = arbeitet || !v || monitorLaeuft || !dateiListe.some(function (d) { return d.daten; });
+      $('loeschen').disabled = arbeitet || !v || monitorLaeuft;
+      $('monitor').disabled = arbeitet || !L; $('monitor').textContent = monitorLaeuft ? 'Monitor anhalten' : 'Monitor starten';
+      $('monSenden').disabled = !monitorLaeuft;
+      $('dazu').disabled = arbeitet || dateiListe.length >= 6;
+    }
+    function chipZeigen() {
+      const z = $('chip'); z.textContent = ''; $('chiptext').textContent = '';
+      if (!L || !L.chip) return;
+      const c = CHIPS[L.chip], info = L.port.getInfo ? L.port.getInfo() : {};
+      $('chiptext').textContent = 'Chip ' + c.name + ': ' + c.text + '.';
+      [[c.name, 'Chip', '#2B7BB9'], [hex(c.boot, 4), 'Adresse des Bootloaders', '#E07A1F'],
+        [info.usbVendorId ? hex(info.usbVendorId, 4) + ':' + hex(info.usbProductId, 4).slice(2) : 'unbekannt', 'USB-Kennung des Ports', '#6B7785']].forEach(function (q) {
+        const d = knoten('div', 'kachel'); d.style.setProperty('--farbe', q[2]); d.append(knoten('div', 'wert', q[0]), knoten('small', '', q[1])); z.append(d);
+      });
+    }
+    function verbinden() {
+      if (!('serial' in navigator)) return;
+      arbeitet = true; knoepfe();
+      let start;
+      if (L) {
+        // Port ist schon offen (nach dem Flashen oder Monitor): zurück auf die Geschwindigkeit des Bootloaders
+        status('arbeit', 'verbinde erneut …');
+        if (monitorLaeuft) { monitorLaeuft = false; L.monitor(null); monitorText('\n— Monitor beendet, verbinde mit dem Bootloader —\n'); }
+        start = L.baud() !== ROM_BAUD ? L.wechsle(ROM_BAUD) : Promise.resolve();
+      } else {
+        status('arbeit', 'Port wählen …');
+        start = navigator.serial.requestPort({}).then(function (p) {
+          L = Lader(p, melde);
+          status('arbeit', 'öffne Port …');
+          return L.oeffnen(ROM_BAUD).catch(function (e) { L = null; throw new Error('Port lässt sich nicht öffnen – ist er in einem anderen Programm (z. B. seriellem Monitor) noch offen? (' + (e.message || e) + ')'); });
+        });
+      }
+      start.then(function () {
+        melde('Port geöffnet, setze Board in den Download-Modus …');
+        let i = 0;
+        function versuch() {
+          const r = RESETS[i];
+          status('arbeit', 'Verbinde (' + r[0] + ') …');
+          return r[1](L).then(function () { return synchron(L, i === RESETS.length - 1 ? 12 : 6); }).then(function () { melde('Bootloader antwortet (Reset: ' + r[0] + ').', 'ok'); }, function () {
+            if (++i >= RESETS.length) throw new Error('Keine Antwort vom Bootloader. Boot-Taste gedrückt halten, kurz Reset drücken, loslassen und erneut verbinden. Auch ein anderes USB-Kabel kann helfen.');
+            return versuch();
+          });
+        }
+        return versuch();
+      }).then(function () { return erkenne(L); }).then(function (k) {
+        L.chip = k; chipZeigen(); pruefeDateien();
+        melde('Erkannt: Chip ' + CHIPS[k].name + ' (' + CHIPS[k].text + ').', 'ok');
+        status('verbunden', 'verbunden: Chip ' + CHIPS[k].name);
+      }).catch(function (e) {
+        if (e && e.name === 'NotFoundError') { status('aus', 'kein Port gewählt'); if (L) return L.schliessen().then(function () { L = null; }); return; }
+        melde(e.message || String(e), 'err'); status('fehler', 'Verbindung fehlgeschlagen');
+        if (L) return L.schliessen().then(function () { L = null; });
+      }).then(function () { arbeitet = false; knoepfe(); });
+    }
+    function trennen() {
+      if (!L) return Promise.resolve();
+      monitorLaeuft = false;
+      const l = L; L = null; chipZeigen(); knoepfe();
+      return l.schliessen().then(function () { status('aus', 'nicht verbunden'); melde('Getrennt.'); knoepfe(); });
+    }
+    function neustarten() {
+      if (!L) return Promise.resolve();
+      return kette([function () { return L.signale({ dataTerminalReady: false, requestToSend: true }); }, function () { return warte(120); }, function () { return L.signale({ dataTerminalReady: false, requestToSend: false }); }])
+        .then(function () { melde('Board neu gestartet – das Programm läuft. Zum erneuten Flashen „Erneut verbinden“.', 'ok'); if (!monitorLaeuft) L.chip = null; knoepfe(); if (!monitorLaeuft) status('verbunden', 'Port offen, Board läuft'); });
+    }
+
+    // ---------- Dateien ----------
+    const dateiListe = [];
+    function dateiDazu(offset) {
+      const d = { offset: offset, daten: null, name: '' };
+      dateiListe.push(d); dateienBauen();
+    }
+    function offsetLesen(t) {
+      const s = String(t).trim().toLowerCase();
+      if (!/^(0x[0-9a-f]{1,8}|[0-9]{1,10})$/.test(s)) return NaN;
+      const v = s.indexOf('0x') === 0 ? parseInt(s.slice(2), 16) : parseInt(s, 10);
+      return v <= 0x8000000 ? v : NaN;
+    }
+    function dateienBauen() {
+      const z = $('dateien'); z.textContent = '';
+      dateiListe.forEach(function (d, i) {
+        const box = knoten('div', 'fl-datei');
+        const lf = knoten('label', '', 'Datei ' + (i + 1)), f = knoten('input'); f.type = 'file'; f.accept = '.bin,application/octet-stream'; f.setAttribute('data-nicht-merken', ''); f.tabIndex = -1;
+        const wb = knoten('button', 'knopf-leise waehlen', d.daten ? 'Andere Datei wählen' : 'Datei wählen'); wb.type = 'button'; wb.setAttribute('aria-label', 'Datei ' + (i + 1) + ' wählen');
+        wb.addEventListener('click', function () { f.click(); });
+        lf.append(f, wb);
+        const lo = knoten('label', '', 'Adresse'), o = knoten('input'); o.type = 'text'; o.value = d.offset; o.spellcheck = false; o.autocomplete = 'off'; o.maxLength = 10; o.className = 'mono'; o.setAttribute('data-nicht-merken', ''); o.setAttribute('aria-label', 'Adresse von Datei ' + (i + 1));
+        lo.append(o);
+        const w = knoten('button', 'knopf-leise weg', 'Entfernen'); w.type = 'button'; w.disabled = dateiListe.length === 1;
+        const nm = knoten('div', 'name', d.daten ? d.name + ' · ' + groesseText(d.daten.length) : 'keine Datei gewählt');
+        const bal = knoten('div', 'fl-balken'), bi = knoten('div'); bal.append(bi); d.balken = bi; d.nameEl = nm; d.offsetEl = o;
+        f.addEventListener('change', function () {
+          const datei = f.files && f.files[0]; if (!datei) return;
+          if (datei.size > 32 * 1048576) { d.daten = null; nm.textContent = 'Datei zu groß (höchstens 32 MB).'; pruefeDateien(); return; }
+          const r = new FileReader();
+          r.onload = function () { d.daten = new Uint8Array(r.result); d.name = datei.name.slice(0, 120); nm.textContent = d.name + ' · ' + groesseText(d.daten.length); wb.textContent = 'Andere Datei wählen'; vorschlag(d); pruefeDateien(); merken(); };
+          r.onerror = function () { nm.textContent = 'Datei ließ sich nicht lesen.'; };
+          r.readAsArrayBuffer(datei);
+        });
+        o.addEventListener('input', function () { d.offset = o.value.slice(0, 10); d.vonHand = true; pruefeDateien(); merken(); });
+        w.addEventListener('click', function () { dateiListe.splice(i, 1); dateienBauen(); pruefeDateien(); merken(); });
+        box.append(lf, lo, w, nm, bal); z.append(box);
+      });
+      knoepfe();
+    }
+    // Adresse aus dem Dateinamen vorschlagen, solange der Nutzer nichts geändert hat
+    function vorschlag(d) {
+      if (d.vonHand) return;
+      const n = d.name.toLowerCase(), boot = L && L.chip ? CHIPS[L.chip].boot : -1;
+      let v = null;
+      if (/merged|factory|combined|full/.test(n)) v = 0;
+      else if (/bootloader/.test(n)) v = boot >= 0 ? boot : null;
+      else if (/partition/.test(n)) v = 0x8000;
+      else if (/boot_app0|ota_data/.test(n)) v = 0xE000;
+      else if (/firmware|app|\.ino\.bin$/.test(n) && dateiListe.length > 1) v = 0x10000;
+      if (v !== null) { d.offset = hex(v); d.offsetEl.value = d.offset; }
+    }
+    function pruefeDateien() {
+      const mel = [], belegt = [];
+      dateiListe.forEach(function (d, i) {
+        const o = offsetLesen(d.offset);
+        d.offsetEl.classList.toggle('falsch', isNaN(o));
+        d.nameEl.classList.remove('warn');
+        if (isNaN(o)) { mel.push(['Datei ' + (i + 1) + ': Adresse als Hex (z. B. 0x10000) oder Dezimalzahl eingeben.', true]); return; }
+        if (o % 4096) mel.push(['Datei ' + (i + 1) + ': Adresse ' + hex(o) + ' liegt nicht auf einer 4-KB-Grenze. Beim Löschen wird der ganze Sektor gelöscht – meist ist die Adresse falsch.', true]);
+        if (!d.daten) return;
+        if (!d.daten.length) { mel.push(['Datei ' + (i + 1) + ' ist leer.', true]); return; }
+        belegt.push([o, o + d.daten.length, i + 1]);
+        if (o + d.daten.length > +$('groesse').value * 1048576) mel.push(['Datei ' + (i + 1) + ' reicht über die gewählte Flash-Größe von ' + $('groesse').value + ' MB hinaus.', false]);
+        // Abbild prüfen: Magie 0xE9, Kennung des Chips
+        const b = d.daten;
+        if (b[0] === 0xE9 && L && L.chip && b.length > 14) {
+          const id = b[12] | b[13] << 8, c = CHIPS[L.chip];
+          if (c.bild >= 0 && id !== c.bild && BILD_NACH[id]) { mel.push(['Datei ' + (i + 1) + ' wurde für Chip ' + BILD_NACH[id] + ' gebaut, angeschlossen ist Chip ' + c.name + '. So startet das Board nicht.', true]); d.nameEl.classList.add('warn'); }
+          if (/bootloader/i.test(d.name) && o !== c.boot) mel.push(['Datei ' + (i + 1) + ' sieht wie ein Bootloader aus. Für Chip ' + c.name + ' gehört er an ' + hex(c.boot) + '.', false]);
+        }
+        if (b[0] !== 0xE9 && o === 0x10000) mel.push(['Datei ' + (i + 1) + ' beginnt nicht mit 0xE9 und ist damit kein Programm-Abbild. Ist es eine Dateisystem-Datei, gehört sie an die Adresse ihrer Partition.', false]);
+      });
+      belegt.sort(function (a, b) { return a[0] - b[0]; });
+      for (let i = 1; i < belegt.length; i++) if (belegt[i][0] < belegt[i - 1][1]) mel.push(['Datei ' + belegt[i - 1][2] + ' und Datei ' + belegt[i][2] + ' überschneiden sich (' + hex(belegt[i][0]) + ' liegt innerhalb von Datei ' + belegt[i - 1][2] + ').', true]);
+      const z = $('meldungen'); z.textContent = '';
+      mel.forEach(function (m) { z.append(knoten('div', 'hinweis' + (m[1] ? ' fehler' : ''), m[0])); });
+      knoepfe();
+      return !mel.some(function (m) { return m[1] && !/4-KB-Grenze/.test(m[0]); });
+    }
+
+    // ---------- Flashen ----------
+    function vorbereiten() {
+      const c = CHIPS[L.chip], schritte = [];
+      if (!c.alt) {
+        schritte.push(function () { return L.befehl(0x0D, wort([0, 0]), 0, 3000).then(function () { melde('Flash-Speicher angebunden.'); }); });
+        schritte.push(function () { return L.befehl(0x0B, wort([0, 32 * 1048576, 0x10000, 0x1000, 0x100, 0xFFFF]), 0, 3000); });
+        const b = +$('baud').value;
+        if (b !== L.baud()) schritte.push(function () {
+          return L.befehl(0x0F, wort([b, 0]), 0, 3000).then(function () { return warte(50); }).then(function () { return L.wechsle(b); }).then(function () { return warte(50); })
+            .then(function () { return synchron(L, 4).catch(function () { /* manche Brücken brauchen kein erneutes Sync */ }); })
+            .then(function () { melde('Geschwindigkeit auf ' + b.toLocaleString('de-DE') + ' Baud erhöht.', 'ok'); });
+        });
+      } else if (+$('baud').value !== ROM_BAUD) melde('Chip 8266: Der Bootloader im Chip kann die Geschwindigkeit nicht ändern, es bleibt bei 115 200 Baud.', 'warn');
+      return kette(schritte);
+    }
+    // Chip 8266: Fehler im Bootloader beim Löschen ausgleichen (löscht sonst zu viel)
+    function loeschGroesse(offset, groesse) {
+      if (!CHIPS[L.chip].alt) return groesse;
+      const n = Math.floor((groesse + 4095) / 4096), start = Math.floor(offset / 4096);
+      let kopf = 16 - (start % 16); if (n < kopf) kopf = n;
+      return n < 2 * kopf ? Math.floor((n + 1) / 2) * 4096 : (n - kopf) * 4096;
+    }
+    function beginne(offset, groesse, bloecke) {
+      const c = CHIPS[L.chip], p = [loeschGroesse(offset, groesse), bloecke, BLOCK, offset];
+      if (c.flag) p.push(0);
+      return L.befehl(0x02, wort(p), 0, Math.max(3000, 30000 * Math.ceil(groesse / 1048576) + 3000));
+    }
+    function schreibeDatei(d, nr) {
+      const offset = offsetLesen(d.offset), b = d.daten, n = Math.ceil(b.length / BLOCK), t0 = Date.now();
+      melde('Datei ' + nr + ' (' + d.name + ', ' + groesseText(b.length) + ') → ' + hex(offset) + ': lösche ' + Math.ceil(b.length / 4096) + ' Sektoren …');
+      return beginne(offset, b.length, n).then(function () {
+        let i = 0;
+        function block() {
+          if (i >= n) return Promise.resolve();
+          const teil = new Uint8Array(BLOCK); teil.fill(0xFF); teil.set(b.subarray(i * BLOCK, Math.min(b.length, (i + 1) * BLOCK)));
+          let chk = 0xEF; for (let k = 0; k < BLOCK; k++) chk ^= teil[k];
+          const daten = new Uint8Array(16 + BLOCK); daten.set(wort([BLOCK, i, 0, 0])); daten.set(teil, 16);
+          let versuche = 0;
+          function senden() {
+            return L.befehl(0x03, daten, chk, 5000).catch(function (e) { if (++versuche < 3 && e.message === 'Zeitüberschreitung') return synchron(L, 3).catch(function () {}).then(senden); throw e; });
+          }
+          return senden().then(function () {
+            i++; const p = i / n; d.balken.style.width = (p * 100).toFixed(1) + '%';
+            const s = (Date.now() - t0) / 1000;
+            $('fortschritt').textContent = 'Datei ' + nr + ': ' + Math.round(p * 100) + ' %' + (s > 2 && p < 1 ? ', noch etwa ' + Math.ceil(s / p - s) + ' s' : '');
+            return block();
+          });
+        }
+        return block();
+      }).then(function () {
+        const s = (Date.now() - t0) / 1000;
+        melde('Geschrieben in ' + s.toFixed(1).replace('.', ',') + ' s (' + Math.round(b.length * 8 / Math.max(0.001, s) / 1000) + ' kbit/s).');
+        if (CHIPS[L.chip].alt) { melde('Chip 8266: Der Bootloader kann keine Prüfsumme berechnen, Prüfung entfällt.', 'warn'); return; }
+        return L.befehl(0x13, wort([offset, b.length, 0, 0]), 0, Math.max(5000, 8000 * Math.ceil(b.length / 1048576) + 3000), 32).then(function (r) {
+          let chip = ''; for (let k = 0; k < 32; k++) chip += String.fromCharCode(r.daten[k]);
+          const soll = MD5(b);
+          if (chip.toLowerCase() !== soll) throw new Error('Prüfung fehlgeschlagen: MD5 im Chip ' + chip + ', in der Datei ' + soll + '. Bitte erneut flashen, eventuell mit niedrigerer Geschwindigkeit.');
+          melde('Geprüft: MD5 stimmt (' + soll + ').', 'ok');
+        });
+      });
+    }
+    function allesLoeschen() {
+      const mb = +$('groesse').value, g = mb * 1048576;
+      melde('Lösche den ganzen Flash (' + mb + ' MB). Das dauert ohne Hilfsprogramm bis zu ' + Math.ceil(mb * 15) + ' s …');
+      $('fortschritt').textContent = 'lösche …';
+      return beginne(0, g, 0).then(function () { melde('Flash gelöscht.', 'ok'); });
+    }
+    function ablauf(nurLoeschen) {
+      if (!L || !L.chip || arbeitet) return;
+      if (!nurLoeschen && !pruefeDateien()) { melde('Bitte zuerst die markierten Fehler bei den Dateien beheben.', 'err'); return; }
+      arbeitet = true; knoepfe(); status('arbeit', nurLoeschen ? 'lösche …' : 'flashe …');
+      const liste = dateiListe.filter(function (d) { return d.daten && d.daten.length; });
+      liste.forEach(function (d) { d.balken.style.width = '0'; });
+      const t0 = Date.now(), schritte = [vorbereiten];
+      if (nurLoeschen || $('vorherLoeschen').checked) schritte.push(allesLoeschen);
+      if (!nurLoeschen) liste.forEach(function (d) { schritte.push(function () { return schreibeDatei(d, dateiListe.indexOf(d) + 1); }); });
+      kette(schritte).then(function () {
+        melde((nurLoeschen ? 'Löschen' : 'Flashen') + ' fertig in ' + ((Date.now() - t0) / 1000).toFixed(1).replace('.', ',') + ' s.', 'ok');
+        $('fortschritt').textContent = 'fertig';
+        if (!nurLoeschen) return neustarten();
+        status('verbunden', 'verbunden: Chip ' + CHIPS[L.chip].name);
+      }).catch(function (e) {
+        melde('Abgebrochen: ' + (e.message || e), 'err'); status('fehler', 'Fehler – neu verbinden'); $('fortschritt').textContent = '';
+        return trennen();
+      }).then(function () { arbeitet = false; knoepfe(); });
+    }
+
+    // ---------- Serieller Monitor ----------
+    const monEl = $('monAusgabe');
+    let zeilenAnfang = true;
+    function monitorText(t) {
+      if (!t) return;
+      if ($('monZeit').checked) {
+        let s = '';
+        for (let i = 0; i < t.length; i++) { if (zeilenAnfang) { const d = new Date(); s += '[' + d.toTimeString().slice(0, 8) + '] '; } s += t[i]; zeilenAnfang = t[i] === '\n'; }
+        t = s;
+      }
+      const unten = monEl.scrollHeight - monEl.scrollTop - monEl.clientHeight < 30;
+      monEl.append(document.createTextNode(t));
+      if (monEl.textContent.length > 60000) monEl.textContent = monEl.textContent.slice(-40000);
+      if (unten) monEl.scrollTop = monEl.scrollHeight;
+    }
+    function monitorUmschalten() {
+      if (!L || arbeitet) return;
+      if (monitorLaeuft) { monitorLaeuft = false; L.monitor(null); monitorText('\n— Monitor angehalten —\n'); knoepfe(); return; }
+      const b = +$('monBaud').value;
+      arbeitet = true; knoepfe();
+      L.wechsle(b).then(function () {
+        L.monitor(monitorText); monitorLaeuft = true; L.chip = null; chipZeigen();
+        status('verbunden', 'Monitor mit ' + b.toLocaleString('de-DE') + ' Baud');
+        monitorText('— Monitor mit ' + b.toLocaleString('de-DE') + ' Baud, Board wird neu gestartet —\n');
+        return neustarten();
+      }).catch(function (e) { melde('Monitor: ' + (e.message || e), 'err'); return trennen(); }).then(function () { arbeitet = false; knoepfe(); });
+    }
+
+    // ---------- Gemerkt: Adressen, Geschwindigkeit, Größe ----------
+    function merken() { $('zustand').value = JSON.stringify({ o: dateiListe.map(function (d) { return d.offset; }) }); }
+    const zustand = $('zustand');
+    zustand.addEventListener('input', function () {
+      let a = null; try { a = JSON.parse(zustand.value); } catch (e) { a = null; }
+      if (!a || !Array.isArray(a.o)) return;
+      const o = a.o.filter(function (x) { return typeof x === 'string' && x.length <= 10; }).slice(0, 6);
+      if (!o.length || arbeitet) return;
+      dateiListe.length = 0; o.forEach(function (x) { dateiListe.push({ offset: x, daten: null, name: '' }); }); dateienBauen(); pruefeDateien();
+    });
+
+    // ---------- Formelsammlung ----------
+    [['Übertragungsdauer', 't \\approx \\frac{10 \\cdot N}{B} \\cdot (1 + u)', 'N Bytes, B Baudrate; 10 bit je Byte (Start, 8 Daten, Stopp), u ≈ 2 % für Kopf und Escape-Bytes'],
+      ['Anzahl der Blöcke', 'n = \\left\\lceil \\frac{N}{1024} \\right\\rceil', 'der letzte Block wird mit 0xFF aufgefüllt'],
+      ['Prüfsumme je Block', 'c = \\mathtt{0xEF} \\oplus b_0 \\oplus b_1 \\oplus \\ldots \\oplus b_{1023}', 'XOR aller Datenbytes, im Kopf des Pakets mitgeschickt'],
+      ['Gelöschte Sektoren', 's = \\left\\lceil \\frac{N}{4096} \\right\\rceil', 'Flash lässt sich nur in Sektoren zu 4 KB löschen'],
+      ['Adresse eines Sektors', 'A = k \\cdot 4096 = k \\cdot \\mathtt{0x1000}', 'deshalb liegen alle Dateien auf 4-KB-Grenzen']].forEach(function (q) {
+      const s = knoten('section'), f = knoten('div', 'formelblock'); Formel.setze(f, q[1], true); s.append(knoten('h3', '', q[0]), f, knoten('p', '', q[2])); $('sammlung').append(s);
+    });
+
+    // ---------- Start ----------
+    if (!('serial' in navigator)) { $('keinSerial').hidden = false; $('verbinden').disabled = true; }
+    else if (!window.isSecureContext) { $('keinHttps').hidden = false; $('verbinden').disabled = true; }
+    if ('serial' in navigator) navigator.serial.addEventListener('disconnect', function (ev) { if (L && ev.target === L.port) { melde('Board wurde abgesteckt.', 'warn'); trennen(); } });
+    $('verbinden').addEventListener('click', verbinden);
+    $('trennen').addEventListener('click', function () { trennen(); });
+    $('neustart').addEventListener('click', function () { neustarten(); });
+    $('flashen').addEventListener('click', function () { ablauf(false); });
+    $('loeschen').addEventListener('click', function () { ablauf(true); });
+    $('dazu').addEventListener('click', function () { dateiDazu(hex(dateiListe.length === 0 ? 0 : 0x10000)); merken(); });
+    $('groesse').addEventListener('change', pruefeDateien);
+    $('monitor').addEventListener('click', monitorUmschalten);
+    $('monLeeren').addEventListener('click', function () { monEl.textContent = ''; zeilenAnfang = true; });
+    $('monForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (!monitorLaeuft || !L) return;
+      const t = $('monEingabe').value + $('monEnde').value.replace('\\r', '\r').replace('\\n', '\n');
+      L.schreibe(new TextEncoder().encode(t)).then(function () { $('monEingabe').value = ''; }).catch(function (e) { melde('Senden fehlgeschlagen: ' + (e.message || e), 'err'); });
+    });
+    window.addEventListener('pagehide', function () { if (L) L.schliessen(); });
+    dateiDazu('0x0'); merken();
+    melde('Bereit. Board anstecken und „Verbinden“ drücken.');
+  })();
+  </script>
+</body>
+</html>

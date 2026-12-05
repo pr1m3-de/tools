@@ -1,0 +1,18 @@
+{
+  "nr": 1440,
+  "titel": "Firmware-Flasher im Browser",
+  "gruppe": "Mikrocontroller",
+  "bereich": "Steuerungstechnik",
+  "themen": ["Firmware flashen", "Flasher", "Bootloader", "Web Serial", "WLAN-Mikrocontroller", ".bin-Datei", "serieller Monitor", "SLIP", "MD5", "Baudrate", "Partitionstabelle", "Flash löschen", "Download-Modus"],
+  "text": "Firmware direkt im Browser auf WLAN-Mikrocontroller flashen: Chip erkennen, .bin-Dateien an ihre Adressen schreiben, Flash löschen, mit MD5 prüfen und den seriellen Monitor nutzen – ohne Installation, alles bleibt auf dem eigenen Rechner.",
+  "tex": "t \\approx \\frac{10 \\cdot N}{B}",
+  "fragen": [
+    ["Warum lässt sich ein Board auch nach einer kaputten Firmware wieder flashen?", "Der Bootloader liegt im Festwertspeicher des Chips und wird nie überschrieben", ["Weil die alte Firmware gesichert wird", "Weil der Flash automatisch gelöscht wird", "Weil USB den Chip direkt beschreibt"], "Liegt beim Start der Boot-Pin auf Masse, wartet der Bootloader auf Befehle."],
+    ["Wie lange dauert die reine Übertragung von 1 MB mit 115 200 Baud ungefähr?", "etwa 91 Sekunden", ["etwa 9 Sekunden", "etwa 1 Sekunde", "etwa 15 Minuten"], "t ≈ 10 · 1 048 576 / 115 200 ≈ 91 s, dazu kommt etwas Verwaltung."],
+    ["An welche Adresse gehört eine zusammengeführte Firmware-Datei (merged)?", "0x0", ["0x1000", "0x8000", "0x10000"], "Sie enthält Bootloader, Partitionstabelle und Programm an den richtigen Stellen."],
+    ["Wozu dienen die Leitungen DTR und RTS beim Flashen?", "Sie setzen über zwei Transistoren Reset und Boot-Pin, damit der Chip im Download-Modus startet", ["Sie übertragen die Daten", "Sie versorgen das Board mit Strom", "Sie messen die Temperatur"], "So muss man keine Taste drücken."],
+    ["Woran erkennt man ein Programm-Abbild in einer .bin-Datei?", "Es beginnt mit dem Byte 0xE9", ["Es beginnt mit 0xFF", "Es endet mit 0xC0", "Es hat die Endung .hex"], "Danach folgen Segmentzahl, Flash-Modus, Größe und Takt."],
+    ["In welcher Einheit wird Flash-Speicher gelöscht?", "in Sektoren zu 4 KB", ["byteweise", "in Blöcken zu 1 KB", "nur als Ganzes"], "Deshalb liegen alle Dateiadressen auf 4-KB-Grenzen."],
+    ["Welche Browser können per Web Serial flashen?", "Chrome, Edge und Opera am Computer", ["alle Browser", "nur Safari", "nur Firefox"], "Firefox und Safari bieten die Schnittstelle nicht an."]
+  ]
+}
