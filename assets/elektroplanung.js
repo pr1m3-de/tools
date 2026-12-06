@@ -876,15 +876,17 @@
   //  Bauplan-Editor
   // ======================================================================
   let P = null, R = null;
-  const ED = { werkzeug: 'wahl', typ: 'sd', wahl: null, wahlRaum: null, ansicht: null, raster: true, leitungen: true, koord: true, fang: true, kalib: null, ziehen: null, zeigerZahl: {} };
-  const undo = [], redo = [];
+  const ED = { werkzeug: 'wahl', typ: 'sd', wahl: null, wahlRaum: null, passen: true, raster: true, leitungen: true, koord: true, fang: true, kalib: null, ziehen: null };
+  // Ansicht (Zoom, Verschieben, zwei Finger) und Verlauf kommen aus dem Editor-Kern (assets/editor.js)
+  let A = null, V = null, imVerlauf = false;
   const bilder = {};   // Geschoss-ID → DataURL
   function bildLaden(gid) { if (bilder[gid] === undefined) { try { bilder[gid] = localStorage.getItem(BILD + gid) || ''; } catch (e) { bilder[gid] = ''; } } return bilder[gid]; }
   function S() { return P.projekt.symbol; }
   function aktivG() { return geschoss(P, P.aktiv); }
 
   function planSvg() { return $('bauplan'); }
-  function ansichtEinpassen() {
+  // Ausdehnung des aktiven Geschosses (Räume, Geräte, Hintergrundbild) mit 1 m Rand – für „Einpassen“
+  function inhaltRahmen() {
     const g = P.aktiv, rs = P.raeume.filter(function (r) { return r.g === g; }), ds = P.geraete.filter(function (d) { return d.g === g; });
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     rs.forEach(function (r) { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.l); });
@@ -892,28 +894,15 @@
     const G = aktivG(), b = bildLaden(g);
     if (b && G.bildB) { x0 = Math.min(x0, G.bildX); y0 = Math.min(y0, G.bildY); x1 = Math.max(x1, G.bildX + G.bildB); y1 = Math.max(y1, G.bildY + G.bildB * 0.7); }
     if (!isFinite(x0)) { x0 = 0; y0 = 0; x1 = 10; y1 = 8; }
-    const rand = 1;
-    const sv = planSvg(), bw = sv.clientWidth || 800, bh = sv.clientHeight || 500;
-    let w = x1 - x0 + 2 * rand, h = y1 - y0 + 2 * rand;
-    if (w / h < bw / bh) w = h * bw / bh; else h = w * bh / bw;
-    ED.ansicht = { x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h / 2, w: w, h: h };
+    return [x0 - 1, y0 - 1, x1 + 1, y1 + 1];
   }
-  function ansichtSetzen() {
-    const sv = planSvg(), v = ED.ansicht;
-    const bw = sv.clientWidth || 800, bh = sv.clientHeight || 500;
-    // Seitenverhältnis an die Fläche anpassen
-    const h = v.w * bh / bw;
-    v.y += (v.h - h) / 2; v.h = h;
-    sv.setAttribute('viewBox', [v.x, v.y, v.w, v.h].map(function (x) { return runde(x, 4); }).join(' '));
-  }
-  function weltPunkt(ev) {
-    const sv = planSvg(), r = sv.getBoundingClientRect(), v = ED.ansicht;
-    return { x: v.x + (ev.clientX - r.left) / r.width * v.w, y: v.y + (ev.clientY - r.top) / r.height * v.h };
-  }
+  // sichtbare Breite in Metern (für Fangabstände, die mit dem Zoom mitwachsen)
+  function sichtB() { return A ? A.sicht()[2] : 20; }
+  function weltPunkt(ev) { const w = A.welt(ev); return { x: w[0], y: w[1] }; }
   const fang = function (x, schritt) { return ED.raster ? Math.round(x / (schritt || 0.05)) * (schritt || 0.05) : x; };
   // Wandfang: nächste Raumkante im Geschoss, Gerät 5 cm in den Raum, Drehung zur Wand
   function anWand(p, g) {
-    let best = null, bd = Math.max(0.35, ED.ansicht.w / 40);
+    let best = null, bd = Math.max(0.35, sichtB() / 40);
     P.raeume.forEach(function (r) {
       if (r.g !== g) return;
       const kanten = [
@@ -975,9 +964,10 @@
     o.push(t + '</g>');
   }
   function bauplanZeichnen() {
-    const sv = planSvg(); if (!sv || !ED.ansicht) return;
-    ansichtSetzen();
-    const g = P.aktiv, G = aktivG(), Sz = S(), v = ED.ansicht;
+    const sv = planSvg(); if (!sv || !A) return;
+    // nach Geschosswechsel, Laden usw.: einmal einpassen, sobald die Fläche sichtbar ist
+    if (ED.passen && sv.clientWidth) { ED.passen = false; A.passen(); A.neu(); return; }
+    const sh = A.sicht(), g = P.aktiv, G = aktivG(), Sz = S(), v = { x: sh[0], y: sh[1], w: sh[2], h: sh[3] };
     const o = [];
     o.push('<rect x="' + (v.x - 50) + '" y="' + (v.y - 50) + '" width="' + (v.w + 100) + '" height="' + (v.h + 100) + '" fill="#FFFFFF"/>');
     const b = bildLaden(g);
@@ -1042,32 +1032,20 @@
   // ---------- Bedienung ----------
   function geraetVon(id) { return P.geraete.filter(function (d) { return d.id === id; })[0] || null; }
   function raumNach(id) { return P.raeume.filter(function (r) { return r.id === id; })[0] || null; }
-  function vorher() { undo.push(JSON.stringify(P)); if (undo.length > 80) undo.shift(); redo.length = 0; knoepfeUndo(); }
-  function knoepfeUndo() { if ($('ep-undo')) { $('ep-undo').disabled = !undo.length; $('ep-redo').disabled = !redo.length; } }
-  function rueck(aus, nach) {
-    if (!aus.length) return;
-    nach.push(JSON.stringify(P));
-    const p = JSON.parse(aus.pop());
-    if (pruefeProjekt(p)) { P = p; ED.wahl = null; ED.wahlRaum = null; neu(); }
-    knoepfeUndo();
-  }
   function werkzeug(w, typ) {
     ED.werkzeug = w; if (typ) ED.typ = typ;
     ED.kalib = w === 'kalib' ? {} : null; ED.vorschau = null; ED.neuRaum = null;
     document.querySelectorAll('[data-werkzeug]').forEach(function (k) { k.setAttribute('aria-pressed', String(k.getAttribute('data-werkzeug') === w && (w !== 'setzen' || k.getAttribute('data-typ') === ED.typ))); });
     planSvg().style.cursor = w === 'wahl' ? 'default' : 'crosshair';
-    $('ep-hinweis').textContent = w === 'raum' ? 'Raum aufziehen: Ecke drücken und ziehen. Maße danach rechts genau eintragen.' : w === 'setzen' ? TYP[ED.typ].n + ' setzen: tippen, Wandgeräte rasten an der nächsten Wand ein. Esc beendet.' : w === 'kalib' ? 'Maßstab: zwei Punkte im Plan antippen, deren Abstand du kennst.' : 'Antippen wählt, Ziehen verschiebt. Leere Fläche ziehen verschiebt die Ansicht, Mausrad oder zwei Finger zoomen.';
+    $('ep-hinweis').textContent = w === 'raum' ? 'Raum aufziehen: Ecke drücken und ziehen. Maße danach rechts genau eintragen.' : w === 'setzen' ? TYP[ED.typ].n + ' setzen: tippen, Wandgeräte rasten an der nächsten Wand ein. Esc beendet.' : w === 'kalib' ? 'Maßstab: zwei Punkte im Plan antippen, deren Abstand du kennst.' : 'Antippen wählt, Ziehen verschiebt – Symbole auch direkt aus der Palette. Leere Fläche verschiebt die Ansicht, Strg + Mausrad oder zwei Finger zoomen.';
     bauplanZeichnen();
   }
   function zeigerEinrichten() {
     const sv = planSvg();
-    const zeiger = ED.zeigerZahl;
-    let pinch = null;
     sv.addEventListener('pointerdown', function (ev) {
-      zeiger[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
       try { sv.setPointerCapture(ev.pointerId); } catch (e) { /* alt */ }
-      const ids = Object.keys(zeiger);
-      if (ids.length === 2) { const a = zeiger[ids[0]], b = zeiger[ids[1]]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), v: kopie(ED.ansicht), m: weltPunkt({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }) }; ED.ziehen = null; ED.neuRaum = null; return; }
+      // zwei Finger: zoomt und verschiebt der Editor-Kern
+      if (A.gesten()) { ED.ziehen = null; ED.neuRaum = null; bauplanZeichnen(); return; }
       const p = weltPunkt(ev), ziel = ev.target.closest ? ev.target : null;
       const gEl = ziel && ziel.closest('[data-id]'), rEl = ziel && ziel.closest('[data-raum]'), griff = ziel && ziel.getAttribute && ziel.getAttribute('data-griff');
       ev.preventDefault();
@@ -1090,32 +1068,23 @@
         ED.ziehen = { art: 'raum', r: r, start: p, x: r.x, y: r.y, mit: inner.map(function (d) { return [d, d.x, d.y]; }), bewegt: false, wahl: true };
         return;
       }
-      ED.ziehen = { art: 'pan', start: { x: ev.clientX, y: ev.clientY }, v: kopie(ED.ansicht), bewegt: false };
+      ED.ziehen = { art: 'pan', start: { x: ev.clientX, y: ev.clientY }, letzt: { x: ev.clientX, y: ev.clientY }, bewegt: false };
     });
     sv.addEventListener('pointermove', function (ev) {
-      if (zeiger[ev.pointerId]) zeiger[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
-      const ids = Object.keys(zeiger);
-      if (pinch && ids.length === 2) {
-        const a = zeiger[ids[0]], b = zeiger[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y) || 1, f = Math.min(8, Math.max(0.12, pinch.d / d));
-        const v = pinch.v, m = pinch.m;
-        ED.ansicht = { x: m.x - (m.x - v.x) * f, y: m.y - (m.y - v.y) * f, w: v.w * f, h: v.h * f };
-        bauplanZeichnen(); return;
-      }
+      if (A.gesten()) return;
       const p = weltPunkt(ev), Z = ED.ziehen;
       if (ED.werkzeug === 'setzen' && !Z) { const w = TYP[ED.typ].wand ? anWand(p, P.aktiv) : null; ED.vorschau = w || { x: fang(p.x), y: fang(p.y), rot: 0 }; bauplanZeichnen(); return; }
       if (ED.werkzeug === 'kalib' && ED.kalib && ED.kalib.a && !ED.kalib.b) { ED.kalib.m = p; bauplanZeichnen(); return; }
       if (ED.neuRaum) { ED.neuRaum.x1 = fang(p.x, 0.05); ED.neuRaum.y1 = fang(p.y, 0.05); bauplanZeichnen(); return; }
       if (!Z) return;
       if (Z.art === 'pan') {
-        const sv2 = planSvg(), r = sv2.getBoundingClientRect();
-        const dx = (ev.clientX - Z.start.x) / r.width * Z.v.w, dy = (ev.clientY - Z.start.y) / r.height * Z.v.h;
         if (Math.abs(ev.clientX - Z.start.x) + Math.abs(ev.clientY - Z.start.y) > 4) Z.bewegt = true;
-        ED.ansicht.x = Z.v.x - dx; ED.ansicht.y = Z.v.y - dy; bauplanZeichnen(); return;
+        A.verschiebe(ev.clientX - Z.letzt.x, ev.clientY - Z.letzt.y); Z.letzt = { x: ev.clientX, y: ev.clientY }; return;
       }
       if (ED.neuRaum) { ED.neuRaum.x1 = fang(p.x, 0.05); ED.neuRaum.y1 = fang(p.y, 0.05); bauplanZeichnen(); return; }
       const dx = p.x - Z.start.x, dy = p.y - Z.start.y;
-      if (!Z.bewegt && Math.hypot(dx, dy) < ED.ansicht.w / 150) return;
-      if (!Z.bewegt) { Z.bewegt = true; vorher(); }
+      if (!Z.bewegt && Math.hypot(dx, dy) < sichtB() / 150) return;
+      if (!Z.bewegt) Z.bewegt = true;
       if (Z.art === 'geraet') {
         const d = Z.d, roh = { x: Z.x + dx, y: Z.y + dy };
         const w = TYP[d.t].wand && ED.fang ? anWand(roh, d.g) : null;
@@ -1134,14 +1103,11 @@
       bauplanZeichnen();
     });
     const ende = function (ev) {
-      delete zeiger[ev.pointerId];
-      if (pinch) { if (Object.keys(zeiger).length < 2) pinch = null; return; }
       const Z = ED.ziehen; ED.ziehen = null;
       if (ED.neuRaum) {
         const n = ED.neuRaum; ED.neuRaum = null;
         const w = Math.abs(n.x1 - n.x0), l = Math.abs(n.y1 - n.y0);
         if (w >= 0.3 && l >= 0.3) {
-          vorher();
           const r = { id: neueId('r'), g: P.aktiv, name: 'Raum ' + (P.raeume.filter(function (x) { return x.g === P.aktiv; }).length + 1), typ: 'sonst', x: runde(Math.min(n.x0, n.x1), 3), y: runde(Math.min(n.y0, n.y1), 3), w: runde(w, 3), l: runde(l, 3) };
           P.raeume.push(r); ED.wahlRaum = r.id; ED.wahl = null; werkzeug('wahl'); neu();
           setTimeout(function () { const f = document.querySelector('#eigenschaften input'); if (f) { f.focus(); f.select(); } }, 30);
@@ -1151,7 +1117,7 @@
       if (!Z) return;
       if (Z.art === 'setzen') {
         const p = weltPunkt(ev);
-        if (Math.hypot(p.x - Z.p.x, p.y - Z.p.y) > ED.ansicht.w / 60) return;   // war ein Wisch
+        if (Math.hypot(p.x - Z.p.x, p.y - Z.p.y) > sichtB() / 60) return;   // war ein Wisch
         setzen(p); return;
       }
       if (Z.art === 'pan') { if (!Z.bewegt) { ED.wahl = null; ED.wahlRaum = null; eigenschaftenZeigen(); bauplanZeichnen(); } return; }
@@ -1166,24 +1132,12 @@
     sv.addEventListener('pointerup', ende);
     sv.addEventListener('pointercancel', ende);
     sv.addEventListener('pointerleave', function () { if (ED.vorschau) { ED.vorschau = null; bauplanZeichnen(); } });
-    sv.addEventListener('wheel', function (ev) {
-      ev.preventDefault();
-      zoom(Math.pow(1.0015, ev.deltaY * (ev.deltaMode === 1 ? 30 : 1)), weltPunkt(ev));
-    }, { passive: false });
-  }
-  function zoom(f, m) {
-    const v = ED.ansicht; f = Math.min(5, Math.max(0.2, f));
-    const nw = Math.min(400, Math.max(1.5, v.w * f)); f = nw / v.w;
-    m = m || { x: v.x + v.w / 2, y: v.y + v.h / 2 };
-    ED.ansicht = { x: m.x - (m.x - v.x) * f, y: m.y - (m.y - v.y) * f, w: v.w * f, h: v.h * f };
-    bauplanZeichnen();
   }
   function setzen(p) {
     const t = ED.typ, T = TYP[t];
     if (t === 'uv' && P.geraete.some(function (d) { return d.t === 'uv'; })) { melde('Es gibt schon einen Verteiler – vorhandenen verschieben.'); return; }
     const w = T.wand ? anWand(p, P.aktiv) : null;
     if (T.wand && !w && !P.raeume.some(function (r) { return r.g === P.aktiv; })) melde('Tipp: Zuerst Räume aufziehen – Wandgeräte rasten dann an den Wänden ein.');
-    vorher();
     const d = { id: neueId('d'), t: t, g: P.aktiv, x: w ? w.x : runde(fang(p.x), 3), y: w ? w.y : runde(fang(p.y), 3), rot: w ? w.rot : 0, k: '', gr: '', gr2: '', anz: 1, ip: false, eigen: false, name: '', P: T.P || 0, h: null };
     if (t === 'geraet3') d.name = 'Herd';
     P.geraete.push(d);
@@ -1194,38 +1148,41 @@
   }
   function waehle(id, rid) { ED.wahl = id; ED.wahlRaum = rid; ED.wahlKreis = id ? (geraetVon(id) || {}).k : null; eigenschaftenZeigen(); bauplanZeichnen(); }
   function loeschen() {
-    if (ED.wahl) { vorher(); P.geraete = P.geraete.filter(function (d) { return d.id !== ED.wahl; }); ED.wahl = null; aufraeumen(P); neu(); }
+    if (ED.wahl) { P.geraete = P.geraete.filter(function (d) { return d.id !== ED.wahl; }); ED.wahl = null; aufraeumen(P); neu(); }
     else if (ED.wahlRaum) {
       const r = raumNach(ED.wahlRaum), n = P.geraete.filter(function (d) { const rr = raumVon(P, d); return rr === r; }).length;
-      Nachfrage('Raum „' + r.name + '“ löschen?' + (n ? ' Die ' + n + ' Geräte darin bleiben stehen.' : ''), function () { vorher(); P.raeume = P.raeume.filter(function (x) { return x !== r; }); ED.wahlRaum = null; neu(); });
+      Nachfrage('Raum „' + r.name + '“ löschen?' + (n ? ' Die ' + n + ' Geräte darin bleiben stehen.' : ''), function () { P.raeume = P.raeume.filter(function (x) { return x !== r; }); ED.wahlRaum = null; neu(); });
     }
   }
-  function drehen() { const d = geraetVon(ED.wahl); if (!d) return; vorher(); d.rot = (d.rot + 1) % 4; neu(); }
+  function drehen() { const d = geraetVon(ED.wahl); if (!d) return; d.rot = (d.rot + 1) % 4; neu(); }
   function duplizieren() {
     const d = geraetVon(ED.wahl); if (!d) return;
-    vorher();
     const n = kopie(d); n.id = neueId('d'); const r = RICHT[d.rot]; n.x = runde(d.x + (r[1] !== 0 ? 0.4 : 0), 3); n.y = runde(d.y + (r[0] !== 0 ? 0.4 : 0), 3);
     if (d.t === 'uv') return;
     P.geraete.push(n); ED.wahl = n.id; neu();
   }
-  function tasten(ev) {
-    if (!document.body.contains(planSvg()) || $('ep-ansicht-bauplan').hidden) return;
-    const z = ev.target; if (z && (z.tagName === 'INPUT' || z.tagName === 'SELECT' || z.tagName === 'TEXTAREA')) return;
-    if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z')) { ev.preventDefault(); if (ev.shiftKey) rueck(redo, undo); else rueck(undo, redo); return; }
-    if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'y')) { ev.preventDefault(); rueck(redo, undo); return; }
-    if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'd')) { ev.preventDefault(); duplizieren(); return; }
-    if (ev.key === 'Escape') { werkzeug('wahl'); ED.wahl = null; ED.wahlRaum = null; eigenschaftenZeigen(); bauplanZeichnen(); return; }
-    if (ev.key === 'Delete' || ev.key === 'Backspace') { if (ED.wahl || ED.wahlRaum) { ev.preventDefault(); loeschen(); } return; }
-    if (ev.key === 'r' || ev.key === 'R') { drehen(); return; }
-    const sch = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
-    if (sch && (ED.wahl || ED.wahlRaum)) {
-      ev.preventDefault();
-      const s = ev.shiftKey ? 0.5 : 0.05;
-      vorher();
-      if (ED.wahl) { const d = geraetVon(ED.wahl); d.x = runde(d.x + sch[0] * s, 3); d.y = runde(d.y + sch[1] * s, 3); }
-      else { const r = raumNach(ED.wahlRaum); P.geraete.forEach(function (d) { if (raumVon(P, d) === r) { d.x = runde(d.x + sch[0] * s, 3); d.y = runde(d.y + sch[1] * s, 3); } }); r.x = runde(r.x + sch[0] * s, 3); r.y = runde(r.y + sch[1] * s, 3); }
-      neu();
-    }
+  // Tastenkürzel über den Editor-Kern; nur „R“ (Drehen) bleibt seitenspezifisch
+  function tastenEinrichten() {
+    Editor.tasten($('ep-ansicht-bauplan'), {
+      zurueck: V.zurueck, vor: V.vor,
+      loeschen: function () { if (!ED.wahl && !ED.wahlRaum) return false; loeschen(); return true; },
+      duplizieren: function () { if (!ED.wahl) return false; duplizieren(); },
+      esc: function () { werkzeug('wahl'); ED.wahl = null; ED.wahlRaum = null; eigenschaftenZeigen(); bauplanZeichnen(); },
+      // Pfeile: 5 cm, mit Umschalt 50 cm
+      pfeil: function (dx, dy) {
+        if (!ED.wahl && !ED.wahlRaum) return false;
+        const sx = dx * 0.05, sy = dy * 0.05;
+        if (ED.wahl) { const d = geraetVon(ED.wahl); d.x = runde(d.x + sx, 3); d.y = runde(d.y + sy, 3); }
+        else { const r = raumNach(ED.wahlRaum); P.geraete.forEach(function (d) { if (raumVon(P, d) === r) { d.x = runde(d.x + sx, 3); d.y = runde(d.y + sy, 3); } }); r.x = runde(r.x + sx, 3); r.y = runde(r.y + sy, 3); }
+        neu();
+      }
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'r' && ev.key !== 'R') return;
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || !document.body.contains(planSvg()) || $('ep-ansicht-bauplan').hidden) return;
+      const z = ev.target; if (z && (z.tagName === 'INPUT' || z.tagName === 'SELECT' || z.tagName === 'TEXTAREA' || z.isContentEditable)) return;
+      drehen();
+    });
   }
 
   // ======================================================================
@@ -1944,6 +1901,7 @@
     R = berechnen(P);
     mappe = null;
     speichern();
+    if (V && !imVerlauf) V.merke();
     zaehlerZeigen();
     if (reiter === 'bauplan') { bauplanZeichnen(); eigenschaftenZeigen(); geschossLeiste(); }
     else zeigeReiter(reiter);
@@ -1957,7 +1915,7 @@
     reiter = r;
     document.querySelectorAll('[data-reiter]').forEach(function (k) { k.setAttribute('aria-selected', String(k.getAttribute('data-reiter') === r)); });
     ['bauplan', 'kreise', 'plaene', 'listen', 'pruefung', 'projekt'].forEach(function (x) { $('ep-ansicht-' + x).hidden = x !== r; });
-    if (r === 'bauplan') { if (!ED.ansicht) ansichtEinpassen(); bauplanZeichnen(); eigenschaftenZeigen(); geschossLeiste(); }
+    if (r === 'bauplan') { A.neu(); eigenschaftenZeigen(); geschossLeiste(); }
     if (r === 'kreise') kreiseZeigen();
     if (r === 'plaene') plaeneZeigen();
     if (r === 'listen') listenZeigen();
@@ -1997,7 +1955,7 @@
     ziel.append(l);
     return e;
   }
-  function aendere(f) { return function (w) { vorher(); f(w); neu(); }; }
+  function aendere(f) { return function (w) { f(w); neu(); }; }
   function knopf(text, klick, klasse) { const b = el('button', 'knopf' + (klasse ? ' ' + klasse : ''), text); b.type = 'button'; b.addEventListener('click', klick); return b; }
 
   // ---------- Eigenschaften im Bauplan ----------
@@ -2123,9 +2081,8 @@
     const e = feld(raster, 'wirklicher Abstand', '', { min: 0.05, max: 500, einheit: 'm', setze: function (w) {
       const G = aktivG(), f = w / m;
       if (!(m > 0)) return;
-      vorher();
       G.bildB = runde(G.bildB * f, 4); G.bildX = runde(a.x + (G.bildX - a.x) * f, 4); G.bildY = runde(a.y + (G.bildY - a.y) * f, 4);
-      werkzeug('wahl'); ED.ansicht = null; ansichtEinpassen(); neu();
+      werkzeug('wahl'); ED.passen = true; neu();
       melde('Maßstab übernommen: Bildbreite jetzt ' + zahl(G.bildB, 2) + ' m.');
     } });
     z.append(raster);
@@ -2145,11 +2102,10 @@
         try { localStorage.setItem(BILD + G.id, url); }
         catch (e) { url = c.toDataURL('image/jpeg', 0.55); try { localStorage.setItem(BILD + G.id, url); } catch (e2) { melde('Bild zu groß für den Browserspeicher – es gilt nur bis zum Neuladen.'); } }
         bilder[G.id] = url;
-        vorher();
-        const rs = P.raeume.filter(function (r) { return r.g === G.id; });
+          const rs = P.raeume.filter(function (r) { return r.g === G.id; });
         const breite = rs.length ? Math.max.apply(null, rs.map(function (r) { return r.x + r.w; })) - Math.min.apply(null, rs.map(function (r) { return r.x; })) : 12;
         G.bildB = runde(Math.max(4, breite * 1.2), 2); G.bildX = rs.length ? Math.min.apply(null, rs.map(function (r) { return r.x; })) - 0.5 : 0; G.bildY = rs.length ? Math.min.apply(null, rs.map(function (r) { return r.y; })) - 0.5 : 0;
-        ED.ansicht = null; ansichtEinpassen(); neu();
+        ED.passen = true; neu();
         melde('Bild geladen. Jetzt „Maßstab festlegen“ und eine bekannte Strecke antippen.');
       };
       img.onerror = function () { melde('Das Bild ließ sich nicht lesen.'); };
@@ -2161,16 +2117,15 @@
     const z = $('ep-geschosse'); z.innerHTML = '';
     P.geschosse.forEach(function (G) {
       const b = el('button', '', G.name); b.type = 'button'; b.setAttribute('aria-pressed', String(G.id === P.aktiv));
-      b.addEventListener('click', function () { P.aktiv = G.id; ED.wahl = null; ED.wahlRaum = null; ED.ansicht = null; ansichtEinpassen(); speichern(); bauplanZeichnen(); eigenschaftenZeigen(); geschossLeiste(); });
+      b.addEventListener('click', function () { P.aktiv = G.id; ED.wahl = null; ED.wahlRaum = null; ED.passen = true; speichern(); bauplanZeichnen(); eigenschaftenZeigen(); geschossLeiste(); });
       z.append(b);
     });
     const plus = el('button', 'plus', '+'); plus.type = 'button'; plus.title = 'Geschoss hinzufügen';
     plus.addEventListener('click', function () {
       if (P.geschosse.length >= 8) { melde('Höchstens 8 Geschosse.'); return; }
-      vorher();
       const namen = ['Erdgeschoss', 'Obergeschoss', 'Dachgeschoss', '2. Obergeschoss', 'Spitzboden', 'Keller'];
       const G = { id: neueId('g'), name: namen.filter(function (n) { return !P.geschosse.some(function (g) { return g.name === n; }); })[0] || 'Geschoss ' + (P.geschosse.length + 1), hoehe: 2.75, raum: 2.5, bildB: 0, bildX: 0, bildY: 0, bildDeck: 0.5 };
-      P.geschosse.push(G); P.aktiv = G.id; ED.ansicht = null; ansichtEinpassen(); neu();
+      P.geschosse.push(G); P.aktiv = G.id; ED.passen = true; neu();
     });
     z.append(plus);
     if (P.geschosse.length > 1) {
@@ -2178,11 +2133,10 @@
       weg.addEventListener('click', function () {
         const G = aktivG();
         Nachfrage('Geschoss „' + G.name + '“ mit allen Räumen und Geräten löschen?', function () {
-          vorher();
           P.raeume = P.raeume.filter(function (r) { return r.g !== G.id; }); P.geraete = P.geraete.filter(function (d) { return d.g !== G.id; });
           P.geschosse = P.geschosse.filter(function (g) { return g !== G; }); P.aktiv = P.geschosse[0].id;
           try { localStorage.removeItem(BILD + G.id); } catch (e) { /* egal */ }
-          ED.ansicht = null; ansichtEinpassen(); neu();
+          ED.passen = true; neu();
         });
       });
       z.append(weg);
@@ -2206,7 +2160,10 @@
         const wand = TYP[t].wand;
         b.innerHTML = '<svg viewBox="-0.8 ' + (wand ? '-1.2' : '-0.8') + ' 1.6 ' + (wand ? '1.5' : '1.6') + '" aria-hidden="true">' + (wand ? '<line x1="-0.8" y1="0.05" x2="0.8" y2="0.05" stroke="#ADB5BD" stroke-width="0.1"/>' : '') + sym(t, t === 'schalter' ? 'aus' : '', { name: t === 'geraet3' ? 'Herd' : '' }) + '</svg>';
         b.append(el('span', '', TYP[t].n.replace(' (Stromstoß)', '').replace('Geräteanschluss', 'Gerät')));
-        b.addEventListener('click', function () { werkzeug('setzen', t); });
+        b.setAttribute('data-name', TYP[t].n);
+        b.addEventListener('click', function () { if (b.getAttribute('data-gezogen')) return; werkzeug('setzen', t); });
+        // oder direkt auf den Plan ziehen (Editor-Kern): Symbol landet an der Stelle, Wandgeräte rasten ein
+        Editor.palettenZiehen(b, planSvg(), function (ev) { ED.typ = t; setzen(weltPunkt(ev)); werkzeug('wahl'); });
         reihe.append(b);
       });
       g.append(reihe); z.append(g);
@@ -2227,10 +2184,10 @@
   function kreiseZeigen() {
     const z = $('ep-kreise'); z.innerHTML = '';
     const kopf = el('div', 'knopf-reihe');
-    kopf.append(knopf('Stromkreise neu bilden', function () { Nachfrage('Alle Stromkreise, Schaltgruppen und RCDs automatisch neu bilden? Eigene Zuordnungen gehen verloren.', function () { vorher(); kreiseNeuBilden(P); neu(); melde('Stromkreise neu gebildet.'); }); }));
-    kopf.append(knopf('Außenleiter neu verteilen', function () { vorher(); phasenVerteilen(P); neu(); }));
-    kopf.append(knopf('+ RCD', function () { vorher(); P.rcds.push({ id: neueId('q'), nr: P.rcds.reduce(function (m, q) { return Math.max(m, q.nr); }, 0) + 1, i: 40, idn: 30, typ: 'A', pole: 4 }); P.kreise.push({ id: neueId('k'), nr: naechsteNr(P), name: 'Reserve', art: 'gemischt', c: 'B', i: 16, rcd: P.rcds[P.rcds.length - 1].id, ph: 'L1', typ: 'NYM-J', a: 0, verlegung: 'C', zus: 0, fest: true, wallbox: false }); neu(); }));
-    kopf.append(knopf('+ leerer Stromkreis', function () { vorher(); const k = neuerKreis(P, 'gemischt', 'Reserve'); k.fest = true; schutzFuerNeuen(P, k); neu(); }));
+    kopf.append(knopf('Stromkreise neu bilden', function () { Nachfrage('Alle Stromkreise, Schaltgruppen und RCDs automatisch neu bilden? Eigene Zuordnungen gehen verloren.', function () { kreiseNeuBilden(P); neu(); melde('Stromkreise neu gebildet.'); }); }));
+    kopf.append(knopf('Außenleiter neu verteilen', function () { phasenVerteilen(P); neu(); }));
+    kopf.append(knopf('+ RCD', function () { P.rcds.push({ id: neueId('q'), nr: P.rcds.reduce(function (m, q) { return Math.max(m, q.nr); }, 0) + 1, i: 40, idn: 30, typ: 'A', pole: 4 }); P.kreise.push({ id: neueId('k'), nr: naechsteNr(P), name: 'Reserve', art: 'gemischt', c: 'B', i: 16, rcd: P.rcds[P.rcds.length - 1].id, ph: 'L1', typ: 'NYM-J', a: 0, verlegung: 'C', zus: 0, fest: true, wallbox: false }); neu(); }));
+    kopf.append(knopf('+ leerer Stromkreis', function () { const k = neuerKreis(P, 'gemischt', 'Reserve'); k.fest = true; schutzFuerNeuen(P, k); neu(); }));
     z.append(kopf);
     // Außenleiterlast
     const ph = el('div', 'phasen');
@@ -2285,7 +2242,7 @@
       tr.append(el('td', 'zahl ' + (RK.du > 3 ? 'schlecht' : ''), isFinite(RK.du) ? zahl(RK.du, 2) + ' %' : '–'));
       tr.append(el('td', 'zahl ' + (RK.zs > RK.zsMax ? 'mittel' : ''), isFinite(RK.zs) ? zahl(RK.zs, 2) + ' / ' + zahl(RK.zsMax, 2) + ' Ω' : '–'));
       const td = el('td');
-      td.append(knopf('Zeigen', function () { const d = (RK.ger || [])[0]; if (d) { P.aktiv = d.g; ED.wahl = d.id; ED.wahlKreis = k.id; ED.ansicht = null; zeigeReiter('bauplan'); } }, 'klein'));
+      td.append(knopf('Zeigen', function () { const d = (RK.ger || [])[0]; if (d) { P.aktiv = d.g; ED.wahl = d.id; ED.wahlKreis = k.id; ED.passen = true; zeigeReiter('bauplan'); } }, 'klein'));
       if (!RK.ger || !RK.ger.length) td.append(knopf('×', aendere(function () { P.kreise = P.kreise.filter(function (x) { return x !== k; }); }), 'klein gefahr'));
       tr.append(td);
       tb.append(tr);
@@ -2365,7 +2322,7 @@
       const li = el('li', w.stufe === 'fehler' ? 'schlecht' : 'mittel');
       li.append(el('b', '', w.stufe === 'fehler' ? 'Prüfen' : 'Hinweis'), el('span', '', w.text));
       const ziel = w.g ? geraetVon(w.g) : w.kreis ? (R.nachKreis[w.kreis] && R.nachKreis[w.kreis].ger[0]) : null;
-      if (ziel) li.append(knopf('Zeigen', function () { P.aktiv = ziel.g; ED.wahl = ziel.id; ED.wahlKreis = ziel.k; ED.ansicht = null; zeigeReiter('bauplan'); }, 'klein'));
+      if (ziel) li.append(knopf('Zeigen', function () { P.aktiv = ziel.g; ED.wahl = ziel.id; ED.wahlKreis = ziel.k; ED.passen = true; zeigeReiter('bauplan'); }, 'klein'));
       ul.append(li);
     });
     z.append(ul);
@@ -2395,12 +2352,12 @@
       const f = datei.files && datei.files[0]; datei.value = ''; if (!f) return;
       if (f.size > 3e6) { melde('Datei zu groß.'); return; }
       const l = new FileReader();
-      l.onload = function () { let q = null; try { q = JSON.parse(l.result); } catch (e) { q = null; } if (!q || !pruefeProjekt(q)) { melde('Keine gültige Projektdatei.'); return; } vorher(); P = q; ED.ansicht = null; ED.wahl = null; ED.wahlRaum = null; neu(); melde('Projekt geladen.'); };
+      l.onload = function () { let q = null; try { q = JSON.parse(l.result); } catch (e) { q = null; } if (!q || !pruefeProjekt(q)) { melde('Keine gültige Projektdatei.'); return; } P = q; ED.passen = true; ED.wahl = null; ED.wahlRaum = null; neu(); melde('Projekt geladen.'); };
       l.readAsText(f);
     });
     r.append(datei, knopf('Projekt öffnen …', function () { datei.click(); }));
-    r.append(knopf('Beispiel laden', function () { Nachfrage('Beispielwohnung laden? Die aktuelle Planung wird ersetzt (vorher als Datei sichern).', function () { vorher(); P = beispiel(); ED.ansicht = null; ED.wahl = null; neu(); zeigeReiter('bauplan'); }); }));
-    r.append(knopf('Neues leeres Projekt', function () { Nachfrage('Neues Projekt beginnen? Die aktuelle Planung wird ersetzt.', function () { vorher(); P = leer(); ED.ansicht = null; ED.wahl = null; neu(); zeigeReiter('bauplan'); }); }, 'gefahr'));
+    r.append(knopf('Beispiel laden', function () { Nachfrage('Beispielwohnung laden? Die aktuelle Planung wird ersetzt (vorher als Datei sichern).', function () { P = beispiel(); ED.passen = true; ED.wahl = null; neu(); zeigeReiter('bauplan'); }); }));
+    r.append(knopf('Neues leeres Projekt', function () { Nachfrage('Neues Projekt beginnen? Die aktuelle Planung wird ersetzt.', function () { P = leer(); ED.passen = true; ED.wahl = null; neu(); zeigeReiter('bauplan'); }); }, 'gefahr'));
     z.append(r);
     z.append(el('p', 'klein', 'Alles bleibt in diesem Browser. Der Link zum Teilen enthält die Planung ohne Hintergrundbilder.'));
   }
@@ -2416,15 +2373,19 @@
     P = p && pruefeProjekt(p) ? p : beispiel();
     pruefeProjekt(P);
     R = berechnen(P);
+    A = Editor.ansicht({ svg: planSvg(), zeichne: bauplanZeichnen, rahmen: inhaltRahmen, min: 1, max: 900, rahmenMin: 2, passenMax: 900 });
+    V = Editor.verlauf({
+      holen: function () { return JSON.stringify(P); },
+      setzen: function (t) { let p = null; try { p = JSON.parse(t); } catch (e) { p = null; } if (!p || !pruefeProjekt(p)) return; imVerlauf = true; P = p; ED.wahl = null; ED.wahlRaum = null; neu(); imVerlauf = false; },
+      zurueck: $('ep-undo'), vor: $('ep-redo'), max: 80
+    });
     paletteBauen();
     zeigerEinrichten();
-    document.addEventListener('keydown', tasten);
+    tastenEinrichten();
     document.querySelectorAll('[data-reiter]').forEach(function (k) { k.addEventListener('click', function () { zeigeReiter(k.getAttribute('data-reiter')); }); });
-    $('ep-undo').addEventListener('click', function () { rueck(undo, redo); });
-    $('ep-redo').addEventListener('click', function () { rueck(redo, undo); });
-    $('ep-zoom-plus').addEventListener('click', function () { zoom(0.75); });
-    $('ep-zoom-minus').addEventListener('click', function () { zoom(1.33); });
-    $('ep-einpassen').addEventListener('click', function () { ED.ansicht = null; ansichtEinpassen(); bauplanZeichnen(); });
+    $('ep-zoom-plus').addEventListener('click', function () { A.zoom(1.33); });
+    $('ep-zoom-minus').addEventListener('click', function () { A.zoom(0.75); });
+    $('ep-einpassen').addEventListener('click', function () { ED.passen = true; A.neu(); });
     $('ep-raster').addEventListener('change', function () { ED.raster = $('ep-raster').checked; bauplanZeichnen(); });
     $('ep-leitungen').addEventListener('change', function () { ED.leitungen = $('ep-leitungen').checked; bauplanZeichnen(); });
     if ($('ep-koord')) $('ep-koord').addEventListener('change', function () { ED.koord = $('ep-koord').checked; bauplanZeichnen(); });
@@ -2439,23 +2400,22 @@
     const vorherKnopf = Teilen.knopf($('ep-teilen').parentNode, SPEICHER, function (roh) {
       let q = null; try { q = JSON.parse(roh); } catch (e) { q = null; }
       if (!q || !pruefeProjekt(q)) { melde('Keine gültige vorherige Planung gefunden.'); return; }
-      vorher(); P = q; ED.ansicht = null; neu(); melde('Vorherige Planung wiederhergestellt.');
+      P = q; ED.passen = true; neu(); melde('Vorherige Planung wiederhergestellt.');
     }, 'Planung');
     Teilen.lesen('plan').then(function (q) {
       if (!q) return;
       if (!pruefeProjekt(q)) throw new Error('ungültig');
       const roh = JSON.stringify(q), gesichert = Teilen.sichern(SPEICHER, roh);
       P = q; try { localStorage.setItem(SPEICHER, roh); } catch (e) { /* ohne Speicher */ }
-      ED.ansicht = null; neu(); if (vorherKnopf && vorherKnopf.zeigen) vorherKnopf.zeigen();
+      ED.passen = true; neu(); if (vorherKnopf && vorherKnopf.zeigen) vorherKnopf.zeigen();
       melde('Planung aus dem Link geladen.' + (gesichert ? ' Deine vorherige Planung ist gesichert.' : ''));
     }).catch(function () { melde('Der Link ist unvollständig oder beschädigt – es bleibt die gespeicherte Planung.'); });
     window.addEventListener('pagehide', function () { speichern(true); });
-    window.addEventListener('resize', function () { if (reiter === 'bauplan' && ED.ansicht) bauplanZeichnen(); });
     werkzeug('wahl');
     const anker = (location.hash || '').replace('#', '');
     zaehlerZeigen();
     zeigeReiter(['kreise', 'plaene', 'listen', 'pruefung', 'projekt'].indexOf(anker) >= 0 ? anker : 'bauplan');
-    knoepfeUndo();
+    V.neu();
   }
   function sammlungBauen() {
     const z = $('ep-sammlung'); if (!z || !window.Formel) return;
