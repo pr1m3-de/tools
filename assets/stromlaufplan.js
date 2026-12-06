@@ -1021,8 +1021,9 @@
   // ======================================================================
   //  Editor
   // ======================================================================
-  const ED = { werkzeug: 'wahl', typ: null, wahl: null, wahlL: null, ansicht: null, raster: true, linie: null, zeiger: null, ziehen: null, letzte: {} };
-  const undo = [], redo = [];
+  const ED = { werkzeug: 'wahl', typ: null, wahl: null, wahlL: null, passen: true, raster: true, linie: null, zeiger: null, ziehen: null, letzte: {} };
+  // Ansicht (Zoom, Verschieben, zwei Finger) und Verlauf kommen aus dem Editor-Kern (assets/editor.js)
+  let A = null, V = null, imVerlauf = false, flaecheAlt = '';
   let uhr = 0, reiter = 'zeichnen';
   function svg() { return $('slp-flaeche'); }
   function melde(t) { const m = $('slp-meldung'); m.textContent = t; clearTimeout(melde.u); melde.u = setTimeout(function () { m.textContent = ''; }, 6000); }
@@ -1031,13 +1032,11 @@
     const tu = function () { try { localStorage.setItem(SPEICHER, JSON.stringify(P)); } catch (e) { melde('Speichern im Browser nicht möglich. Plan als Datei sichern.'); } };
     if (sofort) tu(); else uhr = setTimeout(tu, 250);
   }
-  function vorher() { undo.push(JSON.stringify(P)); if (undo.length > 100) undo.shift(); redo.length = 0; knoepfeUndo(); }
-  function knoepfeUndo() { $('slp-undo').disabled = !undo.length; $('slp-redo').disabled = !redo.length; }
-  function rueck(aus, nach) { if (!aus.length) return; nach.push(JSON.stringify(P)); const q = JSON.parse(aus.pop()); if (pruefePlan(q)) P = q; ED.wahl = null; ED.wahlL = null; neu(); knoepfeUndo(); }
   function elVon(id) { return P.el.filter(function (e) { return e.id === id; })[0] || null; }
   function ltgVon(id) { return P.ltg.filter(function (w) { return w.id === id; })[0] || null; }
   function neu() {
     speichern();
+    if (V && !imVerlauf) V.merke();
     if (SIM.an) simulieren();
     zeichnen(); eigenschaftenZeigen(); blattLeiste(); zaehler();
     if (reiter !== 'zeichnen') zeigeReiter(reiter);
@@ -1048,26 +1047,29 @@
     const G2 = geraete();
     $('slp-kurz').textContent = P.blaetter.length + (P.blaetter.length === 1 ? ' Blatt' : ' Blätter') + ' · ' + Object.keys(G2).filter(function (k) { return G2[k].art !== 'klemme'; }).length + ' Betriebsmittel · ' + P.ltg.length + ' Leitungen';
   }
-  function ansichtEinpassen() {
-    ED.ansicht = { x: RX0 - 4, y: RY0 - 4, w: RX1 - RX0 + 8, h: RY1 - RY0 + 8 };
+  // Ausdehnung für „Einpassen“: das ganze Blatt, auf schmalen Flächen nur der gezeichnete Inhalt
+  function inhaltRahmen() {
+    const blatt = [RX0 - 4, RY0 - 4, RX1 + 4, RY1 + 4];
     const s = svg(), r = s ? s.getBoundingClientRect() : { width: 1000 };
-    if (r.width >= 700) return;
+    if (r.width >= 700) return blatt;
     // schmale Fläche: auf den gezeichneten Inhalt einpassen
     let x1 = -1, y1 = -1;
     P.el.forEach(function (e) { if (e.b !== P.aktiv) return; const b = boxVon(e); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); });
     P.ltg.forEach(function (w) { if (w.b !== P.aktiv) return; w.p.forEach(function (q) { x1 = Math.max(x1, q[0] * G); y1 = Math.max(y1, q[1] * G); }); });
-    if (x1 < 0) return;
-    const w = Math.max(80, x1 + 10 - (RX0 - 3)), h = Math.max(60, y1 + 8 - (RY0 - 3));
-    const f = r.height > 0 ? r.height / r.width : 0.8;
-    ED.ansicht = { x: RX0 - 3, y: RY0 - 3, w: Math.max(w, h / f), h: Math.max(h, w * f) };
+    if (x1 < 0) return blatt;
+    return [RX0 - 3, RY0 - 3, RX0 - 3 + Math.max(80, x1 + 10 - (RX0 - 3)), RY0 - 3 + Math.max(60, y1 + 8 - (RY0 - 3))];
+  }
+  // Ausschnitt auf einen Punkt (mm) mit gegebener Breite setzen
+  function zeigeAuf(mx, my, breite) {
+    const b = A.breite(), s2 = b / breite, h = A.sicht()[3] * A.s();
+    ED.passen = false; A.setze(s2, b / 2 - mx * s2, h / 2 - my * s2);
   }
   function zeichnen() {
-    const s = svg(); if (!s || !s.getBoundingClientRect().width) return;
-    if (!ED.ansicht) ansichtEinpassen();
-    const r = s.getBoundingClientRect(), a = ED.ansicht;
-    // Seitenverhältnis der Fläche übernehmen
-    if (r.width > 0 && r.height > 0) { const soll = r.height / r.width, h = a.w * soll; a.y += (a.h - h) / 2; a.h = h; }
-    s.setAttribute('viewBox', [a.x, a.y, a.w, a.h].map(function (v) { return runde(v, 2); }).join(' '));
+    const s = svg(), r = s ? s.getBoundingClientRect() : null; if (!r || !r.width || !A) return;
+    // erst einpassen bzw. die viewBox an eine neue Flächengröße anpassen (der Kern ruft zeichnen dann erneut)
+    if (ED.passen) { ED.passen = false; flaecheAlt = ''; A.passen(); A.neu(); return; }
+    const groesse = Math.round(r.width) + 'x' + Math.round(r.height);
+    if (groesse !== flaecheAlt) { flaecheAlt = groesse; A.neu(); return; }
     const ctx = { edit: !SIM.an, sim: SIM.an, raster: ED.raster && !SIM.an };
     let o = blattSvg(P.aktiv, ctx);
     // Auswahl
@@ -1086,7 +1088,7 @@
     $('slp-hinweis').textContent = SIM.an ? 'Simulation: Taster gedrückt halten, Schalter und Schutzgeräte antippen. Leitungsfarben zeigen das Potential (braun L1, schwarz L2, grau L3, blau N, rot Kurzschluss).'
       : ED.werkzeug === 'leitung' ? 'Leitung: Punkte antippen, rechtwinklig wird automatisch geknickt. Auf einem Anschluss oder einer Leitung endet sie, sonst Doppeltipp oder „Fertig“.'
         : ED.werkzeug === 'setzen' ? SYM[ED.typ].n + ': Stelle im Plan antippen. Auf eine Leitung gesetzt, wird sie aufgetrennt.'
-          : 'Auswählen und Ziehen. Leere Fläche ziehen verschiebt die Ansicht. Taste R dreht, Entf löscht.';
+          : 'Auswählen und Ziehen, Schaltzeichen auch direkt aus der Palette. Leere Fläche verschiebt die Ansicht, Strg + Mausrad zoomt. R dreht, Entf löscht.';
   }
   function ecke(a, b) { if (a[0] === b[0] || a[1] === b[1]) return [b]; return [[a[0], b[1]], b]; }
   function punkt(ev) {
@@ -1145,20 +1147,23 @@
     }
     return e;
   }
+  // Schaltzeichen an einem Rasterpunkt einsetzen (Werkzeug „setzen“ oder aus der Palette gezogen)
+  function setzeAn(typ, g) {
+    const e = neuesElement(typ, g);
+    P.el.push(e); auftrennen(e);
+    ED.wahl = e.id; ED.wahlL = null; werkzeug('wahl'); neu();
+  }
   function zeigerEinrichten() {
     const s = svg();
     let pan = null;
     s.addEventListener('pointerdown', function (ev) {
       if (ev.button !== undefined && ev.button > 0) return;
+      // zwei Finger: zoomt und verschiebt der Editor-Kern
+      if (A.gesten()) { pan = null; ED.ziehen = null; return; }
       const p = punkt(ev), g = fang(p);
       const tEl = ev.target.closest ? ev.target.closest('[data-id]') : null, tW = ev.target.closest ? ev.target.closest('[data-w]') : null;
       if (SIM.an) { if (tEl) simKlick(tEl.getAttribute('data-id'), ev); else startePan(ev); return; }
-      if (ED.werkzeug === 'setzen') {
-        vorher();
-        const e = neuesElement(ED.typ, g);
-        P.el.push(e); auftrennen(e);
-        ED.wahl = e.id; ED.wahlL = null; werkzeug('wahl'); neu(); return;
-      }
+      if (ED.werkzeug === 'setzen') { setzeAn(ED.typ, g); return; }
       if (ED.werkzeug === 'leitung') {
         ev.preventDefault();
         if (!ED.linie) { ED.linie = [g]; zeichnen(); return; }
@@ -1175,7 +1180,7 @@
         const pins = pinsVon(e);
         const enden = [];
         P.ltg.forEach(function (w) { [0, w.p.length - 1].forEach(function (i) { if (w.b === e.b && pins.some(function (q) { return q[0] === w.p[i][0] && q[1] === w.p[i][1]; })) enden.push({ w: w, i: i }); }); });
-        ED.ziehen = { e: e, start: g, x: e.x, y: e.y, enden: enden, orig: enden.map(function (z) { return z.w.p.map(function (q) { return q.slice(); }); }), bewegt: false, snap: JSON.stringify(P) };
+        ED.ziehen = { e: e, start: g, x: e.x, y: e.y, enden: enden, orig: enden.map(function (z) { return z.w.p.map(function (q) { return q.slice(); }); }), bewegt: false };
         s.setPointerCapture(ev.pointerId);
         zeichnen(); eigenschaftenZeigen(); return;
       }
@@ -1183,15 +1188,11 @@
       if (ED.wahl || ED.wahlL) { ED.wahl = null; ED.wahlL = null; eigenschaftenZeigen(); zeichnen(); }
       startePan(ev);
     });
-    function startePan(ev) { pan = { x: ev.clientX, y: ev.clientY, a: Object.assign({}, ED.ansicht) }; s.setPointerCapture(ev.pointerId); }
+    function startePan(ev) { pan = { x: ev.clientX, y: ev.clientY }; s.setPointerCapture(ev.pointerId); }
     s.addEventListener('pointermove', function (ev) {
+      if (A.gesten()) { pan = null; return; }
       const p = punkt(ev);
-      if (pan) {
-        const r = s.getBoundingClientRect(), f = ED.ansicht.w / r.width;
-        ED.ansicht.x = pan.a.x - (ev.clientX - pan.x) * f; ED.ansicht.y = pan.a.y - (ev.clientY - pan.y) * f;
-        s.setAttribute('viewBox', [ED.ansicht.x, ED.ansicht.y, ED.ansicht.w, ED.ansicht.h].join(' '));
-        return;
-      }
+      if (pan) { A.verschiebe(ev.clientX - pan.x, ev.clientY - pan.y); pan.x = ev.clientX; pan.y = ev.clientY; return; }
       if (ED.ziehen) {
         const g = fang(p), z = ED.ziehen, dx = g[0] - z.start[0], dy = g[1] - z.start[1];
         if (!dx && !dy && !z.bewegt) return;
@@ -1217,7 +1218,6 @@
       if (ED.ziehen) {
         const z = ED.ziehen; ED.ziehen = null;
         if (z.bewegt) {
-          undo.push(z.snap); if (undo.length > 100) undo.shift(); redo.length = 0; knoepfeUndo();
           P.ltg = P.ltg.filter(function (w) { return w.p.length >= 2; });
           auftrennen(z.e); neu();
         }
@@ -1226,22 +1226,14 @@
     s.addEventListener('pointerup', ende);
     s.addEventListener('pointercancel', ende);
     s.addEventListener('pointerleave', function () { if (ED.zeiger) { ED.zeiger = null; zeichnen(); } });
-    s.addEventListener('wheel', function (ev) { ev.preventDefault(); zoom(ev.deltaY > 0 ? 1.15 : 0.87, punkt(ev)); }, { passive: false });
     s.addEventListener('dblclick', function (ev) { if (ED.werkzeug === 'leitung' && ED.linie) { ev.preventDefault(); linieFertig(); } });
   }
   function linieFertig() {
     if (ED.linie && ED.linie.length >= 2) {
       const p = vereinfachen(ED.linie);
-      if (p.length >= 2) { vorher(); P.ltg.push({ id: neueId('l'), b: P.aktiv, p: p }); }
+      if (p.length >= 2) { P.ltg.push({ id: neueId('l'), b: P.aktiv, p: p }); }
     }
     ED.linie = null; neu();
-  }
-  function zoom(f, m) {
-    const a = ED.ansicht; if (!a) return;
-    m = m || { x: a.x + a.w / 2, y: a.y + a.h / 2 };
-    const w = Math.max(40, Math.min(520, a.w * f)), k = w / a.w;
-    a.x = m.x - (m.x - a.x) * k; a.y = m.y - (m.y - a.y) * k; a.w = w; a.h = a.h * k;
-    zeichnen();
   }
   function werkzeug(w, typ) {
     if (ED.linie && w !== 'leitung') { ED.linie = null; }
@@ -1251,22 +1243,25 @@
     zeichnen();
   }
   function loeschen() {
-    if (ED.wahl) { vorher(); P.el = P.el.filter(function (e) { return e.id !== ED.wahl; }); ED.wahl = null; neu(); }
-    else if (ED.wahlL) { vorher(); P.ltg = P.ltg.filter(function (w) { return w.id !== ED.wahlL; }); ED.wahlL = null; neu(); }
+    if (ED.wahl) { P.el = P.el.filter(function (e) { return e.id !== ED.wahl; }); ED.wahl = null; neu(); }
+    else if (ED.wahlL) { P.ltg = P.ltg.filter(function (w) { return w.id !== ED.wahlL; }); ED.wahlL = null; neu(); }
   }
-  function drehen() { const e = elVon(ED.wahl); if (!e || e.t === 'pot' || e.t === 'text') return; vorher(); e.r = (e.r + 1) % 4; neu(); }
-  function tasten(ev) {
-    if (reiter !== 'zeichnen') return;
-    const t = ev.target && ev.target.tagName;
-    if (t === 'INPUT' || t === 'SELECT' || t === 'TEXTAREA') return;
-    if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z')) { ev.preventDefault(); if (ev.shiftKey) rueck(redo, undo); else rueck(undo, redo); return; }
-    if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'y' || ev.key === 'Y')) { ev.preventDefault(); rueck(redo, undo); return; }
-    if (SIM.an) return;
-    if (ev.key === 'Escape') { if (ED.linie) linieFertig(); else { werkzeug('wahl'); ED.wahl = null; ED.wahlL = null; eigenschaftenZeigen(); zeichnen(); } }
-    if (ev.key === 'Delete' || ev.key === 'Backspace') { if (ED.wahl || ED.wahlL) { ev.preventDefault(); loeschen(); } }
-    if (ev.key === 'r' || ev.key === 'R') drehen();
-    if (ev.key === 'l' || ev.key === 'L') werkzeug('leitung');
-    if (ev.key === 'Enter' && ED.linie) linieFertig();
+  function drehen() { const e = elVon(ED.wahl); if (!e || e.t === 'pot' || e.t === 'text') return; e.r = (e.r + 1) % 4; neu(); }
+  // Tastenkürzel: Rückgängig, Löschen und Esc über den Editor-Kern; R, L und Enter bleiben seitenspezifisch
+  function tastenEinrichten() {
+    Editor.tasten($('slp-ansicht-zeichnen'), {
+      zurueck: V.zurueck, vor: V.vor,
+      loeschen: function () { if (SIM.an || (!ED.wahl && !ED.wahlL)) return false; loeschen(); return true; },
+      esc: function () { if (SIM.an) return; if (ED.linie) linieFertig(); else { werkzeug('wahl'); ED.wahl = null; ED.wahlL = null; eigenschaftenZeigen(); zeichnen(); } }
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (reiter !== 'zeichnen' || SIM.an || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      const t = ev.target && ev.target.tagName;
+      if (t === 'INPUT' || t === 'SELECT' || t === 'TEXTAREA' || t === 'BUTTON' && ev.key === 'Enter') return;
+      if (ev.key === 'r' || ev.key === 'R') drehen();
+      if (ev.key === 'l' || ev.key === 'L') werkzeug('leitung');
+      if (ev.key === 'Enter' && ED.linie) linieFertig();
+    });
   }
 
   // ---------- Simulation bedienen ----------
@@ -1373,7 +1368,7 @@
     }
     l.append(e); ziel.append(l); return e;
   }
-  function aendere(f) { return function (w) { vorher(); f(w); neu(); }; }
+  function aendere(f) { return function (w) { f(w); neu(); }; }
   function bmkNorm(t) { t = String(t || '').trim().replace(/\s+/g, ''); if (!t) return ''; if (!/^[-=+]/.test(t)) t = '-' + t; return t; }
   function eigenschaftenZeigen() {
     if (SIM.an) { bedienungZeigen(); return; }
@@ -1428,7 +1423,7 @@
     }
     const r = el('div', 'knopf-reihe');
     if (e.t !== 'pot' && e.t !== 'text') r.append(knopf('Drehen (R)', drehen, 'klein'));
-    r.append(knopf('Kopie', function () { vorher(); const c = JSON.parse(JSON.stringify(e)); c.id = neueId('e'); c.x = Math.min(XMAX, e.x + 4); if (c.bmk && !KONTAKT[c.t] && c.t !== 'hk3' && c.t !== 'klemme' && SYM[c.t].kz) c.bmk = naechstesBmk(c.t === 'spule' ? (e.bmk.charAt(1) || 'Q') : SYM[c.t].kz); if (c.t === 'klemme') c.nr = String((parseInt(e.nr, 10) || 0) + 1); P.el.push(c); auftrennen(c); ED.wahl = c.id; neu(); }, 'klein'));
+    r.append(knopf('Kopie', function () { const c = JSON.parse(JSON.stringify(e)); c.id = neueId('e'); c.x = Math.min(XMAX, e.x + 4); if (c.bmk && !KONTAKT[c.t] && c.t !== 'hk3' && c.t !== 'klemme' && SYM[c.t].kz) c.bmk = naechstesBmk(c.t === 'spule' ? (e.bmk.charAt(1) || 'Q') : SYM[c.t].kz); if (c.t === 'klemme') c.nr = String((parseInt(e.nr, 10) || 0) + 1); P.el.push(c); auftrennen(c); ED.wahl = c.id; neu(); }, 'klein'));
     r.append(knopf('Löschen', loeschen, 'gefahr klein'));
     z.append(r);
   }
@@ -1438,11 +1433,11 @@
     const z = $('slp-blaetter'); z.innerHTML = '';
     P.blaetter.forEach(function (b, i) {
       const k = el('button', '', (i + 1) + ' ' + b.titel); k.type = 'button'; k.setAttribute('aria-pressed', String(b.id === P.aktiv));
-      k.addEventListener('click', function () { if (P.aktiv === b.id) return; P.aktiv = b.id; ED.wahl = null; ED.wahlL = null; ED.linie = null; speichern(); ansichtEinpassen(); zeichnen(); eigenschaftenZeigen(); blattLeiste(); });
+      k.addEventListener('click', function () { if (P.aktiv === b.id) return; P.aktiv = b.id; ED.wahl = null; ED.wahlL = null; ED.linie = null; speichern(); ED.passen = true; zeichnen(); eigenschaftenZeigen(); blattLeiste(); });
       z.append(k);
     });
     const plus = el('button', 'plus', '+ Blatt'); plus.type = 'button';
-    plus.addEventListener('click', function () { if (P.blaetter.length >= 20) { melde('Höchstens 20 Blätter.'); return; } vorher(); const b = { id: neueId('b'), titel: 'Blatt ' + (P.blaetter.length + 1) }; P.blaetter.push(b); P.aktiv = b.id; neu(); });
+    plus.addEventListener('click', function () { if (P.blaetter.length >= 20) { melde('Höchstens 20 Blätter.'); return; } const b = { id: neueId('b'), titel: 'Blatt ' + (P.blaetter.length + 1) }; P.blaetter.push(b); P.aktiv = b.id; neu(); });
     z.append(plus);
     const akt = P.blaetter.filter(function (b) { return b.id === P.aktiv; })[0];
     const titel = $('slp-blatt-titel'); if (titel && document.activeElement !== titel) titel.value = akt.titel;
@@ -1506,7 +1501,7 @@
       const li = el('li', x.stufe === 'fehler' ? 'schlecht' : 'mittel');
       li.append(el('b', '', x.stufe === 'fehler' ? 'Fehler' : 'Hinweis'), el('span', '', x.text));
       const e = elVon(x.id);
-      if (e) li.append(knopf('Zeigen', function () { P.aktiv = e.b; ED.wahl = e.id; ED.wahlL = null; zeigeReiter('zeichnen'); blattLeiste(); const b = boxVon(e); ED.ansicht = { x: (b[0] + b[2]) / 2 - 60, y: (b[1] + b[3]) / 2 - 40, w: 120, h: 80 }; zeichnen(); }, 'klein'));
+      if (e) li.append(knopf('Zeigen', function () { P.aktiv = e.b; ED.wahl = e.id; ED.wahlL = null; zeigeReiter('zeichnen'); blattLeiste(); const b = boxVon(e); zeigeAuf((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 120); zeichnen(); }, 'klein'));
       else li.append(el('span'));
       ul.append(li);
     });
@@ -1529,7 +1524,7 @@
     z.append(el('h3', '', 'Im Druck außer Stromlaufplan und Betriebsmittelliste'), rd);
     z.append(el('h3', '', 'Vorlagen'));
     const rv = el('div', 'knopf-reihe');
-    rv.append(knopf('Motor mit Selbsthaltung', function () { vorlage('selbst'); }), knopf('Wendeschützschaltung', function () { vorlage('wende'); }), knopf('Stern-Dreieck-Anlauf', function () { vorlage('sterndreieck'); }), knopf('Leeres Blatt', function () { Nachfrage('Neuen leeren Plan beginnen? Der aktuelle Plan wird ersetzt (vorher als Datei sichern).', function () { vorher(); P = leerPlan(); ED.ansicht = null; ED.wahl = null; neu(); zeigeReiter('zeichnen'); }); }, 'gefahr'));
+    rv.append(knopf('Motor mit Selbsthaltung', function () { vorlage('selbst'); }), knopf('Wendeschützschaltung', function () { vorlage('wende'); }), knopf('Stern-Dreieck-Anlauf', function () { vorlage('sterndreieck'); }), knopf('Leeres Blatt', function () { Nachfrage('Neuen leeren Plan beginnen? Der aktuelle Plan wird ersetzt (vorher als Datei sichern).', function () { P = leerPlan(); ED.passen = true; ED.wahl = null; neu(); zeigeReiter('zeichnen'); }); }, 'gefahr'));
     z.append(rv);
     z.append(el('h3', '', 'Datei'));
     const r = el('div', 'knopf-reihe');
@@ -1539,7 +1534,7 @@
       const f = datei.files && datei.files[0]; datei.value = ''; if (!f) return;
       if (f.size > 3e6) { melde('Datei zu groß.'); return; }
       const l = new FileReader();
-      l.onload = function () { let q = null; try { q = JSON.parse(l.result); } catch (e) { q = null; } if (!q || !pruefePlan(q)) { melde('Keine gültige Plandatei.'); return; } vorher(); P = q; ED.ansicht = null; ED.wahl = null; neu(); melde('Plan geladen.'); };
+      l.onload = function () { let q = null; try { q = JSON.parse(l.result); } catch (e) { q = null; } if (!q || !pruefePlan(q)) { melde('Keine gültige Plandatei.'); return; } P = q; ED.passen = true; ED.wahl = null; neu(); melde('Plan geladen.'); };
       l.readAsText(f);
     });
     r.append(datei, knopf('Plan öffnen …', function () { datei.click(); }));
@@ -1549,7 +1544,7 @@
   }
   function vorlage(name) {
     Nachfrage('Vorlage laden? Der aktuelle Plan wird ersetzt (vorher als Datei sichern).', function () {
-      vorher(); P = VORLAGEN[name](); pruefePlan(P); ED.ansicht = null; ED.wahl = null; ED.wahlL = null;
+      P = VORLAGEN[name](); pruefePlan(P); ED.passen = true; ED.wahl = null; ED.wahlL = null;
       if (SIM.an) simUmschalten(false);
       neu(); zeigeReiter('zeichnen'); melde('Vorlage geladen. Mit „Simulation starten“ ausprobieren.');
     });
@@ -1596,7 +1591,10 @@
       Object.keys(SYM).filter(function (t) { return SYM[t].kat === k; }).forEach(function (t) {
         const b = el('button'); b.type = 'button'; b.setAttribute('data-typ', t); b.title = SYM[t].n;
         b.innerHTML = miniSymbol(t); b.append(el('span', '', SYM[t].n));
-        b.addEventListener('click', function () { if (SIM.an) simUmschalten(false); werkzeug('setzen', t); });
+        b.setAttribute('data-name', SYM[t].n);
+        b.addEventListener('click', function () { if (b.getAttribute('data-gezogen')) return; if (SIM.an) simUmschalten(false); werkzeug('setzen', t); });
+        // oder direkt auf das Blatt ziehen (Editor-Kern)
+        Editor.palettenZiehen(b, svg(), function (ev) { if (SIM.an) simUmschalten(false); setzeAn(t, fang(punkt(ev))); });
         g.append(b);
       });
       d.append(g); z.append(d);
@@ -1716,27 +1714,31 @@
     try { p = JSON.parse(localStorage.getItem(SPEICHER) || 'null'); } catch (e) { p = null; }
     P = p && pruefePlan(p) ? p : VORLAGEN.wende();
     pruefePlan(P);
+    A = Editor.ansicht({ svg: svg(), zeichne: zeichnen, rahmen: inhaltRahmen, min: 0.4, max: 40, passenMax: 40 });
+    V = Editor.verlauf({
+      holen: function () { return JSON.stringify(P); },
+      setzen: function (t) { let q = null; try { q = JSON.parse(t); } catch (e) { q = null; } if (!q || !pruefePlan(q)) return; imVerlauf = true; P = q; ED.wahl = null; ED.wahlL = null; neu(); imVerlauf = false; },
+      zurueck: $('slp-undo'), vor: $('slp-redo'), max: 100
+    });
     paletteBauen();
     zeigerEinrichten();
-    document.addEventListener('keydown', tasten);
+    tastenEinrichten();
     document.addEventListener('pointerup', loslassen);
     document.addEventListener('pointercancel', loslassen);
     window.addEventListener('blur', loslassen);
     document.querySelectorAll('[data-reiter]').forEach(function (k) { k.addEventListener('click', function () { zeigeReiter(k.getAttribute('data-reiter')); }); });
-    $('slp-undo').addEventListener('click', function () { rueck(undo, redo); });
-    $('slp-redo').addEventListener('click', function () { rueck(redo, undo); });
-    $('slp-zoom-plus').addEventListener('click', function () { zoom(0.75); });
-    $('slp-zoom-minus').addEventListener('click', function () { zoom(1.33); });
-    $('slp-einpassen').addEventListener('click', function () { ansichtEinpassen(); zeichnen(); });
+    $('slp-zoom-plus').addEventListener('click', function () { A.zoom(1.33); });
+    $('slp-zoom-minus').addEventListener('click', function () { A.zoom(0.75); });
+    $('slp-einpassen').addEventListener('click', function () { ED.passen = true; zeichnen(); });
     $('slp-raster').addEventListener('change', function () { ED.raster = $('slp-raster').checked; zeichnen(); });
     $('slp-fertig').addEventListener('click', linieFertig);
     $('slp-sim').addEventListener('click', function () { simUmschalten(!SIM.an); });
     $('slp-drucken').addEventListener('click', drucken);
-    $('slp-blatt-titel').addEventListener('change', function () { const b = P.blaetter.filter(function (x) { return x.id === P.aktiv; })[0]; const t = txt($('slp-blatt-titel').value, 40); if (!t) { $('slp-blatt-titel').value = b.titel; return; } vorher(); b.titel = t; neu(); });
+    $('slp-blatt-titel').addEventListener('change', function () { const b = P.blaetter.filter(function (x) { return x.id === P.aktiv; })[0]; const t = txt($('slp-blatt-titel').value, 40); if (!t) { $('slp-blatt-titel').value = b.titel; return; } b.titel = t; neu(); });
     $('slp-blatt-weg').addEventListener('click', function () {
       if (P.blaetter.length < 2) return;
       Nachfrage('Blatt „' + P.blaetter.filter(function (x) { return x.id === P.aktiv; })[0].titel + '“ mit allem Inhalt löschen?', function () {
-        vorher(); const id = P.aktiv; P.blaetter = P.blaetter.filter(function (b) { return b.id !== id; }); P.el = P.el.filter(function (e) { return e.b !== id; }); P.ltg = P.ltg.filter(function (w) { return w.b !== id; }); P.aktiv = P.blaetter[0].id; neu();
+        const id = P.aktiv; P.blaetter = P.blaetter.filter(function (b) { return b.id !== id; }); P.el = P.el.filter(function (e) { return e.b !== id; }); P.ltg = P.ltg.filter(function (w) { return w.b !== id; }); P.aktiv = P.blaetter[0].id; neu();
       });
     });
     $('slp-teilen').addEventListener('click', function () { Teilen.url('plan', P).then(function (url) { Teilen.kopieren(url, melde); }); });
@@ -1744,28 +1746,27 @@
     const vorherKnopf = Teilen.knopf($('slp-teilen').parentNode, SPEICHER, function (roh) {
       let q = null; try { q = JSON.parse(roh); } catch (e) { q = null; }
       if (!q || !pruefePlan(q)) { melde('Kein gültiger vorheriger Plan gefunden.'); return; }
-      vorher(); P = q; ED.ansicht = null; neu(); melde('Vorheriger Plan wiederhergestellt.');
+      P = q; ED.passen = true; neu(); melde('Vorheriger Plan wiederhergestellt.');
     }, 'Plan');
     Teilen.lesen('plan').then(function (q) {
       if (!q) return;
       if (!pruefePlan(q)) throw new Error('ungültig');
       const roh = JSON.stringify(q), gesichert = Teilen.sichern(SPEICHER, roh);
       P = q; try { localStorage.setItem(SPEICHER, roh); } catch (e) { /* ohne Speicher */ }
-      ED.ansicht = null; neu(); if (vorherKnopf && vorherKnopf.zeigen) vorherKnopf.zeigen();
+      ED.passen = true; neu(); if (vorherKnopf && vorherKnopf.zeigen) vorherKnopf.zeigen();
       melde('Plan aus dem Link geladen.' + (gesichert ? ' Dein vorheriger Plan ist gesichert.' : ''));
     }).catch(function () { melde('Der Link ist unvollständig oder beschädigt – es bleibt der gespeicherte Plan.'); });
     window.addEventListener('pagehide', function () { speichern(true); });
-    window.addEventListener('resize', function () { if (reiter === 'zeichnen') zeichnen(); });
     werkzeug('wahl');
     zaehler(); blattLeiste();
     zeigeReiter('zeichnen');
-    knoepfeUndo();
+    V.neu();
   }
   sammlungBauen();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   // für Tests
   window.Stromlaufplan = {
-    plan: function () { return P; }, pruefe: pruefePlan, pruefen: pruefen, vorlage: function (n) { P = VORLAGEN[n](); pruefePlan(P); ED.ansicht = null; neu(); },
+    plan: function () { return P; }, pruefe: pruefePlan, pruefen: pruefen, vorlage: function (n) { P = VORLAGEN[n](); pruefePlan(P); ED.passen = true; neu(); },
     sim: function (an) { simUmschalten(an); }, druecke: function (b) { druecken(b); }, loslassen: loslassen,
     schalte: function (b) { const d = geraete()[b]; if (d) simKlick(d.el[0].id); }, zustand: function () { simulieren(); return SIM.erg; }, dev: function (b) { return devZ(b); },
     mappe: mappe, bmListe: bmListe, verbindungen: verbindungen, klemmen: klemmenListe, geraete: geraete
