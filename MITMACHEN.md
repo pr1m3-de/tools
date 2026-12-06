@@ -24,6 +24,7 @@ fach/*.html           Fachseiten je Themenfeld (Elektro und Automation, Haustech
 lernen.html           Lernbereich: Aufgaben, Formelkarten, Formelsammlung, Aufgabenblätter
 projektmappe.html     Ablage im Browser für Seiten mit eigenem Speicher
 sw.js                 Service Worker; Dateiliste (DATEIEN) und Versionsstand (STAND) setzt bauen.js
+                      Versionsnummer im Fuß: 1.<Jahr>.<Nummer des zuletzt gemergten Pull Requests>, setzt bauen.js
 manifest.webmanifest  App-Angaben zum Installieren
 
 assets/

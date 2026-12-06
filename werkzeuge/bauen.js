@@ -38,6 +38,28 @@ fs.rmSync(ZIEL, { recursive: true, force: true });
   });
 })(QUELLE, ZIEL);
 
+// ---------- 1b. Versionsnummer 1.<Jahr>.<PR-Nummer> ----------
+// Im Pull Request (GitHub-Prüfung) dessen Nummer, sonst der zuletzt auf main gemergte Pull Request.
+// Steht im Fuß jeder Seite (assets/basis.js, const VERSION). Ohne Git bleibt sie 'quelle' und wird nicht angezeigt.
+const VERSION = (function () {
+  const pr = /^refs\/pull\/(\d+)\//.exec(process.env.GITHUB_REF || '');
+  if (pr) return '1.' + new Date().getFullYear() + '.' + pr[1];
+  let log = '';
+  try { log = execFileSync('git', ['log', '--first-parent', '-50', '--format=%s|%cI'], { cwd: QUELLE, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (e) { return 'quelle'; }
+  const zeilen = log.split('\n');
+  for (let i = 0; i < zeilen.length; i++) {
+    const m = /^Merge pull request #(\d+)\b|\(#(\d+)\)\s*\|/.exec(zeilen[i]), j = /\|(\d{4})-/.exec(zeilen[i]);
+    if (m && j) return '1.' + j[1] + '.' + (m[1] || m[2]);
+  }
+  return 'quelle';
+})();
+(function () {
+  const datei = path.join(ZIEL, 'assets', 'basis.js');
+  const s = fs.readFileSync(datei, 'utf8');
+  if (s.indexOf("const VERSION = 'quelle';") < 0) { console.error("assets/basis.js: „const VERSION = 'quelle';“ fehlt"); process.exit(1); }
+  fs.writeFileSync(datei, s.replace("const VERSION = 'quelle';", "const VERSION = '" + VERSION + "';"));
+})();
+
 // ---------- 2. Daten je Seite einlesen und prüfen ----------
 const DATEN = path.join(QUELLE, 'daten', 'seiten');
 const seiten = [];
@@ -258,4 +280,4 @@ sw = sw.replace(/const STAND = '[^']*';/, "const STAND = '" + hash.digest('hex')
   .replace(/const AUF_WUNSCH = \{[\s\S]*?\};/, 'const AUF_WUNSCH = ' + JSON.stringify(aufWunsch, null, 1) + ';');
 fs.writeFileSync(swDatei, sw);
 
-console.log('Gebaut nach _site/: ' + eintraege.length + ' Seiten auf der Startseite, ' + (Object.keys(fragen).length - 1) + ' mit Fragen, ' + dateien.length + ' Dateien offline, ' + Object.keys(aufWunsch).length + ' große Seiten nur auf Wunsch');
+console.log('Gebaut nach _site/ (Version ' + VERSION + '): ' + eintraege.length + ' Seiten auf der Startseite, ' + (Object.keys(fragen).length - 1) + ' mit Fragen, ' + dateien.length + ' Dateien offline, ' + Object.keys(aufWunsch).length + ' große Seiten nur auf Wunsch');

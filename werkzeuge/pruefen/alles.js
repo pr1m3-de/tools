@@ -50,6 +50,7 @@ if (path.basename(WURZEL) !== '_site') {
   leer('projektmappe.html', 'const SEITEN = [', '\n    ];', /^\/\/[^\n]*$/);
   leer('sw.js', 'const DATEIEN = [', '\n];', /^"\.\/"$/);
   leer('sw.js', 'const AUF_WUNSCH = {', '};', /^$/);
+  if (!/const VERSION = 'quelle';/.test(lies('assets/basis.js'))) melde('Quellen', "assets/basis.js: VERSION muss 'quelle' bleiben (werkzeuge/bauen.js setzt sie)");
   if (!/const STAND = 'quelle';/.test(lies('sw.js'))) melde('Quellen', "sw.js: STAND muss 'quelle' bleiben (werkzeuge/bauen.js setzt ihn)");
   if (/const PAARE = \[\s*\[/.test(lies('werkzeuge/verwandt-bauen.js'))) melde('Quellen', 'werkzeuge/verwandt-bauen.js: feste Paare gehören in daten/seiten/ (Feld „verwandt“)');
   seitenListe().forEach(function (p) {
