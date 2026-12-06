@@ -19,6 +19,8 @@ Anleitung für alle, die zur Sammlung „Formeln & Rechner“ (https://tools.pr1
 
 ```
 index.html            Startseite: Suche, Bereiche; die Liste aller Rechner füllt bauen.js aus daten/seiten/
+fach/*.html           Fachseiten je Themenfeld (Elektro und Automation, Haustechnik und Bau, Grundlagen, Sicherheit und Betrieb);
+                      erzeugt bauen.js aus FELDER in index.html, nicht im Repository
 lernen.html           Lernbereich: Aufgaben, Formelkarten, Formelsammlung, Aufgabenblätter
 projektmappe.html     Ablage im Browser für Seiten mit eigenem Speicher
 sw.js                 Service Worker; Dateiliste (DATEIEN) und Versionsstand (STAND) setzt bauen.js

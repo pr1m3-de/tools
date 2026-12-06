@@ -736,7 +736,7 @@
   function navAktiv(k, hier) {
     const p = location.pathname, h = location.hash, projekte = /projektmappe\.html$/.test(p), lernen = /lernen\.html$/.test(p);
     // Projektmappe und Lernbereich stehen auch als Seiten mit Bereich in der Sammlung: dort leuchtet nur ihr eigener Reiter
-    if (k === 'faecher') return !projekte && !lernen && (hier === 'start' || !!document.querySelector('#seitenkopf[data-bereich]'));
+    if (k === 'faecher') return !projekte && !lernen && (hier === 'start' || !!document.querySelector('#seitenkopf[data-bereich], #seitenkopf[data-feld]'));
     if (k === 'projekte') return projekte;
     if (!lernen) return false;
     if (k === 'formeln') return /^#formeln/.test(h);
@@ -759,19 +759,30 @@
   // bauen.js schreibt Bereich, Unterthema sowie vorige und nächste Seite des Unterthemas an #seitenkopf
   function pfadleisteBauen() {
     const kopf = document.getElementById('seitenkopf');
-    if (!kopf || !kopf.hasAttribute('data-bereich')) return;
+    if (!kopf || (!kopf.hasAttribute('data-bereich') && !kopf.hasAttribute('data-feld'))) return;
     const wurzel = kopf.getAttribute('data-wurzel') || '';
     const t = function (n) { return (kopf.getAttribute(n) || '').slice(0, 120); };
     const pfadOk = function (p) { return /^[a-z0-9][a-z0-9\/-]*\.html$/.test(p); };
     const el = function (tag, klasse, text) { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; };
     const bereich = t('data-bereich'), gruppe = t('data-gruppe'), titel = (document.querySelector('main h1') || {}).textContent || '';
-    if (!bereich) return;
+    const feld = t('data-feld'), feldPfad = t('data-feld-pfad');
     const ziel = wurzel + 'index.html#bereich=' + encodeURIComponent(bereich);
     const nav = el('nav', 'pfadleiste'); nav.setAttribute('aria-label', 'Pfad');
     const ol = el('ol');
-    const punkt = function (text, href) { const li = el('li'); if (href) { const a = el('a', '', text); a.href = href; li.append(a); } else { const s = el('span', '', text); s.setAttribute('aria-current', 'page'); li.append(s); } ol.append(li); };
+    const punkt = function (text, href, klasse) { const li = el('li', klasse); if (href) { const a = el('a', '', text); a.href = href; li.append(a); } else { const s = el('span', '', text); s.setAttribute('aria-current', 'page'); li.append(s); } ol.append(li); };
     punkt('Fächer', wurzel + 'index.html#bereiche');
-    punkt(bereich, ziel);
+    // Fachseite selbst: nur „Fächer / Themenfeld“
+    if (!bereich) {
+      if (!feld) return;
+      punkt(feld, '');
+      nav.append(ol);
+      const h = document.querySelector('main .held') || document.querySelector('main');
+      if (h) h.insertBefore(nav, h.firstChild);
+      return;
+    }
+    const feldOk = /^fach\/[a-z0-9-]+\.html$/.test(feldPfad);
+    if (feld && feldOk) punkt(feld, wurzel + feldPfad, 'pfad-feld');
+    punkt(bereich, feldOk ? wurzel + feldPfad + '#' + bereich.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : ziel);
     if (gruppe) punkt(gruppe, ziel + '&unter=' + encodeURIComponent(gruppe));
     if (titel) punkt(titel.replace(/\s+/g, ' ').trim().slice(0, 80), '');
     nav.append(ol);
@@ -805,10 +816,17 @@
     const haupt = document.querySelector('main');
     if (haupt && !haupt.id) haupt.id = 'inhalt';
     ziel.className = 'seite';
+    // Themenfeld der Seite (bauen.js): im Kopf neben der Marke, führt zur Fachseite
+    const esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+    const feld = (ziel.getAttribute('data-feld') || '').slice(0, 60);
+    const feldFarbe = /^#[0-9A-Fa-f]{6}$/.test(ziel.getAttribute('data-feld-farbe') || '') ? ziel.getAttribute('data-feld-farbe') : 'var(--akzent)';
+    const fp = ziel.getAttribute('data-feld-pfad') || '';
+    const feldZiel = /^fach\/[a-z0-9-]+\.html$/.test(fp) ? wurzel + fp : '#inhalt';
     ziel.innerHTML =
       '<a class="sprung" href="#' + (haupt ? haupt.id : 'inhalt') + '">Zum Inhalt</a>' +
       '<header class="seitenkopf">' +
-        '<a class="marke" href="' + wurzel + 'index.html" aria-label="pr1m3 Formeln und Rechner, Startseite"><span class="marke-zeichen" aria-hidden="true">' + LOGO + '</span><span class="marke-name">pr1m3</span><span class="marke-zusatz">Formeln &amp; Rechner</span></a>' +
+        '<a class="marke" href="' + wurzel + 'index.html" aria-label="pr1m3 Formeln und Rechner, Startseite"><span class="marke-zeichen" aria-hidden="true">' + LOGO + '</span><span class="marke-name">pr1m3</span>' + (feld ? '' : '<span class="marke-zusatz">Formeln &amp; Rechner</span>') + '</a>' +
+        (feld ? '<a class="kopf-feld" href="' + feldZiel + '" style="--farbe:' + feldFarbe + '" title="Alle Seiten in ' + esc(feld) + '"><span aria-hidden="true"></span>' + esc(feld) + '</a>' : '') +
         '<nav class="reiter" aria-label="Hauptnavigation">' + NAV.map(function (n) {
           const an = navAktiv(n[2], hier);
           return '<a href="' + wurzel + n[1] + '"' + (an ? ' aria-current="page"' : '') + ' title="' + n[3] + '">' + n[0] + '</a>';
@@ -961,7 +979,7 @@
         '<div class="fuss-raster">' +
           '<div class="fuss-marke"><a class="marke" href="' + w + 'index.html" aria-label="pr1m3 Formeln und Rechner, Startseite"><span class="marke-zeichen" aria-hidden="true">' + LOGO + '</span><span class="marke-name">pr1m3</span><span class="marke-zusatz">Formeln &amp; Rechner</span></a>' +
             '<p>Technik verstehen, Schritt für Schritt: rechnen, zusehen, üben. Ein Angebot von pr1m3.de.</p><span class="netz" role="status"></span></div>' +
-          spalte('Fächer', [['Elektro und Automation', 'index.html#thema=Elektro%20und%20Automation'], ['Haustechnik und Bau', 'index.html#thema=Haustechnik%20und%20Bau'], ['Grundlagen', 'index.html#thema=Grundlagen'], ['Sicherheit und Betrieb', 'index.html#thema=Sicherheit%20und%20Betrieb']]) +
+          spalte('Fächer', [['Elektro und Automation', 'fach/elektro-und-automation.html'], ['Haustechnik und Bau', 'fach/haustechnik-und-bau.html'], ['Grundlagen', 'fach/grundlagen.html'], ['Sicherheit und Betrieb', 'fach/sicherheit-und-betrieb.html']]) +
           spalte('Lernen', [['Aufgaben üben', 'lernen.html#aufgaben'], ['Formelkarten', 'lernen.html#karten'], ['Formelsammlung', 'lernen.html#formeln'], ['Aufgabenblätter', 'lernen.html#blaetter'], ['Kopfrechnen', 'lernen.html#kopfrechnen'], ['Klassenarbeit', 'lernen.html#klassenarbeit']]) +
           '<div class="fuss-spalte"><h2>Deine Daten</h2><ul>' +
             '<li><a href="' + w + 'projektmappe.html">Projektmappe</a></li>' +

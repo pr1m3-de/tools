@@ -112,6 +112,8 @@
     .feld-titel h2 button:hover { color: var(--farbe); }
     .feld-titel h2 button:focus-visible { outline: 2px solid var(--farbe); outline-offset: 3px; border-radius: 4px; }
     .feld-titel span { color: var(--leise); font-size: .92rem; }
+    .feld-titel .feld-seite { margin-left: auto; font-size: .9rem; color: var(--leise); text-decoration: underline; text-decoration-color: var(--farbe); text-underline-offset: 3px; }
+    .feld-titel .feld-seite:hover { color: var(--text); }
     .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 12px; }
     .kachel-b { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--linie); border-radius: var(--rund, 12px); background: var(--flaeche); min-width: 0; box-shadow: inset 0 2px 0 var(--farbe), var(--schatten); transition: border-color .25s var(--weich), transform .35s var(--weich), box-shadow .35s var(--weich); }
     .kachel-b:hover { border-color: color-mix(in srgb, var(--farbe) 40%, var(--linie)); transform: translateY(-2px); box-shadow: inset 0 2px 0 var(--farbe), var(--schatten-hoch); }
@@ -592,6 +594,9 @@
         if (nur) h.textContent = f.name;
         else { const k = knoten('button', '', f.name); k.type = 'button'; k.title = 'Nur ' + f.name + ' zeigen'; k.addEventListener('click', function () { setze(f.name, '', '', 'immer'); }); h.append(k); }
         kopf.append(h, knoten('span', '', f.info));
+        // eigene Fachseite (bauen.js erzeugt fach/<name>.html)
+        const fl = knoten('a', 'feld-seite', 'Alle Seiten im Überblick'); fl.href = 'fach/' + f.name.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.html';
+        if (FELDER.some(function (x) { return x[0] === f.name; })) kopf.append(fl);
         const raster = knoten('div', 'kacheln');
         f.bereiche.forEach(function (b) { raster.append(kachel(b)); });
         sek.append(kopf, raster);
