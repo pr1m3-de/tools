@@ -734,10 +734,11 @@
     ['Projekte', 'projektmappe.html', 'projekte', 'Eigene Berechnungen sammeln']
   ];
   function navAktiv(k, hier) {
-    const p = location.pathname, h = location.hash;
-    if (k === 'faecher') return hier === 'start' || !!document.querySelector('#seitenkopf[data-bereich]');
-    if (k === 'projekte') return /projektmappe\.html$/.test(p);
-    if (!/lernen\.html$/.test(p)) return false;
+    const p = location.pathname, h = location.hash, projekte = /projektmappe\.html$/.test(p), lernen = /lernen\.html$/.test(p);
+    // Projektmappe und Lernbereich stehen auch als Seiten mit Bereich in der Sammlung: dort leuchtet nur ihr eigener Reiter
+    if (k === 'faecher') return !projekte && !lernen && (hier === 'start' || !!document.querySelector('#seitenkopf[data-bereich]'));
+    if (k === 'projekte') return projekte;
+    if (!lernen) return false;
     if (k === 'formeln') return /^#formeln/.test(h);
     if (k === 'blaetter') return /^#(blaetter|blatt=)/.test(h);
     return !/^#(formeln|blaetter|blatt=)/.test(h);
