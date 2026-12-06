@@ -982,7 +982,7 @@
         '<div class="fuss-raster">' +
           '<div class="fuss-marke"><a class="marke" href="' + w + 'index.html" aria-label="pr1m3 Formeln und Rechner, Startseite"><span class="marke-zeichen" aria-hidden="true">' + LOGO + '</span><span class="marke-name">pr1m3</span><span class="marke-zusatz">Formeln &amp; Rechner</span></a>' +
             '<p>Technik verstehen, Schritt für Schritt: rechnen, zusehen, üben. Ein Angebot von pr1m3.de.</p><span class="netz" role="status"></span></div>' +
-          spalte('Fächer', [['Elektro und Automation', 'fach/elektro-und-automation.html'], ['Haustechnik und Bau', 'fach/haustechnik-und-bau.html'], ['Grundlagen', 'fach/grundlagen.html'], ['Sicherheit und Betrieb', 'fach/sicherheit-und-betrieb.html']]) +
+          spalte('Fächer', [['Elektro und Automation', 'fach/elektro-und-automation.html'], ['Haustechnik und Bau', 'fach/haustechnik-und-bau.html'], ['Grundlagen', 'fach/grundlagen.html'], ['Sicherheit und Betrieb', 'fach/sicherheit-und-betrieb.html'], ['Werkzeuge', 'fach/werkzeuge.html']]) +
           spalte('Lernen', [['Aufgaben üben', 'lernen.html#aufgaben'], ['Formelkarten', 'lernen.html#karten'], ['Formelsammlung', 'lernen.html#formeln'], ['Aufgabenblätter', 'lernen.html#blaetter'], ['Kopfrechnen', 'lernen.html#kopfrechnen'], ['Klassenarbeit', 'lernen.html#klassenarbeit']]) +
           '<div class="fuss-spalte"><h2>Deine Daten</h2><ul>' +
             '<li><a href="' + w + 'projektmappe.html">Projektmappe</a></li>' +
