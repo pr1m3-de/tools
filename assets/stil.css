@@ -739,3 +739,10 @@ ol.weg li::before {
 .fach-mehr a { color: var(--leise); }
 .fach-lernen p:last-child { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 @media print { .fach-sprung, .fach-mehr { display: none; } .fach-liste a span { -webkit-line-clamp: unset; } }
+
+/* Große Seiten: Hinweis „nur auf Wunsch offline“ (basis.js) */
+.offline-wunsch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 12px 0 0; padding: 9px 14px; border: 1px dashed var(--linie-stark, var(--linie)); border-radius: var(--rund); background: var(--flaeche); }
+.offline-wunsch p { margin: 0; flex: 1 1 260px; min-width: 0; font-size: .9rem; color: var(--leise); }
+.offline-wunsch.gespeichert { border-style: solid; border-color: color-mix(in srgb, var(--akzent) 45%, var(--linie)); }
+.offline-wunsch.gespeichert p { color: var(--text); }
+.offline-wunsch button { flex: none; width: auto; }

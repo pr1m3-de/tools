@@ -7,7 +7,7 @@
  * Kopiert die Quellen nach _site/ und erzeugt dort alles, was mehrere Seiten gemeinsam betrifft:
  *   – Liste der Startseite (index.html), Projektmappe, fragen.json   aus daten/seiten/**\/*.json
  *   – SEO-Blöcke, „Passt dazu“, Suchindex, Aufgabenblätter-Liste      (die bisherigen Werkzeuge)
- *   – Offline-Liste und STAND in sw.js                                aus allen Dateien
+ *   – Offline-Liste, STAND und große Seiten (nur auf Wunsch) in sw.js aus allen Dateien
  * Im Repository stehen diese gebauten Inhalte nie. Deshalb ändern Pull Requests für neue Seiten
  * keine gemeinsamen Dateien und können sich nicht gegenseitig in die Quere kommen.
  *
@@ -66,6 +66,7 @@ seiten.forEach(function (d) {
   (d.auchIn || []).forEach(function (b) { if (BEREICHE.indexOf(b) < 0) melde(wo + ': unbekannter Bereich in auchIn „' + b + '“'); });
   if (d.nr !== undefined && typeof d.nr !== 'number') melde(wo + ': „nr“ muss eine Zahl sein');
   (d.verwandt || []).forEach(function (z) { if (!fs.existsSync(path.join(QUELLE, z))) melde(wo + ': verwandt mit unbekannter Seite ' + z); });
+  if (d.offline !== undefined && d.offline !== 'auf-wunsch') melde(wo + ': „offline“ kennt nur den Wert „auf-wunsch“');
   if (d.projektmappe && (!text(d.projektmappe.name) || !/^#[0-9A-Fa-f]{6}$/.test(d.projektmappe.farbe || ''))) melde(wo + ': „projektmappe“ braucht name und farbe (#RRGGBB)');
   (d.fragen || []).forEach(function (q, i) {
     if (!Array.isArray(q) || q.length !== 4 || !text(q[0]) || !text(q[1]) || !Array.isArray(q[2]) || q[2].length < 2 || !q[2].every(text) || !text(q[3])) melde(wo + ': Frage ' + (i + 1) + ' hat nicht die Form [Frage, richtig, [falsch, falsch, …], Erklärung]');
@@ -211,12 +212,50 @@ const dateien = [];
   });
 })(ZIEL, '');
 dateien.sort(function (a, b) { return a === 'index.html' ? -1 : b === 'index.html' ? 1 : a < b ? -1 : 1; });
+// Große Seiten (Feld "offline": "auf-wunsch", z. B. Simulatoren und Flasher) kommen nicht in den automatischen
+// Offline-Speicher. Mit ihnen fallen die Dateien weg, die nur sie einbinden; gespeichert wird beides erst,
+// wenn man es auf der Seite ausdrücklich bestätigt (basis.js, sw.js).
+const aufWunsch = {};
+(function () {
+  const gross = seiten.filter(function (d) { return d.offline === 'auf-wunsch'; }).map(function (d) { return d.pfad; });
+  if (!gross.length) return;
+  // wer bindet welche Datei ein (src/href in allen Seiten)
+  const nutzer = {};
+  dateien.filter(function (d) { return /\.html$/.test(d); }).forEach(function (seite) {
+    // Verweise in src/href und Dateinamen in Skripten (z. B. new Worker('assets/….js?v=…'))
+    const h = fs.readFileSync(path.join(ZIEL, seite), 'utf8'), ordner = path.posix.dirname(seite);
+    [/\s(?:src|href)="([^"#?:]+)"/g, /['"]([^'"\s?#:]+\.(?:js|css|json|wasm))(?:\?[^'"]*)?['"]/g].forEach(function (re) {
+      let m;
+      while ((m = re.exec(h))) {
+        const ziel = path.posix.normalize(path.posix.join(ordner, m[1]));
+        if (ziel === seite || dateien.indexOf(ziel) < 0) continue;
+        (nutzer[ziel] = nutzer[ziel] || {})[seite] = 1;
+      }
+    });
+  });
+  gross.forEach(function (seite) {
+    const eigen = Object.keys(nutzer).filter(function (d) { const n = Object.keys(nutzer[d]); return n.indexOf(seite) >= 0 && n.every(function (x) { return gross.indexOf(x) >= 0; }) && dateien.indexOf(d) >= 0 && !/\.html$/.test(d); });
+    aufWunsch[seite] = [seite].concat(eigen.sort());
+  });
+  const weg = {}; Object.keys(aufWunsch).forEach(function (s) { aufWunsch[s].forEach(function (d) { weg[d] = 1; }); });
+  for (let i = dateien.length - 1; i >= 0; i--) if (weg[dateien[i]]) dateien.splice(i, 1);
+  // Größe und Kennzeichen an den Kopf der Seite, damit basis.js fragen kann
+  Object.keys(aufWunsch).forEach(function (seite) {
+    const datei = path.join(ZIEL, seite);
+    const bytes = aufWunsch[seite].reduce(function (n, d) { return n + fs.statSync(path.join(ZIEL, d)).size; }, 0);
+    let h = fs.readFileSync(datei, 'utf8');
+    h = h.replace(/<div id="seitenkopf"/, '<div id="seitenkopf" data-offline="auf-wunsch" data-offline-bytes="' + bytes + '"');
+    fs.writeFileSync(datei, h);
+  });
+})();
 const hash = crypto.createHash('sha1');
 dateien.forEach(function (d) { hash.update(d); hash.update(fs.readFileSync(path.join(ZIEL, d))); });
+Object.keys(aufWunsch).forEach(function (s) { aufWunsch[s].forEach(function (d) { hash.update(d); hash.update(fs.readFileSync(path.join(ZIEL, d))); }); });
 const swDatei = path.join(ZIEL, 'sw.js');
 let sw = fs.readFileSync(swDatei, 'utf8');
 sw = sw.replace(/const STAND = '[^']*';/, "const STAND = '" + hash.digest('hex').slice(0, 10) + "';")
-  .replace(/const DATEIEN = \[[\s\S]*?\n\];/, 'const DATEIEN = [\n' + ['./'].concat(dateien).map(function (d) { return '  ' + JSON.stringify(d); }).join(',\n') + '\n];');
+  .replace(/const DATEIEN = \[[\s\S]*?\n\];/, 'const DATEIEN = [\n' + ['./'].concat(dateien).map(function (d) { return '  ' + JSON.stringify(d); }).join(',\n') + '\n];')
+  .replace(/const AUF_WUNSCH = \{[\s\S]*?\};/, 'const AUF_WUNSCH = ' + JSON.stringify(aufWunsch, null, 1) + ';');
 fs.writeFileSync(swDatei, sw);
 
-console.log('Gebaut nach _site/: ' + eintraege.length + ' Seiten auf der Startseite, ' + (Object.keys(fragen).length - 1) + ' mit Fragen, ' + dateien.length + ' Dateien offline');
+console.log('Gebaut nach _site/: ' + eintraege.length + ' Seiten auf der Startseite, ' + (Object.keys(fragen).length - 1) + ' mit Fragen, ' + dateien.length + ' Dateien offline, ' + Object.keys(aufWunsch).length + ' große Seiten nur auf Wunsch');

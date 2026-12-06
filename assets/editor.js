@@ -1,20 +1,26 @@
 /*
  * Gemeinsamer Kern für grafische Editoren auf Canvas
  * ==================================================
- * Editor.ansicht({ cv, zeichne, rahmen, min, max })
+ * Editor.ansicht({ cv, svg, zeichne, rahmen, min, max, rahmenMin, passenMax })
  *   Ansicht mit Zoom und Verschieben. Weltkoordinaten -> Bildschirm: px = x * s + ox.
  *   cv:      Canvas (bekommt DPR-Skalierung, füllt die Breite seines Elternelements)
+ *   svg:     statt cv ein <svg>: neu() setzt die viewBox und ruft zeichne(null); die Seite baut den SVG-Inhalt
  *   zeichne: function (cx) – zeichnet in Weltkoordinaten (Transformation ist gesetzt)
  *   rahmen:  function () -> [x0, y0, x1, y1] – Ausdehnung des Inhalts für „Einpassen“
- *   Rückgabe: { welt(ev), zoom(f, px, py), passen(), neu(), verschiebe(dx, dy), s(), gesten(), cx }
+ *   min/max: Grenzen des Maßstabs s (Pixel je Welteinheit); rahmenMin: kleinste Ausdehnung beim Einpassen
+ *            (Vorgabe 40), passenMax: größter Maßstab beim Einpassen (Vorgabe 1,6) – für Welten in Metern anpassen
+ *   Rückgabe: { welt(ev), zoom(f, px, py), passen(), neu(), verschiebe(dx, dy), s(), sicht(), gesten(), cx }
+ *   sicht() -> [x, y, b, h]: sichtbarer Ausschnitt in Weltkoordinaten
+ *   vollbild: function () -> true, wenn die Seite ein eigenes Vollbild zeigt (Mausrad zoomt dann ohne Strg)
  *   Zwei Finger: zoomen und verschieben. Mausrad: mit Strg oder im Vollbild zoomen, sonst scrollt die Seite.
  *
  * Editor.verlauf({ holen, setzen, zurueck, vor, max })
  *   Rückgängig/Wiederholen über Schnappschüsse (Text). Nach jeder Änderung merke() aufrufen.
  *   zurueck/vor: ein Knopf oder eine Liste von Knöpfen (mehrere Editoren mit gemeinsamem Verlauf).
  *
- * Editor.tasten(app, { zurueck, vor, loeschen, esc })
+ * Editor.tasten(app, { zurueck, vor, loeschen, esc, aktiv })
  *   Tastenkürzel, solange kein Eingabefeld den Fokus hat und die App sichtbar ist.
+ *   aktiv: function () -> false schaltet die Kürzel ab (z. B. mehrere Editoren auf einer Seite: nur der zuletzt benutzte).
  *   Optional: alle (Strg+A), kopieren (Strg+C), einfuegen (Strg+V), duplizieren (Strg+D),
  *   pfeil(dx, dy) (Pfeiltasten, mit Umschalt zehnfach). Liefert eine Funktion false, bleibt die
  *   Taste beim Browser (z. B. Strg+C ohne Auswahl kopiert weiter markierten Text).
@@ -56,16 +62,19 @@
   const DPR = function () { return Math.min(2, window.devicePixelRatio || 1); };
 
   function ansicht(o) {
-    const cv = o.cv, cx = cv.getContext('2d');
+    const sv = o.svg || null, cv = sv || o.cv, cx = sv ? null : cv.getContext('2d');
     const A = { s: 1, ox: 20, oy: 20, w: 300, h: 200 };
-    const min = o.min || 0.3, max = o.max || 3;
+    const min = o.min || 0.3, max = o.max || 3, rahmenMin = o.rahmenMin || 40, passenMax = o.passenMax || 1.6;
     function groesse() {
       const r = cv.getBoundingClientRect();
       const w = Math.max(50, Math.round(r.width)), h = Math.max(50, Math.round(r.height)), d = DPR();
+      if (sv) { A.w = w; A.h = h; return; }
       if (w !== A.w || h !== A.h || cv.width !== Math.round(w * d)) { A.w = w; A.h = h; cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
     }
+    const r4 = function (v) { return Math.round(v * 1e4) / 1e4; };
     function neu() {
       groesse();
+      if (sv) { sv.setAttribute('viewBox', [-A.ox / A.s, -A.oy / A.s, A.w / A.s, A.h / A.s].map(r4).join(' ')); o.zeichne(null); return; }
       const d = DPR();
       cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
       cx.setTransform(d * A.s, 0, 0, d * A.s, d * A.ox, d * A.oy);
@@ -79,13 +88,13 @@
     }
     function passen() {
       groesse();
-      const b = o.rahmen(), bw = Math.max(40, b[2] - b[0]), bh = Math.max(40, b[3] - b[1]), rand = 16;
-      A.s = Math.max(min, Math.min(1.6, Math.min((A.w - 2 * rand) / bw, (A.h - 2 * rand) / bh)));
+      const b = o.rahmen(), bw = Math.max(rahmenMin, b[2] - b[0]), bh = Math.max(rahmenMin, b[3] - b[1]), rand = 16;
+      A.s = Math.max(min, Math.min(passenMax, Math.min((A.w - 2 * rand) / bw, (A.h - 2 * rand) / bh)));
       A.ox = (A.w - bw * A.s) / 2 - b[0] * A.s; A.oy = (A.h - bh * A.s) / 2 - b[1] * A.s;
     }
     // Mausrad
     cv.addEventListener('wheel', function (ev) {
-      const voll = document.documentElement.classList.contains('pl-voll-aktiv');
+      const voll = document.documentElement.classList.contains('pl-voll-aktiv') || !!(o.vollbild && o.vollbild());
       if (!ev.ctrlKey && !voll) return;
       ev.preventDefault();
       const r = cv.getBoundingClientRect();
@@ -121,6 +130,7 @@
       zoom: function (f, px, py) { zoom(f, px, py); neu(); },
       verschiebe: function (dx, dy) { A.ox += dx; A.oy += dy; neu(); },
       s: function () { return A.s; },
+      sicht: function () { return [-A.ox / A.s, -A.oy / A.s, A.w / A.s, A.h / A.s]; },
       setze: function (s2, ox, oy) { A.s = Math.max(min, Math.min(max, s2)); A.ox = ox; A.oy = oy; neu(); },
       breite: function () { groesse(); return A.w; },
       mitte: function () { return [(A.w / 2 - A.ox) / A.s, (A.h / 2 - A.oy) / A.s]; },
@@ -154,6 +164,7 @@
       const z = ev.target, tag = z && z.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (z && z.isContentEditable)) return;
       if (!app || !app.offsetParent && !app.classList.contains('pl-voll')) return;
+      if (o.aktiv && !o.aktiv()) return;
       const r = app.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) return;
       const strg = ev.ctrlKey || ev.metaKey, k = ev.key.toLowerCase();
