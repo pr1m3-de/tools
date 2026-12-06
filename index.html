@@ -104,6 +104,8 @@
     .schnell b { font-family: var(--technik); font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
     .schnell small { grid-column: 2; color: var(--leise); font-size: .84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     @media (max-width: 860px) { .start-held { grid-template-columns: minmax(0, 1fr); padding-top: 26px; } }
+    .schnell a.schnell-werkzeuge { box-shadow: inset 3px 0 0 #6F6A62; }
+    @media (max-width: 560px) { .schnell a.schnell-werkzeuge { grid-column: 1 / -1; border-right: 0; } }
     @media (max-width: 560px) { .schnell { display: grid; grid-template-columns: 1fr 1fr; } .schnell a { grid-template-columns: minmax(0, 1fr) 12px; padding: 11px 12px; border-top: 1px solid var(--linie); } .schnell a:nth-child(-n+2) { border-top: 0; } .schnell a:nth-child(odd) { border-right: 1px solid var(--linie); } .schnell a::before { display: none; } .schnell a::after { grid-column: 2; } .schnell small { grid-column: 1; } }
     .feld-b { margin: 28px 0 0; }
     .feld-titel { margin: 0 0 12px; display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; padding-left: 12px; border-left: 4px solid var(--farbe); }
@@ -114,18 +116,14 @@
     .feld-titel span { color: var(--leise); font-size: .92rem; }
     .feld-titel .feld-seite { margin-left: auto; font-size: .9rem; color: var(--leise); text-decoration: underline; text-decoration-color: var(--farbe); text-underline-offset: 3px; }
     .feld-titel .feld-seite:hover { color: var(--text); }
-    .werkzeug-band { margin: 6px 0 34px; padding: 18px 20px 20px; border: 1px solid var(--linie); border-left: 4px solid #6F6A62; border-radius: var(--rund-gross); background: var(--flaeche); box-shadow: var(--schatten); }
-    .werkzeug-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 12px; }
-    .werkzeug-kopf h2 { margin: 0; font-size: 1.4rem; }
-    .werkzeug-kopf span { color: var(--leise); font-size: .92rem; flex: 1 1 320px; min-width: 0; }
-    .werkzeug-kopf .feld-seite { flex: none; margin-left: auto; font-size: .9rem; color: var(--leise); text-decoration: underline; text-decoration-color: #8C867C; text-underline-offset: 3px; }
-    .werkzeug-kopf .feld-seite:hover { color: var(--text); }
-    .werkzeug-reihe { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 10px; }
-    .werkzeug-reihe a { display: grid; align-content: start; gap: 4px; height: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--linie); border-radius: var(--rund); background: var(--flaeche2); color: var(--text); text-decoration: none; }
-    .werkzeug-reihe a:hover { border-color: var(--linie-stark); }
-    .werkzeug-reihe a:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
-    .werkzeug-reihe b { font-size: 1rem; font-weight: 600; line-height: 1.25; }
-    .werkzeug-reihe span { color: var(--leise); font-size: .84rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .werkzeug-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -6px 0 26px; font-size: .86rem; }
+    .werkzeug-zeile a { color: var(--leise); text-decoration: none; border-radius: 999px; }
+    .werkzeug-titel { display: inline-flex; align-items: center; gap: 7px; margin-right: 4px; font-weight: 600; color: var(--text) !important; }
+    .werkzeug-titel::before { content: ''; width: 7px; height: 7px; border-radius: 2px; transform: rotate(45deg); background: #8C867C; }
+    .werkzeug-titel:hover { text-decoration: underline !important; text-underline-offset: 3px; }
+    .werkzeug-chip { padding: 3px 10px; border: 1px solid var(--linie); background: var(--flaeche); }
+    .werkzeug-chip:hover { color: var(--text); border-color: var(--linie-stark); }
+    .werkzeug-zeile a:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
     .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 12px; }
     .kachel-b { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--linie); border-radius: var(--rund, 12px); background: var(--flaeche); min-width: 0; box-shadow: inset 0 2px 0 var(--farbe), var(--schatten); transition: border-color .25s var(--weich), transform .35s var(--weich), box-shadow .35s var(--weich); }
     .kachel-b:hover { border-color: color-mix(in srgb, var(--farbe) 40%, var(--linie)); transform: translateY(-2px); box-shadow: inset 0 2px 0 var(--farbe), var(--schatten-hoch); }
@@ -261,11 +259,12 @@
         <p>Jedes Thema als eigene Seite: Werte eintragen, zusehen, was passiert, den Rechenweg nachlesen und danach mit Aufgaben üben. Alles läuft im Browser, auch ohne Internet.</p>
         <p class="kennzahlen" id="kennzahlen"></p>
       </div>
-      <nav class="schnell" aria-label="So lernst du hier">
+      <nav class="schnell" aria-label="Schnellzugriff">
         <a href="#bereiche" data-nr="01"><b>Fach wählen</b><small>Vom Fach zum Kapitel zur Seite</small></a>
         <a href="lernen.html#aufgaben" data-nr="02"><b>Üben</b><small>Aufgaben aus allen Rechnern</small></a>
         <a href="lernen.html#blaetter" data-nr="03"><b>Aufgabenblätter</b><small>Zum Ausdrucken, mit Lösungen</small></a>
         <a href="lernen.html#klassenarbeit" data-nr="04"><b>Prüfen</b><small>Klassenarbeit mit Note</small></a>
+        <a href="fach/werkzeuge.html" data-nr="05" class="schnell-werkzeuge"><b>Werkzeuge</b><small>Firmware flashen, aus Fotos messen, Projektmappe</small></a>
       </nav>
     </section>
 
@@ -624,18 +623,12 @@
     function werkzeugeZeigen(ziel) {
       const liste = eintraege.filter(function (e) { return e.bereich === WERKZEUGE; });
       if (!liste.length) return;
-      const sek = knoten('section', 'werkzeug-band'); sek.setAttribute('aria-labelledby', 'h-werkzeuge');
-      const kopf = knoten('div', 'werkzeug-kopf');
-      const h = knoten('h2', '', 'Werkzeuge'); h.id = 'h-werkzeuge';
-      const alle = knoten('a', 'feld-seite', 'Alle Werkzeuge'); alle.href = 'fach/werkzeuge.html';
-      kopf.append(h, knoten('span', '', 'Hilfsprogramme, die etwas erledigen: Firmware flashen, aus Fotos messen, Projekte ablegen, prüfen und protokollieren.'), alle);
-      const reihe = knoten('ul', 'werkzeug-reihe');
-      liste.forEach(function (e) {
-        const li = knoten('li'), a = knoten('a'); a.href = e.pfad;
-        a.append(knoten('b', '', e.titel.split(':')[0]), knoten('span', '', e.text));
-        li.append(a); reihe.append(li);
-      });
-      sek.append(kopf, reihe); ziel.append(sek);
+      // schmale Zeile mit kleinen Chips direkt unter der Themenauswahl
+      const nav = knoten('nav', 'werkzeug-zeile'); nav.setAttribute('aria-label', 'Werkzeuge');
+      const t = knoten('a', 'werkzeug-titel', 'Werkzeuge'); t.href = 'fach/werkzeuge.html'; t.title = 'Alle Werkzeuge';
+      nav.append(t);
+      liste.forEach(function (e) { const a = knoten('a', 'werkzeug-chip', e.titel.split(':')[0].replace(/ im Browser$/, '')); a.href = e.pfad; a.title = e.text; nav.append(a); });
+      ziel.append(nav);
     }
 
     // ---------- Bereich mit Unterthemen ----------
