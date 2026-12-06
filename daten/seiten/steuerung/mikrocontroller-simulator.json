@@ -1,0 +1,20 @@
+{
+  "nr": 1460,
+  "titel": "Mikrocontroller-Simulator mit Steckbrett",
+  "gruppe": "Mikrocontroller",
+  "bereich": "Steuerungstechnik",
+  "auchIn": ["IT und Netzwerk"],
+  "themen": ["Mikrocontroller-Simulator", "Steckbrett", "Breadboard", "Simulator", "WLAN-Board", "setup", "loop", "C++", "GPIO", "LED", "Vorwiderstand", "Taster", "INPUT_PULLUP", "Potentiometer", "analogRead", "PWM", "Servo", "Relais", "Transistor", "MOSFET", "Motor", "Ultraschall", "7-Segment", "Interrupt", "serieller Monitor", "Spannungsteiler"],
+  "text": "Mikrocontroller im Browser simulieren: WLAN-Board und Bauteile auf ein großes Steckbrett mit Kontaktreihen stecken, verdrahten, ein Programm mit setup() und loop() schreiben und ohne Hardware testen – mit LEDs, Tastern, Sensoren, Servo, Motor, Transistor, seriellem Monitor und Fehlersuche.",
+  "tex": "R_V = \\frac{U_\\text{Pin} - U_F}{I_F}",
+  "verwandt": ["steuerung/mini-boards.html", "steuerung/firmware-flasher.html"],
+  "projektmappe": {"nr": 1460, "name": "Mikrocontroller-Simulator", "farbe": "#0E7C86", "speicher": "mc-simulator-1"},
+  "fragen": [
+    ["Welche Kontakte eines Steckbretts sind miteinander verbunden?", "die fünf Löcher einer Reihe auf jeder Seite des Mittelstegs und die Löcher einer Versorgungsschiene", ["alle Löcher einer Spalte über das ganze Brett", "jedes Loch nur mit sich selbst", "alle Löcher links mit allen rechts"], "Der Mittelsteg trennt die beiden Hälften, deshalb passen dort Bauteile mit zwei Reihen Beinchen."],
+    ["Warum liest ein Taster ohne Pull-up oder Pull-down Zufallswerte?", "Der offene Eingang hat keinen festen Pegel und fängt Störungen ein", ["Weil der Taster prellt", "Weil der Pin zu viel Strom liefert", "Weil der Analog-Digital-Wandler fehlt"], "Mit INPUT_PULLUP und dem Taster gegen Masse liest der Pin HIGH, gedrückt LOW."],
+    ["Wie groß muss der Vorwiderstand einer roten LED (1,9 V) an einem 3,3-V-Ausgang für etwa 6 mA sein?", "etwa 220 Ω", ["etwa 22 Ω", "etwa 2,2 kΩ", "etwa 22 kΩ"], "R = (3,3 V − 1,9 V) / 0,006 A ≈ 233 Ω, genommen wird 220 Ω."],
+    ["Wozu schaltet man einen Motor über einen Transistor statt direkt an den GPIO?", "Ein GPIO liefert nur wenige Milliampere, der Transistor schaltet den großen Motorstrom aus einer eigenen Versorgung", ["Damit der Motor schneller dreht", "Weil Motoren nur Wechselstrom vertragen", "Damit analogRead funktioniert"], "Der Pin steuert nur die Basis bzw. das Gate, der Laststrom fließt über Kollektor und Emitter bzw. Drain und Source."],
+    ["Welchen Wert liefert analogRead an einem 12-bit-Wandler bei 1,65 V und 3,3 V Bezug?", "etwa 2048", ["etwa 1024", "etwa 4095", "etwa 165"], "N = 1,65 V / 3,3 V · 4095 ≈ 2048."],
+    ["Warum soll man in loop() lieber millis() als lange delay()-Pausen verwenden?", "Weil delay() das Programm blockiert und in der Zeit keine Taster oder Sensoren abgefragt werden", ["Weil delay() ungenau ist", "Weil millis() Strom spart", "Weil delay() nur in setup() erlaubt ist"], "Mit millis() prüft man, ob genug Zeit vergangen ist, und erledigt sonst andere Aufgaben."]
+  ]
+}

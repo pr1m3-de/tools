@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mikrocontroller-Simulator: Code und Schaltung ohne Hardware testen – Formeln &amp; Rechner</title>
-  <meta name="description" content="Mikrocontroller im Browser simulieren: WLAN-Board mit 30 Pins, Programm mit setup() und loop() schreiben, LEDs, Taster, Potentiometer, Sensoren, Servo, Summer und Relais verdrahten und alles ohne Aufbau testen – mit seriellem Monitor und Fehlersuche.">
+  <title>Mikrocontroller-Simulator mit Steckbrett: Code und Schaltung ohne Hardware testen – Formeln &amp; Rechner</title>
+  <meta name="description" content="Mikrocontroller im Browser simulieren: WLAN-Board und Bauteile auf ein großes Steckbrett mit Kontaktreihen stecken, verdrahten, ein Programm mit setup() und loop() schreiben und ohne Hardware testen – mit LEDs, Tastern, Sensoren, Servo, Motor, Transistor, seriellem Monitor und Fehlersuche.">
   <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="../manifest.webmanifest">
@@ -63,7 +63,23 @@
     #mc-eigen .zeile { display: flex; justify-content: space-between; gap: 8px; font-size: .86rem; padding: 2px 0; border-bottom: 1px dashed var(--linie); }
     #mc-eigen .zeile span:last-child { font-family: var(--technik); text-align: right; }
     .mc-pins td:first-child { font-family: var(--technik); font-weight: 700; }
-    @media print { .mc-kopf .knoepfe, .mc-senden { display: none; } .mc-editor { height: auto; } }
+    /* große Arbeitsfläche: auf breiten Bildschirmen über die Seitenbreite hinaus */
+    main.seite { max-width: 1780px; }
+    main.seite > :not(.mc-breit) { max-width: 1164px; margin-left: auto; margin-right: auto; }
+    #mc-arbeit { grid-template-columns: 170px minmax(0, 1fr) 260px; }
+    #beispiel { max-width: min(320px, 58vw); min-width: 0; }
+    #mc-flaeche > canvas { height: 78vh; min-height: 480px; max-height: 1200px; }
+    @media (max-width: 1100px) { #mc-arbeit { grid-template-columns: 160px minmax(0, 1fr); } }
+    @media (max-width: 700px) { #mc-arbeit { grid-template-columns: minmax(0, 1fr); } #mc-flaeche > canvas { height: 64vh; min-height: 340px; } }
+    @media print {
+      .mc-kopf .knoepfe, .mc-senden, .mc-zeilen, .mc-feld textarea, .ed-eigen .vorlagen { display: none !important; }
+      .mc-editor { height: auto; display: block; background: none; border-color: #999; }
+      .mc-feld pre { position: static; color: #111; white-space: pre-wrap; overflow: visible; }
+      .mc-feld pre span { color: #111 !important; }
+      .mc-monitor { height: auto; max-height: none; background: none; color: #111; border: 1px solid #999; }
+      .mc-unten { grid-template-columns: minmax(0, 1fr); }
+      #mc-flaeche > canvas { height: auto !important; min-height: 0; max-height: none; }
+    }
   </style>
 </head>
 <body>
@@ -71,10 +87,10 @@
   <main class="seite">
     <section class="tafel">
       <h1><span class="unterstrichen">Mikrocontroller-Simulator</span></h1>
-      <p>Programm und Schaltung testen, bevor man etwas aufbaut: Bauteile an die Pins eines WLAN-Mikrocontroller-Boards hängen, ein Programm mit <code>setup()</code> und <code>loop()</code> schreiben und starten. LEDs leuchten, Taster reagieren, Sensoren lassen sich verstellen, der serielle Monitor zeigt die Ausgaben – und Fehler werden mit Zeile erklärt.</p>
+      <p>Programm und Schaltung testen, bevor man etwas aufbaut: Board und Bauteile auf ein Steckbrett stecken wie auf dem Tisch, mit Drähten verbinden, ein Programm mit <code>setup()</code> und <code>loop()</code> schreiben und starten. LEDs leuchten, Taster und Tastenfeld reagieren, Motoren drehen, Sensoren lassen sich verstellen, der serielle Monitor zeigt die Ausgaben – und Fehler werden mit Zeile erklärt.</p>
     </section>
 
-    <section class="tafel abstand" aria-labelledby="h-sim">
+    <section class="tafel abstand mc-breit" aria-labelledby="h-sim">
       <h2 id="h-sim">Schaltung</h2>
       <div id="mc-app" class="ed-app">
         <section id="mc-zeichnen" aria-label="Zeichenfläche">
@@ -102,14 +118,15 @@
               <h3>Bauteile</h3>
               <div id="mc-kacheln" class="ed-gruppen"></div>
               <ul class="ed-tipps">
-                <li>Bauteil auf die Fläche ziehen oder antippen.</li>
-                <li>Draht: von einem Pin zum anderen ziehen.</li>
-                <li>Leere Fläche ziehen verschiebt, mit Umschalt wird ein Rahmen aufgezogen.</li>
-                <li>Während der Simulation: Taster drücken, Schalter umlegen, Regler im rechten Bereich.</li>
+                <li>Bauteil auf die Fläche oder ins Steckbrett ziehen – die Beinchen rasten in den Löchern ein.</li>
+                <li>Draht: von einem Loch oder Pin zum anderen ziehen. Zeigt man auf ein Loch, leuchten alle damit verbundenen grün.</li>
+                <li>Leere Fläche oder Steckbrett ziehen verschiebt die Ansicht, mit Umschalt wird ein Rahmen aufgezogen. Ein angetipptes Steckbrett lässt sich samt Inhalt verschieben.</li>
+                <li>R dreht, Entf löscht, Strg+D dupliziert.</li>
+                <li>Während der Simulation: Taster und Tasten drücken, Schalter umlegen, Regler im rechten Bereich.</li>
               </ul>
             </div>
             <div class="ed-flaeche" id="mc-flaeche">
-              <canvas id="cv" tabindex="0" role="img" aria-label="Schaltung: Mikrocontroller-Board mit Stiftleisten links und rechts, Bauteile und Drähte"></canvas>
+              <canvas id="cv" tabindex="0" role="img" aria-label="Schaltung: Steckbrett mit Mikrocontroller-Board, Bauteilen und Drähten"></canvas>
             </div>
             <div class="ed-eigen" id="mc-eigen" aria-live="polite"></div>
           </div>
@@ -130,7 +147,7 @@
             <pre class="mc-zeilen" id="zeilen" aria-hidden="true"></pre>
             <div class="mc-feld">
               <pre id="hl" aria-hidden="true"></pre>
-              <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-labelledby="h-code" data-nicht-merken wrap="off"></textarea>
+              <textarea id="code" class="nur-bildschirm" spellcheck="false" autocapitalize="off" autocomplete="off" aria-labelledby="h-code" data-nicht-merken wrap="off"></textarea>
             </div>
           </div>
           <div class="mc-fehler" id="fehler" aria-live="polite"></div>
@@ -164,7 +181,8 @@
       <h2 id="h-wissen">Was der Simulator nachbildet</h2>
       <div class="wissen-raster">
         <article class="wissen-karte" style="--farbe:#2B7BB9"><h3>Programm</h3><p>Die Sprache ist eine Teilmenge von C++, wie sie die verbreiteten Entwicklungsumgebungen für Mikrocontroller nutzen: Variablen mit Datentypen, Felder, Funktionen, if, switch und Schleifen, String, #define, Interrupts, Serial, Servo und WLAN-Grundfunktionen. Ganze Zahlen laufen wie auf dem Chip mit 32 bit über, Division durch 0 bringt den Chip zum Absturz.</p></article>
-        <article class="wissen-karte" style="--farbe:#2E8B57"><h3>Elektrik</h3><p>Aus den Drähten entstehen Netze. Ausgänge, 3,3 V, 5 V und Masse legen Spannungen fest, Widerstände, Potentiometer und Fotowiderstände werden als Spannungsteiler berechnet. LEDs leuchten nur, wenn Strom in Durchlassrichtung fließen kann; Strom, fehlende Vorwiderstände und Kurzschlüsse werden gemeldet.</p></article>
+        <article class="wissen-karte" style="--farbe:#2E8B57"><h3>Elektrik</h3><p>Aus Drähten, Steckbrett-Reihen und gesteckten Beinchen entstehen Netze. Ausgänge, 3,3 V, 5 V, Batterien und Masse legen Spannungen fest, Widerstände, Potentiometer, Fotowiderstände und Motoren werden als Widerstandsnetz berechnet, Transistoren und MOSFETs schalten je nach Basis- bzw. Gatespannung. LEDs leuchten nur, wenn Strom in Durchlassrichtung fließen kann; Strom, fehlende Vorwiderstände und Kurzschlüsse werden gemeldet.</p></article>
+        <article class="wissen-karte" style="--farbe:#A0785A"><h3>Steckbrett</h3><p>Wie im echten Steckbrett sind die fünf Löcher a–e und f–j einer Reihe verbunden, der Mittelsteg trennt sie. Die Schienen am Rand führen Plus (rot) und Masse (blau) über die ganze Länge. Board und Bauteile haben das Rastermaß 2,54 mm und rasten beim Ziehen ein; was in einem Loch steckt, ist mit der ganzen Reihe verbunden.</p></article>
         <article class="wissen-karte" style="--farbe:#E07A1F"><h3>Eingänge</h3><p>Ein offener Eingang ohne Pull-up oder Pull-down liest Zufall – genau wie auf dem echten Board. Deshalb Taster gegen Masse mit INPUT_PULLUP anschließen. Die Pins 34, 35, 36 und 39 sind nur Eingänge und haben keine internen Pull-Widerstände.</p></article>
         <article class="wissen-karte" style="--farbe:#9333EA"><h3>Zeit</h3><p>delay(), millis() und micros() laufen auf einer simulierten Uhr. Jede Anweisung kostet etwas Rechenzeit, damit Warteschleifen funktionieren. Ist der Rechner zu langsam, läuft die Uhr langsamer als echt, die Anzeige oben wird dann gelb.</p></article>
         <article class="wissen-karte" style="--farbe:#C0392B"><h3>Grenzen</h3><p>Nachgebildet werden die Grundfunktionen, keine Zusatzbibliotheken (Displays, LED-Streifen, Sensor-Busse). Der Analog-Digital-Wandler wird linear über 0 bis 3,3 V gerechnet; der echte ist an den Enden ungenau. WLAN verbindet sich nur zum Schein, ohne echtes Netzwerk.</p></article>
@@ -183,6 +201,7 @@
         <details><summary>Warum leuchtet meine LED nicht?</summary><p>Häufige Gründe: pinMode(…, OUTPUT) fehlt, die LED ist verpolt (langes Bein = Anode an den Pin, kurzes Bein = Kathode zur Masse), der Draht hängt am falschen Pin oder die Masse fehlt. Ein Tipp auf die LED zeigt im rechten Bereich Spannung und Strom.</p></details>
         <details><summary>Warum liest mein Taster Zufallswerte?</summary><p>Der Eingang ist offen, solange der Taster nicht gedrückt ist. Abhilfe: pinMode(pin, INPUT_PULLUP) und den Taster zwischen Pin und Masse; gedrückt liest der Pin dann LOW.</p></details>
         <details><summary>Läuft mein Programm genauso auf dem echten Board?</summary><p>Die Logik ja, solange nur nachgebildete Funktionen benutzt werden. Zeitkritische Dinge (sehr kurze Impulse, genaue Taktzyklen) und Zusatzbibliotheken lassen sich hier nicht prüfen.</p></details>
+        <details><summary>Warum macht mein Bauteil auf dem Steckbrett einen Kurzschluss?</summary><p>Stecken beide Beinchen in derselben Fünferreihe, sind sie über das Steckbrett verbunden. Bauteile deshalb quer zu den Reihen stecken oder über den Mittelsteg setzen. Zeigt man auf ein Loch, leuchten alle Löcher grün, die damit verbunden sind.</p></details>
         <details><summary>Kann ich meine Schaltung teilen?</summary><p>Ja: „Link kopieren“ packt Schaltung und Programm komprimiert in den Link. Wer ihn öffnet, bekommt genau diesen Stand; sein eigener wird vorher gesichert.</p></details>
       </div>
     </section>
@@ -204,7 +223,8 @@
     // =====================================================================
     // Board: 30 Pins, links und rechts; [Aufdruck, Kennung]
     // =====================================================================
-    const BW = 170, BH = 440, PIN_Y0 = 72, PIN_ABST = 22;
+    // Rastermaß ST: Abstand der Löcher im Steckbrett und der Stiftleisten (2,54 mm)
+    const ST = 20, BW = 9 * ST, BH = 440, PIN_Y0 = 80, PIN_ABST = ST;
     const LINKS = [['EN', 'EN'], ['VP', '36'], ['VN', '39'], ['D34', '34'], ['D35', '35'], ['D32', '32'], ['D33', '33'], ['D25', '25'], ['D26', '26'], ['D27', '27'], ['D14', '14'], ['D12', '12'], ['D13', '13'], ['GND', 'GND1'], ['VIN', 'VIN']];
     const RECHTS = [['D23', '23'], ['D22', '22'], ['TX0', '1'], ['RX0', '3'], ['D21', '21'], ['D19', '19'], ['D18', '18'], ['D5', '5'], ['TX2', '17'], ['RX2', '16'], ['D4', '4'], ['D2', '2'], ['D15', '15'], ['GND', 'GND2'], ['3V3', '3V3']];
     const BOARD_PINS = [];
@@ -237,21 +257,62 @@
     const E12 = [100, 150, 220, 330, 470, 680, 1000, 1500, 2200, 3300, 4700, 6800, 10000, 22000, 47000, 100000, 220000, 470000, 1000000];
     const TEILE = {
       led: { name: 'LED', gruppe: 'Ausgabe', sym: '◉', w: 40, h: 60, pins: [['A', 10, 60], ['K', 30, 60]], e: { farbe: 'rot' }, hilfe: 'Langes Bein (A, Anode) zum Pin, kurzes Bein (K, Kathode) über einen Vorwiderstand zur Masse.' },
-      rgb: { name: 'RGB-LED', gruppe: 'Ausgabe', sym: '◍', w: 70, h: 66, pins: [['R', 11, 66], ['K', 27, 66], ['G', 43, 66], ['B', 59, 66]], e: {}, hilfe: 'Gemeinsame Kathode K an Masse, R, G und B je über einen Widerstand an PWM-Pins.' },
+      rgb: { name: 'RGB-LED', gruppe: 'Ausgabe', sym: '◍', w: 80, h: 66, pins: [['R', 10, 66], ['K', 30, 66], ['G', 50, 66], ['B', 70, 66]], e: {}, hilfe: 'Gemeinsame Kathode K an Masse, R, G und B je über einen Widerstand an PWM-Pins.' },
+      balken: { name: 'LED-Balken', gruppe: 'Ausgabe', sym: '▮▮▮', w: 200, h: 80, pins: [], e: { farbe: 'rot' }, hilfe: '10 LEDs in einem Gehäuse: oben die Anoden 1–10, unten die Kathoden. Jede LED braucht ihren eigenen Vorwiderstand.' },
+      seg7: { name: '7-Segment', gruppe: 'Ausgabe', sym: '8', w: 100, h: 120, pins: [['g', 10, 0], ['f', 30, 0], ['COM', 50, 0], ['a', 70, 0], ['b', 90, 0], ['e', 10, 120], ['d', 30, 120], ['COM2', 50, 120], ['c', 70, 120], ['dp', 90, 120]], verbunden: [['COM', 'COM2']], e: {}, hilfe: 'Gemeinsame Kathode: COM an Masse, Segmente a–g und dp je über einen Widerstand an GPIOs.' },
       summer: { name: 'Summer', gruppe: 'Ausgabe', sym: '♪', w: 50, h: 60, pins: [['+', 15, 60], ['−', 35, 60]], e: { art: 'aktiv' }, hilfe: 'Aktiver Summer piept bei HIGH, passiver braucht tone(pin, frequenz).' },
-      servo: { name: 'Servo', gruppe: 'Ausgabe', sym: '⟲', w: 110, h: 60, pins: [['GND', 0, 15], ['V+', 0, 30], ['SIG', 0, 45]], e: {}, hilfe: 'GND an Masse, V+ an VIN (5 V), SIG an einen GPIO. Stellt sich mit 50-Hz-Impulsen von 0,5 bis 2,5 ms ein.' },
-      relais: { name: 'Relaismodul', gruppe: 'Ausgabe', sym: '⎓', w: 90, h: 60, pins: [['VCC', 0, 15], ['GND', 0, 30], ['IN', 0, 45]], e: { aktiv: 'low' }, hilfe: 'Viele Module schalten bei LOW am Eingang (Low-aktiv). VCC an VIN, GND an Masse.' },
-      seg7: { name: '7-Segment', gruppe: 'Ausgabe', sym: '8', w: 70, h: 100, pins: [['g', 7, 0], ['f', 21, 0], ['COM', 35, 0], ['a', 49, 0], ['b', 63, 0], ['e', 7, 100], ['d', 21, 100], ['COM2', 35, 100], ['c', 49, 100], ['dp', 63, 100]], verbunden: [['COM', 'COM2']], e: {}, hilfe: 'Gemeinsame Kathode: COM an Masse, Segmente a–g und dp an GPIOs.' },
+      servo: { name: 'Servo', gruppe: 'Aktoren', sym: '⟲', w: 110, h: 60, pins: [['GND', 0, 10], ['V+', 0, 30], ['SIG', 0, 50]], e: {}, hilfe: 'GND an Masse, V+ an VIN (5 V), SIG an einen GPIO. Stellt sich mit 50-Hz-Impulsen von 0,5 bis 2,5 ms ein.' },
+      motor: { name: 'Gleichstrommotor', gruppe: 'Aktoren', sym: 'Ⓜ', w: 80, h: 70, pins: [['+', 30, 70], ['−', 50, 70]], e: {}, hilfe: 'Kleiner Motor (etwa 20 Ω). Nie direkt an einen GPIO: über einen Transistor oder MOSFET aus 5 V oder einer Batterie versorgen, Freilaufdiode nicht vergessen.' },
+      relais: { name: 'Relaismodul', gruppe: 'Aktoren', sym: '⎓', w: 90, h: 60, pins: [['VCC', 0, 10], ['GND', 0, 30], ['IN', 0, 50]], e: { aktiv: 'low' }, hilfe: 'Viele Module schalten bei LOW am Eingang (Low-aktiv). VCC an VIN, GND an Masse.' },
       widerstand: { name: 'Widerstand', gruppe: 'Bauelemente', sym: '▭', w: 80, h: 24, pins: [['1', 0, 12], ['2', 80, 12]], e: { r: 220 }, hilfe: 'Begrenzt den Strom (Vorwiderstand) oder legt einen Pegel fest (Pull-up, Pull-down).' },
-      taster: { name: 'Taster', gruppe: 'Eingabe', sym: '⊙', w: 50, h: 50, pins: [['1', 0, 25], ['2', 50, 25]], e: {}, hilfe: 'Verbindet beide Anschlüsse, solange er gedrückt ist. Meist zwischen GPIO und Masse mit INPUT_PULLUP.' },
+      npn: { name: 'NPN-Transistor', gruppe: 'Bauelemente', sym: '⏚', w: 60, h: 60, pins: [['E', 10, 60], ['B', 30, 60], ['C', 50, 60]], e: {}, hilfe: 'Schalter für größere Ströme: Basis B über etwa 1 kΩ an den GPIO, Emitter E an Masse, die Last zwischen Plus und Kollektor C.' },
+      mosfet: { name: 'N-MOSFET', gruppe: 'Bauelemente', sym: '⫿', w: 60, h: 70, pins: [['G', 10, 70], ['D', 30, 70], ['S', 50, 70]], e: {}, hilfe: 'Logikpegel-MOSFET: Gate G über etwa 100 Ω an den GPIO und mit 10 kΩ nach Masse, Source S an Masse, Last zwischen Plus und Drain D.' },
+      batterie: { name: 'Batterie', gruppe: 'Bauelemente', sym: '⊟', w: 60, h: 80, pins: [['+', 20, 80], ['−', 40, 80]], e: { u: 9 }, hilfe: 'Eigene Versorgung für Motoren und Relais. Minus mit der Masse des Boards verbinden, sonst haben die Spannungen keinen gemeinsamen Bezug.' },
+      taster: { name: 'Taster', gruppe: 'Eingabe', sym: '⊙', w: 60, h: 40, pins: [['1', 0, 20], ['2', 60, 20]], e: {}, hilfe: 'Verbindet beide Anschlüsse, solange er gedrückt ist. Meist zwischen GPIO und Masse mit INPUT_PULLUP.' },
       schalter: { name: 'Schalter', gruppe: 'Eingabe', sym: '⊸', w: 60, h: 40, pins: [['1', 10, 40], ['M', 30, 40], ['2', 50, 40]], e: { an: 0 }, hilfe: 'Umschalter: die Mitte M ist mit 1 oder 2 verbunden.' },
       poti: { name: 'Potentiometer', gruppe: 'Eingabe', sym: '◔', w: 70, h: 70, pins: [['1', 15, 70], ['S', 35, 70], ['2', 55, 70]], e: { pos: 50, r: 10000 }, hilfe: 'Äußere Anschlüsse an 3,3 V und Masse, der Schleifer S an einen Analogeingang.' },
+      joystick: { name: 'Joystick', gruppe: 'Eingabe', sym: '✣', w: 100, h: 100, pins: [['GND', 10, 100], ['+V', 30, 100], ['VRx', 50, 100], ['VRy', 70, 100], ['SW', 90, 100]], e: { x: 50, y: 50 }, hilfe: 'Zwei Potentiometer (VRx, VRy) und ein Taster (SW gegen Masse). +V an 3,3 V, VRx und VRy an Analogeingänge, SW mit INPUT_PULLUP.' },
+      tastenfeld: { name: 'Tastenfeld 4×4', gruppe: 'Eingabe', sym: '⌗', w: 160, h: 190, pins: [['Z1', 10, 190], ['Z2', 30, 190], ['Z3', 50, 190], ['Z4', 70, 190], ['S1', 90, 190], ['S2', 110, 190], ['S3', 130, 190], ['S4', 150, 190]], e: {}, hilfe: 'Eine gedrückte Taste verbindet ihre Zeile Z mit ihrer Spalte S. Zeilen nacheinander auf LOW legen und die Spalten mit INPUT_PULLUP lesen.' },
+      reed: { name: 'Reedkontakt', gruppe: 'Eingabe', sym: '⊶', w: 80, h: 40, pins: [['1', 20, 40], ['2', 60, 40]], e: { magnet: 0 }, hilfe: 'Schließt, solange ein Magnet in der Nähe ist (Fenster- und Türkontakt). Antippen bringt den Magneten heran oder nimmt ihn weg.' },
       ldr: { name: 'Fotowiderstand', gruppe: 'Sensoren', sym: '☼', w: 40, h: 50, pins: [['1', 10, 50], ['2', 30, 50]], e: { licht: 50 }, hilfe: 'Widerstand sinkt mit dem Licht (dunkel 1 MΩ, hell 1 kΩ). Mit einem 10-kΩ-Widerstand als Spannungsteiler an einen Analogeingang.' },
-      temp: { name: 'Temperatursensor', gruppe: 'Sensoren', sym: '℃', w: 50, h: 56, pins: [['+V', 10, 56], ['OUT', 25, 56], ['GND', 40, 56]], e: { t: 22 }, hilfe: 'Analoger Sensor: 0,5 V bei 0 °C, 10 mV je Grad. +V an 3,3 V, OUT an einen Analogeingang.' },
+      temp: { name: 'Temperatursensor', gruppe: 'Sensoren', sym: '℃', w: 50, h: 56, pins: [['+V', 5, 56], ['OUT', 25, 56], ['GND', 45, 56]], e: { t: 22 }, hilfe: 'Analoger Sensor: 0,5 V bei 0 °C, 10 mV je Grad. +V an 3,3 V, OUT an einen Analogeingang.' },
+      feuchte: { name: 'Bodenfeuchte', gruppe: 'Sensoren', sym: '♒', w: 60, h: 140, pins: [['VCC', 10, 0], ['GND', 30, 0], ['AOUT', 50, 0]], e: { f: 40 }, hilfe: 'Kapazitiver Sensor: trocken etwa 2,6 V, nass etwa 1,2 V am Ausgang (bei 3,3 V). VCC an 3,3 V, AOUT an einen Analogeingang von ADC1.' },
       pir: { name: 'Bewegungsmelder', gruppe: 'Sensoren', sym: '◠', w: 80, h: 70, pins: [['VCC', 20, 70], ['OUT', 40, 70], ['GND', 60, 70]], e: { halten: 3 }, hilfe: 'Antippen löst eine Bewegung aus. OUT ist dann für die Haltezeit HIGH (3,3 V). VCC an VIN (5 V).' },
-      ultra: { name: 'Ultraschall', gruppe: 'Sensoren', sym: '◎◎', w: 120, h: 60, pins: [['VCC', 30, 60], ['TRIG', 50, 60], ['ECHO', 70, 60], ['GND', 90, 60]], e: { cm: 50 }, hilfe: 'TRIG 10 µs HIGH startet eine Messung, ECHO ist dann so lange HIGH, wie der Schall hin und zurück braucht (58 µs je cm).' }
+      ultra: { name: 'Ultraschall', gruppe: 'Sensoren', sym: '◎◎', w: 120, h: 60, pins: [['VCC', 30, 60], ['TRIG', 50, 60], ['ECHO', 70, 60], ['GND', 90, 60]], e: { cm: 50 }, hilfe: 'TRIG 10 µs HIGH startet eine Messung, ECHO ist dann so lange HIGH, wie der Schall hin und zurück braucht (58 µs je cm).' },
+      steckbrett: { name: 'Steckbrett', gruppe: 'Steckbrett', sym: '⣿', w: 0, h: 0, pins: [], e: { reihen: 63 }, hilfe: 'Die fünf Löcher einer Reihe (a–e und f–j) sind verbunden, der Mittelsteg trennt die Hälften. Die Schienen am Rand (+ rot, − blau) laufen über die ganze Länge. Bauteile mit den Beinchen auf die Löcher ziehen – sie rasten ein.' }
     };
-    const GRUPPEN = ['Ausgabe', 'Eingabe', 'Sensoren', 'Bauelemente'];
+    // LED-Balken: Anoden oben, Kathoden unten im Rastermaß
+    for (let i = 1; i <= 10; i++) { TEILE.balken.pins.push(['A' + i, i * ST - 10, 0]); }
+    for (let i = 1; i <= 10; i++) { TEILE.balken.pins.push(['K' + i, i * ST - 10, 80]); }
+    const GRUPPEN = ['Steckbrett', 'Ausgabe', 'Aktoren', 'Eingabe', 'Sensoren', 'Bauelemente'];
+    const TASTEN_FELD = '123A456B789C*0#D';
+
+    // =====================================================================
+    // Steckbrett: senkrecht, Reihen 1…n, Spalten a–e | Mittelsteg | f–j,
+    // links und rechts je eine Plus- und Minusschiene über die ganze Länge
+    // =====================================================================
+    const SB_GROESSEN = [[63, 'groß (63 Reihen)'], [30, 'halb (30 Reihen)'], [17, 'klein (17 Reihen, ohne Schienen)']];
+    const SB_SPALTEN = { a: 4, b: 5, c: 6, d: 7, e: 8, f: 11, g: 12, h: 13, i: 14, j: 15 };
+    const SB_SCHIENEN = { 'L-': 1, 'L+': 2, 'R+': 17, 'R-': 18 };
+    function sbMass(t) {
+      const n = t.e.reihen, schienen = n > 20;
+      return { n: n, schienen: schienen, w: (schienen ? 20 : 15) * ST, h: (n + 2) * ST + 10, dx: schienen ? 0 : -2 * ST };
+    }
+    // Liste der Löcher in lokalen Koordinaten: [Name, x, y]
+    function sbLoecher(t) {
+      const m = sbMass(t), l = [];
+      for (let r = 1; r <= m.n; r++) {
+        Object.keys(SB_SPALTEN).forEach(function (s) { l.push([s + r, SB_SPALTEN[s] * ST + m.dx, r * ST + 5]); });
+        if (m.schienen) Object.keys(SB_SCHIENEN).forEach(function (s) { l.push([s + r, SB_SCHIENEN[s] * ST, r * ST + 5]); });
+      }
+      return l;
+    }
+    // Gruppe eines Lochs: alle Löcher, die im Steckbrett damit verbunden sind
+    function sbGruppe(name) {
+      const m = /^(L-|L\+|R\+|R-|[a-j])(\d+)$/.exec(name); if (!m) return name;
+      if (m[1].length === 2) return m[1];
+      return ('abcde'.indexOf(m[1]) >= 0 ? 'L' : 'R') + m[2];
+    }
     const DRAHT_FARBEN = [['#C0392B', 'rot'], ['#2A2A2A', 'schwarz'], ['#2B6CB0', 'blau'], ['#2F9E44', 'grün'], ['#E8A33D', 'gelb'], ['#E07A1F', 'orange'], ['#8E44AD', 'lila'], ['#D9D9D9', 'weiß']];
 
     // =====================================================================
@@ -259,34 +320,59 @@
     // =====================================================================
     let P = { teile: [{ id: 'mc', typ: 'board', x: 0, y: 0, r: 0, e: {} }], draehte: [], code: '' };
     function teilVon(id) { for (let i = 0; i < P.teile.length; i++) if (P.teile[i].id === id) return P.teile[i]; return null; }
-    function pinNamen(t) { return t.typ === 'board' ? BOARD_PINS.map(function (p) { return p.n; }) : TEILE[t.typ].pins.map(function (p) { return p[0]; }); }
+    // Form eines Teils in lokalen Koordinaten (ungedreht): Breite, Höhe, Anschlüsse [Name, x, y, Richtung]
+    const FORM_CACHE = {};
+    function form(t) {
+      if (t.typ === 'board') return { w: BW, h: BH, pins: BOARD_PINS.map(function (p) { return [p.n, p.x, p.y, p.d, p.text]; }) };
+      if (t.typ === 'steckbrett') {
+        const k = 'sb' + t.e.reihen; if (FORM_CACHE[k]) return FORM_CACHE[k];
+        const m = sbMass(t);
+        return (FORM_CACHE[k] = { w: m.w, h: m.h, pins: sbLoecher(t).map(function (l) { return [l[0], l[1], l[2], [0, 0], l[0]]; }) });
+      }
+      const d = TEILE[t.typ];
+      if (d.form) return d.form;
+      d.form = { w: d.w, h: d.h, pins: d.pins.map(function (p) {
+        const r = p[2] === d.h ? [0, 1] : p[2] === 0 ? [0, -1] : p[1] === 0 ? [-1, 0] : [1, 0];
+        return [p[0], p[1], p[2], r, p[0]];
+      }) };
+      return d.form;
+    }
+    function pinNamen(t) { return form(t).pins.map(function (p) { return p[0]; }); }
     function pruefen(roh) {
       if (!roh || typeof roh !== 'object' || !Array.isArray(roh.teile) || !Array.isArray(roh.draehte)) return null;
       const p = { teile: [], draehte: [], code: typeof roh.code === 'string' ? roh.code.slice(0, 100000) : '' };
       const zahlOk = function (v, lo, hi, d) { return typeof v === 'number' && isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
+      const lage = function (v) { return Math.round(zahlOk(v, -8000, 8000, 0)); };
+      const dreh = function (r) { return [0, 1, 2, 3].indexOf(r) >= 0 ? r : 0; };
       let board = false;
-      roh.teile.slice(0, 80).forEach(function (t) {
+      roh.teile.slice(0, 120).forEach(function (t) {
         if (!t || typeof t !== 'object') return;
-        if (t.typ === 'board') { if (board) return; board = true; p.teile.push({ id: 'mc', typ: 'board', x: fang(zahlOk(t.x, -5000, 5000, 0)), y: fang(zahlOk(t.y, -5000, 5000, 0)), r: 0, e: {} }); return; }
+        if (t.typ === 'board') { if (board) return; board = true; p.teile.push({ id: 'mc', typ: 'board', x: lage(t.x), y: lage(t.y), r: dreh(t.r), e: {} }); return; }
         const d = TEILE[t.typ]; if (!d || typeof t.id !== 'string' || !/^t\d{1,5}$/.test(t.id) || p.teile.some(function (x) { return x.id === t.id; })) return;
         const e = {}, q = t.e && typeof t.e === 'object' ? t.e : {};
-        if (t.typ === 'led') e.farbe = LED_FARBEN[q.farbe] ? q.farbe : 'rot';
+        if (t.typ === 'led' || t.typ === 'balken') e.farbe = LED_FARBEN[q.farbe] ? q.farbe : 'rot';
         if (t.typ === 'summer') e.art = q.art === 'passiv' ? 'passiv' : 'aktiv';
         if (t.typ === 'relais') e.aktiv = q.aktiv === 'high' ? 'high' : 'low';
         if (t.typ === 'widerstand') e.r = Math.round(zahlOk(q.r, 1, 10000000, 220));
         if (t.typ === 'schalter') e.an = q.an === 1 ? 1 : 0;
-        if (t.typ === 'poti') { e.pos = zahlOk(q.pos, 0, 100, 50); e.r = Math.round(zahlOk(q.r, 100, 1000000, 10000)); }
+        if (t.typ === 'reed') e.magnet = q.magnet === 1 ? 1 : 0;
+        if (t.typ === 'poti') { e.pos = zahlOk(q.pos, 0, 100, 50); e.r = [1000, 10000, 100000].indexOf(q.r) >= 0 ? q.r : 10000; }
+        if (t.typ === 'joystick') { e.x = zahlOk(q.x, 0, 100, 50); e.y = zahlOk(q.y, 0, 100, 50); }
         if (t.typ === 'ldr') e.licht = zahlOk(q.licht, 0, 100, 50);
         if (t.typ === 'temp') e.t = zahlOk(q.t, -40, 125, 22);
+        if (t.typ === 'feuchte') e.f = zahlOk(q.f, 0, 100, 40);
         if (t.typ === 'pir') e.halten = zahlOk(q.halten, 1, 60, 3);
         if (t.typ === 'ultra') e.cm = zahlOk(q.cm, 2, 400, 50);
-        p.teile.push({ id: t.id, typ: t.typ, x: fang(zahlOk(t.x, -5000, 5000, 0)), y: fang(zahlOk(t.y, -5000, 5000, 0)), r: [0, 1, 2, 3].indexOf(t.r) >= 0 ? t.r : 0, e: e });
+        if (t.typ === 'batterie') e.u = [3, 4.5, 9, 12].indexOf(q.u) >= 0 ? q.u : 9;
+        if (t.typ === 'steckbrett') e.reihen = SB_GROESSEN.some(function (g) { return g[0] === q.reihen; }) ? q.reihen : 63;
+        p.teile.push({ id: t.id, typ: t.typ, x: lage(t.x), y: lage(t.y), r: dreh(t.r), e: e });
       });
       if (!board) p.teile.unshift({ id: 'mc', typ: 'board', x: 0, y: 0, r: 0, e: {} });
       const farben = DRAHT_FARBEN.map(function (f) { return f[0]; });
-      roh.draehte.slice(0, 300).forEach(function (d) {
+      const namen = {}; p.teile.forEach(function (t) { const m = {}; pinNamen(t).forEach(function (n) { m[n] = 1; }); namen[t.id] = m; });
+      roh.draehte.slice(0, 400).forEach(function (d) {
         if (!d || !d.a || !d.b || typeof d.id !== 'string' || !/^d\d{1,5}$/.test(d.id)) return;
-        const ok = function (e) { const t = p.teile.filter(function (x) { return x.id === e.t; })[0]; return t && typeof e.p === 'string' && pinNamen(t).indexOf(e.p) >= 0; };
+        const ok = function (e) { return typeof e.t === 'string' && namen[e.t] && typeof e.p === 'string' && namen[e.t][e.p] === 1; };
         if (!ok(d.a) || !ok(d.b) || (d.a.t === d.b.t && d.a.p === d.b.p)) return;
         if (p.draehte.some(function (x) { return x.id === d.id; })) return;
         p.draehte.push({ id: d.id, a: { t: d.a.t, p: d.a.p }, b: { t: d.b.t, p: d.b.p }, f: farben.indexOf(d.f) >= 0 ? d.f : farben[2] });
@@ -301,42 +387,98 @@
     function neueId(pref, liste) { let n = 1; const ids = {}; liste.forEach(function (x) { ids[x.id] = 1; }); while (ids[pref + n]) n++; return pref + n; }
 
     // =====================================================================
-    // Geometrie
+    // Geometrie: Drehung in Vierteln um die Mitte, Anschlüsse mit Zwischenspeicher
     // =====================================================================
-    function groesse(t) { if (t.typ === 'board') return [BW, BH]; const d = TEILE[t.typ]; return t.r % 2 ? [d.h, d.w] : [d.w, d.h]; }
+    function groesse(t) { const f = form(t); return t.r % 2 ? [f.h, f.w] : [f.w, f.h]; }
     function dreh(t, lx, ly) {
-      const d = t.typ === 'board' ? { w: BW, h: BH } : TEILE[t.typ], cx0 = d.w / 2, cy0 = d.h / 2, g = groesse(t);
-      let x = lx - cx0, y = ly - cy0;
+      const f = form(t), g = groesse(t);
+      let x = lx - f.w / 2, y = ly - f.h / 2;
       for (let k = 0; k < t.r; k++) { const nx = -y, ny = x; x = nx; y = ny; }
       return [t.x + g[0] / 2 + x, t.y + g[1] / 2 + y];
     }
-    function pins(t) {
-      if (t.typ === 'board') return BOARD_PINS.map(function (p) { return { n: p.n, text: p.text, x: t.x + p.x, y: t.y + p.y, d: p.d }; });
-      const d = TEILE[t.typ];
-      return d.pins.map(function (p) {
-        const w = dreh(t, p[1], p[2]);
-        let rx = p[2] === d.h ? 0 : p[2] === 0 ? 0 : p[1] === 0 ? -1 : 1, ry = p[2] === d.h ? 1 : p[2] === 0 ? -1 : 0;
-        for (let k = 0; k < t.r; k++) { const nx = -ry, ny = rx; rx = nx; ry = ny; }
-        return { n: p[0], text: p[0], x: w[0], y: w[1], d: [rx, ry] };
-      });
+    // Weltpunkt -> lokale Koordinaten des Teils (Umkehrung von dreh)
+    function lokal(t, w) {
+      const f = form(t), g = groesse(t);
+      let x = w[0] - t.x - g[0] / 2, y = w[1] - t.y - g[1] / 2;
+      for (let k = 0; k < t.r; k++) { const nx = y, ny = -x; x = nx; y = ny; }
+      return [x + f.w / 2, y + f.h / 2];
     }
-    function pinPos(e) { const t = teilVon(e.t); if (!t) return null; const l = pins(t); for (let i = 0; i < l.length; i++) if (l[i].n === e.p) return l[i]; return null; }
+    const PIN_CACHE = {};
+    function pinDaten(t) {
+      const k = t.typ + '|' + t.x + '|' + t.y + '|' + t.r + '|' + (t.e.reihen || ''), c = PIN_CACHE[t.id];
+      if (c && c.k === k) return c;
+      const l = form(t).pins.map(function (p) {
+        const w = dreh(t, p[1], p[2]);
+        let rx = p[3][0], ry = p[3][1];
+        for (let i = 0; i < t.r; i++) { const nx = -ry, ny = rx; rx = nx; ry = ny; }
+        return { n: p[0], text: p[4], x: w[0], y: w[1], d: [rx, ry] };
+      });
+      const m = {}; l.forEach(function (p) { m[p.n] = p; });
+      return (PIN_CACHE[t.id] = { k: k, l: l, m: m });
+    }
+    function pins(t) { return pinDaten(t).l; }
+    function pinPos(e) { const t = teilVon(e.t); if (!t) return null; return pinDaten(t).m[e.p] || null; }
     function rahmenTeil(t) { const g = groesse(t); return [t.x, t.y, t.x + g[0], t.y + g[1]]; }
     function rahmenAlles() {
       let b = null;
       P.teile.forEach(function (t) { const r = rahmenTeil(t); b = b ? [Math.min(b[0], r[0]), Math.min(b[1], r[1]), Math.max(b[2], r[2]), Math.max(b[3], r[3])] : r; });
       return [b[0] - 40, b[1] - 30, b[2] + 40, b[3] + 30];
     }
+    // Zeichen- und Trefferreihenfolge: Steckbretter unten, dann Bauteile, das Board oben
+    function ebene(t) { return t.typ === 'steckbrett' ? 0 : t.typ === 'board' ? 2 : 1; }
+    function geordnet() { return P.teile.slice().sort(function (a, b) { return ebene(a) - ebene(b); }); }
+    // Steckkontakte: Anschlüsse von Bauteilen, die genau auf einem Loch eines Steckbretts sitzen
+    function lochKarte() {
+      const m = {};
+      P.teile.forEach(function (t) { if (t.typ === 'steckbrett') pins(t).forEach(function (p) { m[Math.round(p.x) + ',' + Math.round(p.y)] = t.id + ':' + p.n; }); });
+      return m;
+    }
+    function steckt() {
+      const m = lochKarte(), l = [];
+      P.teile.forEach(function (t) { if (t.typ !== 'steckbrett') pins(t).forEach(function (p) { const k = m[Math.round(p.x) + ',' + Math.round(p.y)]; if (k) l.push([t.id + ':' + p.n, k]); }); });
+      return l;
+    }
+    // Rastet die Teile einer Verschiebung so ein, dass ein Anschluss des Ankers genau auf einem Loch liegt
+    function einrasten(anker, liste) {
+      if (anker.typ === 'steckbrett') return;
+      const andere = P.teile.filter(function (t) { return t.typ === 'steckbrett' && liste.indexOf(t) < 0; });
+      if (!andere.length) return;
+      let best = null, d0 = ST * 0.6;
+      pins(anker).forEach(function (p) {
+        andere.forEach(function (sb) {
+          const r = rahmenTeil(sb); if (p.x < r[0] - ST || p.x > r[2] + ST || p.y < r[1] - ST || p.y > r[3] + ST) return;
+          pins(sb).forEach(function (q) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < d0) { d0 = d; best = [q.x - p.x, q.y - p.y]; } });
+        });
+      });
+      if (best) liste.forEach(function (t) { t.x = Math.round(t.x + best[0]); t.y = Math.round(t.y + best[1]); });
+    }
     function pinBei(w) {
       let best = null, d0 = 9 / Math.max(0.6, A ? A.s() : 1) + 3;
-      P.teile.forEach(function (t) { pins(t).forEach(function (p) { const d = Math.hypot(p.x - w[0], p.y - w[1]); if (d < d0) { d0 = d; best = { t: t.id, p: p.n, pos: p }; } }); });
+      // liegt ein Bauteil über dem Steckbrett, zählen dort nur Anschlüsse, keine verdeckten Löcher
+      const oben = teilBei(w), verdeckt = oben && oben.typ !== 'steckbrett';
+      P.teile.forEach(function (t) {
+        if (verdeckt && t.typ === 'steckbrett') return;
+        const r = rahmenTeil(t); if (w[0] < r[0] - 20 || w[0] > r[2] + 20 || w[1] < r[1] - 20 || w[1] > r[3] + 20) return;
+        pins(t).forEach(function (p) {
+          const d = Math.hypot(p.x - w[0], p.y - w[1]) - (t.typ === 'steckbrett' ? 0.5 : 0);
+          if (d < d0) { d0 = d; best = { t: t.id, p: p.n, pos: p }; }
+        });
+      });
       return best;
     }
-    function teilBei(w) { for (let i = P.teile.length - 1; i >= 0; i--) { const r = rahmenTeil(P.teile[i]); if (w[0] >= r[0] && w[0] <= r[2] && w[1] >= r[1] && w[1] <= r[3]) return P.teile[i]; } return null; }
+    function teilBei(w) {
+      const l = geordnet();
+      for (let i = l.length - 1; i >= 0; i--) { const r = rahmenTeil(l[i]); if (w[0] >= r[0] && w[0] <= r[2] && w[1] >= r[1] && w[1] <= r[3]) return l[i]; }
+      return null;
+    }
     function drahtPunkte(d) {
       const a = pinPos(d.a), b = pinPos(d.b); if (!a || !b) return null;
-      const l = Math.max(24, Math.min(90, Math.hypot(b.x - a.x, b.y - a.y) * 0.45));
-      return [[a.x, a.y], [a.x + a.d[0] * l, a.y + a.d[1] * l], [b.x + b.d[0] * l, b.y + b.d[1] * l], [b.x, b.y]];
+      const lang = Math.hypot(b.x - a.x, b.y - a.y), l = Math.max(24, Math.min(90, lang * 0.45));
+      // Löcher haben keine Richtung: Steckbrücke mit leichtem Bogen
+      const nx = lang ? -(b.y - a.y) / lang : 0, ny = lang ? (b.x - a.x) / lang : 0, bogen = Math.min(28, lang * 0.12);
+      const c1 = a.d[0] || a.d[1] ? [a.x + a.d[0] * l, a.y + a.d[1] * l] : [a.x + (b.x - a.x) / 3 + nx * bogen, a.y + (b.y - a.y) / 3 + ny * bogen];
+      const c2 = b.d[0] || b.d[1] ? [b.x + b.d[0] * l, b.y + b.d[1] * l] : [a.x + 2 * (b.x - a.x) / 3 + nx * bogen, a.y + 2 * (b.y - a.y) / 3 + ny * bogen];
+      return [[a.x, a.y], c1, c2, [b.x, b.y]];
     }
     function bez(p, t) { const u = 1 - t; return [u * u * u * p[0][0] + 3 * u * u * t * p[1][0] + 3 * u * t * t * p[2][0] + t * t * t * p[3][0], u * u * u * p[0][1] + 3 * u * u * t * p[1][1] + 3 * u * t * t * p[2][1] + t * t * t * p[3][1]]; }
     function drahtBei(w) {
@@ -361,82 +503,129 @@
     function loese() {
       if (!netzAlt && NETZ) return NETZ;
       netzAlt = false;
-      // 1. Knoten vereinigen
+      // 1. Knoten vereinigen: Drähte, Steckkontakte, Steckbrett-Reihen, geschlossene Kontakte
       const eltern = {};
       function wurzel(k) { if (eltern[k] === undefined) eltern[k] = k; while (eltern[k] !== k) { eltern[k] = eltern[eltern[k]]; k = eltern[k]; } return k; }
       function eins(a, b) { const x = wurzel(a), y = wurzel(b); if (x !== y) eltern[x] = y; }
-      P.teile.forEach(function (t) { pinNamen(t).forEach(function (n) { wurzel(t.id + ':' + n); }); });
+      P.teile.forEach(function (t) {
+        if (t.typ === 'steckbrett') { const g = {}; pinNamen(t).forEach(function (n) { const k = sbGruppe(n); if (g[k]) eins(t.id + ':' + n, g[k]); else { g[k] = t.id + ':' + n; wurzel(g[k]); } }); return; }
+        pinNamen(t).forEach(function (n) { wurzel(t.id + ':' + n); });
+      });
       P.draehte.forEach(function (d) { eins(d.a.t + ':' + d.a.p, d.b.t + ':' + d.b.p); });
+      steckt().forEach(function (s) { eins(s[0], s[1]); });
       eins('mc:GND1', 'mc:GND2');
       P.teile.forEach(function (t) {
         const d = TEILE[t.typ];
         if (d && d.verbunden) d.verbunden.forEach(function (v) { eins(t.id + ':' + v[0], t.id + ':' + v[1]); });
         if (t.typ === 'taster' && DRUCK[t.id]) eins(t.id + ':1', t.id + ':2');
         if (t.typ === 'schalter') eins(t.id + ':M', t.id + (t.e.an ? ':2' : ':1'));
+        if (t.typ === 'reed' && t.e.magnet) eins(t.id + ':1', t.id + ':2');
+        if (t.typ === 'joystick' && DRUCK[t.id]) eins(t.id + ':SW', t.id + ':GND');
+        if (t.typ === 'tastenfeld' && DRUCK[t.id] !== undefined && DRUCK[t.id] !== false) { const i = DRUCK[t.id]; eins(t.id + ':Z' + (Math.floor(i / 4) + 1), t.id + ':S' + (i % 4 + 1)); }
       });
-      const netz = {}, netze = {};
-      Object.keys(eltern).forEach(function (k) { const w = wurzel(k); netz[k] = w; if (!netze[w]) netze[w] = { id: w, quellen: [], v: null, art: 'offen', duty: 1, freq: 0, kanten: [], pins: [] }; netze[w].pins.push(k); });
+      const netz = {};
+      Object.keys(eltern).forEach(function (k) { netz[k] = wurzel(k); });
+      const an = !!S;
+      // Transistoren schalten abhängig von den Spannungen: Netz bis zu viermal lösen, bis sich nichts mehr ändert
+      let schalter = {}, L0 = null;
+      for (let runde = 0; runde < 4; runde++) {
+        L0 = netzRechnen(netz, an, schalter);
+        const neu = {}; let gleich = true;
+        P.teile.forEach(function (t) {
+          if (t.typ !== 'npn' && t.typ !== 'mosfet') return;
+          const v = function (n) { const x = L0.netze[netz[t.id + ':' + n]]; return x && x.v !== null && x.v !== undefined ? x : null; };
+          const st = t.typ === 'npn' ? v('B') : v('G'), em = t.typ === 'npn' ? v('E') : v('S');
+          const ein = !!(st && em && st.v - em.v >= (t.typ === 'npn' ? 0.6 : 2.0));
+          neu[t.id] = ein ? Math.min(1, st.duty === undefined ? 1 : st.duty) : 0;
+          if ((schalter[t.id] || 0) !== neu[t.id]) gleich = false;
+        });
+        if (gleich) break;
+        schalter = neu;
+      }
+      NETZ = { netz: netz, netze: L0.netze, kurz: L0.kurz, schalter: schalter };
+      return NETZ;
+    }
+    // Spannungen aller Netze bei gegebenen Schaltzuständen der Transistoren
+    function netzRechnen(netz, an, schalter) {
+      const netze = {};
+      Object.keys(netz).forEach(function (k) { const w = netz[k]; if (!netze[w]) netze[w] = { id: w, quellen: [], v: null, art: 'offen', duty: 1, freq: 0, kanten: [], pins: [] }; netze[w].pins.push(k); });
       // virtuelle feste Netze für interne Pull-Widerstände
       netze['@hoch'] = { id: '@hoch', quellen: [{ v: 3.3, wer: 'intern' }], kanten: [], pins: [], duty: 1 };
       netze['@tief'] = { id: '@tief', quellen: [{ v: 0, wer: 'intern' }], kanten: [], pins: [], duty: 1 };
       const N = function (k) { return netze[netz[k]]; };
-      const an = !!S;
       // 2. feste Quellen vom Board
       if (an) {
         N('mc:3V3').quellen.push({ v: 3.3, wer: '3V3' }); N('mc:VIN').quellen.push({ v: 5, wer: 'VIN (5 V)' });
         N('mc:GND1').quellen.push({ v: 0, wer: 'GND' });
         if (DRUCK.boot) N('mc:0') ? N('mc:0').quellen.push({ v: 0, wer: 'BOOT-Taste' }) : 0;
         Object.keys(S.pins).forEach(function (g) {
-          const z = S.pins[g], k = 'mc:' + g; if (!netz[k] && g !== '0') return;
+          const z = S.pins[g], k = 'mc:' + g;
           const n = netz[k] ? N(k) : null; if (!n) return;
           if (z.modus === 'aus' || z.modus === 'od') {
-            if (z.dac !== undefined) n.quellen.push({ v: z.dac, wer: 'GPIO ' + g + ' (DAC)' });
-            else if (z.ton) n.quellen.push({ v: 3.3, wer: 'GPIO ' + g + ' (Ton)', duty: 0.5, freq: z.ton });
-            else if (z.pwm !== undefined && z.pwm >= 0) n.quellen.push({ v: z.pwm > 0 ? 3.3 : 0, wer: 'GPIO ' + g + ' (PWM)', duty: z.pwm, freq: z.freq || 5000 });
-            else if (z.modus === 'od') { if (!z.wert) n.quellen.push({ v: 0, wer: 'GPIO ' + g }); }
-            else n.quellen.push({ v: z.wert ? 3.3 : 0, wer: 'GPIO ' + g });
+            if (z.dac !== undefined) n.quellen.push({ v: z.dac, wer: 'GPIO ' + g + ' (DAC)', gpio: +g });
+            else if (z.ton) n.quellen.push({ v: 3.3, wer: 'GPIO ' + g + ' (Ton)', duty: 0.5, freq: z.ton, gpio: +g });
+            else if (z.pwm !== undefined && z.pwm >= 0) n.quellen.push({ v: z.pwm > 0 ? 3.3 : 0, wer: 'GPIO ' + g + ' (PWM)', duty: z.pwm, freq: z.freq || 5000, gpio: +g });
+            else if (z.modus === 'od') { if (!z.wert) n.quellen.push({ v: 0, wer: 'GPIO ' + g, gpio: +g }); }
+            else n.quellen.push({ v: z.wert ? 3.3 : 0, wer: 'GPIO ' + g, gpio: +g });
           }
-          if (z.pull === 'up') n.kanten.push({ zu: '@hoch', r: 45000, intern: true });
-          if (z.pull === 'down') n.kanten.push({ zu: '@tief', r: 45000, intern: true });
+          if (z.pull === 'up') { n.kanten.push({ zu: '@hoch', r: 45000, intern: true }); netze['@hoch'].kanten.push({ zu: n.id, r: 45000, intern: true }); }
+          if (z.pull === 'down') { n.kanten.push({ zu: '@tief', r: 45000, intern: true }); netze['@tief'].kanten.push({ zu: n.id, r: 45000, intern: true }); }
         });
       }
-      // Board: Pull-ups an EN und GPIO0 (10 kΩ), LED an GPIO2 über 1 kΩ (im Netz unsichtbar)
-      const kante = function (a, b, r, wer) { if (!a || !b || a === b) return; a.kanten.push({ zu: b.id, r: r, wer: wer }); b.kanten.push({ zu: a.id, r: r, wer: wer }); };
+      const kante = function (a, b, r, wer, duty) { if (!a || !b || a === b) return; a.kanten.push({ zu: b.id, r: r, wer: wer }); b.kanten.push({ zu: a.id, r: r, wer: wer }); if (duty !== undefined) { a.schalt = Math.min(a.schalt === undefined ? 1 : a.schalt, duty); b.schalt = Math.min(b.schalt === undefined ? 1 : b.schalt, duty); } };
       if (an) { kante(N('mc:EN'), N('mc:3V3'), 10000, 'Board'); }
-      // 3. Widerstände
+      // 3. Widerstände und Lasten
       P.teile.forEach(function (t) {
-        if (t.typ === 'widerstand') kante(N(t.id + ':1'), N(t.id + ':2'), t.e.r, t.id);
-        if (t.typ === 'poti') { const r = t.e.r, a = Math.max(1, r * t.e.pos / 100), b = Math.max(1, r * (100 - t.e.pos) / 100); kante(N(t.id + ':1'), N(t.id + ':S'), a, t.id); kante(N(t.id + ':S'), N(t.id + ':2'), b, t.id); }
-        if (t.typ === 'ldr') kante(N(t.id + ':1'), N(t.id + ':2'), Math.pow(10, 6 - 3 * t.e.licht / 100), t.id);
-        if (t.typ === 'relais') { const n = N(t.id + (t.e.aktiv === 'low' ? ':VCC' : ':GND')); kante(N(t.id + ':IN'), n, 10000, t.id); }
+        const k = function (n) { return N(t.id + ':' + n); };
+        if (t.typ === 'widerstand') kante(k('1'), k('2'), t.e.r, t.id);
+        if (t.typ === 'poti') { const r = t.e.r, a = Math.max(1, r * t.e.pos / 100), b = Math.max(1, r * (100 - t.e.pos) / 100); kante(k('1'), k('S'), a, t.id); kante(k('S'), k('2'), b, t.id); }
+        if (t.typ === 'joystick') ['x', 'y'].forEach(function (a) { const w = t.e[a]; kante(k('GND'), k(a === 'x' ? 'VRx' : 'VRy'), Math.max(1, 100 * w), t.id); kante(k(a === 'x' ? 'VRx' : 'VRy'), k('+V'), Math.max(1, 100 * (100 - w)), t.id); });
+        if (t.typ === 'ldr') kante(k('1'), k('2'), Math.pow(10, 6 - 3 * t.e.licht / 100), t.id);
+        if (t.typ === 'relais') { kante(k('IN'), k(t.e.aktiv === 'low' ? 'VCC' : 'GND'), 10000, t.id); kante(k('VCC'), k('GND'), 70, t.id); }
+        if (t.typ === 'motor') kante(k('+'), k('−'), 20, t.id);
+        if (t.typ === 'npn' && schalter[t.id]) kante(k('C'), k('E'), 1, t.id, schalter[t.id]);
+        if (t.typ === 'mosfet' && schalter[t.id]) kante(k('D'), k('S'), 0.1, t.id, schalter[t.id]);
       });
       // 4. Spannung der festen Netze (Kurzschluss erkennen)
       const kurz = [];
-      Object.keys(netze).forEach(function (k) {
-        const n = netze[k]; if (!n.quellen.length) return;
-        let lo = Infinity, hi = -Infinity; n.quellen.forEach(function (q) { lo = Math.min(lo, q.v); hi = Math.max(hi, q.v); });
-        n.art = 'fest'; n.v = n.quellen.length === 1 ? n.quellen[0].v : (lo + hi) / 2;
-        const q0 = n.quellen.filter(function (q) { return q.v === hi; })[0]; n.duty = q0.duty === undefined ? 1 : q0.duty; n.freq = q0.freq || 0;
-        if (hi - lo > 0.4 && k[0] !== '@') { n.kurz = true; kurz.push(n.quellen.map(function (q) { return q.wer + ' (' + zahl(q.v, 1) + ' V)'; }).join(' gegen ')); }
-      });
+      const festlegen = function () {
+        Object.keys(netze).forEach(function (k) {
+          const n = netze[k]; if (!n.quellen.length || n.art === 'fest') return;
+          let lo = Infinity, hi = -Infinity; n.quellen.forEach(function (q) { lo = Math.min(lo, q.v); hi = Math.max(hi, q.v); });
+          n.art = 'fest'; n.v = n.quellen.length === 1 ? n.quellen[0].v : (lo + hi) / 2;
+          const q0 = n.quellen.filter(function (q) { return q.v === hi; })[0]; n.duty = q0.duty === undefined ? 1 : q0.duty; n.freq = q0.freq || 0;
+          if (hi - lo > 0.4 && k[0] !== '@') { n.kurz = true; kurz.push(n.quellen.map(function (q) { return q.wer + ' (' + zahl(q.v, 1) + ' V)'; }).join(' gegen ')); }
+        });
+      };
+      festlegen();
       // 5. Bauteile als Quellen (nur mit Versorgung)
       const netzV = function (k) { const n = N(k); return n && n.art === 'fest' ? n.v : null; };
       P.teile.forEach(function (t) {
         if (!an) return;
         const p = function (n) { return t.id + ':' + n; };
+        if (t.typ === 'batterie') {
+          const m = N(p('−')), pl = N(p('+')); if (!m || !pl || m === pl) return;
+          if (m.art !== 'fest') { m.quellen.push({ v: 0, wer: 'Batterie −' }); m.art = 'fest'; m.v = 0; }
+          pl.quellen.push({ v: m.v + t.e.u, wer: 'Batterie ' + zahl(t.e.u, 1) + ' V' });
+        }
+      });
+      festlegen();
+      P.teile.forEach(function (t) {
+        if (!an) return;
+        const p = function (n) { return t.id + ':' + n; };
         if (t.typ === 'temp') { const vs = netzV(p('+V')), g = netzV(p('GND')); if (vs !== null && g === 0 && vs >= 2.7) N(p('OUT')).quellen.push({ v: Math.max(0, Math.min(vs - 0.1, 0.5 + 0.01 * t.e.t)), wer: 'Temperatursensor' }); }
+        if (t.typ === 'feuchte') { const vs = netzV(p('VCC')), g = netzV(p('GND')); if (vs !== null && g === 0 && vs >= 3) N(p('AOUT')).quellen.push({ v: vs * (0.8 - 0.44 * t.e.f / 100), wer: 'Bodenfeuchtesensor' }); }
         if (t.typ === 'pir') { const vs = netzV(p('VCC')), g = netzV(p('GND')); if (vs !== null && g === 0 && vs >= 3) N(p('OUT')).quellen.push({ v: S.pir[t.id] > S.zeit ? 3.3 : 0, wer: 'Bewegungsmelder' }); }
         if (t.typ === 'ultra') { const vs = netzV(p('VCC')), g = netzV(p('GND')); if (vs !== null && g === 0 && vs >= 3) N(p('ECHO')).quellen.push({ v: S.echo && S.echo[t.id] > S.zeit ? vs : 0, wer: 'Ultraschall-ECHO' }); }
       });
-      Object.keys(netze).forEach(function (k) { const n = netze[k]; if (n.art !== 'fest' && n.quellen.length) { n.art = 'fest'; n.v = n.quellen[0].v; } });
+      festlegen();
       // 6. Widerstandsnetz lösen (Gauß-Seidel) für Netze ohne feste Spannung
       const offen = Object.keys(netze).filter(function (k) { return netze[k].art !== 'fest' && netze[k].kanten.length; });
-      // erreichbar von einem festen Netz?
       const erreicht = {}; let liste = Object.keys(netze).filter(function (k) { return netze[k].art === 'fest'; });
       liste.forEach(function (k) { erreicht[k] = 1; });
       while (liste.length) { const neu = []; liste.forEach(function (k) { netze[k].kanten.forEach(function (e) { if (!erreicht[e.zu]) { erreicht[e.zu] = 1; neu.push(e.zu); } }); }); liste = neu; }
       offen.forEach(function (k) { if (erreicht[k]) { netze[k].v = 1.65; netze[k].art = 'teiler'; } });
-      for (let it = 0; it < 300; it++) {
+      for (let it = 0; it < 400; it++) {
         let delta = 0;
         offen.forEach(function (k) {
           const n = netze[k]; if (n.art !== 'teiler') return;
@@ -448,8 +637,7 @@
         });
         if (delta < 1e-7) break;
       }
-      NETZ = { netz: netz, netze: netze, kurz: kurz, N: N };
-      return NETZ;
+      return { netze: netze, kurz: kurz };
     }
     function netzVon(k) { const L = loese(); return L.netze[L.netz[k]] || null; }
     // LED-Bewertung: Durchlassspannung, Strom über Thevenin-Ersatz
@@ -461,7 +649,7 @@
       if (u <= vf * 0.92) return { i: 0, hell: 0 };
       let r = ra + rk, ohne = false;
       if (r < 20) { r = 25; ohne = true; }   // nur der Innenwiderstand des Pins begrenzt
-      const i = Math.min(0.06, (u - vf) / r), duty = Math.min(a.duty === undefined ? 1 : a.duty, 1);
+      const i = Math.min(0.06, (u - vf) / r), duty = Math.min(a.duty === undefined ? 1 : a.duty, k.schalt === undefined ? 1 : k.schalt, a.schalt === undefined ? 1 : a.schalt, 1);
       return { i: i, hell: Math.min(1, Math.sqrt(i / 0.012)) * duty, ohne: ohne, duty: duty };
     }
 
@@ -687,9 +875,13 @@
     const cv = $('cv');
     let A = null, AW = null, sel = null, hover = null, entwurf = null;
     function farbe(n) { return Thema.farbe(n); }
+    // Text; in gedrehten Teilen (DREH Viertel) bleibt er aufrecht lesbar
+    let DREH = 0;
     function T(cx, s, x, y, o) {
       o = o || {}; cx.fillStyle = o.f || farbe('--text'); cx.font = (o.b ? '700 ' : '500 ') + (o.g || 10) + 'px ' + (o.mono ? 'ui-monospace, Menlo, Consolas, monospace' : (farbe('--technik') || 'sans-serif'));
-      cx.textAlign = o.a || 'center'; cx.textBaseline = 'middle'; cx.fillText(s, x, y);
+      cx.textBaseline = 'middle';
+      if (!DREH) { cx.textAlign = o.a || 'center'; cx.fillText(s, x, y); return; }
+      cx.save(); cx.translate(x, y); cx.rotate(-DREH * Math.PI / 2); cx.textAlign = DREH % 2 ? 'center' : o.a === 'left' ? 'right' : o.a === 'right' ? 'left' : 'center'; cx.fillText(s, 0, 0); cx.restore();
     }
     function rr(cx, x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
     function glow(cx, x, y, r, f, h) { if (h <= 0.01) return; const g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, f); g.addColorStop(1, 'rgba(0,0,0,0)'); cx.globalAlpha = Math.min(1, h); cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.globalAlpha = 1; }
@@ -697,20 +889,60 @@
       const s = A.s();
       // Raster
       cx.fillStyle = farbe('--linie'); const b = rahmenAlles();
-      for (let x = Math.floor((b[0] - 400) / 40) * 40; x < b[2] + 400; x += 40) for (let y = Math.floor((b[1] - 300) / 40) * 40; y < b[3] + 300; y += 40) cx.fillRect(x - 0.6, y - 0.6, 1.2, 1.2);
-      const net = S ? loese() : null;
-      // Drähte unter den Bauteilen
+      if (s > 0.35) for (let x = Math.floor((b[0] - 400) / 40) * 40; x < b[2] + 400; x += 40) for (let y = Math.floor((b[1] - 300) / 40) * 40; y < b[3] + 300; y += 40) cx.fillRect(x - 0.6, y - 0.6, 1.2, 1.2);
+      const net = S ? loese() : null, gesteckt = {};
+      steckt().forEach(function (k) { gesteckt[k[1]] = 1; gesteckt[k[0]] = 1; });
+      const l = geordnet();
+      // Steckbretter zuerst, darüber Bauteile, Board und Drähte
+      l.forEach(function (t) { if (t.typ === 'steckbrett') { cx.save(); steckbrettZeichnen(cx, t, gesteckt, net); cx.restore(); DREH = 0; } });
+      l.forEach(function (t) { if (t.typ !== 'steckbrett') { cx.save(); teilZeichnen(cx, t, net); cx.restore(); DREH = 0; } });
+      // Drähte über den Bauteilen, damit jede Verbindung sichtbar bleibt
       P.draehte.forEach(function (d) { drahtZeichnen(cx, d, net); });
-      P.teile.forEach(function (t) { cx.save(); teilZeichnen(cx, t, net); cx.restore(); });
-      // Pins
-      P.teile.forEach(function (t) { pins(t).forEach(function (p) { pinZeichnen(cx, t, p, net); }); });
+      // Anschlüsse der Bauteile (Löcher zeichnet das Steckbrett)
+      l.forEach(function (t) { if (t.typ !== 'steckbrett') pins(t).forEach(function (p) { pinZeichnen(cx, t, p, net, gesteckt[t.id + ':' + p.n]); }); });
       if (entwurf) {
         const a = pinPos(entwurf.a);
-        cx.strokeStyle = GELB; cx.lineWidth = 3; cx.setLineDash([6, 4]); cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(entwurf.x, entwurf.y); cx.stroke(); cx.setLineDash([]);
+        if (a) { cx.strokeStyle = GELB; cx.lineWidth = 3; cx.setLineDash([6, 4]); cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(entwurf.x, entwurf.y); cx.stroke(); cx.setLineDash([]); }
       }
-      if (hover && hover.pin) { const p = hover.pin.pos; cx.strokeStyle = GELB; cx.lineWidth = 2 / s; cx.beginPath(); cx.arc(p.x, p.y, 7, 0, 7); cx.stroke(); }
+      if (hover && hover.pin) {
+        const p = hover.pin.pos, t = teilVon(hover.pin.t);
+        // verbundene Löcher der Reihe oder Schiene hervorheben
+        if (t && t.typ === 'steckbrett') {
+          const g = sbGruppe(hover.pin.p);
+          cx.fillStyle = 'rgba(47,158,68,0.55)';
+          pins(t).forEach(function (q) { if (sbGruppe(q.n) === g) { cx.beginPath(); cx.arc(q.x, q.y, 5.5, 0, 7); cx.fill(); } });
+        }
+        cx.strokeStyle = GELB; cx.lineWidth = 2 / s; cx.beginPath(); cx.arc(p.x, p.y, 7, 0, 7); cx.stroke();
+        const txt = t && t.typ === 'steckbrett' ? hover.pin.p : t && t.typ === 'board' ? p.text : '';
+        if (txt && s > 0.5) { cx.fillStyle = 'rgba(20,22,26,0.85)'; rr(cx, p.x + 9, p.y - 22, txt.length * 6.5 + 10, 16, 4); cx.fill(); T(cx, txt, p.x + 14, p.y - 14, { a: 'left', g: 10, f: '#FFFFFF', b: true, mono: true }); }
+      }
       AW.zeichne(cx, s);
       if (net && net.kurz.length) T(cx, '⚠ Kurzschluss: ' + net.kurz[0], b[0] + 10, b[1] + 10, { a: 'left', f: ROT, b: true, g: 12 });
+    }
+    function steckbrettZeichnen(cx, t, gesteckt, net) {
+      const m = sbMass(t), f = form(t), g = groesse(t);
+      DREH = t.r; cx.translate(t.x + g[0] / 2, t.y + g[1] / 2); cx.rotate(t.r * Math.PI / 2); cx.translate(-f.w / 2, -f.h / 2);
+      const dunkel = Thema.aktuell() === 'dunkel';
+      cx.fillStyle = dunkel ? '#D8D4CA' : '#ECE7DA'; rr(cx, 0, 0, f.w, f.h, 8); cx.fill();
+      cx.strokeStyle = 'rgba(0,0,0,0.18)'; cx.lineWidth = 1; rr(cx, 0, 0, f.w, f.h, 8); cx.stroke();
+      // Mittelsteg
+      cx.fillStyle = dunkel ? '#C4BFB3' : '#E2DED3'; cx.fillRect(9 * ST + m.dx + 4, ST - 4, 2 * ST - 8, m.n * ST + 18);
+      // Schienen mit Farbstreifen
+      if (m.schienen) [[1, '#2B6CB0', -1], [2, '#C0392B', 1], [17, '#C0392B', -1], [18, '#2B6CB0', 1]].forEach(function (q) {
+        cx.strokeStyle = q[1]; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(q[0] * ST + q[2] * 11, ST - 2); cx.lineTo(q[0] * ST + q[2] * 11, m.n * ST + 12); cx.stroke();
+      });
+      if (m.schienen) { [[1, '−'], [2, '+'], [17, '+'], [18, '−']].forEach(function (q) { T(cx, q[1], q[0] * ST, 7, { g: 11, b: true, f: q[1] === '+' ? '#C0392B' : '#2B6CB0' }); T(cx, q[1], q[0] * ST, f.h - 6, { g: 11, b: true, f: q[1] === '+' ? '#C0392B' : '#2B6CB0' }); }); }
+      // Beschriftung: Spalten oben und unten, Reihen alle 5
+      Object.keys(SB_SPALTEN).forEach(function (c) { const x = SB_SPALTEN[c] * ST + m.dx; T(cx, c, x, 8, { g: 9, f: '#7A7468', b: true }); T(cx, c, x, f.h - 6, { g: 9, f: '#7A7468', b: true }); });
+      for (let r = 1; r <= m.n; r++) if (r === 1 || r % 5 === 0) { const y = r * ST + 5; T(cx, String(r), 3 * ST + m.dx - 1, y, { g: 8, f: '#7A7468', a: 'right' }); T(cx, String(r), 16 * ST + m.dx + 1, y, { g: 8, f: '#7A7468', a: 'left' }); }
+      // Löcher
+      const sp = form(t).pins;
+      for (let i = 0; i < sp.length; i++) {
+        const q = sp[i], k = t.id + ':' + q[0];
+        cx.fillStyle = gesteckt[k] ? '#2A2A2A' : '#6E695F';
+        cx.fillRect(q[1] - 3, q[2] - 3, 6, 6);
+        if (net) { const n = net.netze[net.netz[k]]; if (n && n.v !== null && n.v !== undefined && (gesteckt[k] || P.draehte.length)) { if (n.v > 0.05 || n.art === 'fest') { cx.fillStyle = n.kurz ? ROT : n.v > 2 ? 'rgba(255,77,77,0.55)' : n.v < 0.8 ? 'rgba(77,163,255,0.45)' : 'rgba(255,193,77,0.55)'; cx.fillRect(q[1] - 2, q[2] - 2, 4, 4); } } }
+      }
     }
     function drahtZeichnen(cx, d, net) {
       const p = drahtPunkte(d); if (!p) return;
@@ -722,18 +954,20 @@
       cx.strokeStyle = gewaehlt ? GELB : d.f; cx.lineWidth = gewaehlt ? 4.5 : 3.2; cx.stroke();
       if (n && n.art === 'fest' && n.v > 2 && !n.kurz) { cx.strokeStyle = 'rgba(255,255,255,0.35)'; cx.lineWidth = 1.2; cx.setLineDash([4, 10]); cx.lineDashOffset = -(S.zeit / 20000 % 14); cx.stroke(); cx.setLineDash([]); }
       if (n && n.kurz) { cx.strokeStyle = ROT; cx.lineWidth = 1.5; cx.setLineDash([3, 3]); cx.stroke(); cx.setLineDash([]); }
+      // Steckerenden
+      [p[0], p[3]].forEach(function (q) { cx.fillStyle = '#B8BEC6'; cx.beginPath(); cx.arc(q[0], q[1], 2.6, 0, 7); cx.fill(); });
     }
-    function pinZeichnen(cx, t, p, net) {
+    function pinZeichnen(cx, t, p, net, gesteckt) {
       const n = net ? net.netze[net.netz[t.id + ':' + p.n]] : null;
-      const verbunden = P.draehte.some(function (d) { return (d.a.t === t.id && d.a.p === p.n) || (d.b.t === t.id && d.b.p === p.n); });
-      cx.fillStyle = '#C9A227'; cx.beginPath(); cx.arc(p.x, p.y, t.typ === 'board' ? 4.2 : 3.4, 0, 7); cx.fill();
+      const verbunden = gesteckt || P.draehte.some(function (d) { return (d.a.t === t.id && d.a.p === p.n) || (d.b.t === t.id && d.b.p === p.n); });
+      cx.fillStyle = gesteckt ? '#8C7A2A' : '#C9A227'; cx.beginPath(); cx.arc(p.x, p.y, t.typ === 'board' ? 4.2 : 3.4, 0, 7); cx.fill();
       cx.fillStyle = verbunden ? '#1A1A1A' : '#5A4A12'; cx.beginPath(); cx.arc(p.x, p.y, 1.6, 0, 7); cx.fill();
       if (n && n.v !== null && n.v !== undefined) { cx.fillStyle = n.kurz ? ROT : n.v > 2 ? '#FF4D4D' : n.v < 0.8 ? '#4DA3FF' : '#FFC14D'; cx.globalAlpha = 0.8; cx.beginPath(); cx.arc(p.x, p.y, 2.2, 0, 7); cx.fill(); cx.globalAlpha = 1; }
     }
     function teilZeichnen(cx, t, net) {
       if (t.typ === 'board') return boardZeichnen(cx, t, net);
       const d = TEILE[t.typ], g = groesse(t);
-      cx.translate(t.x + g[0] / 2, t.y + g[1] / 2); cx.rotate(t.r * Math.PI / 2); cx.translate(-d.w / 2, -d.h / 2);
+      DREH = t.r; cx.translate(t.x + g[0] / 2, t.y + g[1] / 2); cx.rotate(t.r * Math.PI / 2); cx.translate(-d.w / 2, -d.h / 2);
       const z = teilZustand(t);
       const beinchen = function () { cx.strokeStyle = '#9AA3AD'; cx.lineWidth = 2; d.pins.forEach(function (p) { cx.beginPath(); cx.moveTo(p[1], p[2]); cx.lineTo(p[1], p[2] === d.h ? p[2] - 14 : p[2] === 0 ? 14 : p[2]); cx.stroke(); }); };
       const schild = function (txt) { d.pins.forEach(function (p) { T(cx, p[0] === 'COM2' ? 'COM' : p[0], p[1] + (p[1] === 0 ? 10 : 0), p[2] === d.h ? p[2] - 9 : p[2] === 0 ? 9 : p[2], { g: 7.5, f: '#E8EDF2', b: true }); }); void txt; };
@@ -742,8 +976,8 @@
           const f = LED_FARBEN[t.e.farbe];
           beinchen();
           cx.strokeStyle = '#9AA3AD'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(10, 60); cx.lineTo(10, 34); cx.stroke(); cx.beginPath(); cx.moveTo(30, 60); cx.lineTo(30, 38); cx.lineTo(26, 34); cx.stroke();
-          glow(cx, 20, 18, 34, f[0], z.hell * 1.2);
-          cx.fillStyle = f[0]; cx.globalAlpha = 0.35 + 0.65 * Math.min(1, z.hell * 1.5); rr(cx, 7, 4, 26, 30, 12); cx.fill(); cx.globalAlpha = 1;
+          glow(cx, 20, 18, 34, f[0], (z.hell || 0) * 1.2);
+          cx.fillStyle = f[0]; cx.globalAlpha = 0.35 + 0.65 * Math.min(1, (z.hell || 0) * 1.5); rr(cx, 7, 4, 26, 30, 12); cx.fill(); cx.globalAlpha = 1;
           cx.fillStyle = 'rgba(255,255,255,0.35)'; rr(cx, 10, 7, 6, 14, 3); cx.fill();
           cx.strokeStyle = 'rgba(0,0,0,0.4)'; cx.lineWidth = 1; rr(cx, 7, 4, 26, 30, 12); cx.stroke();
           T(cx, '+', 4, 46, { g: 9, f: farbe('--leise'), b: true });
@@ -753,12 +987,13 @@
         }
         case 'rgb': {
           beinchen();
-          const c = 'rgb(' + Math.round(255 * Math.min(1, z.r * 1.4)) + ',' + Math.round(255 * Math.min(1, z.g * 1.4)) + ',' + Math.round(255 * Math.min(1, z.b * 1.4)) + ')';
-          const h = Math.max(z.r, z.g, z.b);
-          glow(cx, 35, 20, 40, c, h * 1.2);
-          cx.fillStyle = h > 0.02 ? c : '#E8E8EA'; cx.globalAlpha = 0.5 + 0.5 * Math.min(1, h * 2); rr(cx, 20, 4, 30, 34, 14); cx.fill(); cx.globalAlpha = 1;
-          cx.strokeStyle = 'rgba(0,0,0,0.4)'; cx.lineWidth = 1; rr(cx, 20, 4, 30, 34, 14); cx.stroke();
-          [['R', 11], ['K', 27], ['G', 43], ['B', 59]].forEach(function (p) { T(cx, p[0], p[1], 46, { g: 8, b: true, f: farbe('--leise') }); });
+          const zr = z.r || 0, zg = z.g || 0, zb = z.b || 0;
+          const c = 'rgb(' + Math.round(255 * Math.min(1, zr * 1.4)) + ',' + Math.round(255 * Math.min(1, zg * 1.4)) + ',' + Math.round(255 * Math.min(1, zb * 1.4)) + ')';
+          const h = Math.max(zr, zg, zb);
+          glow(cx, 40, 20, 40, c, h * 1.2);
+          cx.fillStyle = h > 0.02 ? c : '#E8E8EA'; cx.globalAlpha = 0.5 + 0.5 * Math.min(1, h * 2); rr(cx, 25, 4, 30, 34, 14); cx.fill(); cx.globalAlpha = 1;
+          cx.strokeStyle = 'rgba(0,0,0,0.4)'; cx.lineWidth = 1; rr(cx, 25, 4, 30, 34, 14); cx.stroke();
+          [['R', 10], ['K', 30], ['G', 50], ['B', 70]].forEach(function (p) { T(cx, p[0], p[1], 46, { g: 8, b: true, f: farbe('--leise') }); });
           break;
         }
         case 'summer': {
@@ -777,7 +1012,7 @@
           cx.save(); cx.translate(70, 30); cx.rotate(Math.PI - w);
           cx.fillStyle = '#F5F5F7'; rr(cx, -4, -4, 36, 8, 4); cx.fill(); cx.strokeStyle = '#9AA3AD'; cx.lineWidth = 1; rr(cx, -4, -4, 36, 8, 4); cx.stroke();
           cx.restore();
-          ['GND', 'V+', 'SIG'].forEach(function (n, i) { cx.strokeStyle = ['#5A3A1A', '#C0392B', '#E8A33D'][i]; cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(0, 15 + i * 15); cx.lineTo(14, 15 + i * 15); cx.stroke(); T(cx, n, 24, 15 + i * 15, { g: 7, f: '#DDE3E8', b: true }); });
+          ['GND', 'V+', 'SIG'].forEach(function (n, i) { cx.strokeStyle = ['#5A3A1A', '#C0392B', '#E8A33D'][i]; cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(0, 10 + i * 20); cx.lineTo(14, 10 + i * 20); cx.stroke(); T(cx, n, 26, 10 + i * 20, { g: 7, f: '#DDE3E8', b: true }); });
           T(cx, z.winkel === undefined ? '–' : Math.round(z.winkel) + '°', 44, 46, { g: 9, f: '#FFFFFF', b: true });
           break;
         }
@@ -786,16 +1021,18 @@
           cx.fillStyle = '#2058B8'; rr(cx, 34, 6, 50, 34, 3); cx.fill();
           T(cx, 'RELAIS', 59, 18, { g: 8, f: '#FFFFFF', b: true }); T(cx, z.an ? 'EIN' : 'AUS', 59, 31, { g: 9, f: z.an ? '#7BD88F' : '#DDE3E8', b: true });
           cx.fillStyle = z.an ? '#FF3B30' : '#4A1A1A'; cx.beginPath(); cx.arc(24, 50, 3.5, 0, 7); cx.fill();
-          ['VCC', 'GND', 'IN'].forEach(function (n, i) { T(cx, n, 14, 15 + i * 15, { g: 7, f: '#DDE3E8', b: true }); });
+          ['VCC', 'GND', 'IN'].forEach(function (n, i) { T(cx, n, 14, 10 + i * 20, { g: 7, f: '#DDE3E8', b: true }); });
           T(cx, t.e.aktiv === 'low' ? 'LOW-aktiv' : 'HIGH-aktiv', 59, 50, { g: 7, f: '#BFE6D0' });
           break;
         }
         case 'seg7': {
-          cx.fillStyle = '#1C1C1E'; rr(cx, 0, 8, 70, 84, 4); cx.fill();
+          cx.fillStyle = '#1C1C1E'; rr(cx, 0, 8, 100, 104, 4); cx.fill();
+          cx.translate(15, 10);
           const S7 = { a: [18, 18, 34, 6, 0], b: [52, 21, 6, 28, 1], c: [52, 53, 6, 28, 1], d: [18, 82, 34, 6, 0], e: [12, 53, 6, 28, 1], f: [12, 21, 6, 28, 1], g: [18, 50, 34, 6, 0] };
           Object.keys(S7).forEach(function (k) { const s7 = S7[k], h = z[k] || 0; cx.fillStyle = h > 0.02 ? 'rgba(255,59,48,' + (0.3 + 0.7 * h) + ')' : '#3A1A1A'; cx.save(); cx.transform(1, 0, s7[4] ? -0.1 : 0, 1, s7[4] ? 5 : 0, 0); rr(cx, s7[0], s7[1], s7[2], s7[3], 2.5); cx.fill(); cx.restore(); });
-          cx.fillStyle = (z.dp || 0) > 0.02 ? '#FF3B30' : '#3A1A1A'; cx.beginPath(); cx.arc(62, 84, 3, 0, 7); cx.fill();
-          d.pins.forEach(function (p) { T(cx, p[0] === 'COM2' ? 'COM' : p[0], p[1], p[2] === 0 ? 14 : 86, { g: 6.5, f: '#AEB4BA', b: true }); });
+          cx.fillStyle = (z.dp || 0) > 0.02 ? '#FF3B30' : '#3A1A1A'; cx.beginPath(); cx.arc(64, 86, 3, 0, 7); cx.fill();
+          cx.translate(-15, -10);
+          d.pins.forEach(function (p) { T(cx, p[0] === 'COM2' ? 'COM' : p[0], p[1], p[2] === 0 ? 15 : 105, { g: 6.5, f: '#AEB4BA', b: true }); });
           break;
         }
         case 'widerstand': {
@@ -807,10 +1044,10 @@
         }
         case 'taster': {
           const gedr = !!DRUCK[t.id];
-          cx.fillStyle = '#2C2C2E'; rr(cx, 6, 6, 38, 38, 4); cx.fill();
-          cx.strokeStyle = '#9AA3AD'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(0, 25); cx.lineTo(8, 25); cx.moveTo(42, 25); cx.lineTo(50, 25); cx.stroke();
-          cx.fillStyle = gedr ? '#7F1D1D' : '#C0392B'; cx.beginPath(); cx.arc(25, 25, gedr ? 10 : 12, 0, 7); cx.fill();
-          if (!gedr) { cx.fillStyle = 'rgba(255,255,255,0.25)'; cx.beginPath(); cx.arc(22, 21, 4, 0, 7); cx.fill(); }
+          cx.fillStyle = '#2C2C2E'; rr(cx, 12, 2, 36, 36, 4); cx.fill();
+          cx.strokeStyle = '#9AA3AD'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(0, 20); cx.lineTo(13, 20); cx.moveTo(47, 20); cx.lineTo(60, 20); cx.stroke();
+          cx.fillStyle = gedr ? '#7F1D1D' : '#C0392B'; cx.beginPath(); cx.arc(30, 20, gedr ? 10 : 12, 0, 7); cx.fill();
+          if (!gedr) { cx.fillStyle = 'rgba(255,255,255,0.25)'; cx.beginPath(); cx.arc(27, 16, 4, 0, 7); cx.fill(); }
           break;
         }
         case 'schalter': {
@@ -860,37 +1097,120 @@
           if (z.aktiv) { cx.strokeStyle = 'rgba(120,200,255,0.7)'; cx.lineWidth = 1.5; for (let k = 0; k < 3; k++) { cx.beginPath(); cx.arc(60, 4, 10 + k * 7, Math.PI * 1.2, Math.PI * 1.8); cx.stroke(); } }
           break;
         }
+        case 'balken': {
+          const f = LED_FARBEN[t.e.farbe];
+          beinchen();
+          cx.fillStyle = '#26282B'; rr(cx, 2, 14, 196, 52, 4); cx.fill();
+          for (let i = 0; i < 10; i++) {
+            const h = (z.l && z.l[i]) || 0, x = i * ST + 4;
+            cx.fillStyle = h > 0.02 ? f[0] : '#3B3D40'; cx.globalAlpha = h > 0.02 ? 0.45 + 0.55 * Math.min(1, h * 1.5) : 1; cx.fillRect(x + 2, 20, 8, 40); cx.globalAlpha = 1;
+            glow(cx, x + 6, 40, 16, f[0], h);
+          }
+          for (let i = 1; i <= 10; i += 9) { T(cx, String(i), i * ST - 10, 9, { g: 7, f: farbe('--leise'), b: true }); }
+          break;
+        }
+        case 'motor': {
+          beinchen();
+          cx.fillStyle = '#B8BEC6'; rr(cx, 8, 6, 64, 46, 10); cx.fill();
+          cx.fillStyle = '#8A9099'; cx.fillRect(8, 20, 64, 4); cx.fillRect(8, 34, 64, 4);
+          cx.fillStyle = '#E8A33D'; cx.beginPath(); cx.arc(40, 29, 14, 0, 7); cx.fill();
+          const w = S && S.motor ? S.motor[t.id] || 0 : 0;
+          cx.save(); cx.translate(40, 29); cx.rotate(w);
+          cx.fillStyle = '#1C1C1E'; for (let k = 0; k < 3; k++) { cx.rotate(Math.PI * 2 / 3); rr(cx, -3, -13, 6, 11, 2); cx.fill(); }
+          cx.restore();
+          T(cx, '+', 22, 62, { g: 9, b: true, f: farbe('--leise') });
+          if (z.u !== undefined && Math.abs(z.u) > 0.05) T(cx, Math.round(z.drehzahl * 100) + ' %', 40, 0, { g: 8, b: true, f: farbe('--leise') });
+          break;
+        }
+        case 'npn': case 'mosfet': {
+          beinchen();
+          const mos = t.typ === 'mosfet';
+          cx.fillStyle = '#1C1C1E';
+          if (mos) { rr(cx, 2, 8, 56, 40, 3); cx.fill(); cx.fillStyle = '#B8BEC6'; rr(cx, 6, 0, 48, 12, 3); cx.fill(); cx.fillStyle = '#4A4D52'; cx.beginPath(); cx.arc(30, 6, 3.5, 0, 7); cx.fill(); }
+          else { cx.beginPath(); cx.moveTo(4, 44); cx.lineTo(4, 22); cx.arc(30, 22, 26, Math.PI, 0); cx.lineTo(56, 44); cx.closePath(); cx.fill(); }
+          T(cx, mos ? 'N-MOS' : 'NPN', 30, mos ? 26 : 26, { g: 8, b: true, f: '#E8EDF2' });
+          T(cx, z.an ? 'leitet' : 'sperrt', 30, mos ? 38 : 38, { g: 7, f: z.an ? '#7BD88F' : '#9AA3AD', b: true });
+          d.pins.forEach(function (p) { T(cx, p[0], p[1], 54 + (mos ? 6 : 0), { g: 7.5, b: true, f: farbe('--leise') }); });
+          break;
+        }
+        case 'batterie': {
+          beinchen();
+          cx.fillStyle = '#1C1C1E'; rr(cx, 6, 4, 48, 58, 4); cx.fill();
+          cx.fillStyle = '#E8A33D'; cx.fillRect(6, 4, 48, 14);
+          T(cx, zahl(t.e.u, t.e.u % 1 ? 1 : 0) + ' V', 30, 38, { g: 11, b: true, f: '#FFFFFF' });
+          T(cx, '+', 20, 72, { g: 10, b: true, f: '#C0392B' }); T(cx, '−', 40, 72, { g: 10, b: true, f: '#2B6CB0' });
+          break;
+        }
+        case 'joystick': {
+          beinchen();
+          cx.fillStyle = '#1B1D20'; rr(cx, 2, 0, 96, 84, 6); cx.fill();
+          cx.fillStyle = '#3A3C40'; cx.beginPath(); cx.arc(50, 40, 30, 0, 7); cx.fill();
+          const jx = 50 + (t.e.x - 50) * 0.4, jy = 40 - (t.e.y - 50) * 0.4;
+          cx.fillStyle = DRUCK[t.id] ? '#555A60' : '#6B7078'; cx.beginPath(); cx.arc(jx, jy, 16, 0, 7); cx.fill();
+          cx.fillStyle = 'rgba(255,255,255,0.18)'; cx.beginPath(); cx.arc(jx - 4, jy - 4, 6, 0, 7); cx.fill();
+          ['GND', '+V', 'X', 'Y', 'SW'].forEach(function (n, i) { T(cx, n, 10 + i * 20, 92, { g: 6.5, b: true, f: farbe('--leise') }); });
+          break;
+        }
+        case 'tastenfeld': {
+          beinchen();
+          cx.fillStyle = '#1B1D20'; rr(cx, 0, 0, 160, 172, 6); cx.fill();
+          for (let i = 0; i < 16; i++) {
+            const x = 8 + (i % 4) * 37, y = 8 + Math.floor(i / 4) * 39, gedr = DRUCK[t.id] === i;
+            cx.fillStyle = gedr ? '#5B6068' : '#E8EDF2'; rr(cx, x, y, 33, 34, 5); cx.fill();
+            T(cx, TASTEN_FELD[i], x + 16.5, y + 17, { g: 13, b: true, f: gedr ? '#FFFFFF' : /[A-D]/.test(TASTEN_FELD[i]) ? '#C0392B' : '#1C1C1E' });
+          }
+          d.pins.forEach(function (p) { T(cx, p[0], p[1], 181, { g: 6.5, b: true, f: farbe('--leise') }); });
+          break;
+        }
+        case 'reed': {
+          beinchen();
+          cx.fillStyle = 'rgba(190,220,240,0.55)'; rr(cx, 8, 8, 64, 16, 8); cx.fill();
+          cx.strokeStyle = '#8A9099'; cx.lineWidth = 1; rr(cx, 8, 8, 64, 16, 8); cx.stroke();
+          cx.strokeStyle = '#C9A227'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(14, 16); cx.lineTo(39, t.e.magnet ? 16 : 13); cx.moveTo(66, 16); cx.lineTo(41, 16); cx.stroke();
+          cx.strokeStyle = '#9AA3AD'; cx.beginPath(); cx.moveTo(20, 40); cx.lineTo(20, 16); cx.moveTo(60, 40); cx.lineTo(60, 16); cx.stroke();
+          if (t.e.magnet) { cx.fillStyle = '#C0392B'; cx.fillRect(26, -14, 14, 12); cx.fillStyle = '#2B6CB0'; cx.fillRect(40, -14, 14, 12); T(cx, 'N', 33, -8, { g: 7, b: true, f: '#FFFFFF' }); T(cx, 'S', 47, -8, { g: 7, b: true, f: '#FFFFFF' }); }
+          T(cx, t.e.magnet ? 'geschlossen' : 'offen', 40, 32, { g: 7, f: farbe('--leise'), b: true });
+          break;
+        }
+        case 'feuchte': {
+          beinchen();
+          cx.fillStyle = '#1F1F23'; cx.beginPath(); cx.moveTo(4, 14); cx.lineTo(56, 14); cx.lineTo(56, 120); cx.lineTo(30, 138); cx.lineTo(4, 120); cx.closePath(); cx.fill();
+          cx.fillStyle = '#3A6F96'; cx.globalAlpha = 0.25 + 0.6 * t.e.f / 100; cx.fillRect(4, 140 - 60 * (0.3 + 0.7 * t.e.f / 100), 52, 60 * (0.3 + 0.7 * t.e.f / 100) - 18); cx.globalAlpha = 1;
+          T(cx, Math.round(t.e.f) + ' %', 30, 60, { g: 9, b: true, f: '#FFFFFF' }); T(cx, 'feucht', 30, 74, { g: 7, f: '#AEB4BA' });
+          break;
+        }
       }
       void schild;
     }
     function boardZeichnen(cx, t, net) {
-      const x = t.x, y = t.y;
+      const g = groesse(t), x = 0, y = 0;
+      DREH = t.r; cx.translate(t.x + g[0] / 2, t.y + g[1] / 2); cx.rotate(t.r * Math.PI / 2); cx.translate(-BW / 2, -BH / 2);
       cx.fillStyle = '#1F2A38'; rr(cx, x, y, BW, BH, 8); cx.fill();
       cx.strokeStyle = '#0F1620'; cx.lineWidth = 1; rr(cx, x, y, BW, BH, 8); cx.stroke();
       // Funkmodul mit Antenne
-      cx.fillStyle = '#2C3E50'; rr(cx, x + 30, y + 6, 110, 52, 3); cx.fill();
-      cx.strokeStyle = '#C9A227'; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(x + 38, y + 14); for (let k = 0; k < 6; k++) { cx.lineTo(x + 46 + k * 15, y + 14); cx.lineTo(x + 46 + k * 15, y + 24); cx.lineTo(x + 53 + k * 15, y + 24); cx.lineTo(x + 53 + k * 15, y + 14); } cx.stroke();
-      cx.fillStyle = '#A7B1BC'; rr(cx, x + 42, y + 30, 86, 24, 2); cx.fill();
-      T(cx, 'WLAN-MODUL', x + 85, y + 42, { g: 8, f: '#2C3E50', b: true });
+      cx.fillStyle = '#2C3E50'; rr(cx, x + 35, y + 6, 110, 52, 3); cx.fill();
+      cx.strokeStyle = '#C9A227'; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(x + 43, y + 14); for (let k = 0; k < 6; k++) { cx.lineTo(x + 51 + k * 15, y + 14); cx.lineTo(x + 51 + k * 15, y + 24); cx.lineTo(x + 58 + k * 15, y + 24); cx.lineTo(x + 58 + k * 15, y + 14); } cx.stroke();
+      cx.fillStyle = '#A7B1BC'; rr(cx, x + 47, y + 30, 86, 24, 2); cx.fill();
+      T(cx, t.r % 2 ? 'WLAN' : 'WLAN-MODUL', x + 90, y + 42, { g: 8, f: '#2C3E50', b: true });
       // Pins beschriften
       BOARD_PINS.forEach(function (p) {
         const links = p.x === 0, xx = x + (links ? 12 : BW - 12);
         T(cx, p.text, xx, y + p.y, { a: links ? 'left' : 'right', g: 8.5, f: p.n === 'GND1' || p.n === 'GND2' ? '#9AA3AD' : p.n === '3V3' || p.n === 'VIN' ? '#FF8A80' : '#E8EDF2', b: true, mono: true });
       });
       // Chip-Name und Status
-      cx.fillStyle = '#121A24'; rr(cx, x + 56, y + 150, 58, 58, 4); cx.fill();
-      T(cx, 'Doppel-', x + 85, y + 172, { g: 8, f: '#9AA3AD', b: true }); T(cx, 'kern', x + 85, y + 184, { g: 8, f: '#9AA3AD', b: true });
+      cx.fillStyle = '#121A24'; rr(cx, x + 61, y + 150, 58, 58, 4); cx.fill();
+      if (t.r % 2) T(cx, 'CPU', x + 90, y + 178, { g: 9, f: '#9AA3AD', b: true }); else { T(cx, 'Doppel-', x + 90, y + 172, { g: 8, f: '#9AA3AD', b: true }); T(cx, 'kern', x + 90, y + 184, { g: 8, f: '#9AA3AD', b: true }); }
       // LEDs: rot = Strom, blau = GPIO 2
       const an = !!S;
-      cx.fillStyle = an ? '#FF453A' : '#4A1A1A'; cx.beginPath(); cx.arc(x + 62, y + 372, 4, 0, 7); cx.fill(); if (an) glow(cx, x + 62, y + 372, 14, '#FF453A', 0.7);
+      cx.fillStyle = an ? '#FF453A' : '#4A1A1A'; cx.beginPath(); cx.arc(x + 67, y + 372, 4, 0, 7); cx.fill(); if (an) glow(cx, x + 67, y + 372, 14, '#FF453A', 0.7);
       const n2 = net ? net.netze[net.netz['mc:2']] : null, h2 = n2 && n2.v > 2.6 ? (n2.duty === undefined ? 1 : n2.duty) : 0;
-      cx.fillStyle = h2 > 0.02 ? '#3D8BFF' : '#1A2A4A'; cx.beginPath(); cx.arc(x + 108, y + 372, 4, 0, 7); cx.fill(); glow(cx, x + 108, y + 372, 20, '#3D8BFF', h2);
-      T(cx, 'PWR', x + 62, y + 361, { g: 6.5, f: '#9AA3AD' }); T(cx, 'D2', x + 108, y + 361, { g: 6.5, f: '#9AA3AD' });
+      cx.fillStyle = h2 > 0.02 ? '#3D8BFF' : '#1A2A4A'; cx.beginPath(); cx.arc(x + 113, y + 372, 4, 0, 7); cx.fill(); glow(cx, x + 113, y + 372, 20, '#3D8BFF', h2);
+      T(cx, 'PWR', x + 67, y + 361, { g: 6.5, f: '#9AA3AD' }); T(cx, 'D2', x + 113, y + 361, { g: 6.5, f: '#9AA3AD' });
       // Tasten EN und BOOT
-      [['EN', 44, DRUCK.en], ['BOOT', 126, DRUCK.boot]].forEach(function (k) { cx.fillStyle = '#D9D9D9'; rr(cx, x + k[1] - 12, y + 390, 24, 16, 3); cx.fill(); cx.fillStyle = k[2] ? '#555' : '#2C2C2E'; cx.beginPath(); cx.arc(x + k[1], y + 398, 5, 0, 7); cx.fill(); T(cx, k[0], x + k[1], y + 414, { g: 7, f: '#9AA3AD', b: true }); });
+      [['EN', 49, DRUCK.en], ['BOOT', 131, DRUCK.boot]].forEach(function (k) { cx.fillStyle = '#D9D9D9'; rr(cx, x + k[1] - 12, y + 390, 24, 16, 3); cx.fill(); cx.fillStyle = k[2] ? '#555' : '#2C2C2E'; cx.beginPath(); cx.arc(x + k[1], y + 398, 5, 0, 7); cx.fill(); T(cx, k[0], x + k[1], y + 414, { g: 7, f: '#9AA3AD', b: true }); });
       // USB
-      cx.fillStyle = '#A7B1BC'; rr(cx, x + 68, y + BH - 16, 34, 18, 3); cx.fill();
-      T(cx, 'USB', x + 85, y + BH - 26, { g: 7, f: '#9AA3AD' });
+      cx.fillStyle = '#A7B1BC'; rr(cx, x + 73, y + BH - 16, 34, 18, 3); cx.fill();
+      T(cx, 'USB', x + 90, y + BH - 26, { g: 7, f: '#9AA3AD' });
     }
     function ringe(r) {
       const F = ['#000000', '#8B4513', '#E53935', '#FB8C00', '#FDD835', '#43A047', '#1E88E5', '#8E24AA', '#9E9E9E', '#FFFFFF'];
@@ -922,6 +1242,16 @@
         z.an = !!(v && inn && inn.v !== null && (t.e.aktiv === 'low' ? inn.v < 1.2 : inn.v > 2));
         z.versorgt = v;
       }
+      if (t.typ === 'balken') { const f = LED_FARBEN[t.e.farbe]; z.l = []; for (let i = 1; i <= 10; i++) z.l.push(ledStrom(k('A' + i), k('K' + i), f[1]).hell); }
+      if (t.typ === 'motor') {
+        const p = netzVon(k('+')), m = netzVon(k('−'));
+        if (p && m && p.v !== null && p.v !== undefined && m.v !== null && m.v !== undefined) {
+          const duty = Math.min(p.duty === undefined ? 1 : p.duty, m.schalt === undefined ? 1 : m.schalt, p.schalt === undefined ? 1 : p.schalt);
+          z.u = p.v - m.v; z.i = z.u / 20; z.drehzahl = Math.max(-1, Math.min(1, z.u / 5)) * duty;
+          z.gpio = (p.quellen || []).concat(m.quellen || []).filter(function (q) { return q.gpio !== undefined; }).map(function (q) { return q.gpio; })[0];
+        }
+      }
+      if (t.typ === 'npn' || t.typ === 'mosfet') { const L0 = loese(); z.an = !!(L0.schalter && L0.schalter[t.id]); const st = netzVon(k(t.typ === 'npn' ? 'B' : 'G')); z.direkt = t.typ === 'npn' && st && st.art === 'fest' && (st.quellen || []).some(function (q) { return q.gpio !== undefined; }) && z.an; }
       if (t.typ === 'pir') z.aktiv = S.pir[t.id] > S.zeit;
       if (t.typ === 'ultra') z.aktiv = Object.keys(S.trig).some(function (g) { return S.zeit - S.trig[g] < 60000; });
       return z;
@@ -932,9 +1262,27 @@
     // =====================================================================
     let Z = null;
     function knopfBei(w) {
-      const b = teilVon('mc');
-      if (w[1] >= b.y + 388 && w[1] <= b.y + 408) { if (Math.abs(w[0] - (b.x + 44)) < 13) return 'en'; if (Math.abs(w[0] - (b.x + 126)) < 13) return 'boot'; }
+      const b = teilVon('mc'), l = lokal(b, w);
+      if (l[1] >= 388 && l[1] <= 408) { if (Math.abs(l[0] - 49) < 13) return 'en'; if (Math.abs(l[0] - 131) < 13) return 'boot'; }
       return null;
+    }
+    // Taste unter dem Zeiger während der Simulation: true (Taster, Joystick) oder Nummer (Tastenfeld), sonst null
+    function tasteBei(t, w) {
+      if (t.typ === 'taster') return true;
+      const l = lokal(t, w);
+      if (t.typ === 'joystick') return Math.hypot(l[0] - 50, l[1] - 40) < 30 ? true : null;
+      if (t.typ === 'tastenfeld') { const sx = Math.floor((l[0] - 6) / 37), sy = Math.floor((l[1] - 6) / 39); return sx >= 0 && sx < 4 && sy >= 0 && sy < 4 ? sy * 4 + sx : null; }
+      return null;
+    }
+    // Was beim Ziehen mitwandert: die Auswahl und alles, was in einem gewählten Steckbrett steckt
+    function zugLage() {
+      const l = AW.liste().slice(), sb = l.filter(function (t) { return t.typ === 'steckbrett'; });
+      if (sb.length) {
+        const ids = sb.map(function (t) { return t.id; });
+        const drin = {}; steckt().forEach(function (k) { if (ids.indexOf(k[1].split(':')[0]) >= 0) drin[k[0].split(':')[0]] = 1; });
+        P.teile.forEach(function (t) { if (drin[t.id] && l.indexOf(t) < 0) l.push(t); });
+      }
+      return l.map(function (x) { return [x, x.x, x.y]; });
     }
     function einrichtenZeiger() {
       cv.addEventListener('pointerdown', function (ev) {
@@ -945,8 +1293,10 @@
         if (p) { entwurf = { a: { t: p.t, p: p.p }, x: w[0], y: w[1] }; Z = { art: 'draht', p: p }; }
         else if (kn) { DRUCK[kn] = true; netzAlt = true; Z = { art: 'knopf', k: kn }; if (kn === 'en' && laeuft) { /* Reset beim Loslassen */ } }
         else if (t) {
-          if (laeuft && t.typ === 'taster') { DRUCK[t.id] = true; netzAlt = true; Z = { art: 'druck', t: t, lage: [[t, t.x, t.y]] }; }
-          else { if (!AW.ist(t) || dazu) AW.klick(t, dazu); Z = { art: 'teil', t: t, dazu: dazu, lage: AW.liste().map(function (x) { return [x, x.x, x.y]; }) }; }
+          const taste = laeuft ? tasteBei(t, w) : null;
+          if (taste !== null) { DRUCK[t.id] = taste; netzAlt = true; Z = { art: 'druck', t: t }; }
+          else if (t.typ === 'steckbrett' && !AW.ist(t) && !dazu) { Z = { art: 'pan', x: ev.clientX, y: ev.clientY, waehle: t }; }
+          else { if (!AW.ist(t) || dazu) AW.klick(t, dazu); Z = { art: 'teil', t: t, dazu: dazu, lage: zugLage() }; }
           sel = null;
         }
         else if (d) { AW.leeren(); sel = { draht: d }; eigen(); Z = { art: 'nichts' }; }
@@ -962,7 +1312,8 @@
           const p = pinBei(w);
           const h = p ? { pin: p } : null;
           if ((h && (!hover || !hover.pin || hover.pin.t !== h.pin.t || hover.pin.p !== h.pin.p)) || (!h && hover)) { hover = h; A.neu(); }
-          cv.style.cursor = p ? 'crosshair' : knopfBei(w) ? 'pointer' : teilBei(w) ? (laeuft && teilBei(w).typ === 'taster' ? 'pointer' : 'grab') : drahtBei(w) ? 'pointer' : 'default';
+          const tb = p ? null : teilBei(w);
+          cv.style.cursor = p ? 'crosshair' : knopfBei(w) ? 'pointer' : tb ? (laeuft && tasteBei(tb, w) !== null ? 'pointer' : tb.typ === 'steckbrett' && !AW.ist(tb) ? 'default' : 'grab') : drahtBei(w) ? 'pointer' : 'default';
           return;
         }
         if (A.gesten()) { if (Z && Z.art === 'druck') { DRUCK[Z.t.id] = false; netzAlt = true; } Z = null; entwurf = null; return; }
@@ -972,14 +1323,19 @@
         if (Z.art === 'pan') { A.verschiebe(ev.clientX - Z.x, ev.clientY - Z.y); Z.x = ev.clientX; Z.y = ev.clientY; return; }
         if (Z.art === 'rahmen') AW.ziehen(w[0], w[1]);
         if (Z.art === 'draht') { entwurf.x = w[0]; entwurf.y = w[1]; const p = pinBei(w); hover = p ? { pin: p } : null; }
-        if (Z.art === 'druck') { DRUCK[Z.t.id] = false; netzAlt = true; if (!AW.ist(Z.t)) AW.klick(Z.t, false); Z.art = 'teil'; Z.lage = AW.liste().map(function (x) { return [x, x.x - dx, x.y - dy]; }).map(function (l) { return [l[0], l[0].x, l[0].y]; }); }
-        if (Z.art === 'teil') { Z.lage.forEach(function (l) { l[0].x = fang(l[1] + dx); l[0].y = fang(l[2] + dy); }); netzAlt = true; }
+        if (Z.art === 'druck') { DRUCK[Z.t.id] = false; netzAlt = true; if (!AW.ist(Z.t)) AW.klick(Z.t, false); Z.art = 'teil'; Z.lage = zugLage(); Z.start = w; }
+        if (Z.art === 'teil') {
+          const ddx = w[0] - Z.start[0], ddy = w[1] - Z.start[1];
+          Z.lage.forEach(function (l) { l[0].x = fang(l[1] + ddx); l[0].y = fang(l[2] + ddy); });
+          einrasten(Z.t, Z.lage.map(function (l) { return l[0]; }));
+          netzAlt = true;
+        }
         A.neu();
       });
       function ende(ev, abbruch) {
         const z = Z; Z = null; if (!z) return;
         if (z.art === 'knopf') { DRUCK[z.k] = false; netzAlt = true; if (!abbruch && z.k === 'en' && laeuft) { S.bisWarten = S.zeit; hochfahren('rst:0x1 (POWERON_RESET)'); meldung('Neustart über die EN-Taste.'); } A.neu(); return; }
-        if (z.art === 'druck') { DRUCK[z.t.id] = false; netzAlt = true; A.neu(); return; }
+        if (z.art === 'druck') { DRUCK[z.t.id] = false; netzAlt = true; if (!z.bewegt && z.t.typ === 'tastenfeld') meldung('Taste gedrückt.'); A.neu(); return; }
         if (z.art === 'rahmen') { AW.ende(); return; }
         if (z.art === 'draht') {
           const w = ev ? A.welt(ev) : z.start, p = abbruch ? null : pinBei(w);
@@ -990,10 +1346,11 @@
         }
         if (abbruch) return;
         if (!z.bewegt) {
-          if (z.art === 'pan') { AW.klick(null); sel = null; eigen(); A.neu(); }
+          if (z.art === 'pan') { if (z.waehle) AW.klick(z.waehle, false); else AW.klick(null); sel = null; eigen(); A.neu(); }
           if (z.art === 'teil') {
             if (!z.dazu && AW.anzahl() > 1) AW.klick(z.t);
             if (z.t.typ === 'schalter') { z.t.e.an = z.t.e.an ? 0 : 1; aenderung(); }
+            if (z.t.typ === 'reed') { z.t.e.magnet = z.t.e.magnet ? 0 : 1; aenderung(); }
             if (z.t.typ === 'pir' && S) { S.pir[z.t.id] = S.zeit + z.t.e.halten * 1e6; netzAlt = true; }
           }
           return;
@@ -1005,10 +1362,10 @@
       cv.addEventListener('pointerleave', function () { if (hover) { hover = null; A.neu(); } });
     }
     function drahtNeu(a, b) {
-      if (P.draehte.length >= 300) return meldung('Höchstens 300 Drähte.', true);
+      if (P.draehte.length >= 400) return meldung('Höchstens 400 Drähte.', true);
       if (P.draehte.some(function (d) { return (d.a.t === a.t && d.a.p === a.p && d.b.t === b.t && d.b.p === b.p) || (d.a.t === b.t && d.a.p === b.p && d.b.t === a.t && d.b.p === a.p); })) return meldung('Diese Verbindung gibt es schon.', true);
       const masse = /GND|^K$|^−$|COM/.test(a.p + '|' + b.p) && (a.t === 'mc' ? /GND/.test(a.p) : true) && (b.t === 'mc' ? /GND/.test(b.p) || !/^\d+$/.test(b.p) : true);
-      const istMasse = function (e) { return e.t === 'mc' && /GND/.test(e.p); }, istPlus = function (e) { return e.t === 'mc' && (e.p === '3V3' || e.p === 'VIN'); };
+      const istMasse = function (e) { return (e.t === 'mc' && /GND/.test(e.p)) || /^[LR]-\d/.test(e.p); }, istPlus = function (e) { return (e.t === 'mc' && (e.p === '3V3' || e.p === 'VIN')) || /^[LR]\+\d/.test(e.p); };
       const f = istMasse(a) || istMasse(b) ? '#2A2A2A' : istPlus(a) || istPlus(b) ? '#C0392B' : ['#2B6CB0', '#2F9E44', '#E8A33D', '#E07A1F', '#8E44AD'][P.draehte.length % 5];
       void masse;
       const d = { id: neueId('d', P.draehte), a: a, b: b, f: f };
@@ -1016,10 +1373,12 @@
       meldung('Draht ' + endeText(a) + ' ↔ ' + endeText(b) + ' gezogen.');
     }
     function endeText(e) { if (e.t === 'mc') { const p = BOARD_PINS.filter(function (x) { return x.n === e.p; })[0]; return 'Board ' + (p ? p.text : e.p) + (/^\d+$/.test(e.p) ? ' (GPIO ' + e.p + ')' : ''); } const t = teilVon(e.t); return (t ? TEILE[t.typ].name + ' ' + t.id.slice(1) : '?') + ' ' + e.p; }
-    function teilNeu(typ, w) {
-      if (P.teile.length >= 80) return meldung('Höchstens 80 Bauteile.', true);
-      const d = TEILE[typ], t = { id: neueId('t', P.teile), typ: typ, x: fang(w[0] - d.w / 2), y: fang(w[1] - d.h / 2), r: 0, e: JSON.parse(JSON.stringify(d.e)) };
-      P.teile.push(t); AW.setze([t]); sel = null; aenderung(); eigen();
+    function teilNeu(typ, w, e) {
+      if (P.teile.length >= 120) return meldung('Höchstens 120 Bauteile.', true);
+      const t = { id: neueId('t', P.teile), typ: typ, x: 0, y: 0, r: 0, e: Object.assign(JSON.parse(JSON.stringify(TEILE[typ].e)), e || {}) };
+      const f = form(t); t.x = fang(w[0] - f.w / 2); t.y = fang(w[1] - f.h / 2);
+      P.teile.push(t); einrasten(t, [t]); AW.setze([t]); sel = null; aenderung(); eigen();
+      if (typ === 'steckbrett') meldung('Steckbrett eingefügt. Antippen wählt es aus, dann lässt es sich mit allem, was darin steckt, verschieben.');
     }
     function auswahlLoeschen() {
       if (sel && sel.draht) { P.draehte = P.draehte.filter(function (d) { return d !== sel.draht; }); sel = null; aenderung(); eigen(); return true; }
@@ -1030,11 +1389,15 @@
       P.draehte = P.draehte.filter(function (d) { return ids.indexOf(d.a.t) < 0 && ids.indexOf(d.b.t) < 0; });
       AW.leeren(); aenderung(); eigen(); return true;
     }
-    function drehen() { const l = AW.liste().filter(function (t) { return t.typ !== 'board'; }); if (!l.length) return; l.forEach(function (t) { t.r = (t.r + 1) % 4; }); aenderung(); }
+    function drehen() {
+      const l = AW.liste(); if (!l.length) return;
+      l.forEach(function (t) { const g0 = groesse(t), mx = t.x + g0[0] / 2, my = t.y + g0[1] / 2; t.r = (t.r + 1) % 4; const g1 = groesse(t); t.x = fang(mx - g1[0] / 2); t.y = fang(my - g1[1] / 2); einrasten(t, [t]); });
+      aenderung(); eigen();
+    }
     function duplizieren() {
       const l = AW.liste().filter(function (t) { return t.typ !== 'board'; }); if (!l.length) return false;
       const neu = [], abb = {};
-      l.forEach(function (t) { if (P.teile.length >= 80) return; const k = JSON.parse(JSON.stringify(t)); k.id = neueId('t', P.teile); k.x += 30; k.y += 30; abb[t.id] = k.id; P.teile.push(k); neu.push(k); });
+      l.forEach(function (t) { if (P.teile.length >= 120) return; const k = JSON.parse(JSON.stringify(t)); k.id = neueId('t', P.teile); k.x += 40; k.y += 40; abb[t.id] = k.id; P.teile.push(k); neu.push(k); });
       P.draehte.slice().forEach(function (d) { if (abb[d.a.t] && abb[d.b.t]) P.draehte.push({ id: neueId('d', P.draehte), a: { t: abb[d.a.t], p: d.a.p }, b: { t: abb[d.b.t], p: d.b.p }, f: d.f }); });
       AW.setze(neu); aenderung(); eigen(); return true;
     }
@@ -1089,6 +1452,14 @@
           }
           return;
         }
+        if (t && t.typ === 'steckbrett') {
+          const g = sbGruppe(sel.pin.p), mit = pinNamen(t).filter(function (n) { return sbGruppe(n) === g; });
+          z.append(knoten('h3', '', 'Loch ' + sel.pin.p));
+          zeile(z, 'verbunden im Brett', mit.length > 5 ? (g[0] === 'L' ? 'linke ' : 'rechte ') + (g[1] === '+' ? 'Plus' : 'Minus') + 'schiene (' + mit.length + ' Löcher)' : mit[0] + ' bis ' + mit[mit.length - 1]);
+          zeile(z, S ? 'Spannung' : 'verbunden mit', netzText(t.id + ':' + sel.pin.p));
+          z.append(knoten('p', 'leer', 'Von hier einen Draht zu einem anderen Loch oder Anschluss ziehen. Bauteile rasten mit ihren Beinchen in den Löchern ein.'));
+          return;
+        }
         if (t) { AW.setze([t]); }
       }
       if (l.length > 1) {
@@ -1097,6 +1468,27 @@
         z.append(knoten('h4', '', 'Ausrichten'));
         Editor.ausrichtLeiste(z, AW, function (t, dx, dy) { t.x = fang(t.x + dx); t.y = fang(t.y + dy); }, function () { aenderung(); });
         vorlagenTeil(z);
+        return;
+      }
+      if (l.length === 1 && l[0].typ === 'steckbrett') {
+        const t = l[0];
+        z.append(knoten('h3', '', 'Steckbrett ' + t.id.slice(1)));
+        z.append(knoten('p', 'leer', TEILE.steckbrett.hilfe));
+        auswahl(z, 'Größe', SB_GROESSEN, t.e.reihen, function (v) {
+          const alt = t.e.reihen; t.e.reihen = +v;
+          const namen = {}; pinNamen(t).forEach(function (n) { namen[n] = 1; });
+          const weg = P.draehte.filter(function (d) { return (d.a.t === t.id && !namen[d.a.p]) || (d.b.t === t.id && !namen[d.b.p]); }).length;
+          P.draehte = P.draehte.filter(function (d) { return !((d.a.t === t.id && !namen[d.a.p]) || (d.b.t === t.id && !namen[d.b.p])); });
+          if (weg) meldung(weg + ' Drähte an weggefallenen Löchern entfernt.'); void alt;
+        });
+        zeile(z, 'Reihen', String(t.e.reihen)); zeile(z, 'Löcher', String(pinNamen(t).length));
+        const rk = knoten('div', 'knopfreihe'); knopf(rk, 'Drehen (R)', drehen); knopf(rk, 'Duplizieren', duplizieren); knopf(rk, 'Entfernen', auswahlLoeschen); z.append(rk);
+        return;
+      }
+      if (l.length === 1 && l[0].typ === 'board') {
+        z.append(knoten('h3', '', 'WLAN-Board, 30 Pins'));
+        z.append(knoten('p', 'leer', 'Die Stiftleisten haben das Rastermaß des Steckbretts. Board so auf das Steckbrett ziehen, dass links und rechts noch je eine Lochreihe frei bleibt.'));
+        const rk = knoten('div', 'knopfreihe'); knopf(rk, 'Drehen (R)', drehen); z.append(rk);
         return;
       }
       if (l.length === 1 && l[0].typ !== 'board') {
@@ -1113,6 +1505,21 @@
         if (t.typ === 'pir') { regler(z, 'Haltezeit', 1, 30, 1, t.e.halten, 's', function (v) { t.e.halten = v; }); const rk = knoten('div', 'knopfreihe'); knopf(rk, 'Bewegung auslösen', function () { if (!S) return meldung('Erst die Simulation starten.', true); S.pir[t.id] = S.zeit + t.e.halten * 1e6; netzAlt = true; }); z.append(rk); }
         if (t.typ === 'ultra') regler(z, 'Entfernung', 2, 400, 1, t.e.cm, 'cm', function (v) { t.e.cm = v; });
         if (t.typ === 'schalter') { const rk = knoten('div', 'knopfreihe'); knopf(rk, 'Umschalten', function () { t.e.an = t.e.an ? 0 : 1; aenderung(); }); z.append(rk); }
+        if (t.typ === 'reed') { zeile(z, 'Kontakt', t.e.magnet ? 'geschlossen (Magnet da)' : 'offen'); const rk = knoten('div', 'knopfreihe'); knopf(rk, t.e.magnet ? 'Magnet wegnehmen' : 'Magnet heranführen', function () { t.e.magnet = t.e.magnet ? 0 : 1; aenderung(); eigen(); }); z.append(rk); }
+        if (t.typ === 'balken') { auswahl(z, 'Farbe', Object.keys(LED_FARBEN).map(function (k) { return [k, LED_FARBEN[k][2]]; }), t.e.farbe, function (v) { t.e.farbe = v; }); if (S) zeile(z, 'leuchtend', String((zs.l || []).filter(function (h) { return h > 0.02; }).length) + ' von 10'); }
+        if (t.typ === 'batterie') auswahl(z, 'Spannung', [[3, '3 V (2 × AA)'], [4.5, '4,5 V (3 × AA)'], [9, '9 V (Block)'], [12, '12 V']], t.e.u, function (v) { t.e.u = +v; });
+        if (t.typ === 'joystick') {
+          regler(z, 'X', 0, 100, 1, t.e.x, '%', function (v) { t.e.x = v; }); regler(z, 'Y', 0, 100, 1, t.e.y, '%', function (v) { t.e.y = v; });
+          const rk = knoten('div', 'knopfreihe'); knopf(rk, 'Mitte', function () { t.e.x = 50; t.e.y = 50; aenderung(); eigen(); }); z.append(rk);
+          z.append(knoten('p', 'leer', 'Während der Simulation den Knopf im Bild antippen und halten: SW geht auf Masse.'));
+        }
+        if (t.typ === 'tastenfeld') z.append(knoten('p', 'leer', 'Während der Simulation eine Taste im Bild antippen und halten.'));
+        if (t.typ === 'feuchte') { regler(z, 'Feuchte', 0, 100, 1, t.e.f, '%', function (v) { t.e.f = v; }); if (S) zeile(z, 'Ausgang', netzText(t.id + ':AOUT')); }
+        if (t.typ === 'motor' && S) {
+          zeile(z, 'Spannung', zs.u === undefined ? 'keine' : zahl(zs.u, 2) + ' V'); zeile(z, 'Drehzahl', Math.round(Math.abs(zs.drehzahl || 0) * 100) + ' %' + ((zs.drehzahl || 0) < -0.01 ? ' rückwärts' : ''));
+          if (zs.gpio !== undefined && Math.abs(zs.i || 0) > 0.04) z.append(knoten('p', 'leer', 'Der Motor hängt direkt an GPIO ' + zs.gpio + ' und zieht etwa ' + zahl(Math.abs(zs.i) * 1000, 0) + ' mA – ein GPIO verträgt höchstens etwa 40 mA. Über einen Transistor oder MOSFET schalten.'));
+        }
+        if ((t.typ === 'npn' || t.typ === 'mosfet') && S) { zeile(z, 'Zustand', zs.an ? 'leitet' : 'sperrt'); if (zs.direkt) z.append(knoten('p', 'leer', 'Die Basis hängt ohne Widerstand am GPIO. Echt fließt dann ein zu großer Basisstrom – etwa 1 kΩ in Reihe schalten.')); }
         if (t.typ === 'servo' && S) { zeile(z, 'Winkel', zs.winkel === undefined ? 'kein Signal' : Math.round(zs.winkel) + '°'); if (zs.schwach) z.append(knoten('p', 'leer', 'Der Servo hängt an 3,3 V. Echte Servos brauchen 5 V (VIN), sonst zucken sie oder bewegen sich zu schwach.')); }
         z.append(knoten('h4', '', 'Anschlüsse'));
         pinNamen(t).forEach(function (n) { zeile(z, n === 'COM2' ? 'COM' : n, netzText(t.id + ':' + n)); });
@@ -1263,6 +1670,24 @@
     // w(a, b): Draht von "teil:pin" nach "teil:pin"
     function bsp(name, teile, draehte, c) { return { name: name, teile: teile, draehte: draehte, code: c }; }
     const BEISPIELE = [
+      Object.assign(bsp('Steckbrett: Blinken', [['t1', 'steckbrett', -60, -200, { reihen: 63 }, 3], ['t2', 'led', { pin: 'A', loch: 't1:g26' }, { farbe: 'rot' }], ['t3', 'widerstand', { pin: '1', loch: 't1:h27' }, { r: 220 }]],
+        [['t1:j5', 't1:j26'], ['t1:j18', 't1:R-18'], ['t1:j31', 't1:R-31']],
+        '// Board und Bauteile stecken im Steckbrett.\n// D23 (Reihe 5) -> Draht nach Reihe 26 -> LED -> 220 Ohm -> Minusschiene\nconst int LED = 23;\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  Serial.begin(115200);\n  Serial.println("Blinken auf dem Steckbrett");\n}\n\nvoid loop() {\n  digitalWrite(LED, HIGH);\n  delay(500);\n  digitalWrite(LED, LOW);\n  delay(500);\n}\n'), { board: { pin: 'EN', loch: 't1:b5', r: 3 } }),
+      Object.assign(bsp('Steckbrett: Lauflicht mit LED-Balken', [['t1', 'steckbrett', -60, -200, { reihen: 63 }, 3], ['t2', 'balken', { pin: 'K1', loch: 't1:e26' }, { farbe: 'gruen' }]].concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (i) { return ['t' + (i + 2), 'widerstand', { pin: '1', loch: 't1:b' + (25 + i), r: 1 }, { r: 330 }]; })),
+        [['t1:a18', 't1:L-18'], ['t1:j5', 't1:j26'], ['t1:j6', 't1:j27'], ['t1:j9', 't1:j28'], ['t1:j10', 't1:j29'], ['t1:j11', 't1:j30'], ['t1:j12', 't1:j31'], ['t1:j13', 't1:j32'], ['t1:j14', 't1:j33'], ['t1:j15', 't1:j34'], ['t1:j16', 't1:j35']],
+        '// Zehn LEDs als Lauflicht hin und her (Knight-Rider-Effekt)\n// Anoden oben (Reihen 26-35), Kathoden unten je über 330 Ohm zur Minusschiene\nconst int LEDS[10] = {23, 22, 21, 19, 18, 5, 17, 16, 4, 2};\nint pos = 0;\nint richtung = 1;\n\nvoid setup() {\n  for (int i = 0; i < 10; i++) pinMode(LEDS[i], OUTPUT);\n}\n\nvoid loop() {\n  for (int i = 0; i < 10; i++) digitalWrite(LEDS[i], i == pos);\n  pos += richtung;\n  if (pos == 9 || pos == 0) richtung = -richtung;\n  delay(80);\n}\n'), { board: { pin: 'EN', loch: 't1:b5', r: 3 } }),
+      Object.assign(bsp('Steckbrett: Motor über Transistor', [['t1', 'steckbrett', -60, -200, { reihen: 63 }, 3], ['t2', 'npn', { pin: 'E', loch: 't1:c26' }], ['t3', 'widerstand', { pin: '1', loch: 't1:f27', r: 1 }, { r: 1000 }], ['t4', 'motor', 560, 230, {}, 2]],
+        [['t1:a18', 't1:L-18'], ['t1:a19', 't1:L+19'], ['t1:j5', 't1:j27'], ['t1:a26', 't1:L-26'], ['t4:−', 't1:a28'], ['t4:+', 't1:L+36']],
+        '// Der Transistor schaltet den Motor aus VIN (5 V), der GPIO steuert nur die Basis.\n// PWM an D23 stellt die Drehzahl: langsam hoch, dann wieder runter.\nconst int MOTOR = 23;\n\nvoid setup() {\n  ledcAttach(MOTOR, 1000, 8);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  for (int d = 0; d <= 255; d += 15) {\n    ledcWrite(MOTOR, d);\n    Serial.printf("Drehzahl %3d %%\\n", d * 100 / 255);\n    delay(150);\n  }\n  delay(1000);\n  for (int d = 255; d >= 0; d -= 15) {\n    ledcWrite(MOTOR, d);\n    delay(100);\n  }\n  delay(1000);\n}\n'), { board: { pin: 'EN', loch: 't1:b5', r: 3 } }),
+      Object.assign(bsp('Steckbrett: Codeschloss mit Tastenfeld', [['t1', 'steckbrett', -60, -200, { reihen: 63 }, 3], ['t2', 'led', { pin: 'A', loch: 't1:g26' }, { farbe: 'gruen' }], ['t3', 'widerstand', { pin: '1', loch: 't1:h27' }, { r: 220 }], ['t4', 'tastenfeld', 80, 250]],
+        [['t1:j5', 't1:j26'], ['t1:j18', 't1:R-18'], ['t1:j31', 't1:R-31'], ['t4:Z1', 't1:a17'], ['t4:Z2', 't1:a16'], ['t4:Z3', 't1:a15'], ['t4:Z4', 't1:a14'], ['t4:S1', 't1:a13'], ['t4:S2', 't1:a12'], ['t4:S3', 't1:a11'], ['t4:S4', 't1:a10']],
+        '// Tastenfeld abfragen: Zeilen nacheinander auf LOW, Spalten mit Pull-up lesen.\n// Code 1234 und # öffnet (grüne LED 3 s an), * löscht die Eingabe.\nconst int ZEILEN[4] = {13, 12, 14, 27};\nconst int SPALTEN[4] = {26, 25, 33, 32};\nconst char TASTEN[] = "123A456B789C*0#D";\nconst int LED = 23;\nString eingabe = "";\nchar zuletzt = 0;\n\nchar lies() {\n  for (int z = 0; z < 4; z++) {\n    digitalWrite(ZEILEN[z], LOW);\n    for (int s = 0; s < 4; s++) {\n      if (digitalRead(SPALTEN[s]) == LOW) {\n        digitalWrite(ZEILEN[z], HIGH);\n        return TASTEN[z * 4 + s];\n      }\n    }\n    digitalWrite(ZEILEN[z], HIGH);\n  }\n  return 0;\n}\n\nvoid setup() {\n  for (int i = 0; i < 4; i++) {\n    pinMode(ZEILEN[i], OUTPUT);\n    digitalWrite(ZEILEN[i], HIGH);\n    pinMode(SPALTEN[i], INPUT_PULLUP);\n  }\n  pinMode(LED, OUTPUT);\n  Serial.begin(115200);\n  Serial.println("Code eingeben, mit # bestaetigen");\n}\n\nvoid loop() {\n  char t = lies();\n  if (t != 0 && t != zuletzt) {\n    if (t == \'#\') {\n      if (eingabe == "1234") {\n        Serial.println(" -> offen");\n        digitalWrite(LED, HIGH);\n        delay(3000);\n        digitalWrite(LED, LOW);\n      } else {\n        Serial.println(" -> falsch");\n      }\n      eingabe = "";\n    } else if (t == \'*\') {\n      eingabe = "";\n      Serial.println(" (geloescht)");\n    } else {\n      eingabe += t;\n      Serial.print("*");\n    }\n  }\n  zuletzt = t;\n  delay(20);\n}\n'), { board: { pin: 'EN', loch: 't1:b5', r: 3 } }),
+      bsp('Gießautomat: Pumpe über MOSFET', [['t1', 'feuchte', -160, 40, { f: 25 }], ['t2', 'mosfet', 290, 300], ['t3', 'widerstand', 250, 420, { r: 100 }], ['t4', 'widerstand', 250, 470, { r: 10000 }], ['t5', 'motor', 450, 160], ['t6', 'batterie', 560, 300, { u: 9 }]],
+        [['t1:VCC', 'mc:3V3'], ['t1:GND', 'mc:GND1'], ['t1:AOUT', 'mc:34'], ['mc:23', 't3:1'], ['t3:2', 't2:G'], ['t2:G', 't4:1'], ['t4:2', 'mc:GND2'], ['t2:S', 'mc:GND2'], ['t2:D', 't5:−'], ['t5:+', 't6:+'], ['t6:−', 'mc:GND2']],
+        '// Bodenfeuchte messen; ist die Erde zu trocken, läuft die Pumpe (Motor) aus der 9-V-Batterie.\n// Der MOSFET schaltet den Pumpenstrom, das Gate liegt über 100 Ohm am GPIO und mit 10 kOhm an Masse.\nconst int SENSOR = 34;\nconst int PUMPE = 23;\nbool laeuft = false;\n\nvoid setup() {\n  pinMode(PUMPE, OUTPUT);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  int roh = analogRead(SENSOR);\n  int feuchte = map(roh, 3270, 1450, 0, 100);   // trocken ... nass\n  feuchte = constrain(feuchte, 0, 100);\n  if (feuchte < 30) laeuft = true;\n  if (feuchte > 50) laeuft = false;\n  digitalWrite(PUMPE, laeuft);\n  Serial.printf("Feuchte %3d %%  Pumpe %s\\n", feuchte, laeuft ? "an" : "aus");\n  delay(500);\n}\n'),
+      bsp('Alarm mit Reedkontakt', [['t1', 'reed', 260, 300, { magnet: 1 }], ['t2', 'summer', 300, 20, { art: 'aktiv' }]],
+        [['mc:4', 't1:1'], ['t1:2', 'mc:GND2'], ['t2:+', 'mc:23'], ['t2:−', 'mc:GND2']],
+        '// Fensterkontakt: Magnet weg (Reedkontakt antippen) = Fenster offen = Alarm\nconst int KONTAKT = 4;\nconst int SUMMER = 23;\n\nvoid setup() {\n  pinMode(KONTAKT, INPUT_PULLUP);   // geschlossen = LOW\n  pinMode(SUMMER, OUTPUT);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  bool offen = digitalRead(KONTAKT) == HIGH;\n  digitalWrite(SUMMER, offen && (millis() / 250) % 2);\n  static bool alt = false;\n  if (offen != alt) {\n    Serial.println(offen ? "Fenster offen - Alarm!" : "Fenster zu");\n    alt = offen;\n  }\n  delay(20);\n}\n'),
       bsp('Blinken', [['t1', 'led', 260, 30, { farbe: 'rot' }], ['t2', 'widerstand', 230, 130, { r: 220 }]],
         [['mc:23', 't1:A'], ['t1:K', 't2:1'], ['t2:2', 'mc:GND2']],
         '// LED an GPIO 23 und die blaue LED auf dem Board blinken abwechselnd\nconst int LED_EXTERN = 23;\n\nvoid setup() {\n  pinMode(LED_EXTERN, OUTPUT);\n  pinMode(LED_BUILTIN, OUTPUT);\n  Serial.begin(115200);\n  Serial.println("Blinken startet");\n}\n\nvoid loop() {\n  digitalWrite(LED_EXTERN, HIGH);\n  digitalWrite(LED_BUILTIN, LOW);\n  delay(500);\n  digitalWrite(LED_EXTERN, LOW);\n  digitalWrite(LED_BUILTIN, HIGH);\n  delay(500);\n}\n'),
@@ -1303,10 +1728,26 @@
         '#include <WiFi.h>\n// WLAN wird im Simulator nur nachgespielt: Verbindung nach knapp 2 s\nconst char* ssid = "Werkstatt";\nconst char* passwort = "geheim123";\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(LED_BUILTIN, OUTPUT);\n  WiFi.mode(WIFI_STA);\n  WiFi.begin(ssid, passwort);\n  Serial.print("Verbinde mit ");\n  Serial.println(ssid);\n  while (WiFi.status() != WL_CONNECTED) {\n    digitalWrite(LED_BUILTIN, !digitalRead(LED_BUILTIN));\n    delay(250);\n    Serial.print(".");\n  }\n  digitalWrite(LED_BUILTIN, HIGH);\n  Serial.println();\n  Serial.print("Verbunden, IP-Adresse: ");\n  Serial.println(WiFi.localIP());\n  Serial.printf("Signal: %ld dBm\\n", WiFi.RSSI());\n}\n\nvoid loop() {\n  delay(1000);\n}\n'),
       bsp('Leer', [], [], 'void setup() {\n  // läuft einmal beim Start\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  // läuft danach immer wieder\n}\n')
     ];
+    // Teile eines Beispiels: [id, typ, x, y, e] mit fester Lage oder [id, typ, { pin, loch, r }, e] steckend:
+    // dann sitzt der Anschluss „pin“ genau im Loch „teil:loch“ eines vorher genannten Steckbretts.
     function beispielDaten(b) {
-      const teile = [{ id: 'mc', typ: 'board', x: 0, y: 0, r: 0, e: {} }].concat(b.teile.map(function (t) { return { id: t[0], typ: t[1], x: t[2], y: t[3], r: 0, e: Object.assign({}, TEILE[t[1]].e, t[4]) }; }));
-      const farbeFuer = function (a, bb) { return /GND/.test(a + bb) ? '#2A2A2A' : /3V3|VIN/.test(a + bb) ? '#C0392B' : null; };
+      const teile = [], nach = {};
+      const setze = function (t, an) {
+        t.r = an.r || 0; t.x = 0; t.y = 0;
+        const sb = nach[an.loch.split(':')[0]], ziel = sb ? pinDaten(sb).m[an.loch.split(':')[1]] : null, eigen = pinDaten(t).m[an.pin];
+        if (ziel && eigen) { t.x = Math.round(ziel.x - eigen.x); t.y = Math.round(ziel.y - eigen.y); }
+      };
+      b.teile.forEach(function (q) {
+        const t = { id: q[0], typ: q[1], x: 0, y: 0, r: 0, e: Object.assign({}, TEILE[q[1]].e, (typeof q[2] === 'object' ? q[3] : q[4]) || {}) };
+        if (typeof q[2] === 'object') setze(t, q[2]); else { t.x = q[2]; t.y = q[3]; t.r = q[5] || 0; }
+        teile.push(t); nach[t.id] = t;
+      });
+      const board = { id: 'mc', typ: 'board', x: 0, y: 0, r: 0, e: {} };
+      if (b.board) setze(board, b.board);
+      teile.unshift(board);
+      const farbeFuer = function (a, bb) { return /GND|[LR]-\d/.test(a + bb) ? '#2A2A2A' : /3V3|VIN|[LR]\+\d/.test(a + bb) ? '#C0392B' : null; };
       const draehte = b.draehte.map(function (d, i) { const a = d[0].split(':'), c = d[1].split(':'); return { id: 'd' + (i + 1), a: { t: a[0], p: a[1] }, b: { t: c[0], p: c[1] }, f: farbeFuer(d[0], d[1]) || ['#2B6CB0', '#2F9E44', '#E8A33D', '#E07A1F', '#8E44AD'][i % 5] }; });
+      Object.keys(PIN_CACHE).forEach(function (k) { delete PIN_CACHE[k]; });
       return pruefen({ teile: teile, draehte: draehte, code: b.code });
     }
     function laden(p, passen) {
@@ -1323,7 +1764,9 @@
       ['PWM-Mittelwert', '\\bar U = U \\cdot \\frac{t_\\text{ein}}{T} = U \\cdot \\frac{N}{2^n - 1}', 'n bit Auflösung, N eingestellter Wert'],
       ['Servo-Impuls', 't = 0{,}5\\,\\text{ms} + \\frac{\\alpha}{180^\\circ} \\cdot 2\\,\\text{ms}', 'alle 20 ms (50 Hz); 1,5 ms = Mitte'],
       ['Ultraschall-Abstand', 's = \\frac{t \\cdot c}{2} \\approx \\frac{t}{58\\,\\mu\\text{s/cm}}', 'Schall hin und zurück, c ≈ 343 m/s bei 20 °C'],
-      ['Temperatursensor', '\\vartheta = \\frac{U - 0{,}5\\,\\text{V}}{10\\,\\text{mV/K}}', 'analoger Sensor mit 0,5 V Versatz']].forEach(function (q) {
+      ['Temperatursensor', '\\vartheta = \\frac{U - 0{,}5\\,\\text{V}}{10\\,\\text{mV/K}}', 'analoger Sensor mit 0,5 V Versatz'],
+      ['Basiswiderstand (Transistor als Schalter)', 'R_B = \\frac{U_\\text{Pin} - 0{,}7\\,\\text{V}}{I_B}, \\quad I_B \\approx \\frac{3 \\cdot I_C}{B}', 'dreifach übersteuert, damit er sicher durchschaltet; z. B. I_C = 240 mA, B = 200: I_B ≈ 3,6 mA, R_B ≈ 720 Ω, genommen 680 Ω bis 1 kΩ'],
+      ['Strom einer Last', 'I = \\frac{U}{R}', 'z. B. Motor mit 20 Ω an 5 V: 250 mA – viel mehr als die etwa 40 mA, die ein GPIO liefern darf']].forEach(function (q) {
       const s = knoten('section'), f = knoten('div', 'formelblock'); Formel.setze(f, q[1], true); s.append(knoten('h3', '', q[0]), f, knoten('p', '', q[2])); $('sammlung').append(s);
     });
     // Pintabelle
@@ -1354,13 +1797,14 @@
       GRUPPEN.forEach(function (g) {
         const gr = knoten('div', 'ed-gruppe'); gr.append(knoten('h4', '', g));
         const k = knoten('div', 'ed-kacheln');
-        Object.keys(TEILE).forEach(function (typ) {
-          const d = TEILE[typ]; if (d.gruppe !== g) return;
-          const b = knoten('button', 'ed-kachel'); b.type = 'button'; b.title = d.hilfe; b.append(knoten('b', '', d.sym), knoten('span', '', d.name));
-          b.addEventListener('click', function () { const m = A.mitte(); teilNeu(typ, [m[0] + 220 + (P.teile.length % 5) * 20, m[1] - 120 + (P.teile.length % 7) * 30]); });
-          Editor.palettenZiehen(b, cv, function (ev) { teilNeu(typ, A.welt(ev)); });
+        const kachel = function (typ, name, sym, hilfe, e) {
+          const b = knoten('button', 'ed-kachel'); b.type = 'button'; b.title = hilfe; b.append(knoten('b', '', sym), knoten('span', '', name));
+          b.addEventListener('click', function () { if (b.getAttribute('data-gezogen')) return; const m = A.mitte(); teilNeu(typ, [m[0] + 40 + (P.teile.length % 5) * 20, m[1] - 40 + (P.teile.length % 7) * 30], e); });
+          Editor.palettenZiehen(b, cv, function (ev) { teilNeu(typ, A.welt(ev), e); });
           k.append(b);
-        });
+        };
+        if (g === 'Steckbrett') SB_GROESSEN.forEach(function (q) { kachel('steckbrett', q[0] === 63 ? 'Steckbrett groß' : q[0] === 30 ? 'Steckbrett halb' : 'Steckbrett klein', '⣿', q[1] + '. ' + TEILE.steckbrett.hilfe, { reihen: q[0] }); });
+        else Object.keys(TEILE).forEach(function (typ) { const d = TEILE[typ]; if (d.gruppe === g) kachel(typ, d.name, d.sym, d.hilfe); });
         gr.append(k); z.append(gr);
       });
     })();
@@ -1370,7 +1814,12 @@
       if (laeuft) {
         schritt(dt);
         if (S) {
-          let f = 0; P.teile.forEach(function (x) { if (x.typ === 'summer') { const z = teilZustand(x); if (z.an) f = z.freq || 2400; } }); tonSetzen(f);
+          let f = 0; S.motor = S.motor || {};
+          P.teile.forEach(function (x) {
+            if (x.typ === 'summer') { const z = teilZustand(x); if (z.an) f = z.freq || 2400; }
+            if (x.typ === 'motor') { const z = teilZustand(x); S.motor[x.id] = ((S.motor[x.id] || 0) + (z.drehzahl || 0) * dt * 0.03 * Math.min(1, +$('tempo').value)) % (Math.PI * 2); }
+          });
+          tonSetzen(f);
         }
         A.neu();
         if (t - anzeige > 200 && S) {
@@ -1382,12 +1831,21 @@
       requestAnimationFrame(schleife);
     }
     // Ansicht, Auswahl, Verlauf, Vollbild
-    A = Editor.ansicht({ cv: cv, zeichne: zeichnen, rahmen: rahmenAlles, min: 0.3, max: 3 });
+    // Einpassen: auf schmalen Flächen nur den benutzten Teil (Board, Bauteile, Drähte), sonst alles
+    function rahmenEinpassen() {
+      if (!A || A.breite() >= 700 || !P.teile.some(function (t) { return t.typ === 'steckbrett'; })) return rahmenAlles();
+      let b = null;
+      const dazu = function (r) { b = b ? [Math.min(b[0], r[0]), Math.min(b[1], r[1]), Math.max(b[2], r[2]), Math.max(b[3], r[3])] : r.slice(); };
+      P.teile.forEach(function (t) { if (t.typ !== 'steckbrett') dazu(rahmenTeil(t)); });
+      P.draehte.forEach(function (d) { [pinPos(d.a), pinPos(d.b)].forEach(function (p) { if (p) dazu([p.x, p.y, p.x, p.y]); }); });
+      return b ? [b[0] - 2 * ST, b[1] - 2 * ST, b[2] + 2 * ST, b[3] + 2 * ST] : rahmenAlles();
+    }
+    A = Editor.ansicht({ cv: cv, zeichne: zeichnen, rahmen: rahmenEinpassen, min: 0.12, max: 4 });
     AW = Editor.auswahl({ elemente: function () { return P.teile; }, rahmen: rahmenTeil, schluessel: function (t) { return t.id; }, wechsel: function () { sel = null; eigen(); A.neu(); } });
     VORLAGEN = Editor.vorlagen({ schluessel: 'mc-simulator-vorlagen', klasse: 'ed-knopf', melden: function (t, f) { meldung(t, f); },
       sammeln: function () { const l = AW.liste().filter(function (t) { return t.typ !== 'board'; }); if (!l.length) return null; const ids = l.map(function (t) { return t.id; }); return { teile: l, draehte: P.draehte.filter(function (d) { return ids.indexOf(d.a.t) >= 0 && ids.indexOf(d.b.t) >= 0; }) }; },
       pruefen: function (d) {
-        if (!d || !Array.isArray(d.teile) || !Array.isArray(d.draehte) || !d.teile.length || d.teile.length > 60) return null;
+        if (!d || !Array.isArray(d.teile) || !Array.isArray(d.draehte) || !d.teile.length || d.teile.length > 100) return null;
         const p = pruefen({ teile: d.teile.filter(function (t) { return t && t.typ !== 'board'; }), draehte: d.draehte, code: '' }); if (!p) return null;
         const t = p.teile.filter(function (x) { return x.typ !== 'board'; }); if (!t.length) return null;
         const x0 = Math.min.apply(null, t.map(function (x) { return x.x; })), y0 = Math.min.apply(null, t.map(function (x) { return x.y; }));
@@ -1395,7 +1853,7 @@
         return { teile: t, draehte: p.draehte.filter(function (dd) { return dd.a.t !== 'mc' && dd.b.t !== 'mc'; }) };
       },
       einsetzen: function (d) {
-        if (P.teile.length + d.teile.length > 80) { meldung('Höchstens 80 Bauteile.', true); return false; }
+        if (P.teile.length + d.teile.length > 120) { meldung('Höchstens 120 Bauteile.', true); return false; }
         const b = rahmenAlles(), abb = {}, neu = [];
         d.teile.forEach(function (t) { t.id = (abb[t.id] = neueId('t', P.teile)); t.x = fang(b[2] + 20 + t.x); t.y = fang(b[1] + 40 + t.y); P.teile.push(t); neu.push(t); });
         d.draehte.forEach(function (dd) { if (!abb[dd.a.t] && dd.a.t !== 'mc') return; P.draehte.push({ id: neueId('d', P.draehte), a: { t: abb[dd.a.t] || dd.a.t, p: dd.a.p }, b: { t: abb[dd.b.t] || dd.b.t, p: dd.b.p }, f: dd.f }); });
