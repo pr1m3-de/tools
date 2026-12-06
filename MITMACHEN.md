@@ -19,7 +19,7 @@ Anleitung für alle, die zur Sammlung „Formeln & Rechner“ (https://tools.pr1
 
 ```
 index.html            Startseite: Suche, Bereiche; die Liste aller Rechner füllt bauen.js aus daten/seiten/
-fach/*.html           Fachseiten je Themenfeld (Elektro und Automation, Haustechnik und Bau, Grundlagen, Sicherheit und Betrieb);
+fach/*.html           Fachseiten je Themenfeld (Elektro und Automation, Haustechnik und Bau, Grundlagen, Sicherheit und Betrieb, Werkzeuge);
                       erzeugt bauen.js aus FELDER in index.html, nicht im Repository
 lernen.html           Lernbereich: Aufgaben, Formelkarten, Formelsammlung, Aufgabenblätter
 projektmappe.html     Ablage im Browser für Seiten mit eigenem Speicher
@@ -203,6 +203,7 @@ Hochauflösende Bildschirme, Größenänderung und Hell/Dunkel erledigt der Bauk
    }
    ```
    Pflicht sind `titel`, `bereich` (einer aus `BEREICHE` in index.html), `themen` (Suchwörter), `text` und `tex` (Formel auf der Karte). `nr` legt die Reihenfolge auf der Startseite fest (ohne `nr` ans Ende), `gruppe` die Untergruppe in großen Bereichen, `auchIn` weitere Bereiche. `verwandt` nennt feste Nachbarn für „Passt dazu“ (gelten in beide Richtungen), `projektmappe` braucht nur, wer eigene Daten speichert, `fragen` sind die Verständnisfragen im Lernbereich.
+   Hilfsprogramme, die nichts berechnen, sondern etwas erledigen (Flasher, Erfassen, Ablage, Protokolle), kommen in den Bereich `Werkzeuge` (eigenes Themenfeld); mit `auchIn` erscheinen sie zusätzlich im Fachbereich.
    Große Seiten (Simulatoren, Flasher, Seiten mit eigenen großen Skripten) bekommen `"offline": "auf-wunsch"`: Sie und die Dateien, die nur sie einbinden, landen nicht automatisch im Offline-Speicher. Auf der Seite erscheint dann „Offline speichern“; erst nach Bestätigung legt der Service Worker sie ab und frischt sie bei Updates auf.
 4. **Bauen**: `node werkzeuge/bauen.js`. Das baut die ganze Seite nach `_site/`: Startseite, Suchmaschinen-Angaben, „Passt dazu“, Suche, Offline-Liste mit neuem Stand, Fragen.
 5. **Lernbereich prüfen**: `_site/lernen.html` öffnen (siehe Abschnitt 7), nur das neue Thema wählen. Formelsammlung und Formelkarten zeigen alle Formeln; mit Löser entstehen in allen drei Stufen sinnvolle Aufgaben.

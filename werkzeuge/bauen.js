@@ -161,10 +161,11 @@ FELDER.forEach(function (f) { f[2].forEach(function (b) { feldVon[b] = f; }); })
     if (!bereiche.length) return;
     const alle = eintraege.filter(function (e) { return bereiche.some(function (b) { return imBereich(e, b); }); });
     const titel = f[0];
-    const text = titel + ': ' + bereiche.join(', ') + ' – ' + alle.length + ' Rechner, Simulatoren und Planer mit Rechenweg, Formeln und Aufgaben, nach Bereichen und Kapiteln geordnet.';
+    const text = titel + ': ' + bereiche.join(', ') + ' – ' + f[1] + '. ' + alle.length + ' Seiten, nach Bereichen und Kapiteln geordnet.';
     let o = '';
-    o += '<section class="held fach-held" style="--farbe:' + f[3] + '">\n      <h1>' + h(titel) + '</h1>\n      <p>' + h(f[1]) + '. ' + alle.length + ' Seiten in ' + bereiche.length + (bereiche.length === 1 ? ' Bereich' : ' Bereichen') + ', jede mit Rechenweg, Formeln und Übungen.</p>\n';
-    o += '      <nav class="fach-sprung" aria-label="Bereiche in ' + h(titel) + '">' + bereiche.map(function (b) { const n = eintraege.filter(function (e) { return imBereich(e, b); }).length; return '<a href="#' + feldName(b) + '" style="--farbe:' + (FARBEN[b] || f[3]) + '">' + h(b) + ' <span>' + n + '</span></a>'; }).join('') + '</nav>\n    </section>\n';
+    o += '<section class="held fach-held" style="--farbe:' + f[3] + '">\n      <h1>' + h(titel) + '</h1>\n      <p>' + h(f[1]) + '. ' + alle.length + ' Seiten' + (bereiche.length > 1 ? ' in ' + bereiche.length + ' Bereichen' : '') + '.</p>\n';
+    if (bereiche.length > 1) o += '      <nav class="fach-sprung" aria-label="Bereiche in ' + h(titel) + '">' + bereiche.map(function (b) { const n = eintraege.filter(function (e) { return imBereich(e, b); }).length; return '<a href="#' + feldName(b) + '" style="--farbe:' + (FARBEN[b] || f[3]) + '">' + h(b) + ' <span>' + n + '</span></a>'; }).join('') + '</nav>\n';
+    o += '    </section>\n';
     bereiche.forEach(function (b) {
       const liste = eintraege.filter(function (e) { return imBereich(e, b); });
       const gruppen = [];
