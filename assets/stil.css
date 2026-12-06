@@ -714,3 +714,6 @@ ol.weg li::before {
 .offline-wunsch.gespeichert { border-style: solid; border-color: color-mix(in srgb, var(--akzent) 45%, var(--linie)); }
 .offline-wunsch.gespeichert p { color: var(--text); }
 .offline-wunsch button { flex: none; width: auto; }
+
+/* Versionsnummer im Fuß (basis.js) */
+.fuss-version { font-family: var(--zahl); white-space: nowrap; }

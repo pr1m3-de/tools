@@ -721,6 +721,9 @@
   })();
   window.Daten = Daten;
 
+  // Versionsnummer 1.<Jahr>.<PR-Nummer>; werkzeuge/bauen.js setzt sie beim Bauen aus dem letzten gemergten Pull Request
+  const VERSION = 'quelle';
+
   // ---------- Kopf- und Fußzeile ----------
   // Logo von pr1m3: weißes P auf dunklem, abgerundetem Quadrat (gleiche Form wie favicon.png und App-Symbol)
   const LOGO = '<svg viewBox="0 0 192 192" focusable="false"><rect width="192" height="192" rx="42" fill="#0B1220"/>' +
@@ -973,7 +976,7 @@
         '<p class="haftung"><strong>Ohne Gewähr.</strong> Formeln, Tabellenwerte und Ergebnisse sind sorgfältig erstellt, können aber Fehler enthalten. ' +
         'Ergebnisse vor der Ausführung prüfen; maßgeblich sind die gültigen Normen, Herstellerangaben und die Fachplanung. ' +
         'Etwas passt nicht? Bitte melden an <a href="mailto:support@pr1m3.de?subject=' + encodeURIComponent('Hinweis zu: ' + document.title) + '">support@pr1m3.de</a>.</p>' +
-        '<p class="fuss-technik">Gemerkte Eingaben, Favoriten und Planer liegen nur auf diesem Gerät. Läuft ohne externe Dateien' + (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator ? ', einmal geladen auch ohne Netz' : '') + '. Code MIT, Aufgabenblätter CC BY 4.0, Formelsatz mit KaTeX (MIT).</p>' +
+        '<p class="fuss-technik">Gemerkte Eingaben, Favoriten und Planer liegen nur auf diesem Gerät. Läuft ohne externe Dateien' + (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator ? ', einmal geladen auch ohne Netz' : '') + '. Code MIT, Aufgabenblätter CC BY 4.0, Formelsatz mit KaTeX (MIT).' + (/^1\.\d{4}\.\d+$/.test(VERSION) ? ' <span class="fuss-version">Version ' + VERSION + '</span>' : '') + '</p>' +
       '</footer>';
     netzZeigen();
     ziel.querySelector('.daten-knopf').addEventListener('click', function () { Daten.oeffnen(); });
