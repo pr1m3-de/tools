@@ -870,6 +870,64 @@
   };
   if (/[#&]neu-laden\b/.test(location.hash)) window.OfflineSpeicher.neu();
 
+  // ---------- Große Seiten nur auf Wunsch offline speichern ----------
+  // Simulatoren, Flasher und andere große Seiten (daten/seiten: "offline": "auf-wunsch") legt der Service Worker
+  // nicht von selbst ab. bauen.js schreibt data-offline und die Größe an #seitenkopf; hier fragt die Seite nach.
+  // (basis.js läuft im <head>; Kopf und Kennzeichen gibt es erst bei DOMContentLoaded)
+  let wunschKopf = null, aufWunsch = false, wunschGespeichert = false;
+  function wunschSeite() {
+    const w = new URL((wunschKopf && wunschKopf.getAttribute('data-wurzel')) || './', location.href).pathname;
+    return location.pathname.indexOf(w) === 0 ? decodeURIComponent(location.pathname.slice(w.length)) : '';
+  }
+  // Nachricht an den Service Worker; Promise mit { ok, gespeichert }
+  function wunschFragen(art) {
+    return navigator.serviceWorker.ready.then(function (reg) {
+      return new Promise(function (fertig, fehler) {
+        if (!reg.active) { fehler(new Error('kein Service Worker')); return; }
+        const kanal = new MessageChannel(), uhr = setTimeout(function () { fehler(new Error('keine Antwort')); }, 60000);
+        kanal.port1.onmessage = function (e) { clearTimeout(uhr); fertig(e.data || {}); };
+        reg.active.postMessage({ art: art, seite: wunschSeite() }, [kanal.port2]);
+      });
+    });
+  }
+  function offlineWunschEinrichten() {
+    wunschKopf = document.getElementById('seitenkopf');
+    aufWunsch = !!(wunschKopf && wunschKopf.getAttribute('data-offline') === 'auf-wunsch' && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol));
+    if (!aufWunsch) return;
+    const haupt = document.querySelector('main'); if (!haupt) return;
+    const bytes = +wunschKopf.getAttribute('data-offline-bytes') || 0;
+    const groesse = bytes >= 1e6 ? (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+    const box = document.createElement('div'), text = document.createElement('p'), knopf = document.createElement('button');
+    box.className = 'offline-wunsch nur-bildschirm'; text.setAttribute('role', 'status'); knopf.type = 'button'; knopf.className = 'knopf-leise';
+    box.append(text, knopf);
+    const erste = haupt.querySelector('.tafel'); if (erste) erste.after(box); else haupt.prepend(box);
+    const zeigen = function (t, k) { text.textContent = t; knopf.textContent = k || ''; knopf.hidden = !k; knopf.disabled = false; box.classList.toggle('gespeichert', wunschGespeichert); netzZeigen(); };
+    const nichtGespeichert = 'Große Seite (' + groesse + '): Sie wird nicht automatisch für die Nutzung ohne Internet gespeichert.';
+    const gespeichert = 'Offline gespeichert: Die Seite läuft auf diesem Gerät auch ohne Internet und wird bei Updates aufgefrischt.';
+    zeigen('Offline-Speicher wird geprüft …');
+    wunschFragen('wunsch-stand').then(function (r) { wunschGespeichert = !!r.gespeichert; zeigen(wunschGespeichert ? gespeichert : nichtGespeichert, wunschGespeichert ? 'Nicht mehr offline speichern' : 'Offline speichern'); })
+      .catch(function () { zeigen(nichtGespeichert, 'Offline speichern'); });
+    knopf.addEventListener('click', function () {
+      if (wunschGespeichert) {
+        window.Nachfrage('Diese Seite vom Gerät entfernen? Ohne Internet lässt sie sich dann nicht mehr öffnen. Gemerkte Eingaben und Planungen bleiben erhalten.', function () {
+          knopf.disabled = true;
+          wunschFragen('wunsch-entfernen').then(function () { wunschGespeichert = false; zeigen('Entfernt. ' + nichtGespeichert, 'Offline speichern'); })
+            .catch(function () { zeigen('Entfernen hat nicht geklappt. Bitte die Seite neu laden und es noch einmal versuchen.', 'Nicht mehr offline speichern'); });
+        }, false, 'Entfernen');
+        return;
+      }
+      if (navigator.onLine === false) { zeigen('Zum Speichern ist eine Internetverbindung nötig.', 'Offline speichern'); return; }
+      window.Nachfrage('Diese Seite (etwa ' + groesse + ') auf diesem Gerät speichern, damit sie auch ohne Internet läuft? Sie wird dann bei jedem Update mit geladen.', function () {
+        knopf.disabled = true; text.textContent = 'Wird gespeichert …';
+        wunschFragen('wunsch-speichern').then(function (r) {
+          wunschGespeichert = !!r.gespeichert;
+          zeigen(wunschGespeichert ? gespeichert : 'Speichern hat nicht geklappt – ist die Verbindung unterbrochen? Bitte später noch einmal versuchen.', wunschGespeichert ? 'Nicht mehr offline speichern' : 'Offline speichern');
+        }).catch(function () { zeigen('Speichern hat nicht geklappt. Bitte die Seite neu laden und es noch einmal versuchen.', 'Offline speichern'); });
+      }, false, 'Offline speichern');
+    });
+  }
+  document.addEventListener('DOMContentLoaded', offlineWunschEinrichten);
+
   // ---------- Anzeige online / offline (Startseite oben, Fuß auf allen Seiten) ----------
   let offlineBereit = false;
   function netzZeigen() {
@@ -877,8 +935,9 @@
     document.querySelectorAll('.netz').forEach(function (n) {
       n.classList.toggle('netz-aus', !an);
       const kurz = n.classList.contains('netz-kopf');
-      n.textContent = an ? (kurz ? 'Online' : 'Online' + (offlineBereit ? ' · auch offline nutzbar' : '')) : (kurz ? 'Offline' : 'Offline · Seiten aus dem Speicher auf diesem Gerät');
-      n.title = an ? (offlineBereit ? 'Mit dem Internet verbunden. Die Sammlung ist auf diesem Gerät gespeichert und läuft auch ohne Netz.' : 'Mit dem Internet verbunden.')
+      const bereit = offlineBereit && (!aufWunsch || wunschGespeichert);
+      n.textContent = an ? (kurz ? 'Online' : 'Online' + (bereit ? ' · auch offline nutzbar' : aufWunsch && offlineBereit ? ' · diese Seite nur auf Wunsch offline' : '')) : (kurz ? 'Offline' : 'Offline · Seiten aus dem Speicher auf diesem Gerät');
+      n.title = an ? (bereit ? 'Mit dem Internet verbunden. Die Sammlung ist auf diesem Gerät gespeichert und läuft auch ohne Netz.' : aufWunsch && offlineBereit ? 'Mit dem Internet verbunden. Diese große Seite wird nur offline gespeichert, wenn man es oben auf der Seite bestätigt.' : 'Mit dem Internet verbunden.')
         : 'Keine Internetverbindung. Alles läuft weiter aus dem Speicher auf diesem Gerät.';
     });
   }

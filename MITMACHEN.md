@@ -200,6 +200,7 @@ Hochauflösende Bildschirme, Größenänderung und Hell/Dunkel erledigt der Bauk
    }
    ```
    Pflicht sind `titel`, `bereich` (einer aus `BEREICHE` in index.html), `themen` (Suchwörter), `text` und `tex` (Formel auf der Karte). `nr` legt die Reihenfolge auf der Startseite fest (ohne `nr` ans Ende), `gruppe` die Untergruppe in großen Bereichen, `auchIn` weitere Bereiche. `verwandt` nennt feste Nachbarn für „Passt dazu“ (gelten in beide Richtungen), `projektmappe` braucht nur, wer eigene Daten speichert, `fragen` sind die Verständnisfragen im Lernbereich.
+   Große Seiten (Simulatoren, Flasher, Seiten mit eigenen großen Skripten) bekommen `"offline": "auf-wunsch"`: Sie und die Dateien, die nur sie einbinden, landen nicht automatisch im Offline-Speicher. Auf der Seite erscheint dann „Offline speichern“; erst nach Bestätigung legt der Service Worker sie ab und frischt sie bei Updates auf.
 4. **Bauen**: `node werkzeuge/bauen.js`. Das baut die ganze Seite nach `_site/`: Startseite, Suchmaschinen-Angaben, „Passt dazu“, Suche, Offline-Liste mit neuem Stand, Fragen.
 5. **Lernbereich prüfen**: `_site/lernen.html` öffnen (siehe Abschnitt 7), nur das neue Thema wählen. Formelsammlung und Formelkarten zeigen alle Formeln; mit Löser entstehen in allen drei Stufen sinnvolle Aufgaben.
 
