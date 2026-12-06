@@ -707,3 +707,10 @@ ol.weg li::before {
 
 /* Kennzeichen „Beta“ für Seiten in Erprobung (Startseite, Suche, Lernbereich) */
 .beta-b { display: inline-block; font-size: .66rem; font-family: var(--technik); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #fff; background: #7048E8; border-radius: 999px; padding: 1px 7px; margin-left: 8px; vertical-align: 3px; line-height: 1.5; }
+
+/* Große Seiten: Hinweis „nur auf Wunsch offline“ (basis.js) */
+.offline-wunsch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 12px 0 0; padding: 9px 14px; border: 1px dashed var(--linie-stark, var(--linie)); border-radius: var(--rund); background: var(--flaeche); }
+.offline-wunsch p { margin: 0; flex: 1 1 260px; min-width: 0; font-size: .9rem; color: var(--leise); }
+.offline-wunsch.gespeichert { border-style: solid; border-color: color-mix(in srgb, var(--akzent) 45%, var(--linie)); }
+.offline-wunsch.gespeichert p { color: var(--text); }
+.offline-wunsch button { flex: none; width: auto; }
