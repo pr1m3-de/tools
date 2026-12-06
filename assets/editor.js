@@ -11,14 +11,16 @@
  *            (Vorgabe 40), passenMax: größter Maßstab beim Einpassen (Vorgabe 1,6) – für Welten in Metern anpassen
  *   Rückgabe: { welt(ev), zoom(f, px, py), passen(), neu(), verschiebe(dx, dy), s(), sicht(), gesten(), cx }
  *   sicht() -> [x, y, b, h]: sichtbarer Ausschnitt in Weltkoordinaten
+ *   vollbild: function () -> true, wenn die Seite ein eigenes Vollbild zeigt (Mausrad zoomt dann ohne Strg)
  *   Zwei Finger: zoomen und verschieben. Mausrad: mit Strg oder im Vollbild zoomen, sonst scrollt die Seite.
  *
  * Editor.verlauf({ holen, setzen, zurueck, vor, max })
  *   Rückgängig/Wiederholen über Schnappschüsse (Text). Nach jeder Änderung merke() aufrufen.
  *   zurueck/vor: ein Knopf oder eine Liste von Knöpfen (mehrere Editoren mit gemeinsamem Verlauf).
  *
- * Editor.tasten(app, { zurueck, vor, loeschen, esc })
+ * Editor.tasten(app, { zurueck, vor, loeschen, esc, aktiv })
  *   Tastenkürzel, solange kein Eingabefeld den Fokus hat und die App sichtbar ist.
+ *   aktiv: function () -> false schaltet die Kürzel ab (z. B. mehrere Editoren auf einer Seite: nur der zuletzt benutzte).
  *   Optional: alle (Strg+A), kopieren (Strg+C), einfuegen (Strg+V), duplizieren (Strg+D),
  *   pfeil(dx, dy) (Pfeiltasten, mit Umschalt zehnfach). Liefert eine Funktion false, bleibt die
  *   Taste beim Browser (z. B. Strg+C ohne Auswahl kopiert weiter markierten Text).
@@ -92,7 +94,7 @@
     }
     // Mausrad
     cv.addEventListener('wheel', function (ev) {
-      const voll = document.documentElement.classList.contains('pl-voll-aktiv');
+      const voll = document.documentElement.classList.contains('pl-voll-aktiv') || !!(o.vollbild && o.vollbild());
       if (!ev.ctrlKey && !voll) return;
       ev.preventDefault();
       const r = cv.getBoundingClientRect();
@@ -162,6 +164,7 @@
       const z = ev.target, tag = z && z.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (z && z.isContentEditable)) return;
       if (!app || !app.offsetParent && !app.classList.contains('pl-voll')) return;
+      if (o.aktiv && !o.aktiv()) return;
       const r = app.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) return;
       const strg = ev.ctrlKey || ev.metaKey, k = ev.key.toLowerCase();
