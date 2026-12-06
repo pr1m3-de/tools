@@ -707,3 +707,35 @@ ol.weg li::before {
 
 /* Kennzeichen „Beta“ für Seiten in Erprobung (Startseite, Suche, Lernbereich) */
 .beta-b { display: inline-block; font-size: .66rem; font-family: var(--technik); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #fff; background: #7048E8; border-radius: 999px; padding: 1px 7px; margin-left: 8px; vertical-align: 3px; line-height: 1.5; }
+
+/* Themenfeld im Kopf (basis.js, Seiten mit data-feld) */
+.kopf-feld { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 32ch; padding: 0 0 0 10px; border-left: 1px solid var(--linie-stark); font: 500 .8rem/1 var(--zahl); color: var(--leise); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kopf-feld span { width: 7px; height: 7px; flex: none; border-radius: 2px; transform: rotate(45deg); background: var(--farbe); }
+.kopf-feld:hover { color: var(--text); }
+.kopf-feld:focus-visible { outline: 2px solid var(--akzent); outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 1100px) { .kopf-feld { display: none; } }
+@media (max-width: 600px) { .pfadleiste .pfad-feld { display: none; } }
+
+/* Fachseiten (fach/*.html, von bauen.js erzeugt) */
+.fach-held h1 { padding-left: 16px; border-left: 4px solid var(--farbe); }
+.fach-held h1::before { display: none !important; }
+.fach-sprung { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; }
+.fach-sprung a { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 14px 6px 12px; border: 1px solid var(--linie); border-radius: 999px; background: var(--flaeche); color: var(--text); text-decoration: none; font-size: .92rem; }
+.fach-sprung a::before { content: ''; width: 8px; height: 8px; border-radius: 2px; transform: rotate(45deg); background: var(--farbe); }
+.fach-sprung a span { font-family: var(--zahl); font-size: .8rem; color: var(--leise); }
+.fach-sprung a:hover { border-color: var(--farbe); }
+.fach-bereich { border-top: 3px solid var(--farbe); scroll-margin-top: 80px; }
+.fach-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.fach-kopf span { font-family: var(--zahl); font-size: .85rem; color: var(--leise); }
+.fach-gruppe { margin: 18px 0 8px; font-size: 1rem; color: var(--leise); font-weight: 600; letter-spacing: 0; }
+.fach-liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 0 18px; }
+.fach-liste li { border-top: 1px solid var(--linie); min-width: 0; }
+.fach-liste a { display: grid; gap: 2px; padding: 10px 2px 11px; color: var(--text); text-decoration: none; }
+.fach-liste a b { font-weight: 600; font-size: .98rem; line-height: 1.3; }
+.fach-liste a span { color: var(--leise); font-size: .86rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fach-liste a:hover b { text-decoration: underline; text-decoration-color: var(--farbe); text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.fach-liste a:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; border-radius: 6px; }
+.fach-mehr { margin: 14px 0 0; font-size: .9rem; }
+.fach-mehr a { color: var(--leise); }
+.fach-lernen p:last-child { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+@media print { .fach-sprung, .fach-mehr { display: none; } .fach-liste a span { -webkit-line-clamp: unset; } }

@@ -115,6 +115,63 @@ eintraege.forEach(function (d) {
   fs.writeFileSync(datei, h);
 });
 
+// ---------- 3c. Fachseiten (Themenfelder) ----------
+// Je Themenfeld aus FELDER in index.html eine eigene Seite fach/<name>.html: Bereiche mit Unterthemen und allen
+// Seiten als echte Links (ohne JavaScript lesbar, für Suchmaschinen sichtbar). Kopf und Pfadleiste baut basis.js.
+const literal = function (name, auf, zu) {
+  const i = start.indexOf('const ' + name + ' = ' + auf); if (i < 0) return null;
+  let tiefe = 0, j = start.indexOf(auf, i);
+  for (let k = j; k < start.length; k++) { const c = start[k]; if (c === "'") { k = start.indexOf("'", k + 1); while (start[k - 1] === '\\') k = start.indexOf("'", k + 1); continue; } if (c === auf) tiefe++; if (c === zu && --tiefe === 0) return Function('"use strict"; return ' + start.slice(j, k + 1))(); }
+  return null;
+};
+const FELDER = literal('FELDER', '[', ']') || [], INFO = literal('INFO', '{', '}') || {};
+const FARBEN = literal('BEREICHE', '{', '}') || {};
+const feldName = function (n) { return n.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
+const feldVon = {};
+FELDER.forEach(function (f) { f[2].forEach(function (b) { feldVon[b] = f; }); });
+(function () {
+  const h = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  const imBereich = function (e, b) { return e.bereich === b || (e.auchIn || []).indexOf(b) >= 0; };
+  fs.mkdirSync(path.join(ZIEL, 'fach'), { recursive: true });
+  FELDER.forEach(function (f) {
+    const bereiche = f[2].filter(function (b) { return eintraege.some(function (e) { return imBereich(e, b); }); });
+    if (!bereiche.length) return;
+    const alle = eintraege.filter(function (e) { return bereiche.some(function (b) { return imBereich(e, b); }); });
+    const titel = f[0];
+    const text = titel + ': ' + bereiche.join(', ') + ' – ' + alle.length + ' Rechner, Simulatoren und Planer mit Rechenweg, Formeln und Aufgaben, nach Bereichen und Kapiteln geordnet.';
+    let o = '';
+    o += '<section class="held fach-held" style="--farbe:' + f[3] + '">\n      <h1>' + h(titel) + '</h1>\n      <p>' + h(f[1]) + '. ' + alle.length + ' Seiten in ' + bereiche.length + (bereiche.length === 1 ? ' Bereich' : ' Bereichen') + ', jede mit Rechenweg, Formeln und Übungen.</p>\n';
+    o += '      <nav class="fach-sprung" aria-label="Bereiche in ' + h(titel) + '">' + bereiche.map(function (b) { const n = eintraege.filter(function (e) { return imBereich(e, b); }).length; return '<a href="#' + feldName(b) + '" style="--farbe:' + (FARBEN[b] || f[3]) + '">' + h(b) + ' <span>' + n + '</span></a>'; }).join('') + '</nav>\n    </section>\n';
+    bereiche.forEach(function (b) {
+      const liste = eintraege.filter(function (e) { return imBereich(e, b); });
+      const gruppen = [];
+      liste.forEach(function (e) { const g = e.bereich === b ? (e.gruppe || 'Weitere') : 'Aus anderen Bereichen'; let x = gruppen.filter(function (q) { return q[0] === g; })[0]; if (!x) gruppen.push(x = [g, []]); x[1].push(e); });
+      gruppen.sort(function (x, y) { return (x[0] === 'Aus anderen Bereichen') - (y[0] === 'Aus anderen Bereichen') || (x[0] === 'Weitere') - (y[0] === 'Weitere') || (y[0] === 'Grundlagen') - (x[0] === 'Grundlagen'); });
+      o += '    <section class="tafel abstand fach-bereich" id="' + feldName(b) + '" style="--farbe:' + (FARBEN[b] || f[3]) + '" aria-labelledby="h-' + feldName(b) + '">\n';
+      o += '      <div class="fach-kopf"><h2 id="h-' + feldName(b) + '">' + h(b) + '</h2><span>' + liste.length + (liste.length === 1 ? ' Seite' : ' Seiten') + '</span></div>\n';
+      if (INFO[b]) o += '      <p class="hilfe">' + h(INFO[b]) + '</p>\n';
+      gruppen.forEach(function (g) {
+        if (gruppen.length > 1) o += '      <h3 class="fach-gruppe">' + h(g[0]) + '</h3>\n';
+        o += '      <ul class="fach-liste">\n' + g[1].map(function (e) { return '        <li><a href="../' + h(e.pfad) + '"><b>' + h(e.titel) + '</b><span>' + h(e.text) + '</span></a></li>'; }).join('\n') + '\n      </ul>\n';
+      });
+      o += '      <p class="fach-mehr"><a href="../index.html#bereich=' + encodeURIComponent(b) + '">' + h(b) + ' als Karten mit Formeln zeigen</a></p>\n    </section>\n';
+    });
+    o += '    <section class="tafel abstand fach-lernen">\n      <h2>Üben</h2>\n      <p class="hilfe">Aus jeder Seite entstehen Übungsaufgaben, Formelkarten und Prüfungen. Im Lernbereich die Themen dieses Fachs auswählen.</p>\n      <p><a class="knopf-haupt" href="../lernen.html#start">Zum Lernbereich</a> <a class="knopf" href="../lernen.html#blaetter">Aufgabenblätter</a></p>\n    </section>\n';
+    const seite = '<!DOCTYPE html>\n<html lang="de">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>' + h(titel) + ': alle Rechner und Simulatoren – Formeln &amp; Rechner</title>\n  <meta name="description" content="' + h(text) + '">\n' +
+      '  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">\n  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">\n  <link rel="manifest" href="../manifest.webmanifest">\n  <link rel="icon" href="../favicon.png" type="image/png">\n  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">\n' +
+      '  <link rel="stylesheet" href="../assets/stil.css">\n  <script src="../assets/basis.js"></script>\n</head>\n<body>\n  <div id="seitenkopf" data-wurzel="../" data-feld="' + h(titel) + '" data-feld-farbe="' + f[3] + '"></div>\n  <main class="seite fach-seite">\n    ' + o + '  </main>\n  <div id="seitenfuss" data-wurzel="../"></div>\n</body>\n</html>\n';
+    fs.writeFileSync(path.join(ZIEL, 'fach', feldName(titel) + '.html'), seite);
+  });
+  // jede Seite bekommt ihr Themenfeld an den Kopf (für Pfadleiste und Kopfzeile)
+  eintraege.forEach(function (d) {
+    const f = feldVon[d.bereich]; if (!f) return;
+    const datei = path.join(ZIEL, d.pfad); if (!fs.existsSync(datei)) return;
+    const s = fs.readFileSync(datei, 'utf8'), m = /<div id="seitenkopf"([^>]*)>/.exec(s);
+    if (!m || /data-feld=/.test(m[1])) return;
+    fs.writeFileSync(datei, s.slice(0, m.index) + '<div id="seitenkopf"' + m[1] + ' data-feld="' + h(f[0]) + '" data-feld-farbe="' + f[3] + '" data-feld-pfad="fach/' + feldName(f[0]) + '.html">' + s.slice(m.index + m[0].length));
+  });
+})();
+
 // ---------- 4. Projektmappe ----------
 const mappeDatei = path.join(ZIEL, 'projektmappe.html');
 if (fs.existsSync(mappeDatei)) {
