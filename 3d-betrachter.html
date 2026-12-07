@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="assets/editor.css">
   <script src="assets/basis.js"></script>
   <script src="assets/vollbild.js"></script>
+  <script src="assets/editor.js"></script>
   <script src="assets/3d-formate.js"></script>
   <style>
     main.seite { max-width: 1780px; }
@@ -28,9 +29,27 @@
     #db-flaeche.messen > canvas#db-cv { cursor: crosshair; }
     .db-abwurf { position: absolute; inset: 10px; display: grid; place-items: center; border: 2px dashed var(--linie-stark); border-radius: var(--rund); background: color-mix(in srgb, var(--grund) 80%, transparent); color: var(--text); font-weight: 600; pointer-events: none; opacity: 0; transition: opacity .2s; }
     .db-abwurf.an { opacity: 1; }
-    .db-leer { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; color: var(--leise); pointer-events: none; max-width: 30ch; }
-    .db-laden { position: absolute; left: 12px; top: 12px; padding: 6px 12px; border-radius: 999px; background: var(--flaeche); border: 1px solid var(--linie); font-size: .86rem; display: none; }
-    .db-laden.an { display: block; }
+    .db-leer { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; text-align: center; color: var(--leise); padding: 20px; }
+    .db-leer[hidden] { display: none; }
+    .db-leer p { margin: 0; max-width: 38ch; }
+    .db-leer .db-leer-titel { color: var(--text); font-size: 1.25rem; font-weight: 600; }
+    .db-leer .db-knoepfe { margin-top: 12px; justify-content: center; }
+    .db-status { position: absolute; left: 12px; top: 12px; max-width: calc(100% - 24px); padding: 6px 12px; border-radius: 999px; background: var(--flaeche); border: 1px solid var(--linie); box-shadow: var(--schatten); font-size: .86rem; opacity: 0; transform: translateY(-6px); transition: opacity .2s, transform .2s; pointer-events: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .db-status.an { opacity: 1; transform: none; pointer-events: auto; cursor: pointer; }
+    .db-status.fehler { border-color: var(--fehler, #D64545); color: var(--fehler, #D64545); white-space: normal; border-radius: var(--rund); }
+    .db-status.laeuft::before { content: ""; display: inline-block; width: .8em; height: .8em; margin-right: 8px; vertical-align: -1px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: db-dreh .8s linear infinite; }
+    @keyframes db-dreh { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .db-status, .db-status.laeuft::before { transition: none; animation: none; } }
+    .db-klein { color: var(--leise); font-size: .8rem; margin: 6px 0 0; }
+    .db-modelle li { cursor: pointer; }
+    .db-modelle li.gewaehlt { border-color: var(--akzent); box-shadow: inset 3px 0 0 var(--akzent); }
+    .db-modelle details { margin-top: 6px; font-size: .82rem; }
+    .db-modelle details label { display: flex; gap: 6px; align-items: center; margin: 2px 0; min-width: 0; }
+    .db-modelle details label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    details.db-abschnitt > summary { cursor: pointer; font-weight: 600; font-size: .95rem; margin-bottom: 6px; }
+    .ed-leiste button.haupt { font-weight: 600; }
+    #db-leer-oeffnen { background: var(--akzent); border-color: var(--akzent); color: var(--akzent-text); font-weight: 600; }
+    @media (max-width: 700px) { #db-leiste { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; } #db-leiste > * { flex: none; } }
     .db-modelle { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
     .db-modelle li { border: 1px solid var(--linie); border-radius: var(--rund); padding: 8px 10px; background: var(--flaeche2); min-width: 0; }
     .db-modelle .kopf { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -42,7 +61,6 @@
     .db-modelle button.weg { border: 0; background: none; color: var(--leise); font-size: 1rem; padding: 0 2px; cursor: pointer; }
     .db-abschnitt { border-top: 1px solid var(--linie); padding-top: 10px; margin-top: 10px; }
     .db-abschnitt:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
-    .db-abschnitt h3 { margin: 0 0 6px; font-size: .95rem; }
     .db-abschnitt label { display: flex; align-items: center; gap: 8px; font-size: .88rem; margin: 4px 0; }
     .db-abschnitt label select, .db-abschnitt label input[type=range] { flex: 1; min-width: 0; }
     .db-masse { width: 100%; border-collapse: collapse; font-size: .86rem; }
@@ -61,7 +79,7 @@
     .db-formate td:first-child { font-family: var(--zahl); white-space: nowrap; }
     @media (max-width: 1100px) { #db-arbeit { grid-template-columns: 190px minmax(0, 1fr); } }
     @media (max-width: 700px) { #db-arbeit { grid-template-columns: minmax(0, 1fr); } #db-palette { display: block; order: 2; padding: 10px; } #db-palette h3 { display: block; } #db-palette .ed-tipps, #db-palette > p { display: none; } #db-flaeche { order: 1; } #db-eigen { order: 3; } #db-flaeche > canvas { height: 62vh; min-height: 320px; } }
-    @media print { .db-abwurf, .db-laden, .db-modelle .wahl, .db-knoepfe, .db-messungen button { display: none !important; } #db-flaeche > canvas { height: auto !important; min-height: 0; } }
+    @media print { .db-abwurf, .db-status, .db-leer, #db-abschnitt-messen .db-knoepfe, .db-modelle .wahl, .db-knoepfe, .db-messungen button { display: none !important; } #db-flaeche > canvas { height: auto !important; min-height: 0; } }
   </style>
 </head>
 <body>
@@ -77,9 +95,11 @@
       <div id="db-app" class="ed-app">
         <section id="db-zeichnen" aria-label="3D-Ansicht">
           <div class="ed-leiste" id="db-leiste">
-            <button type="button" id="db-oeffnen" title="Dateien öffnen (O)">Öffnen …</button>
+            <span class="gruppe-k">
+              <button type="button" id="db-oeffnen" class="haupt" title="Datei öffnen; ersetzt das angezeigte Modell (O)">Öffnen …</button>
+              <button type="button" id="db-dazu" title="Weitere Dateien zur Ansicht hinzufügen">Hinzufügen …</button>
+            </span>
             <input type="file" id="db-datei" multiple hidden accept=".stl,.obj,.mtl,.ply,.off,.glb,.gltf,.bin,.3mf,.zip,.xyz,.pts,.csv,.txt,.png,.jpg,.jpeg,.webp,.gif,.bmp">
-            <button type="button" id="db-beispiel" title="Beispielmodell laden">Beispiel</button>
             <span class="gruppe-k" role="group" aria-label="Blickrichtung">
               <button type="button" data-blick="iso" title="Schräg von vorne oben (1)">Schräg</button>
               <button type="button" data-blick="vorne" title="Von vorne (2)">Vorne</button>
@@ -91,67 +111,81 @@
               <button type="button" id="db-zoom-plus" aria-label="Vergrößern">+</button>
               <button type="button" id="db-einpassen" title="Einpassen (F)">Einpassen</button>
             </span>
-            <button type="button" id="db-messen" aria-pressed="false" title="Strecke messen: zwei Punkte auf dem Modell antippen (M)">Messen</button>
-            <button type="button" id="db-bild" title="Ansicht als PNG speichern">Bild speichern</button>
+            <span class="gruppe-k">
+              <button type="button" id="db-messen" aria-pressed="false" title="Strecke messen: zwei Punkte auf dem Modell antippen (M)">Messen</button>
+              <button type="button" id="db-schnitt-knopf" aria-pressed="false" title="Schnittebene ein- und ausschalten (S)">Schnitt</button>
+              <button type="button" id="db-drehteller" aria-pressed="false" title="Modell langsam drehen lassen (T)">Drehen</button>
+            </span>
+            <button type="button" id="db-bild" title="Ansicht als PNG speichern">Bild</button>
           </div>
           <div class="ed-arbeit" id="db-arbeit">
             <div class="ed-palette" id="db-palette" aria-label="Modelle">
               <h3>Modelle</h3>
-              <p class="hinweis-klein" style="color:var(--leise);font-size:.84rem;margin:0">Dateien hierher ziehen oder „Öffnen“. OBJ mit MTL und Texturen, glTF mit BIN zusammen auswählen.</p>
               <ul class="db-modelle" id="db-modelle"></ul>
+              <p class="db-klein" id="db-modelle-hinweis">Antippen wählt ein Modell, dann zeigen „Maße“ nur dieses. OBJ mit MTL und Texturen oder glTF mit BIN zusammen auswählen.</p>
               <ul class="ed-tipps">
                 <li>Ziehen dreht, mit Umschalt, rechter Maustaste oder zwei Fingern verschiebt es.</li>
-                <li>Strg + Mausrad oder zwei Finger zoomen; im Vollbild genügt das Mausrad.</li>
-                <li>Doppelklick setzt den Drehpunkt auf das Modell.</li>
-                <li>Tasten: F einpassen, 1–4 Blickrichtung, M messen, Pfeile drehen.</li>
+                <li>Mausrad zoomt, sobald ins Bild geklickt wurde; sonst Strg + Mausrad. Zwei Finger zoomen.</li>
+                <li>Doppelklick aufs Modell setzt den Drehpunkt, daneben passt es ein.</li>
+                <li>Achsenkreuz antippen: Blick entlang der Achse.</li>
+                <li>Tasten: F einpassen, 1–4 Blickrichtung, M messen, S Schnitt, T drehen, Pfeile drehen, Entf entfernt das gewählte Modell, Strg+Z nimmt eine Strecke zurück.</li>
               </ul>
             </div>
             <div class="ed-flaeche" id="db-flaeche">
               <canvas id="db-cv" tabindex="0" role="img" aria-label="3D-Ansicht: noch kein Modell geladen"></canvas>
               <canvas id="db-overlay" aria-hidden="true"></canvas>
-              <p class="db-leer" id="db-leer">Modell hierher ziehen oder „Öffnen“ wählen</p>
+              <div class="db-leer" id="db-leer" hidden>
+                <p class="db-leer-titel">3D-Modell hierher ziehen</p>
+                <p>STL, OBJ, PLY, GLB, glTF, 3MF, OFF, Punktwolken oder ZIP – die Datei bleibt auf diesem Gerät.</p>
+                <p class="db-knoepfe"><button type="button" class="knopf" id="db-leer-oeffnen">Datei öffnen</button><button type="button" class="knopf-leise" id="db-leer-beispiel">Beispiel ansehen</button></p>
+              </div>
               <div class="db-abwurf" id="db-abwurf">Loslassen zum Öffnen</div>
-              <div class="db-laden" id="db-laden" role="status">Wird gelesen …</div>
+              <div class="db-status" id="db-status" role="status" aria-live="polite"></div>
             </div>
             <div class="ed-eigen" id="db-eigen">
-              <div class="db-abschnitt">
-                <h3>Darstellung</h3>
+              <details class="db-abschnitt" open>
+                <summary>Maße</summary>
+                <p class="db-klein" id="db-masse-fuer"></p>
+                <label>Einheit <select id="db-einheit"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">Zoll</option></select></label>
+                <table class="db-masse"><tbody id="db-masse"></tbody></table>
+                <p id="db-pruef" class="db-klein"></p>
+              </details>
+              <details class="db-abschnitt" open>
+                <summary>Darstellung</summary>
                 <label>Zeigen <select id="db-art"><option value="flaechen">Flächen</option><option value="kanten">Flächen und Kanten</option><option value="draht">Drahtgitter</option><option value="punkte">Punkte</option></select></label>
                 <label>Farbe <select id="db-farbart"><option value="datei">aus der Datei</option><option value="einheitlich">einheitlich</option></select> <input type="color" id="db-farbe" value="#b8bdc7" aria-label="Einheitliche Farbe"></label>
                 <label><input type="checkbox" id="db-glatt"> glatt schattieren</label>
+                <label><input type="checkbox" id="db-roentgen"> durchscheinend</label>
                 <label><input type="checkbox" id="db-rueck"> Rückseiten rot markieren</label>
                 <label><input type="checkbox" id="db-raster" checked> Raster</label>
                 <label><input type="checkbox" id="db-huelle"> Hüllquader mit Maßen</label>
                 <label>Projektion <select id="db-proj"><option value="persp">Perspektive</option><option value="parallel">Parallel</option></select></label>
-              </div>
-              <div class="db-abschnitt">
-                <h3>Maße</h3>
-                <label>Einheit <select id="db-einheit"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">Zoll</option></select></label>
-                <table class="db-masse"><tbody id="db-masse"></tbody></table>
-                <p id="db-pruef" class="hinweis-klein" style="color:var(--leise);font-size:.8rem;margin:6px 0 0"></p>
-              </div>
-              <div class="db-abschnitt">
-                <h3>Strecken</h3>
+              </details>
+              <details class="db-abschnitt" id="db-abschnitt-messen" open>
+                <summary>Strecken</summary>
                 <label><input type="checkbox" id="db-fangen" checked> an Ecken fangen</label>
                 <ul class="db-messungen" id="db-messungen"></ul>
-                <p id="db-messhinweis" style="color:var(--leise);font-size:.8rem;margin:4px 0 0">„Messen“ wählen und zwei Punkte auf dem Modell antippen.</p>
-              </div>
-              <div class="db-abschnitt">
-                <h3>Schnitt</h3>
+                <p class="db-knoepfe"><button type="button" class="knopf-leise" id="db-mess-zurueck" title="Strecke zurücknehmen (Strg+Z)">↶ Zurück</button><button type="button" class="knopf-leise" id="db-mess-vor" title="Wiederholen (Strg+Y)">↷ Vor</button></p>
+                <p id="db-messhinweis" class="db-klein">„Messen“ wählen und zwei Punkte auf dem Modell antippen.</p>
+              </details>
+              <details class="db-abschnitt" id="db-abschnitt-schnitt">
+                <summary>Schnitt</summary>
                 <label><input type="checkbox" id="db-schnitt"> schneiden</label>
                 <label>Achse <select id="db-schnittachse"><option value="0">X</option><option value="1">Y</option><option value="2" selected>Z</option></select></label>
                 <label>Lage <input type="range" id="db-schnittlage" min="0" max="1000" value="500" aria-label="Lage der Schnittebene"></label>
                 <label><input type="checkbox" id="db-schnittdreh"> andere Seite zeigen</label>
-              </div>
-              <div class="db-abschnitt">
-                <h3>Speichern als</h3>
-                <div class="db-knoepfe"><button type="button" class="knopf" data-export="stl">STL</button><button type="button" class="knopf" data-export="obj">OBJ</button><button type="button" class="knopf" data-export="ply">PLY</button></div>
-                <p style="color:var(--leise);font-size:.8rem;margin:6px 0 0">Alle sichtbaren Modelle, in ihren eigenen Koordinaten.</p>
-              </div>
+              </details>
+              <details class="db-abschnitt">
+                <summary>Speichern als</summary>
+                <p class="db-knoepfe"><button type="button" class="knopf" data-export="stl">STL</button><button type="button" class="knopf" data-export="obj">OBJ</button><button type="button" class="knopf" data-export="ply">PLY</button></p>
+                <p class="db-klein">Alle sichtbaren Modelle und Teile, in ihren eigenen Koordinaten.</p>
+              </details>
             </div>
           </div>
           <p class="ed-meldung" id="db-meldung" role="status"></p>
         </section>
+      </div>
+    </section>
       </div>
     </section>
 
@@ -200,6 +234,11 @@
     const $ = function (id) { return document.getElementById(id); };
     function knoten(tag, klasse, text) { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; }
     function meldung(t, fehler) { const m = $('db-meldung'); m.textContent = t; m.classList.toggle('fehler', !!fehler); clearTimeout(meldung.uhr); meldung.uhr = setTimeout(function () { m.textContent = ''; }, fehler ? 12000 : 6000); }
+    // Rückmeldung oben links im Bild: art '' (kurz), 'laeuft' (mit Kreisel, bleibt), 'fehler' (rot); dauer in ms
+    function status(t, art, dauer) {
+      const s = $('db-status'); s.textContent = t; s.className = 'db-status an' + (art ? ' ' + art : ''); s.title = t;
+      clearTimeout(status.uhr); if (dauer) status.uhr = setTimeout(function () { s.classList.remove('an'); }, dauer);
+    }
     const zahl = function (x, n) { return (Math.round(x * Math.pow(10, n)) / Math.pow(10, n)).toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: n }); };
 
     // =====================================================================
@@ -211,7 +250,7 @@
     // feste Stellen bei großen Werten, sonst 4 gültige Ziffern (kleine Teile in m oder m³)
     function stellen(v, n) { const a = Math.abs(v); if (!a || a >= 10) return n; return Math.min(12, Math.max(n, 3 - Math.floor(Math.log10(a)))); }
     function flaeche(m2) { const e = $('db-einheit').value, v = m2 / (IN_M[e] * IN_M[e]); return zahl(v, stellen(v, v >= 1000 ? 0 : 2)) + ' ' + (e === 'in' ? 'in²' : e + '²'); }
-    function volumen(m3) { const e = $('db-einheit').value, f = IN_M[e], v = m3 / (f * f * f); let t = zahl(v, stellen(v, v >= 1000 ? 0 : 2)) + ' ' + (e === 'in' ? 'in³' : e + '³'); if (e === 'mm' && m3 > 0) t += ' (' + zahl(m3 * 1e6, 2) + ' cm³)'; if (e === 'm' && m3 > 0) t += ' (' + zahl(m3 * 1000, stellen(m3 * 1000, m3 * 1000 >= 100 ? 0 : 2)) + ' l)'; return t; }
+    function volumen(m3) { const e = $('db-einheit').value, f = IN_M[e], v = m3 / (f * f * f); let t = zahl(v, stellen(v, v >= 1000 ? 0 : 2)) + ' ' + (e === 'in' ? 'in³' : e + '³'); if (e === 'mm' && m3 > 0) t += ' (' + zahl(m3 * 1e6, stellen(m3 * 1e6, 2)) + ' cm³)'; if (e === 'm' && m3 > 0) t += ' (' + zahl(m3 * 1000, stellen(m3 * 1000, m3 * 1000 >= 100 ? 0 : 2)) + ' l)'; return t; }
 
     // =====================================================================
     // Modelle
@@ -394,19 +433,16 @@
       const near = Math.max(K.abstand - r * 3, K.abstand * 0.002, r * 1e-4), far = K.abstand + r * 4 + 1e-3;
       return $('db-proj').value === 'parallel' ? parallel(parallelHoehe(), asp, -r * 4 + Math.min(0, K.abstand - r * 4), K.abstand + r * 4) : perspektive(K.fov, asp, near, far);
     }
-    function einpassen() {
-      const sz = szenenRahmen(); if (!sz) return;
-      K.ziel = sz.mitte.slice();
+    function einpassen(sofort) {
+      const sz = szenenRahmen(); if (!sz) { neu(); return; }
       const asp = GROESSE[0] / GROESSE[1], f = Math.min(1, asp);
-      K.abstand = sz.radius / Math.sin(K.fov / 2) / f * 1.08;
-      neu();
+      fahreZu({ ziel: sz.mitte.slice(), abstand: sz.radius / Math.sin(K.fov / 2) / f * 1.08 }, sofort);
     }
     function blick(art) {
-      if (art === 'iso') { K.gier = -0.6; K.nick = 0.45; }
-      if (art === 'vorne') { K.gier = 0; K.nick = 0; }
-      if (art === 'rechts') { K.gier = Math.PI / 2; K.nick = 0; }
-      if (art === 'oben') { K.gier = 0; K.nick = Math.PI / 2 - 1e-4; }
-      einpassen();
+      const w = { iso: [-0.6, 0.45], vorne: [0, 0], rechts: [Math.PI / 2, 0], oben: [0, Math.PI / 2 - 1e-4] }[art]; if (!w) return;
+      const sz = szenenRahmen(), asp = GROESSE[0] / GROESSE[1], f = Math.min(1, asp), z = { gier: w[0], nick: w[1] };
+      if (sz) { z.ziel = sz.mitte.slice(); z.abstand = sz.radius / Math.sin(K.fov / 2) / f * 1.08; }
+      fahreZu(z);
     }
 
     // =====================================================================
@@ -472,7 +508,8 @@
       } else zeichnen.raster = 0;
       // undurchsichtige Teile zuerst, dann durchscheinende
       const liste = [];
-      sichtbare().forEach(function (m) { m.teile.forEach(function (t) { if (t.gpu) liste.push([m, t]); }); });
+      const roentgen = $('db-roentgen').checked;
+      sichtbare().forEach(function (m) { m.teile.forEach(function (t) { if (t.gpu && !t.aus) liste.push([m, t]); }); });
       liste.sort(function (a, b) { return (a[1].grund[3] < 1) - (b[1].grund[3] < 1); });
       liste.forEach(function (x) {
         const m = x[0], t = x[1], mm = new Float32Array(modellMatrix(m)), f = faktor(m);
@@ -481,7 +518,7 @@
         void f;
         gl.uniform1i(U.uSchnittAn, schnitt ? 1 : 0); if (schnitt) gl.uniform4fv(U.uSchnitt, schnitt);
         gl.uniform1i(U.uRueck, $('db-rueck').checked ? 1 : 0);
-        const g = einheitlich ? [farbeE[0], farbeE[1], farbeE[2], 1] : t.grund;
+        const g0 = einheitlich ? [farbeE[0], farbeE[1], farbeE[2], 1] : t.grund, g = roentgen ? [g0[0], g0[1], g0[2], Math.min(g0[3], 0.32)] : g0;
         gl.uniform4fv(U.uGrund, g);
         const modus = einheitlich ? 0 : t.gpu.tex && t.gpu.uv ? 2 : t.gpu.farbe ? 1 : 0;
         gl.uniform1i(U.uModus, modus);
@@ -519,6 +556,17 @@
         e.forEach(function (k) { const u = p(k[0]), v = p(k[1]); l.push(u[0], u[1], u[2], v[0], v[1], v[2]); });
         linien(l, [0.91, 0.64, 0.24, 1]);
       }
+      // gewähltes Modell: Rahmen in der Akzentfarbe
+      if (GEWAEHLT && GEWAEHLT.sichtbar) {
+        const r = rahmenVon([GEWAEHLT]);
+        if (r) {
+          const a = r.min, b = r.max, l = [], e = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+          const p = function (i) { return [i & 1 ? b[0] : a[0], i & 2 ? b[1] : a[1], i & 4 ? b[2] : a[2]]; };
+          e.forEach(function (k) { const u = p(k[0]), v = p(k[1]); l.push(u[0], u[1], u[2], v[0], v[1], v[2]); });
+          const ak = farbeHex(Thema.farbe('--akzent') && /^#[0-9a-fA-F]{6}$/.test(Thema.farbe('--akzent').trim()) ? Thema.farbe('--akzent').trim() : '#3E8EF7');
+          linien(l, [ak[0], ak[1], ak[2], 0.9]);
+        }
+      }
       overlayZeichnen(sz);
       $('db-cv').setAttribute('aria-label', bildText(sz));
     }
@@ -539,10 +587,12 @@
       c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, GROESSE[0], GROESSE[1]);
       // Achsenkreuz unten links
       const B = BASIS, o = [46, GROESSE[1] - 46];
+      GIZMO = [];
       [[1, 0, 0, '#E5484D', 'X'], [0, 1, 0, '#30A46C', 'Y'], [0, 0, 1, '#3E8EF7', 'Z']].forEach(function (a) {
         const x = a[0] * B.rechts[0] + a[1] * B.rechts[1] + a[2] * B.rechts[2], y = a[0] * B.hoch[0] + a[1] * B.hoch[1] + a[2] * B.hoch[2];
         c.strokeStyle = a[3]; c.lineWidth = 2.5; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(o[0] + x * 28, o[1] - y * 28); c.stroke();
         c.fillStyle = a[3]; c.font = '700 11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(a[4], o[0] + x * 38, o[1] - y * 38);
+        GIZMO.push({ achse: a[4], x: o[0] + x * 38, y: o[1] - y * 38 });
       });
       if (zeichnen.raster) { c.fillStyle = Thema.farbe('--leise'); c.font = '500 11px sans-serif'; c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillText('Raster ' + laenge(zeichnen.raster), GROESSE[0] - 10, GROESSE[1] - 8); }
       // Maße am Hüllquader
@@ -557,6 +607,7 @@
         const p = aufBild(s[0]), q = aufBild(s[1]); if (!p || !q) return;
         c.strokeStyle = '#C3E27A'; c.lineWidth = 2; c.setLineDash([]); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke();
         [p, q].forEach(function (r) { c.fillStyle = '#C3E27A'; c.beginPath(); c.arc(r[0], r[1], 4, 0, 7); c.fill(); c.strokeStyle = '#1A1C1F'; c.lineWidth = 1.5; c.stroke(); });
+        if (s[0] === s[1] && MAUS && messModus) { c.setLineDash([5, 4]); c.strokeStyle = '#C3E27A'; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(MAUS[0], MAUS[1]); c.stroke(); c.setLineDash([]); }
         if (s[0] !== s[1]) marke(c, (i + 1) + ': ' + laenge(Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1], s[1][2] - s[0][2])), (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 14, '#C3E27A');
       });
     }
@@ -585,9 +636,9 @@
       sichtbare().forEach(function (m) {
         // Strahl ins Modell umrechnen
         const o = nachModell(m, s.o[0], s.o[1], s.o[2]), e = nachModell(m, s.o[0] + s.d[0], s.o[1] + s.d[1], s.o[2] + s.d[2]);
-        const d = [e[0] - o[0], e[1] - o[1], e[2] - o[2]], skal = Math.hypot(d[0], d[1], d[2]);
+        const d = [e[0] - o[0], e[1] - o[1], e[2] - o[2]];
         m.teile.forEach(function (t) {
-          if (t.punkte) return;
+          if (t.punkte || t.aus) return;
           const p = t.pos;
           for (let i = 0; i < p.length; i += 9) {
             const ax = p[i], ay = p[i + 1], az = p[i + 2];
@@ -598,11 +649,12 @@
             const u = f * (sx * hx + sy * hy + sz2 * hz); if (u < 0 || u > 1) continue;
             const qx = sy * e1z - sz2 * e1y, qy = sz2 * e1x - sx * e1z, qz = sx * e1y - sy * e1x;
             const v = f * (d[0] * qx + d[1] * qy + d[2] * qz); if (v < 0 || u + v > 1) continue;
-            const tt = f * (e2x * qx + e2y * qy + e2z * qz) / skal;
+            // d ist das Bild des Welt-Einheitsvektors: tt ist damit direkt der Abstand in Metern
+            const tt = f * (e2x * qx + e2y * qy + e2z * qz);
             if (tt <= 0 || tt >= tmin) continue;
             const w = [s.o[0] + s.d[0] * tt, s.o[1] + s.d[1] * tt, s.o[2] + s.d[2] * tt];
             if (schnitt && w[schnitt[0]] * schnitt[2] > schnitt[1] * schnitt[2]) continue;
-            tmin = tt; best = { p: w, ecken: [nachWelt(m, ax, ay, az), nachWelt(m, p[i + 3], p[i + 4], p[i + 5]), nachWelt(m, p[i + 6], p[i + 7], p[i + 8])] };
+            tmin = tt; best = { m: m, p: w, ecken: [nachWelt(m, ax, ay, az), nachWelt(m, p[i + 3], p[i + 4], p[i + 5]), nachWelt(m, p[i + 6], p[i + 7], p[i + 8])] };
           }
         });
       });
@@ -614,21 +666,35 @@
     }
 
     // =====================================================================
-    // Messen
+    // Messen (Verlauf der Strecken über den Editor-Kern)
     // =====================================================================
-    let MESSUNGEN = [], MESS_OFFEN = null, messModus = false;
+    let MESSUNGEN = [], MESS_OFFEN = null, messModus = false, MAUS = null;
+    const messVerlauf = Editor.verlauf({
+      holen: function () { return JSON.stringify(MESSUNGEN); },
+      setzen: function (t) { MESSUNGEN = JSON.parse(t); MESS_OFFEN = null; messListe(); neu(); },
+      zurueck: $('db-mess-zurueck'), vor: $('db-mess-vor'), max: 100
+    });
+    // Strecken gelten in der Ansicht; ändern sich Einheit, Achse oder Modelle, passen sie nicht mehr
+    function messungenVerwerfen() { MESSUNGEN = []; MESS_OFFEN = null; messListe(); messVerlauf.neu(); }
     function messenUmschalten(an) {
       messModus = an === undefined ? !messModus : an; MESS_OFFEN = null;
       $('db-messen').classList.toggle('an', messModus); $('db-messen').setAttribute('aria-pressed', messModus ? 'true' : 'false');
       $('db-flaeche').classList.toggle('messen', messModus);
+      if (messModus) { $('db-abschnitt-messen').open = true; drehtellerSetzen(false); }
       $('db-messhinweis').textContent = messModus ? 'Ersten Punkt auf dem Modell antippen.' : '„Messen“ wählen und zwei Punkte auf dem Modell antippen.';
+      if (messModus) status('Messen: ersten Punkt antippen', '', 3500);
       neu();
     }
     function messPunkt(px, py) {
       const t = treffer(px, py);
-      if (!t) { meldung('Dort ist kein Modell – auf eine Fläche tippen.'); return; }
+      if (!t) { status('Dort ist kein Modell – auf eine Fläche tippen.', '', 2500); return; }
       if (!MESS_OFFEN) { MESS_OFFEN = t.p; $('db-messhinweis').textContent = 'Zweiten Punkt antippen.'; }
-      else { MESSUNGEN.push([MESS_OFFEN, t.p]); MESS_OFFEN = null; $('db-messhinweis').textContent = 'Nächste Strecke: ersten Punkt antippen. Esc beendet.'; messListe(); }
+      else {
+        MESSUNGEN.push([MESS_OFFEN, t.p]); MESS_OFFEN = null; messVerlauf.merke();
+        const s = MESSUNGEN[MESSUNGEN.length - 1];
+        status('Strecke ' + MESSUNGEN.length + ': ' + laenge(Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1], s[1][2] - s[0][2])), '', 4000);
+        $('db-messhinweis').textContent = 'Nächste Strecke: ersten Punkt antippen. Esc beendet.'; messListe();
+      }
       neu();
     }
     function messListe() {
@@ -636,23 +702,33 @@
       MESSUNGEN.forEach(function (s, i) {
         const dx = s[1][0] - s[0][0], dy = s[1][1] - s[0][1], dz = s[1][2] - s[0][2];
         const li = knoten('li'), t = knoten('span', '', (i + 1) + ': ' + laenge(Math.hypot(dx, dy, dz)));
-        t.title = 'Δx ' + laenge(Math.abs(dx)) + ', Δy ' + laenge(Math.abs(dy)) + ', Δz ' + laenge(Math.abs(dz));
         const k = knoten('small', '', 'Δx ' + laenge(Math.abs(dx)) + ' · Δy ' + laenge(Math.abs(dy)) + ' · Δz ' + laenge(Math.abs(dz))); k.style.cssText = 'display:block;color:var(--leise);font-size:.74rem';
         const w = knoten('div'); w.style.flex = '1'; w.append(t, k);
         const b = knoten('button', '', '✕'); b.type = 'button'; b.setAttribute('aria-label', 'Strecke ' + (i + 1) + ' löschen');
-        b.addEventListener('click', function () { MESSUNGEN.splice(i, 1); messListe(); neu(); });
+        b.addEventListener('click', function () { MESSUNGEN.splice(i, 1); messVerlauf.merke(); messListe(); neu(); });
         li.append(w, b); ul.append(li);
       });
-      if (MESSUNGEN.length > 1) { const li = knoten('li'), b = knoten('button', 'knopf-leise', 'Alle löschen'); b.type = 'button'; b.addEventListener('click', function () { MESSUNGEN = []; messListe(); neu(); }); li.append(b); ul.append(li); }
+      if (MESSUNGEN.length > 1) { const li = knoten('li'), b = knoten('button', 'knopf-leise', 'Alle löschen'); b.type = 'button'; b.addEventListener('click', function () { MESSUNGEN = []; messVerlauf.merke(); messListe(); neu(); }); li.append(b); ul.append(li); }
     }
 
     // =====================================================================
-    // Maße und Prüfung
+    // Maße und Prüfung (gewähltes Modell oder alle sichtbaren)
     // =====================================================================
+    let GEWAEHLT = null;
+    function masseModelle() { return GEWAEHLT && GEWAEHLT.sichtbar ? [GEWAEHLT] : sichtbare(); }
+    function rahmenVon(liste) {
+      let a = [Infinity, Infinity, Infinity], b = [-Infinity, -Infinity, -Infinity];
+      liste.forEach(function (m) {
+        const r = m.auswertung; if (!r || !isFinite(r.min[0])) return;
+        for (let i = 0; i < 8; i++) { const p = nachWelt(m, i & 1 ? r.max[0] : r.min[0], i & 2 ? r.max[1] : r.min[1], i & 4 ? r.max[2] : r.min[2]); for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p[k]); b[k] = Math.max(b[k], p[k]); } }
+      });
+      return isFinite(a[0]) ? { min: a, max: b } : null;
+    }
     function masseZeigen() {
       const tb = $('db-masse'); tb.textContent = '';
       const zeile = function (a, b) { const tr = knoten('tr'); tr.append(knoten('td', '', a), knoten('td', '', b)); tb.append(tr); };
-      const v = sichtbare(), sz = szenenRahmen();
+      const v = masseModelle(), sz = rahmenVon(v);
+      $('db-masse-fuer').textContent = !v.length ? '' : v.length === 1 ? v[0].name : 'Alle ' + v.length + ' sichtbaren Modelle';
       if (!v.length || !sz) { zeile('Modell', 'keins'); $('db-pruef').textContent = ''; return; }
       zeile('Breite (x)', laenge(sz.max[0] - sz.min[0])); zeile('Tiefe (y)', laenge(sz.max[1] - sz.min[1])); zeile('Höhe (z)', laenge(sz.max[2] - sz.min[2]));
       let dr = 0, pk = 0, fl = 0, vol = 0, offen = 0, falsch = 0, geprueft = true;
@@ -662,83 +738,143 @@
       let t = '';
       if (dr && geprueft) t = offen || falsch ? 'Nicht dicht: ' + (offen ? offen.toLocaleString('de-DE') + ' offene Kanten' : '') + (offen && falsch ? ', ' : '') + (falsch ? falsch.toLocaleString('de-DE') + ' Kanten mit falscher Richtung oder mehr als zwei Flächen' : '') + '. Das Volumen ist nur ein Näherungswert.' : 'Geschlossen und einheitlich orientiert – das Volumen ist verlässlich.';
       else if (dr) t = 'Sehr großes Modell: Dichtheit nicht geprüft.';
-      if (v.length > 1 && dr) t += ' Volumen und Fläche sind über alle sichtbaren Modelle summiert.';
+      if (v.length > 1 && dr) t += ' Volumen und Fläche sind über alle sichtbaren Modelle summiert; ein Modell antippen zeigt nur dessen Werte.';
       $('db-pruef').textContent = t;
     }
 
     // =====================================================================
-    // Modellliste
+    // Modellliste mit Auswahl und Teilen
     // =====================================================================
+    function waehle(m) {
+      GEWAEHLT = m || null;
+      Array.prototype.forEach.call($('db-modelle').children, function (li) { li.classList.toggle('gewaehlt', !!GEWAEHLT && li.dataset.id === String(GEWAEHLT.id)); li.setAttribute('aria-current', GEWAEHLT && li.dataset.id === String(GEWAEHLT.id) ? 'true' : 'false'); });
+      masseZeigen(); neu();
+    }
+    function modellEntfernen(m) {
+      gpuFrei(m); MODELLE = MODELLE.filter(function (x) { return x !== m; });
+      if (GEWAEHLT === m) GEWAEHLT = null;
+      messungenVerwerfen(); listeZeigen(); masseZeigen(); einpassen(true);
+      status(m.name + ' geschlossen.', '', 2500);
+    }
+    function auswertungNeu(m) { m.auswertung = Formate3D.auswerten(m.teile.filter(function (t) { return !t.aus; })); }
     function listeZeigen() {
       const ul = $('db-modelle'); ul.textContent = '';
       MODELLE.forEach(function (m) {
         const li = knoten('li'), kopf = knoten('div', 'kopf');
+        li.dataset.id = String(m.id); li.tabIndex = 0;
+        li.classList.toggle('gewaehlt', GEWAEHLT === m);
+        li.addEventListener('click', function (ev) { if (ev.target.closest('input, select, button, summary, label')) return; waehle(GEWAEHLT === m ? null : m); });
+        li.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === li) { ev.preventDefault(); waehle(GEWAEHLT === m ? null : m); } });
         const cb = knoten('input'); cb.type = 'checkbox'; cb.checked = m.sichtbar; cb.setAttribute('aria-label', m.name + ' zeigen');
         cb.addEventListener('change', function () { m.sichtbar = cb.checked; masseZeigen(); neu(); });
         const n = knoten('b', '', m.name); n.title = m.name;
-        const weg = knoten('button', 'weg', '✕'); weg.type = 'button'; weg.setAttribute('aria-label', m.name + ' schließen');
-        weg.addEventListener('click', function () { gpuFrei(m); MODELLE = MODELLE.filter(function (x) { return x !== m; }); MESSUNGEN = []; MESS_OFFEN = null; messListe(); listeZeigen(); masseZeigen(); einpassen(); neu(); });
+        const weg = knoten('button', 'weg', '✕'); weg.type = 'button'; weg.title = 'Schließen'; weg.setAttribute('aria-label', m.name + ' schließen');
+        weg.addEventListener('click', function () { modellEntfernen(m); });
         kopf.append(cb, n, weg);
         li.append(kopf, knoten('div', 'klein', m.format + ' · ' + (m.auswertung.dreiecke ? m.auswertung.dreiecke.toLocaleString('de-DE') + ' Dreiecke' : m.auswertung.punkte.toLocaleString('de-DE') + ' Punkte') + (m.teile.length > 1 ? ' · ' + m.teile.length + ' Teile' : '')));
         const wahl = knoten('div', 'wahl');
         const eh = knoten('select'); eh.setAttribute('aria-label', 'Einheit der Datei ' + m.name);
         ['mm', 'cm', 'm', 'in'].forEach(function (e) { const o = knoten('option', '', 'Datei in ' + EINHEIT_TEXT[e]); o.value = e; eh.append(o); });
-        eh.value = m.einheit; eh.addEventListener('change', function () { m.einheit = eh.value; MESSUNGEN = []; messListe(); masseZeigen(); einpassen(); });
+        eh.value = m.einheit; eh.addEventListener('change', function () { m.einheit = eh.value; messungenVerwerfen(); masseZeigen(); einpassen(); });
         const ob = knoten('select'); ob.setAttribute('aria-label', 'Achse nach oben ' + m.name);
         [['z', 'Z oben'], ['y', 'Y oben']].forEach(function (q) { const o = knoten('option', '', q[1]); o.value = q[0]; ob.append(o); });
-        ob.value = m.oben; ob.addEventListener('change', function () { m.oben = ob.value; MESSUNGEN = []; messListe(); masseZeigen(); einpassen(); });
+        ob.value = m.oben; ob.addEventListener('change', function () { m.oben = ob.value; messungenVerwerfen(); masseZeigen(); einpassen(); });
         wahl.append(eh, ob); li.append(wahl);
+        // Teile einzeln ein- und ausblenden
+        if (m.teile.length > 1) {
+          const d = knoten('details'), s = knoten('summary', '', 'Teile (' + m.teile.length + ')'); d.append(s);
+          m.teile.slice(0, 300).forEach(function (t, i) {
+            const l = knoten('label'), c = knoten('input'); c.type = 'checkbox'; c.checked = !t.aus;
+            c.addEventListener('change', function () { t.aus = !c.checked; auswertungNeu(m); messungenVerwerfen(); masseZeigen(); neu(); });
+            l.append(c, knoten('span', '', t.name || 'Teil ' + (i + 1))); d.append(l);
+          });
+          li.append(d);
+        }
         m.hinweise.forEach(function (h) { li.append(knoten('p', 'hinweis-klein', h)); });
         ul.append(li);
       });
+      $('db-modelle-hinweis').hidden = !MODELLE.length;
     }
 
     // =====================================================================
-    // Laden
+    // Laden: Öffnen ersetzt, Hinzufügen ergänzt; Rückmeldung im Bild
     // =====================================================================
-    let werker = null, werkerKaputt = false;
+    let werker = null, werkerKaputt = false, auftragNr = 0;
+    const AUFTRAEGE = {};
+    function lesenImHauptfaden(dateien) { return new Promise(function (f) { setTimeout(f, 30); }).then(function () { return Formate3D.lesen(dateien); }); }
     function lesenImHintergrund(dateien) {
       if (!werkerKaputt && typeof Worker !== 'undefined' && /^https?:$/.test(location.protocol)) {
         try {
-          if (!werker) werker = new Worker('assets/3d-werker.js');
-          return new Promise(function (fertig) {
-            werker.onmessage = function (ev) { fertig({ modelle: ev.data.modelle || [], fehler: ev.data.fehler || [] }); };
-            werker.onerror = function (e) { e.preventDefault(); werkerKaputt = true; werker = null; fertig(Formate3D.lesen(dateien)); };
-            werker.postMessage({ dateien: dateien });
-          });
-        } catch (e) { werkerKaputt = true; }
+          if (!werker) {
+            werker = new Worker('assets/3d-werker.js');
+            werker.onmessage = function (ev) { const a = AUFTRAEGE[ev.data && ev.data.nr]; if (!a) return; delete AUFTRAEGE[ev.data.nr]; a.fertig({ modelle: ev.data.modelle || [], fehler: ev.data.fehler || [] }); };
+            werker.onerror = function (e) {
+              if (e && e.preventDefault) e.preventDefault();
+              werkerKaputt = true; werker = null;
+              // offene Aufträge auf der Seite selbst lesen
+              Object.keys(AUFTRAEGE).forEach(function (k) { const a = AUFTRAEGE[k]; delete AUFTRAEGE[k]; a.fertig(lesenImHauptfaden(a.dateien)); });
+            };
+          }
+          const nr = ++auftragNr;
+          return new Promise(function (fertig) { AUFTRAEGE[nr] = { fertig: fertig, dateien: dateien }; werker.postMessage({ nr: nr, dateien: dateien }); });
+        } catch (e) { werkerKaputt = true; werker = null; }
       }
-      return Formate3D.lesen(dateien);
+      return lesenImHauptfaden(dateien);
     }
-    function dateienLesen(liste) {
+    let ladeNr = 0;
+    function dateienLesen(liste, dazu) {
       const fs = Array.prototype.slice.call(liste || []);
       if (!fs.length) return;
-      const gesamt = fs.reduce(function (s, f) { return s + f.size; }, 0);
-      if (gesamt > 800 * 1048576) { meldung('Zusammen über 800 MB – das ist zu viel für den Browser.', true); return; }
-      $('db-laden').classList.add('an'); $('db-laden').textContent = 'Wird gelesen … (' + zahl(gesamt / 1048576, 1) + ' MB)';
-      Promise.all(fs.map(function (f) {
-        return new Promise(function (fertig, fehler) { const r = new FileReader(); r.onload = function () { fertig({ name: f.name, daten: r.result }); }; r.onerror = function () { fehler(new Error(f.name + ' ließ sich nicht lesen.')); }; r.readAsArrayBuffer(f); });
-      })).then(lesenImHintergrund).then(function (r) {
-        $('db-laden').classList.remove('an');
-        modelleUebernehmen(r.modelle, true);
-        if (r.fehler.length) meldung(r.fehler.join(' '), true);
-        else if (r.modelle.length) meldung(r.modelle.length === 1 ? r.modelle[0].name + ' geöffnet.' : r.modelle.length + ' Modelle geöffnet.');
-      }).catch(function (e) { $('db-laden').classList.remove('an'); meldung(e && e.message || 'Die Dateien ließen sich nicht lesen.', true); });
+      const gesamt = fs.reduce(function (s, f) { return s + f.size; }, 0), nr = ++ladeNr;
+      if (gesamt > 800 * 1048576) { status('Zusammen über 800 MB – das ist zu viel für den Browser.', 'fehler', 9000); meldung('Zusammen über 800 MB – das ist zu viel für den Browser.', true); return; }
+      sichtbarMachen();
+      const geladen = fs.map(function () { return 0; });
+      const titel = fs.length === 1 ? fs[0].name : fs.length + ' Dateien';
+      status(titel + ' wird gelesen …', 'laeuft');
+      Promise.all(fs.map(function (f, i) {
+        return new Promise(function (fertig, fehler) {
+          const r = new FileReader();
+          r.onprogress = function (ev) { if (nr !== ladeNr) return; geladen[i] = ev.loaded || 0; if (gesamt > 2e6) status(titel + ' wird gelesen … ' + Math.min(99, Math.round(geladen.reduce(function (a, b) { return a + b; }, 0) / gesamt * 100)) + ' %', 'laeuft'); };
+          r.onload = function () { fertig({ name: f.name, daten: r.result }); };
+          r.onerror = function () { fehler(new Error(f.name + ' ließ sich nicht lesen.')); };
+          r.readAsArrayBuffer(f);
+        });
+      })).then(function (d) { if (nr === ladeNr) status(titel + ' wird ausgewertet …', 'laeuft'); return lesenImHintergrund(d); }).then(function (r) {
+        if (nr !== ladeNr) return;
+        const neue = modelleUebernehmen(r.modelle, !dazu);
+        if (!neue.length) {
+          const t = r.fehler.length ? r.fehler.join(' ') : 'In ' + titel + ' wurde kein Modell gefunden.';
+          status(t, 'fehler', 12000); meldung(t, true); return;
+        }
+        const sz = rahmenVon(neue), m = neue[0];
+        const kurz = (neue.length === 1 ? m.name : neue.length + ' Modelle') + ' · ' + (m.auswertung.dreiecke ? neue.reduce(function (s, x) { return s + x.auswertung.dreiecke; }, 0).toLocaleString('de-DE') + ' Dreiecke' : neue.reduce(function (s, x) { return s + x.auswertung.punkte; }, 0).toLocaleString('de-DE') + ' Punkte') + (sz ? ' · ' + laenge(sz.max[0] - sz.min[0]) + ' × ' + laenge(sz.max[1] - sz.min[1]) + ' × ' + laenge(sz.max[2] - sz.min[2]) : '');
+        if (r.fehler.length) { status(kurz + ' – ' + r.fehler.join(' '), 'fehler', 12000); meldung(r.fehler.join(' '), true); }
+        else { status(kurz, '', 6000); meldung((neue.length === 1 ? m.name + ' geöffnet' : neue.length + ' Modelle geöffnet') + (dazu ? ' und hinzugefügt.' : '.')); }
+      }).catch(function (e) { if (nr !== ladeNr) return; const t = e && e.message || 'Die Dateien ließen sich nicht lesen.'; status(t, 'fehler', 12000); meldung(t, true); });
     }
-    function modelleUebernehmen(liste, passen) {
-      liste.forEach(function (roh) {
-        const m = { id: naechsteId++, name: String(roh.name || 'Modell').slice(0, 120), format: String(roh.format || ''), einheit: IN_M[roh.einheit] ? roh.einheit : 'mm', oben: roh.oben === 'y' ? 'y' : 'z', sichtbar: true, teile: roh.teile || [], hinweise: (roh.hinweise || []).slice(0, 6).map(String) };
+    // Bild in den sichtbaren Bereich holen (nach der Dateiauswahl am Handy steht die Seite oft woanders)
+    function sichtbarMachen() { const r = $('db-flaeche').getBoundingClientRect(); if (r.bottom < 60 || r.top > window.innerHeight - 60) $('db-flaeche').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    function modelleUebernehmen(liste, ersetzen) {
+      if (!liste.length) return [];
+      // Öffnen ersetzt die bisherigen Modelle; das Beispiel verschwindet immer
+      MODELLE.filter(function (m) { return ersetzen || m.beispiel; }).forEach(gpuFrei);
+      MODELLE = MODELLE.filter(function (m) { return !ersetzen && !m.beispiel; });
+      if (GEWAEHLT && MODELLE.indexOf(GEWAEHLT) < 0) GEWAEHLT = null;
+      messungenVerwerfen();
+      const neue = liste.map(function (roh) {
+        const m = { id: naechsteId++, name: String(roh.name || 'Modell').slice(0, 120), format: String(roh.format || ''), einheit: IN_M[roh.einheit] ? roh.einheit : 'mm', oben: roh.oben === 'y' ? 'y' : 'z', sichtbar: true, beispiel: !!roh.beispiel, teile: roh.teile || [], hinweise: (roh.hinweise || []).slice(0, 6).map(String) };
         if (!roh.einheit) m.hinweise.unshift('Die Datei nennt keine Einheit – angenommen: Millimeter.');
         m.auswertung = Formate3D.auswerten(m.teile);
         m.teile.forEach(gpuAufbauen);
         MODELLE.push(m);
+        return m;
       });
       // Anzeige in der Einheit des zuletzt geöffneten Modells
-      if (liste.length && IN_M[liste[liste.length - 1].einheit]) $('db-einheit').value = liste[liste.length - 1].einheit;
-      if (!gl && liste.length) meldung('Dieser Browser kann kein WebGL – das Modell wurde gelesen, lässt sich aber nicht zeigen. Maße und Speichern gehen trotzdem.', true);
+      if (IN_M[neue[neue.length - 1].einheit]) $('db-einheit').value = neue[neue.length - 1].einheit;
+      if (!gl) meldung('Dieser Browser kann kein WebGL – das Modell wurde gelesen, lässt sich aber nicht zeigen. Maße und Speichern gehen trotzdem.', true);
       listeZeigen(); masseZeigen();
-      if (passen) { groesse(); einpassen(); }
-      neu();
+      groesse(); einpassen(true);
+      return neue;
     }
     // Beispiel: Haus mit Satteldach, 10 m × 8 m, Traufe 3 m, First 5,5 m
     function beispiel() {
@@ -746,12 +882,10 @@
       const F = [[0, 2, 1], [0, 3, 2], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7], [4, 5, 9], [4, 9, 8], [6, 7, 8], [6, 8, 9], [5, 6, 9], [7, 4, 8]];
       const wand = [], dach = [];
       F.forEach(function (f, i) { const z = i >= 10 && i <= 13 ? dach : wand; f.forEach(function (k) { z.push(P[k][0], P[k][1], P[k][2]); }); });
-      MODELLE.forEach(gpuFrei); MODELLE = []; MESSUNGEN = []; MESS_OFFEN = null; messListe();
-      modelleUebernehmen([{ name: 'Beispiel: Haus mit Satteldach', format: 'Beispiel', einheit: 'm', oben: 'z', teile: [
+      modelleUebernehmen([{ name: 'Beispiel: Haus mit Satteldach', format: 'Beispiel', einheit: 'm', oben: 'z', beispiel: true, teile: [
         { name: 'Wände', pos: new Float32Array(wand), nor: null, farbe: null, uv: null, grund: [0.86, 0.82, 0.74, 1], textur: null, punkte: false },
         { name: 'Dach', pos: new Float32Array(dach), nor: null, farbe: null, uv: null, grund: [0.66, 0.24, 0.18, 1], textur: null, punkte: false }
-      ], hinweise: ['340 m³ umbauter Raum: 10 · 8 · 3 m Quader plus 10 · 8 · 2,5 / 2 m Dachprisma.'] }], true);
-      $('db-einheit').value = 'm'; masseZeigen(); neu();
+      ], hinweise: ['340 m³ umbauter Raum: 10 · 8 · 3 m Quader plus 10 · 8 · 2,5 / 2 m Dachprisma. Wird beim Öffnen einer Datei ersetzt.'] }], true);
     }
 
     // =====================================================================
@@ -763,25 +897,60 @@
       setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
     }
     function exportieren(art) {
-      const v = sichtbare(); if (!v.length) return meldung('Kein sichtbares Modell zum Speichern.', true);
-      const teile = []; v.forEach(function (m) { m.teile.forEach(function (t) { teile.push(t); }); });
-      if (art === 'stl' && !teile.some(function (t) { return !t.punkte; })) return meldung('STL kann keine Punktwolken speichern – PLY oder OBJ wählen.', true);
+      const v = sichtbare(); if (!v.length) { status('Kein sichtbares Modell zum Speichern.', 'fehler', 5000); return; }
+      const teile = []; v.forEach(function (m) { m.teile.forEach(function (t) { if (!t.aus) teile.push(t); }); });
+      if (art === 'stl' && !teile.some(function (t) { return !t.punkte; })) { status('STL kann keine Punktwolken speichern – PLY oder OBJ wählen.', 'fehler', 7000); return; }
       const name = (v.length === 1 ? v[0].name.replace(/\.[^.]+$/, '') : 'modelle').replace(/[^A-Za-z0-9äöüÄÖÜß _.-]/g, '_').slice(0, 60) || 'modell';
-      try { herunterladen(Formate3D.schreiben(art, teile), name + '.' + art, art === 'obj' ? 'text/plain' : 'application/octet-stream'); meldung('Als ' + art.toUpperCase() + ' gespeichert.'); }
-      catch (e) { meldung('Speichern ging nicht: ' + (e && e.message || ''), true); }
+      try { herunterladen(Formate3D.schreiben(art, teile), name + '.' + art, art === 'obj' ? 'text/plain' : 'application/octet-stream'); status('Als ' + art.toUpperCase() + ' gespeichert.', '', 3000); }
+      catch (e) { status('Speichern ging nicht: ' + (e && e.message || ''), 'fehler', 8000); }
     }
     function bildSpeichern() {
       zeichnen();
       const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
       const x = c.getContext('2d'); x.drawImage(cv, 0, 0); x.drawImage(ov, 0, 0);
-      c.toBlob(function (b) { if (b) herunterladen(b, (sichtbare()[0] ? sichtbare()[0].name.replace(/\.[^.]+$/, '') : 'ansicht') + '.png', 'image/png'); }, 'image/png');
+      c.toBlob(function (b) { if (b) { herunterladen(b, (sichtbare()[0] ? sichtbare()[0].name.replace(/\.[^.]+$/, '') : 'ansicht') + '.png', 'image/png'); status('Bild gespeichert.', '', 2500); } }, 'image/png');
+    }
+
+    // =====================================================================
+    // Bewegung: weiche Kamerafahrten und Drehteller
+    // =====================================================================
+    const RUHIG = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let FAHRT = null, DREHTELLER = false, letzterTakt = 0, taktLaeuft = false;
+    function fahreZu(z, sofort) {
+      if (z.gier !== undefined) { const d = Math.atan2(Math.sin(z.gier - K.gier), Math.cos(z.gier - K.gier)); z.gier = K.gier + d; }
+      if (sofort || RUHIG || !MODELLE.length) { Object.keys(z).forEach(function (k) { K[k] = Array.isArray(z[k]) ? z[k].slice() : z[k]; }); FAHRT = null; neu(); return; }
+      FAHRT = { von: { ziel: K.ziel.slice(), abstand: K.abstand, gier: K.gier, nick: K.nick }, nach: z, t0: performance.now() };
+      takt();
+    }
+    function drehtellerSetzen(an) {
+      DREHTELLER = !!an;
+      $('db-drehteller').classList.toggle('an', DREHTELLER); $('db-drehteller').setAttribute('aria-pressed', DREHTELLER ? 'true' : 'false');
+      if (DREHTELLER) takt();
+    }
+    function takt() {
+      if (taktLaeuft) return; taktLaeuft = true; letzterTakt = performance.now();
+      requestAnimationFrame(function schritt(jetzt) {
+        const dt = Math.min(0.1, (jetzt - letzterTakt) / 1000); letzterTakt = jetzt;
+        if (FAHRT) {
+          const t = Math.min(1, (jetzt - FAHRT.t0) / 380), e = 1 - Math.pow(1 - t, 3), v = FAHRT.von, n = FAHRT.nach;
+          if (n.ziel) K.ziel = [v.ziel[0] + (n.ziel[0] - v.ziel[0]) * e, v.ziel[1] + (n.ziel[1] - v.ziel[1]) * e, v.ziel[2] + (n.ziel[2] - v.ziel[2]) * e];
+          // Abstand logarithmisch, damit große Sprünge gleichmäßig wirken
+          if (n.abstand !== undefined) K.abstand = Math.exp(Math.log(v.abstand) + (Math.log(n.abstand) - Math.log(v.abstand)) * e);
+          if (n.gier !== undefined) K.gier = v.gier + (n.gier - v.gier) * e;
+          if (n.nick !== undefined) K.nick = v.nick + (n.nick - v.nick) * e;
+          if (t >= 1) FAHRT = null;
+        }
+        if (DREHTELLER && !zug && !gesten && !document.hidden) K.gier += dt * 0.45;
+        zeichnen();
+        if (FAHRT || DREHTELLER) requestAnimationFrame(schritt); else taktLaeuft = false;
+      });
     }
 
     // =====================================================================
     // Bedienung: Maus, Finger, Tastatur
     // =====================================================================
     const finger = {};
-    let zug = null, gesten = null, hinweisRad = false;
+    let zug = null, gesten = null, hinweisRad = false, GIZMO = [], gizmoLetzt = '';
     function istVoll() { return document.documentElement.classList.contains('pl-voll-aktiv'); }
     function lokal(ev) { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
     function verschieben(dx, dy) {
@@ -790,6 +959,7 @@
       neu();
     }
     function zoom(f, px, py) {
+      FAHRT = null;
       const sz = szenenRahmen(), r = sz ? sz.radius : 1;
       const alt = K.abstand; K.abstand = Math.max(r * 0.002, Math.min(r * 200, K.abstand / f));
       // zum Zeiger hin zoomen: der Punkt unter dem Zeiger bleibt (in der Ebene des Drehpunkts) stehen
@@ -799,9 +969,21 @@
       }
       neu();
     }
+    function gizmoTreffer(p) {
+      let best = null, d0 = 16;
+      GIZMO.forEach(function (g) { const d = Math.hypot(g.x - p[0], g.y - p[1]); if (d < d0) { d0 = d; best = g; } });
+      return best;
+    }
+    function gizmoKlick(g) {
+      // erneutes Antippen derselben Achse: Blick von der Gegenseite
+      const gegen = gizmoLetzt === g.achse; gizmoLetzt = gegen ? '' : g.achse;
+      const z = { X: gegen ? [-Math.PI / 2, 0] : [Math.PI / 2, 0], Y: gegen ? [0, 0] : [Math.PI, 0], Z: gegen ? [0, -Math.PI / 2 + 1e-4] : [0, Math.PI / 2 - 1e-4] }[g.achse];
+      fahreZu({ gier: z[0], nick: z[1] });
+      status('Blick ' + { X: gegen ? 'von links' : 'von rechts', Y: gegen ? 'von vorne' : 'von hinten', Z: gegen ? 'von unten' : 'von oben' }[g.achse], '', 1800);
+    }
     cv.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
     cv.addEventListener('pointerdown', function (ev) {
-      cv.focus({ preventScroll: true });
+      cv.focus({ preventScroll: true }); FAHRT = null;
       finger[ev.pointerId] = lokal(ev);
       try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* alt */ }
       const ids = Object.keys(finger);
@@ -810,12 +992,16 @@
       zug = { start: p, letzt: p, art: ev.button === 2 || ev.button === 1 || ev.shiftKey ? 'schieben' : 'drehen', bewegt: false };
     });
     cv.addEventListener('pointermove', function (ev) {
-      if (!finger[ev.pointerId]) return;
+      if (!finger[ev.pointerId]) {
+        // Gummiband beim Messen
+        if (messModus && MESS_OFFEN && ev.pointerType === 'mouse') { MAUS = lokal(ev); neu(); }
+        return;
+      }
       finger[ev.pointerId] = lokal(ev);
       const ids = Object.keys(finger);
       if (gesten && ids.length === 2) {
         const a = finger[ids[0]], b = finger[ids[1]], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-        if (gesten.d > 10 && d > 10) zoom(d / gesten.d);
+        if (gesten.d > 10 && d > 10) zoom(d / gesten.d, m[0], m[1]);
         verschieben(m[0] - gesten.m[0], m[1] - gesten.m[1]);
         gesten.d = d; gesten.m = m; return;
       }
@@ -827,28 +1013,44 @@
       else verschieben(dx, dy);
       zug.letzt = p;
     });
+    cv.addEventListener('pointerleave', function () { if (MAUS) { MAUS = null; neu(); } });
     function ende(ev) {
       delete finger[ev.pointerId];
       if (gesten) { if (Object.keys(finger).length < 2) gesten = null; zug = null; return; }
       const z = zug; zug = null;
-      if (z && !z.bewegt && ev.type === 'pointerup' && messModus) messPunkt(z.start[0], z.start[1]);
+      if (!z || z.bewegt || ev.type !== 'pointerup') return;
+      const g = gizmoTreffer(z.start);
+      if (g) { gizmoKlick(g); return; }
+      if (messModus) { messPunkt(z.start[0], z.start[1]); return; }
+      // Antippen wählt ein Modell, ins Leere tippen hebt die Wahl auf
+      const t = treffer(z.start[0], z.start[1]);
+      if (t ? GEWAEHLT !== t.m : GEWAEHLT) waehle(t ? t.m : null);
     }
     cv.addEventListener('pointerup', ende); cv.addEventListener('pointercancel', ende);
     cv.addEventListener('dblclick', function (ev) {
-      const p = lokal(ev), t = treffer(p[0], p[1]); if (!t) return;
+      const p = lokal(ev); if (gizmoTreffer(p)) return;
+      const t = treffer(p[0], p[1]);
+      if (!t) { einpassen(); return; }
       // Drehpunkt auf den Treffer, Abstand so, dass der Punkt an seiner Stelle bleibt
       const B = kameraBasis(); K.ziel = t.p; K.abstand = Math.max(1e-6, (t.p[0] - B.auge[0]) * B.vor[0] + (t.p[1] - B.auge[1]) * B.vor[1] + (t.p[2] - B.auge[2]) * B.vor[2]); neu();
+      status('Drehpunkt gesetzt', '', 1500);
     });
     cv.addEventListener('wheel', function (ev) {
-      if (!(ev.ctrlKey || ev.metaKey || istVoll())) { if (!hinweisRad && MODELLE.length) { hinweisRad = true; meldung('Strg + Mausrad zoomt, im Vollbild das Mausrad allein.'); } return; }
+      // Mausrad zoomt, wenn das Bild den Fokus hat (hineingeklickt), mit Strg oder im Vollbild; sonst scrollt die Seite
+      if (!(ev.ctrlKey || ev.metaKey || istVoll() || document.activeElement === cv)) { if (!hinweisRad && MODELLE.length) { hinweisRad = true; status('Zum Zoomen ins Bild klicken oder Strg + Mausrad', '', 3500); } return; }
       ev.preventDefault(); const p = lokal(ev);
       zoom(Math.pow(1.0015, -ev.deltaY * (ev.deltaMode === 1 ? 30 : 1)), p[0], p[1]);
     }, { passive: false });
     cv.addEventListener('keydown', function (ev) {
       const k = ev.key;
-      if (k === 'ArrowLeft' || k === 'ArrowRight') { K.gier += (k === 'ArrowLeft' ? 1 : -1) * 0.12; neu(); ev.preventDefault(); }
-      if (k === 'ArrowUp' || k === 'ArrowDown') { K.nick = Math.max(-Math.PI / 2 + 1e-4, Math.min(Math.PI / 2 - 1e-4, K.nick + (k === 'ArrowUp' ? 0.12 : -0.12))); neu(); ev.preventDefault(); }
       if (k === '+' || k === '=') zoom(1.25); if (k === '-') zoom(0.8);
+    });
+    // Rückgängig (Strecken), Entf, Esc und Pfeiltasten über den Editor-Kern
+    Editor.tasten($('db-app'), {
+      zurueck: function () { messVerlauf.zurueck(); }, vor: function () { messVerlauf.vor(); },
+      loeschen: function () { if (!GEWAEHLT) return false; modellEntfernen(GEWAEHLT); return true; },
+      esc: function () { if (messModus) messenUmschalten(false); else if (GEWAEHLT) waehle(null); },
+      pfeil: function (dx, dy) { FAHRT = null; K.gier -= dx * 0.1; K.nick = Math.max(-Math.PI / 2 + 1e-4, Math.min(Math.PI / 2 - 1e-4, K.nick - dy * 0.1)); neu(); }
     });
     document.addEventListener('keydown', function (ev) {
       const z = ev.target; if (z && (z.tagName === 'INPUT' || z.tagName === 'SELECT' || z.tagName === 'TEXTAREA' || z.isContentEditable)) return;
@@ -857,30 +1059,40 @@
       const k = ev.key.toLowerCase();
       if (k === 'f') einpassen();
       else if (k === 'm') messenUmschalten();
-      else if (k === 'o') $('db-datei').click();
-      else if (k === 'escape' && messModus) messenUmschalten(false);
+      else if (k === 'o') $('db-oeffnen').click();
+      else if (k === 's') schnittUmschalten();
+      else if (k === 't') drehtellerSetzen(!DREHTELLER);
       else if (k === '1' || k === '2' || k === '3' || k === '4') blick(['iso', 'vorne', 'rechts', 'oben'][+k - 1]);
     });
-    // Ablegen von Dateien
-    const flaeche2 = $('db-flaeche');
+    // Ablegen von Dateien: ersetzt wie „Öffnen“
     let tiefe = 0;
     ['dragenter', 'dragover'].forEach(function (t) { $('db-app').addEventListener(t, function (ev) { if (!ev.dataTransfer || Array.prototype.indexOf.call(ev.dataTransfer.types || [], 'Files') < 0) return; ev.preventDefault(); if (t === 'dragenter') tiefe++; $('db-abwurf').classList.add('an'); }); });
     $('db-app').addEventListener('dragleave', function () { tiefe = Math.max(0, tiefe - 1); if (!tiefe) $('db-abwurf').classList.remove('an'); });
-    $('db-app').addEventListener('drop', function (ev) { ev.preventDefault(); tiefe = 0; $('db-abwurf').classList.remove('an'); if (ev.dataTransfer && ev.dataTransfer.files) dateienLesen(ev.dataTransfer.files); });
-    void flaeche2;
+    $('db-app').addEventListener('drop', function (ev) { ev.preventDefault(); tiefe = 0; $('db-abwurf').classList.remove('an'); if (ev.dataTransfer && ev.dataTransfer.files) dateienLesen(ev.dataTransfer.files, false); });
 
     // ---------- Leiste und Einstellungen ----------
-    $('db-oeffnen').addEventListener('click', function () { $('db-datei').click(); });
-    $('db-datei').addEventListener('change', function () { dateienLesen($('db-datei').files); $('db-datei').value = ''; });
-    $('db-beispiel').addEventListener('click', beispiel);
+    // Am Handy blendet eine Endungsliste unbekannte Typen (STL, 3MF …) oft aus: dort alle Dateien zulassen
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent || ''))) $('db-datei').removeAttribute('accept');
+    let dateiDazu = false;
+    function waehlen(dazu) { dateiDazu = dazu; $('db-datei').value = ''; $('db-datei').click(); }
+    $('db-oeffnen').addEventListener('click', function () { waehlen(false); });
+    $('db-dazu').addEventListener('click', function () { waehlen(true); });
+    $('db-leer-oeffnen').addEventListener('click', function () { waehlen(false); });
+    $('db-leer-beispiel').addEventListener('click', beispiel);
+    $('db-datei').addEventListener('change', function () { const f = $('db-datei').files; if (f && f.length) dateienLesen(f, dateiDazu); });
+    $('db-status').addEventListener('click', function () { $('db-status').classList.remove('an'); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-blick]'), function (b) { b.addEventListener('click', function () { blick(b.getAttribute('data-blick')); }); });
     $('db-zoom-plus').addEventListener('click', function () { zoom(1.25); });
     $('db-zoom-minus').addEventListener('click', function () { zoom(0.8); });
-    $('db-einpassen').addEventListener('click', einpassen);
+    $('db-einpassen').addEventListener('click', function () { einpassen(); });
     $('db-messen').addEventListener('click', function () { messenUmschalten(); });
+    $('db-drehteller').addEventListener('click', function () { drehtellerSetzen(!DREHTELLER); });
+    function schnittKnopf() { const an = $('db-schnitt').checked; $('db-schnitt-knopf').classList.toggle('an', an); $('db-schnitt-knopf').setAttribute('aria-pressed', an ? 'true' : 'false'); }
+    function schnittUmschalten() { $('db-schnitt').checked = !$('db-schnitt').checked; if ($('db-schnitt').checked) $('db-abschnitt-schnitt').open = true; schnittKnopf(); neu(); }
+    $('db-schnitt-knopf').addEventListener('click', schnittUmschalten);
     $('db-bild').addEventListener('click', bildSpeichern);
     Array.prototype.forEach.call(document.querySelectorAll('[data-export]'), function (b) { b.addEventListener('click', function () { exportieren(b.getAttribute('data-export')); }); });
-    const EINST = '3d-betrachter-einstellungen', FELDER = ['db-art', 'db-farbart', 'db-farbe', 'db-glatt', 'db-rueck', 'db-raster', 'db-huelle', 'db-proj', 'db-einheit', 'db-fangen'];
+    const EINST = '3d-betrachter-einstellungen', FELDER = ['db-art', 'db-farbart', 'db-farbe', 'db-glatt', 'db-roentgen', 'db-rueck', 'db-raster', 'db-huelle', 'db-proj', 'db-einheit', 'db-fangen'];
     function einstellungenSpeichern() { const o = {}; FELDER.forEach(function (id) { const e = $(id); o[id] = e.type === 'checkbox' ? e.checked : e.value; }); try { localStorage.setItem(EINST, JSON.stringify(o)); } catch (e) { /* ohne Speicher */ } }
     (function () {
       let o = null; try { o = JSON.parse(localStorage.getItem(EINST) || 'null'); } catch (e) { o = null; }
@@ -896,6 +1108,7 @@
       $(id).addEventListener(id === 'db-schnittlage' || id === 'db-farbe' ? 'input' : 'change', function () {
         if (id === 'db-glatt') MODELLE.forEach(function (m) { m.teile.forEach(normalenSetzen); });
         if (id === 'db-einheit') { masseZeigen(); messListe(); }
+        if (id === 'db-schnitt') schnittKnopf();
         einstellungenSpeichern(); neu();
       });
     });
@@ -925,6 +1138,7 @@
     if (!gl) meldung('Dieser Browser kann kein WebGL. Modelle lassen sich lesen, prüfen und umwandeln, aber nicht zeigen.', true);
     messListe();
     beispiel();
+    status('Beispielmodell – „Öffnen“ lädt eine eigene Datei', '', 6000);
     window.Betrachter3D = { modelle: function () { return MODELLE; }, messungen: function () { return MESSUNGEN; }, kamera: K, lesen: function (d) { return Formate3D.lesen(d).then(function (r) { modelleUebernehmen(r.modelle, true); return r; }); }, treffer: treffer, aufBild: function (p) { zeichnen(); return aufBild(p); } };
   })();
   </script>

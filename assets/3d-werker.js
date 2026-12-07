@@ -14,6 +14,6 @@ self.onmessage = function (ev) {
         ['pos', 'nor', 'farbe', 'uv'].forEach(function (k) { if (t[k] && weg.indexOf(t[k].buffer) < 0) weg.push(t[k].buffer); });
       });
     });
-    self.postMessage({ ok: true, modelle: r.modelle, fehler: r.fehler }, weg);
-  }).catch(function (e) { self.postMessage({ ok: false, fehler: [e && e.message || 'Unbekannter Fehler beim Lesen.'] }); });
+    self.postMessage({ nr: ev.data.nr, ok: true, modelle: r.modelle, fehler: r.fehler }, weg);
+  }).catch(function (e) { self.postMessage({ nr: ev.data.nr, ok: false, fehler: [e && e.message || 'Unbekannter Fehler beim Lesen.'] }); });
 };
