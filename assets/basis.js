@@ -864,6 +864,23 @@
     });
   }
 
+  // ---------- Zeichenflächen am Handy ----------
+  // Eine Textmarkierung (z. B. nach Doppeltipp in einer Auswahl oder einem Dialog) bleibt sonst bestehen, weil
+  // Zeichenflächen das Tippen selbst verarbeiten – das Handy zeigt dann bei jeder Berührung „Kopieren / Teilen“.
+  // Langdruck auf Zeichenflächen öffnet kein Menü (Teilen, Bild speichern).
+  let letzteZeigerArt = 'mouse';
+  function aufZeichenflaeche(t) { return !!(t && t.closest && t.closest('canvas, svg, .ed-flaeche, .pl-voll') && !t.closest('a, button, input, select, textarea, label, [contenteditable]')); }
+  document.addEventListener('pointerdown', function (ev) {
+    letzteZeigerArt = ev.pointerType || 'mouse';
+    if (ev.pointerType === 'mouse' || !aufZeichenflaeche(ev.target)) return;
+    const s = window.getSelection ? window.getSelection() : null;
+    if (s && !s.isCollapsed) s.removeAllRanges();
+  }, true);
+  document.addEventListener('contextmenu', function (ev) {
+    const t = ev.target;
+    if (letzteZeigerArt !== 'mouse' && t && t.closest && t.closest('canvas, svg') && !t.closest('a')) ev.preventDefault();
+  }, true);
+
   // ---------- Als App installieren und offline nutzen ----------
   let installAngebot = null;
   window.addEventListener('beforeinstallprompt', function (ev) {
