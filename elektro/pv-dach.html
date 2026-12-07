@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="../assets/katex/katex.min.css">
   <link rel="stylesheet" href="../assets/stil.css">
   <script src="../assets/basis.js"></script>
+  <script src="../assets/editor.js"></script>
 
   <style>
     /* Nur was es auf dieser Seite gibt; alles andere kommt aus assets/stil.css */
@@ -150,7 +151,7 @@
       <p>Dach zeichnen, Module setzen, fertig: Dachflächen mit Knick, Gauben und mehreren Seiten anlegen, Fenster, Schornstein und Co. frei platzieren und Module von Hand oder automatisch verlegen. Was sich überschneidet oder zu nah an einem Hindernis liegt, wird rot. Haken, Schienen, Lasten und Ertrag rechnet der Planer mit, die Formeln stehen ganz unten.</p>
     </section>
 
-    <section class="planer" aria-label="Dachplaner">
+    <section class="planer" id="planer" aria-label="Dachplaner">
       <div class="leiste">
         <div class="flaechen" id="flaechen" role="tablist" aria-label="Dachflächen"></div>
         <select class="neu-flaeche" id="neuFlaeche" aria-label="Dachfläche hinzufügen"></select>
@@ -956,7 +957,7 @@
     let einrasten = true, zeigeUK = true, durchsichtig = false, zeigeZonen = false;
     const ansichten = {};
     let aufbau = 1, aufbauStart = 0, aufbauLaeuft = false;
-    let verlauf = [], zukunft = [];
+    let verlauf = null;
 
     function flaeche() { return projekt.flaechen[aktiv]; }
     function fa() { return analyse.flaechen[aktiv]; }
@@ -964,12 +965,8 @@
     function gewaehlteModule() { const f = flaeche(); return f.module.filter(function (x) { return istGewaehlt('modul', x.id); }); }
     function gewaehlteHindernisse() { const f = flaeche(); return f.hindernisse.filter(function (x) { return istGewaehlt('hindernis', x.id); }); }
 
-    function merken() {
-      verlauf.push(JSON.stringify(projekt));
-      if (verlauf.length > 120) verlauf.shift();
-      zukunft = [];
-      knoepfeAktualisieren();
-    }
+    // Verlauf aus dem Editor-Kern; die Seite merkt vor jeder Änderung (Grenze zwischen zwei Schritten)
+    function merken() { verlauf.merke(); }
     function zustandLaden(text) {
       projekt = JSON.parse(text);
       idsPruefen();
@@ -977,18 +974,8 @@
       auswahl = auswahl.filter(function (a) { return (a.art === 'modul' ? flaeche().module : flaeche().hindernisse).some(function (x) { return x.id === a.id; }); });
       knickWahl = -1; eckeWahl = -1;
     }
-    function rueckgaengig() {
-      if (!verlauf.length) return;
-      zukunft.push(JSON.stringify(projekt));
-      zustandLaden(verlauf.pop());
-      allesNeu();
-    }
-    function wiederholen() {
-      if (!zukunft.length) return;
-      verlauf.push(JSON.stringify(projekt));
-      zustandLaden(zukunft.pop());
-      allesNeu();
-    }
+    function rueckgaengig() { verlauf.zurueck(); knoepfeAktualisieren(); }
+    function wiederholen() { verlauf.vor(); knoepfeAktualisieren(); }
     function idsPruefen() {
       // ältere Pläne um neue Werte ergänzen
       if (!(projekt.uk.FzP > 0)) projekt.uk.FzP = 1.0;
@@ -1649,7 +1636,6 @@
         merken();
         const r = { x: Math.min(z.start.x, rahmenEnde.x), y: Math.min(z.start.y, rahmenEnde.y), w: Math.abs(rahmenEnde.x - z.start.x), h: Math.abs(rahmenEnde.y - z.start.y) };
         const n = fuellen(f, quer, r);
-        if (!n) verlauf.pop();
         tippZeigen(n ? n + ' Module in den Bereich gelegt.' : 'In den Bereich passt kein Modul ohne Konflikt.');
         aenderung(true);
         return;
@@ -1720,25 +1706,26 @@
     document.addEventListener('keydown', function (ev) {
       const t = ev.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
-      const strg = ev.ctrlKey || ev.metaKey;
-      if (strg && (ev.key === 'z' || ev.key === 'Z')) { ev.preventDefault(); if (ev.shiftKey) wiederholen(); else rueckgaengig(); return; }
-      if (strg && (ev.key === 'y' || ev.key === 'Y')) { ev.preventDefault(); wiederholen(); return; }
-      if (strg && (ev.key === 'a' || ev.key === 'A')) { ev.preventDefault(); auswahl = flaeche().module.map(function (x) { return { art: 'modul', id: x.id }; }); panelAufbauen(); zeichnen(); knoepfeAktualisieren(); return; }
       if (ev.key === ' ') { leertaste = true; if (document.activeElement === szene) ev.preventDefault(); return; }
-      if (strg || ev.altKey) return;
-      if (ev.key === 'Delete' || ev.key === 'Backspace') { if (auswahl.length || eckeWahl >= 0 || knickWahl >= 0) { ev.preventDefault(); loeschen(); } return; }
-      if (ev.key === 'Escape') { auswahl = []; knickWahl = -1; eckeWahl = -1; werkzeugSetzen('auswahl'); geist = null; panelAufbauen(); zeichnen(); return; }
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
       if (ev.key === 'r' || ev.key === 'R') { drehen(); return; }
       if (ev.key === 'v' || ev.key === 'V') { werkzeugSetzen('auswahl'); return; }
       if (ev.key === 'm' || ev.key === 'M') { werkzeugSetzen('modul'); return; }
       if (ev.key === 'd' || ev.key === 'D') { werkzeugSetzen('form'); return; }
-      const pfeile = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
-      if (pfeile[ev.key] && auswahl.length) {
-        ev.preventDefault();
-        const s = ev.shiftKey ? 0.1 : 0.01, d = pfeile[ev.key], f = flaeche();
+    });
+    // Rückgängig, Löschen, Alles wählen, Esc und Pfeiltasten über den Editor-Kern
+    Editor.tasten(document.getElementById('planer'), {
+      zurueck: rueckgaengig, vor: wiederholen,
+      loeschen: function () { if (!(auswahl.length || eckeWahl >= 0 || knickWahl >= 0)) return false; loeschen(); return true; },
+      alle: function () { auswahl = flaeche().module.map(function (x) { return { art: 'modul', id: x.id }; }); panelAufbauen(); zeichnen(); knoepfeAktualisieren(); },
+      esc: function () { auswahl = []; knickWahl = -1; eckeWahl = -1; werkzeugSetzen('auswahl'); geist = null; panelAufbauen(); zeichnen(); },
+      // Kern: Pfeil hoch = -1 (Bildschirm), hier zeigt y nach oben; Umschalt zehnfach (1 cm, mit Umschalt 10 cm)
+      pfeil: function (dx, dy) {
+        if (!auswahl.length) return false;
+        const s = 0.01, f = flaeche();
         merken();
-        f.module.forEach(function (x) { if (istGewaehlt('modul', x.id)) { x.x = rund3(x.x + d[0] * s); x.y = rund3(x.y + d[1] * s); } });
-        f.hindernisse.forEach(function (x) { if (istGewaehlt('hindernis', x.id)) { x.x = rund3(x.x + d[0] * s); x.y = rund3(x.y + d[1] * s); } });
+        f.module.forEach(function (x) { if (istGewaehlt('modul', x.id)) { x.x = rund3(x.x + dx * s); x.y = rund3(x.y - dy * s); } });
+        f.hindernisse.forEach(function (x) { if (istGewaehlt('hindernis', x.id)) { x.x = rund3(x.x + dx * s); x.y = rund3(x.y - dy * s); } });
         aenderung(true);
       }
     });
@@ -1806,8 +1793,7 @@
       if (geist) geist = null;
     }
     function knoepfeAktualisieren() {
-      document.getElementById('zurueck').disabled = !verlauf.length;
-      document.getElementById('vor').disabled = !zukunft.length;
+      if (verlauf) verlauf.knoepfe();
       document.getElementById('loeschen').disabled = !(auswahl.length || (werkzeug === 'form' && eckeWahl >= 0) || knickWahl >= 0);
     }
 
@@ -1827,8 +1813,11 @@
     });
     document.getElementById('drehen').addEventListener('click', drehen);
     document.getElementById('loeschen').addEventListener('click', loeschen);
-    document.getElementById('zurueck').addEventListener('click', rueckgaengig);
-    document.getElementById('vor').addEventListener('click', wiederholen);
+    verlauf = Editor.verlauf({
+      holen: function () { return JSON.stringify(projekt); },
+      setzen: function (t) { zustandLaden(t); allesNeu(); },
+      zurueck: document.getElementById('zurueck'), vor: document.getElementById('vor'), max: 120
+    });
     document.getElementById('oEinrasten').addEventListener('change', function (ev) { einrasten = ev.target.checked; });
     document.getElementById('oUK').addEventListener('change', function (ev) { zeigeUK = ev.target.checked; zeichnen(); });
     document.getElementById('oDurch').addEventListener('change', function (ev) { durchsichtig = ev.target.checked; zeichnen(); });
@@ -2807,6 +2796,7 @@
     auswerten();
     werkzeugSetzen('auswahl');
     allesNeu();
+    verlauf.neu();
     Teilen.lesen('dach').then(function (roh) {
       if (!roh) return;
       const p = planBereinigen(roh);
