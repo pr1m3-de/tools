@@ -14,11 +14,13 @@
  *   vollbild: function () -> true, wenn die Seite ein eigenes Vollbild zeigt (Mausrad zoomt dann ohne Strg)
  *   Zwei Finger: zoomen und verschieben. Mausrad: mit Strg oder im Vollbild zoomen, sonst scrollt die Seite.
  *
- * Editor.verlauf({ holen, setzen, zurueck, vor, max })
+ * Editor.verlauf({ holen, setzen, zurueck, vor, max, schluessel })
  *   Rückgängig/Wiederholen über Schnappschüsse (Text). Nach jeder Änderung merke() aufrufen.
  *   Seiten, die vor einer Änderung merken, gehen auch: noch nicht gemerkte Änderungen werden beim
  *   Rückgängig zuerst als eigener Schritt übernommen; knoepfe() frischt die Knöpfe danach auf.
  *   Ergänzt setzen() den Stand (z. B. fehlende Werte), gilt danach der ergänzte Stand.
+ *   schluessel(text) -> Text zum Vergleichen: lässt Werte weg, die sich ohne Bearbeiten ändern
+ *   (z. B. Zählerstände einer laufenden Simulation); sie zählen dann nicht als Änderung.
  *   zurueck/vor: ein Knopf oder eine Liste von Knöpfen (mehrere Editoren mit gemeinsamem Verlauf).
  *
  * Editor.tasten(app, { zurueck, vor, loeschen, esc, aktiv })
@@ -150,10 +152,11 @@
     const liste = function (k) { return !k ? [] : k.length !== undefined && !k.tagName ? Array.prototype.slice.call(k) : [k]; };
     const zk = liste(o.zurueck), vk = liste(o.vor);
     // offen: Stand hat sich seit dem letzten merke() geändert
-    function offen() { return o.holen() !== jetzt; }
+    const schl = o.schluessel || function (t) { return t; };
+    function offen() { const t = o.holen(); return t !== jetzt && schl(t) !== schl(jetzt); }
     function knoepfe() { const of = offen(); zk.forEach(function (k) { k.disabled = !zurueck.length && !of; }); vk.forEach(function (k) { k.disabled = !vor.length || of; }); }
     const V = {
-      merke: function () { const t = o.holen(); if (t === jetzt) return; zurueck.push(jetzt); if (zurueck.length > max) zurueck.shift(); vor = []; jetzt = t; knoepfe(); },
+      merke: function () { const t = o.holen(); if (t === jetzt || schl(t) === schl(jetzt)) return; zurueck.push(jetzt); if (zurueck.length > max) zurueck.shift(); vor = []; jetzt = t; knoepfe(); },
       zurueck: function () { if (offen()) V.merke(); if (!zurueck.length) return false; vor.push(jetzt); jetzt = zurueck.pop(); o.setzen(jetzt); jetzt = o.holen(); knoepfe(); return true; },
       vor: function () { if (offen()) { V.merke(); return false; } if (!vor.length) return false; zurueck.push(jetzt); jetzt = vor.pop(); o.setzen(jetzt); jetzt = o.holen(); knoepfe(); return true; },
       neu: function () { zurueck = []; vor = []; jetzt = o.holen(); knoepfe(); },
