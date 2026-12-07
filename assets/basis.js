@@ -784,7 +784,8 @@
       return;
     }
     const feldOk = /^fach\/[a-z0-9-]+\.html$/.test(feldPfad);
-    if (feld && feldOk) punkt(feld, wurzel + feldPfad, 'pfad-feld');
+    // Themenfeld nur, wenn es anders heißt als der Bereich (z. B. nicht „Werkzeuge / Werkzeuge“)
+    if (feld && feldOk && feld !== bereich) punkt(feld, wurzel + feldPfad, 'pfad-feld');
     punkt(bereich, feldOk ? wurzel + feldPfad + '#' + bereich.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : ziel);
     if (gruppe) punkt(gruppe, ziel + '&unter=' + encodeURIComponent(gruppe));
     if (titel) punkt(titel.replace(/\s+/g, ' ').trim().slice(0, 80), '');
