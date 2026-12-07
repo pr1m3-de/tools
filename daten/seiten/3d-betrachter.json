@@ -1,0 +1,16 @@
+{
+  "nr": 336,
+  "titel": "3D-Betrachter: Modelle ansehen, messen und umwandeln",
+  "gruppe": "Ansehen und Umwandeln",
+  "bereich": "Werkzeuge",
+  "auchIn": ["Mechanik"],
+  "themen": ["3D-Betrachter", "3D-Viewer", "STL", "OBJ", "PLY", "GLB", "glTF", "3MF", "OFF", "Punktwolke", "XYZ", "3D-Druck", "Volumen", "Oberfläche", "Messen", "Schnitt", "Drahtgitter", "Umwandeln", "Konvertieren", "Netz prüfen", "Divergenzsatz"],
+  "text": "3D-Modelle direkt im Browser ansehen, ohne Upload: STL, OBJ mit MTL und Texturen, PLY, OFF, GLB, glTF, 3MF und Punktwolken öffnen, drehen, schneiden, Strecken messen, Abmessungen, Oberfläche und Volumen prüfen und als STL, OBJ oder PLY speichern.",
+  "tex": "V = \\tfrac{1}{6} \\sum_i \\vec a_i \\cdot (\\vec b_i \\times \\vec c_i)",
+  "verwandt": ["photogrammetrie.html"],
+  "fragen": [
+    ["Warum ist das Volumen eines STL-Modells nur bei einem geschlossenen Netz verlässlich?", "Die Volumenformel summiert Tetraeder zum Ursprung; nur bei einer dichten Hülle heben sich die Anteile außerhalb genau auf.", ["Weil STL keine Einheiten kennt.", "Weil offene Netze keine Normalen haben.", "Weil das Volumen nur aus dem Hüllquader berechnet wird."], "Fehlt ein Dreieck, fehlt auch sein Tetraeder – das Ergebnis hängt dann sogar von der Lage des Ursprungs ab."],
+    ["Ein in Millimetern gezeichnetes Teil wird versehentlich als Meter gelesen. Um welchen Faktor ist das angezeigte Volumen zu groß?", "um das Milliardenfache (10⁹)", ["um das Tausendfache", "um das Millionenfache", "gar nicht, Volumen ist einheitenlos"], "Längen sind 1000-mal zu groß, Volumen geht mit der dritten Potenz: 1000³ = 10⁹."],
+    ["Woran erkennt man eine offene Kante in einem Dreiecksnetz?", "Sie gehört nur zu einem einzigen Dreieck.", ["Sie ist länger als die anderen Kanten.", "Sie liegt auf dem Hüllquader.", "Ihre Normale zeigt nach innen."], "In einer geschlossenen Hülle grenzt jede Kante an genau zwei Dreiecke, die sie in entgegengesetzter Richtung durchlaufen."]
+  ]
+}

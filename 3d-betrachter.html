@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D-Betrachter: STL, OBJ, PLY, GLB, 3MF ansehen und messen – Formeln &amp; Rechner</title>
+  <meta name="description" content="3D-Modelle direkt im Browser ansehen, ohne Upload: STL, OBJ mit MTL und Texturen, PLY, OFF, GLB, glTF, 3MF und Punktwolken öffnen, drehen, schneiden, Strecken messen, Abmessungen, Oberfläche und Volumen prüfen und als STL, OBJ oder PLY speichern.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/symbol-apple.png">
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <link rel="stylesheet" href="assets/stil.css">
+  <link rel="stylesheet" href="assets/rechner.css">
+  <link rel="stylesheet" href="assets/vollbild.css">
+  <link rel="stylesheet" href="assets/editor.css">
+  <script src="assets/basis.js"></script>
+  <script src="assets/vollbild.js"></script>
+  <script src="assets/3d-formate.js"></script>
+  <style>
+    main.seite { max-width: 1780px; }
+    main.seite > :not(.db-breit) { max-width: 1164px; margin-left: auto; margin-right: auto; }
+    #db-arbeit { grid-template-columns: 210px minmax(0, 1fr) 270px; }
+    #db-flaeche { position: relative; }
+    #db-flaeche > canvas { display: block; width: 100%; height: 74vh; min-height: 440px; max-height: 1100px; touch-action: none; }
+    #db-overlay { position: absolute; inset: 0; pointer-events: none; }
+    #db-flaeche.messen > canvas#db-cv { cursor: crosshair; }
+    .db-abwurf { position: absolute; inset: 10px; display: grid; place-items: center; border: 2px dashed var(--linie-stark); border-radius: var(--rund); background: color-mix(in srgb, var(--grund) 80%, transparent); color: var(--text); font-weight: 600; pointer-events: none; opacity: 0; transition: opacity .2s; }
+    .db-abwurf.an { opacity: 1; }
+    .db-leer { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; color: var(--leise); pointer-events: none; max-width: 30ch; }
+    .db-laden { position: absolute; left: 12px; top: 12px; padding: 6px 12px; border-radius: 999px; background: var(--flaeche); border: 1px solid var(--linie); font-size: .86rem; display: none; }
+    .db-laden.an { display: block; }
+    .db-modelle { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+    .db-modelle li { border: 1px solid var(--linie); border-radius: var(--rund); padding: 8px 10px; background: var(--flaeche2); min-width: 0; }
+    .db-modelle .kopf { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .db-modelle .kopf b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem; }
+    .db-modelle .klein { color: var(--leise); font-size: .8rem; margin: 3px 0 6px; }
+    .db-modelle select { font-size: .8rem; padding: 2px 4px; }
+    .db-modelle .wahl { display: flex; gap: 6px; flex-wrap: wrap; }
+    .db-modelle .hinweis-klein { color: var(--leise); font-size: .78rem; margin: 6px 0 0; }
+    .db-modelle button.weg { border: 0; background: none; color: var(--leise); font-size: 1rem; padding: 0 2px; cursor: pointer; }
+    .db-abschnitt { border-top: 1px solid var(--linie); padding-top: 10px; margin-top: 10px; }
+    .db-abschnitt:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+    .db-abschnitt h3 { margin: 0 0 6px; font-size: .95rem; }
+    .db-abschnitt label { display: flex; align-items: center; gap: 8px; font-size: .88rem; margin: 4px 0; }
+    .db-abschnitt label select, .db-abschnitt label input[type=range] { flex: 1; min-width: 0; }
+    .db-masse { width: 100%; border-collapse: collapse; font-size: .86rem; }
+    .db-masse td { padding: 3px 0; border-bottom: 1px dashed var(--linie); }
+    .db-masse td:last-child { text-align: right; font-family: var(--zahl); font-variant-numeric: tabular-nums; }
+    .db-messungen { list-style: none; margin: 6px 0 0; padding: 0; font-size: .86rem; }
+    .db-messungen li { display: flex; gap: 6px; align-items: baseline; padding: 3px 0; border-bottom: 1px dashed var(--linie); }
+    .db-messungen li span { flex: 1; font-family: var(--zahl); }
+    .db-messungen button { border: 0; background: none; color: var(--leise); cursor: pointer; }
+    .db-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ed-leiste button.an { background: var(--akzent); border-color: var(--akzent); color: var(--akzent-text); }
+    .wissen-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 12px; margin: 8px 0; }
+    .wissen-karte { border: 1px solid var(--linie); border-left: 4px solid var(--farbe, var(--linie)); border-radius: var(--rund); padding: 10px 12px; background: var(--flaeche2); min-width: 0; }
+    .wissen-karte h3 { margin: 0 0 4px; font-size: 1.02rem; }
+    .wissen-karte p { font-size: .93rem; line-height: 1.45; margin: 0; }
+    .db-formate td:first-child { font-family: var(--zahl); white-space: nowrap; }
+    @media (max-width: 1100px) { #db-arbeit { grid-template-columns: 190px minmax(0, 1fr); } }
+    @media (max-width: 700px) { #db-arbeit { grid-template-columns: minmax(0, 1fr); } #db-palette { display: block; order: 2; padding: 10px; } #db-palette h3 { display: block; } #db-palette .ed-tipps, #db-palette > p { display: none; } #db-flaeche { order: 1; } #db-eigen { order: 3; } #db-flaeche > canvas { height: 62vh; min-height: 320px; } }
+    @media print { .db-abwurf, .db-laden, .db-modelle .wahl, .db-knoepfe, .db-messungen button { display: none !important; } #db-flaeche > canvas { height: auto !important; min-height: 0; } }
+  </style>
+</head>
+<body>
+  <div id="seitenkopf" data-wurzel=""></div>
+  <main class="seite">
+    <section class="tafel">
+      <h1><span class="unterstrichen">3D-Betrachter</span></h1>
+      <p>3D-Modelle ansehen, prüfen und messen – direkt im Browser. Die Dateien werden nur auf diesem Gerät gelesen und nirgendwohin hochgeladen. Unterstützt werden STL, OBJ mit MTL und Texturen, PLY, OFF, GLB, glTF, 3MF, Punktwolken als XYZ, PTS oder CSV und ZIP-Archive mit diesen Dateien.</p>
+    </section>
+
+    <section class="tafel abstand db-breit" aria-labelledby="h-ansicht">
+      <h2 id="h-ansicht">Ansicht</h2>
+      <div id="db-app" class="ed-app">
+        <section id="db-zeichnen" aria-label="3D-Ansicht">
+          <div class="ed-leiste" id="db-leiste">
+            <button type="button" id="db-oeffnen" title="Dateien öffnen (O)">Öffnen …</button>
+            <input type="file" id="db-datei" multiple hidden accept=".stl,.obj,.mtl,.ply,.off,.glb,.gltf,.bin,.3mf,.zip,.xyz,.pts,.csv,.txt,.png,.jpg,.jpeg,.webp,.gif,.bmp">
+            <button type="button" id="db-beispiel" title="Beispielmodell laden">Beispiel</button>
+            <span class="gruppe-k" role="group" aria-label="Blickrichtung">
+              <button type="button" data-blick="iso" title="Schräg von vorne oben (1)">Schräg</button>
+              <button type="button" data-blick="vorne" title="Von vorne (2)">Vorne</button>
+              <button type="button" data-blick="rechts" title="Von rechts (3)">Rechts</button>
+              <button type="button" data-blick="oben" title="Von oben (4)">Oben</button>
+            </span>
+            <span class="gruppe-k">
+              <button type="button" id="db-zoom-minus" aria-label="Verkleinern">−</button>
+              <button type="button" id="db-zoom-plus" aria-label="Vergrößern">+</button>
+              <button type="button" id="db-einpassen" title="Einpassen (F)">Einpassen</button>
+            </span>
+            <button type="button" id="db-messen" aria-pressed="false" title="Strecke messen: zwei Punkte auf dem Modell antippen (M)">Messen</button>
+            <button type="button" id="db-bild" title="Ansicht als PNG speichern">Bild speichern</button>
+          </div>
+          <div class="ed-arbeit" id="db-arbeit">
+            <div class="ed-palette" id="db-palette" aria-label="Modelle">
+              <h3>Modelle</h3>
+              <p class="hinweis-klein" style="color:var(--leise);font-size:.84rem;margin:0">Dateien hierher ziehen oder „Öffnen“. OBJ mit MTL und Texturen, glTF mit BIN zusammen auswählen.</p>
+              <ul class="db-modelle" id="db-modelle"></ul>
+              <ul class="ed-tipps">
+                <li>Ziehen dreht, mit Umschalt, rechter Maustaste oder zwei Fingern verschiebt es.</li>
+                <li>Strg + Mausrad oder zwei Finger zoomen; im Vollbild genügt das Mausrad.</li>
+                <li>Doppelklick setzt den Drehpunkt auf das Modell.</li>
+                <li>Tasten: F einpassen, 1–4 Blickrichtung, M messen, Pfeile drehen.</li>
+              </ul>
+            </div>
+            <div class="ed-flaeche" id="db-flaeche">
+              <canvas id="db-cv" tabindex="0" role="img" aria-label="3D-Ansicht: noch kein Modell geladen"></canvas>
+              <canvas id="db-overlay" aria-hidden="true"></canvas>
+              <p class="db-leer" id="db-leer">Modell hierher ziehen oder „Öffnen“ wählen</p>
+              <div class="db-abwurf" id="db-abwurf">Loslassen zum Öffnen</div>
+              <div class="db-laden" id="db-laden" role="status">Wird gelesen …</div>
+            </div>
+            <div class="ed-eigen" id="db-eigen">
+              <div class="db-abschnitt">
+                <h3>Darstellung</h3>
+                <label>Zeigen <select id="db-art"><option value="flaechen">Flächen</option><option value="kanten">Flächen und Kanten</option><option value="draht">Drahtgitter</option><option value="punkte">Punkte</option></select></label>
+                <label>Farbe <select id="db-farbart"><option value="datei">aus der Datei</option><option value="einheitlich">einheitlich</option></select> <input type="color" id="db-farbe" value="#b8bdc7" aria-label="Einheitliche Farbe"></label>
+                <label><input type="checkbox" id="db-glatt"> glatt schattieren</label>
+                <label><input type="checkbox" id="db-rueck"> Rückseiten rot markieren</label>
+                <label><input type="checkbox" id="db-raster" checked> Raster</label>
+                <label><input type="checkbox" id="db-huelle"> Hüllquader mit Maßen</label>
+                <label>Projektion <select id="db-proj"><option value="persp">Perspektive</option><option value="parallel">Parallel</option></select></label>
+              </div>
+              <div class="db-abschnitt">
+                <h3>Maße</h3>
+                <label>Einheit <select id="db-einheit"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">Zoll</option></select></label>
+                <table class="db-masse"><tbody id="db-masse"></tbody></table>
+                <p id="db-pruef" class="hinweis-klein" style="color:var(--leise);font-size:.8rem;margin:6px 0 0"></p>
+              </div>
+              <div class="db-abschnitt">
+                <h3>Strecken</h3>
+                <label><input type="checkbox" id="db-fangen" checked> an Ecken fangen</label>
+                <ul class="db-messungen" id="db-messungen"></ul>
+                <p id="db-messhinweis" style="color:var(--leise);font-size:.8rem;margin:4px 0 0">„Messen“ wählen und zwei Punkte auf dem Modell antippen.</p>
+              </div>
+              <div class="db-abschnitt">
+                <h3>Schnitt</h3>
+                <label><input type="checkbox" id="db-schnitt"> schneiden</label>
+                <label>Achse <select id="db-schnittachse"><option value="0">X</option><option value="1">Y</option><option value="2" selected>Z</option></select></label>
+                <label>Lage <input type="range" id="db-schnittlage" min="0" max="1000" value="500" aria-label="Lage der Schnittebene"></label>
+                <label><input type="checkbox" id="db-schnittdreh"> andere Seite zeigen</label>
+              </div>
+              <div class="db-abschnitt">
+                <h3>Speichern als</h3>
+                <div class="db-knoepfe"><button type="button" class="knopf" data-export="stl">STL</button><button type="button" class="knopf" data-export="obj">OBJ</button><button type="button" class="knopf" data-export="ply">PLY</button></div>
+                <p style="color:var(--leise);font-size:.8rem;margin:6px 0 0">Alle sichtbaren Modelle, in ihren eigenen Koordinaten.</p>
+              </div>
+            </div>
+          </div>
+          <p class="ed-meldung" id="db-meldung" role="status"></p>
+        </section>
+      </div>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-wissen">
+      <h2 id="h-wissen">Gut zu wissen</h2>
+      <div class="wissen-raster">
+        <article class="wissen-karte" style="--farbe:#2B7BB9"><h3>Einheiten</h3><p>STL, OBJ, PLY und OFF speichern keine Einheit, meist sind es Millimeter. glTF und GLB sind immer in Metern, 3MF nennt die Einheit selbst. Je Modell lässt sich die Einheit der Datei umstellen, die Maße erscheinen in der gewählten Anzeigeeinheit.</p></article>
+        <article class="wissen-karte" style="--farbe:#2F9E44"><h3>Geschlossen und richtig herum</h3><p>Für 3D-Druck und Volumen muss ein Netz dicht sein: Jede Kante gehört zu genau zwei Dreiecken, die sie in entgegengesetzter Richtung durchlaufen. Offene Kanten sind Löcher, doppelt belegte oder gleich gerichtete Kanten zeigen verdrehte oder überlappende Flächen.</p></article>
+        <article class="wissen-karte" style="--farbe:#E8A33D"><h3>Oben ist Y oder Z</h3><p>CAD- und Druckprogramme legen Z nach oben, viele 3D- und Spielprogramme Y. Der Betrachter rät nach dem Format; liegt ein Modell auf der Seite, beim Modell „oben“ umstellen.</p></article>
+        <article class="wissen-karte" style="--farbe:#8E44AD"><h3>Datenschutz</h3><p>Die Dateien werden nur im Browser gelesen und nicht gespeichert. Nach dem Neuladen der Seite sind sie wieder weg. Es geht nichts über das Netz.</p></article>
+      </div>
+      <table class="tabelle db-formate">
+        <thead><tr><th>Format</th><th>Was gelesen wird</th></tr></thead>
+        <tbody>
+          <tr><td>STL</td><td>binär und Text, Farben nach VisCAM-Art</td></tr>
+          <tr><td>OBJ</td><td>Flächen, Normalen, Texturkoordinaten, Gruppen, Materialfarben und Texturen aus MTL, Punktfarben</td></tr>
+          <tr><td>PLY</td><td>Text, binär (beide Byte-Reihenfolgen), Farben, Normalen, Texturen, Punktwolken</td></tr>
+          <tr><td>GLB, glTF 2.0</td><td>Knoten mit Verschiebung, Drehung, Skalierung, Materialien, Grundfarbtexturen, Eckfarben, Punkte; ohne Draco- und meshopt-Kompression</td></tr>
+          <tr><td>3MF</td><td>Objekte, Bauteile, Positionen, Grundmaterialien und Farbgruppen, Einheit</td></tr>
+          <tr><td>OFF</td><td>OFF, COFF, NOFF mit Ecken- und Flächenfarben</td></tr>
+          <tr><td>XYZ, PTS, CSV</td><td>Punktwolken mit x y z und optional Farbe</td></tr>
+          <tr><td>ZIP</td><td>Archive mit den oben genannten Dateien, z. B. OBJ mit MTL und Bildern</td></tr>
+        </tbody>
+      </table>
+      <p class="hilfe">Nicht lesbar sind CAD-Formate wie STEP, IGES, DWG oder DXF und FBX. Im jeweiligen Programm als STL, 3MF, OBJ oder GLB exportieren.</p>
+    </section>
+
+    <section class="tafel abstand formelsammlung" aria-labelledby="h-formeln">
+      <h2 id="h-formeln">Formelsammlung</h2>
+      <div id="sammlung"></div>
+    </section>
+
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <details><summary>Werden meine Modelle hochgeladen?</summary><p>Nein. Die Dateien liest der Browser auf diesem Gerät; die Seite schickt nichts weg und speichert die Modelle auch nicht.</p></details>
+      <details><summary>Warum stimmt das Volumen nicht?</summary><p>Das Volumen ist nur bei geschlossenen, richtig orientierten Netzen sinnvoll. Unter „Maße“ steht, ob das Modell offene oder falsche Kanten hat. Außerdem muss die Einheit der Datei stimmen: Ein in Millimetern gezeichnetes Teil, das als Meter gelesen wird, hat ein milliardenfach zu großes Volumen.</p></details>
+      <details><summary>Kann ich STEP-Dateien öffnen?</summary><p>Nein, STEP beschreibt Flächen mathematisch und braucht einen CAD-Kern. Aus dem CAD-Programm als STL oder 3MF exportieren, für Farben und Texturen als GLB oder OBJ.</p></details>
+      <details><summary>Wie groß dürfen die Dateien sein?</summary><p>Einige Millionen Dreiecke laufen auf aktuellen Rechnern flüssig, auf dem Handy etwas weniger. Über 20 Millionen Dreiecke bricht der Betrachter ab.</p></details>
+    </section>
+  </main>
+  <div id="seitenfuss" data-wurzel=""></div>
+  <script src="assets/katex/katex.min.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const $ = function (id) { return document.getElementById(id); };
+    function knoten(tag, klasse, text) { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; }
+    function meldung(t, fehler) { const m = $('db-meldung'); m.textContent = t; m.classList.toggle('fehler', !!fehler); clearTimeout(meldung.uhr); meldung.uhr = setTimeout(function () { m.textContent = ''; }, fehler ? 12000 : 6000); }
+    const zahl = function (x, n) { return (Math.round(x * Math.pow(10, n)) / Math.pow(10, n)).toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: n }); };
+
+    // =====================================================================
+    // Einheiten: alles wird intern in Metern dargestellt
+    // =====================================================================
+    const IN_M = { mm: 0.001, cm: 0.01, m: 1, in: 0.0254 };
+    const EINHEIT_TEXT = { mm: 'mm', cm: 'cm', m: 'm', in: 'Zoll' };
+    function laenge(m) { const e = $('db-einheit').value, v = m / IN_M[e]; return zahl(v, stellen(v, Math.abs(v) >= 1000 ? 0 : Math.abs(v) >= 100 ? 1 : 2)) + ' ' + (e === 'in' ? '″' : e); }
+    // feste Stellen bei großen Werten, sonst 4 gültige Ziffern (kleine Teile in m oder m³)
+    function stellen(v, n) { const a = Math.abs(v); if (!a || a >= 10) return n; return Math.min(12, Math.max(n, 3 - Math.floor(Math.log10(a)))); }
+    function flaeche(m2) { const e = $('db-einheit').value, v = m2 / (IN_M[e] * IN_M[e]); return zahl(v, stellen(v, v >= 1000 ? 0 : 2)) + ' ' + (e === 'in' ? 'in²' : e + '²'); }
+    function volumen(m3) { const e = $('db-einheit').value, f = IN_M[e], v = m3 / (f * f * f); let t = zahl(v, stellen(v, v >= 1000 ? 0 : 2)) + ' ' + (e === 'in' ? 'in³' : e + '³'); if (e === 'mm' && m3 > 0) t += ' (' + zahl(m3 * 1e6, 2) + ' cm³)'; if (e === 'm' && m3 > 0) t += ' (' + zahl(m3 * 1000, stellen(m3 * 1000, m3 * 1000 >= 100 ? 0 : 2)) + ' l)'; return t; }
+
+    // =====================================================================
+    // Modelle
+    // M: { id, name, format, einheit, oben: 'y'|'z', sichtbar, teile: [Teil + GPU-Puffer], hinweise, auswertung }
+    // =====================================================================
+    let MODELLE = [], naechsteId = 1;
+    function faktor(m) { return IN_M[m.einheit] || 0.001; }
+    // Modellkoordinaten -> Ansicht (Z oben, Meter)
+    function nachWelt(m, x, y, z) { const f = faktor(m); return m.oben === 'y' ? [x * f, -z * f, y * f] : [x * f, y * f, z * f]; }
+    function nachModell(m, x, y, z) { const f = faktor(m); return m.oben === 'y' ? [x / f, z / f, -y / f] : [x / f, y / f, z / f]; }
+    function modellMatrix(m) {
+      const f = faktor(m);
+      // Spalten: Bild von x, y, z, Verschiebung
+      return m.oben === 'y' ? [f, 0, 0, 0, 0, 0, f, 0, 0, -f, 0, 0, 0, 0, 0, 1] : [f, 0, 0, 0, 0, f, 0, 0, 0, 0, f, 0, 0, 0, 0, 1];
+    }
+    function sichtbare() { return MODELLE.filter(function (m) { return m.sichtbar; }); }
+    function szenenRahmen() {
+      let a = [Infinity, Infinity, Infinity], b = [-Infinity, -Infinity, -Infinity];
+      sichtbare().forEach(function (m) {
+        const r = m.auswertung; if (!r || !isFinite(r.min[0])) return;
+        for (let i = 0; i < 8; i++) {
+          const p = nachWelt(m, i & 1 ? r.max[0] : r.min[0], i & 2 ? r.max[1] : r.min[1], i & 4 ? r.max[2] : r.min[2]);
+          for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p[k]); b[k] = Math.max(b[k], p[k]); }
+        }
+      });
+      if (!isFinite(a[0])) return null;
+      return { min: a, max: b, mitte: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], radius: Math.max(1e-6, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2) };
+    }
+
+    // =====================================================================
+    // WebGL
+    // =====================================================================
+    const cv = $('db-cv'), ov = $('db-overlay');
+    let gl = null, prog = null, uint32 = false;
+    try { gl = cv.getContext('webgl', { antialias: true, preserveDrawingBuffer: true, alpha: false }); } catch (e) { gl = null; }
+    const VS = [
+      'attribute vec3 aPos; attribute vec3 aNor; attribute vec3 aFarbe; attribute vec2 aUv;',
+      'uniform mat4 uMvp; uniform mat4 uModel; uniform mat3 uNorm; uniform float uPunkt;',
+      'varying vec3 vNor; varying vec3 vFarbe; varying vec2 vUv; varying vec3 vWelt;',
+      'void main() { vec4 w = uModel * vec4(aPos, 1.0); vWelt = w.xyz; vNor = uNorm * aNor; vFarbe = aFarbe; vUv = aUv; gl_Position = uMvp * w; gl_PointSize = uPunkt; }'
+    ].join('\n');
+    const FS = [
+      'precision mediump float;',
+      'varying vec3 vNor; varying vec3 vFarbe; varying vec2 vUv; varying vec3 vWelt;',
+      'uniform vec4 uGrund; uniform int uModus; uniform sampler2D uTex; uniform int uLicht; uniform int uRueck;',
+      'uniform vec4 uSchnitt; uniform int uSchnittAn; uniform vec3 uAuge; uniform vec3 uInnen;',
+      'void main() {',
+      '  if (uSchnittAn == 1 && dot(vWelt, uSchnitt.xyz) > uSchnitt.w) discard;',
+      '  vec4 c = uGrund;',
+      '  if (uModus == 1) c = vec4(vFarbe, uGrund.a);',
+      '  if (uModus == 2) c = texture2D(uTex, vUv) * vec4(uGrund.rgb, 1.0) * vec4(1.0, 1.0, 1.0, uGrund.a);',
+      '  if (uLicht == 1) {',
+      '    vec3 n = normalize(vNor); if (!gl_FrontFacing) n = -n;',
+      '    vec3 v = normalize(uAuge - vWelt);',
+      '    float d1 = max(dot(n, normalize(v + vec3(0.0, 0.0, 0.35))), 0.0), d2 = max(dot(n, normalize(vec3(-0.4, -0.5, 0.75))), 0.0);',
+      '    float glanz = pow(max(dot(n, normalize(v + v)), 0.0), 40.0) * 0.12;',
+      '    c.rgb = c.rgb * (0.30 + 0.55 * d1 + 0.25 * d2) + glanz;',
+      '    if (!gl_FrontFacing && uRueck == 1) c.rgb = mix(c.rgb, vec3(0.85, 0.12, 0.12), 0.75);',
+      '    if (!gl_FrontFacing && uSchnittAn == 1 && uRueck == 0) c.rgb = mix(c.rgb, uInnen, 0.55);',
+      '  }',
+      '  gl_FragColor = c;',
+      '}'
+    ].join('\n');
+    function shader(typ, q) { const s = gl.createShader(typ); gl.shaderSource(s, q); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+    const U = {}, ATT = {};
+    if (gl) {
+      try {
+        prog = gl.createProgram(); gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+        ['uMvp', 'uModel', 'uNorm', 'uPunkt', 'uGrund', 'uModus', 'uTex', 'uLicht', 'uRueck', 'uSchnitt', 'uSchnittAn', 'uAuge', 'uInnen'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+        ['aPos', 'aNor', 'aFarbe', 'aUv'].forEach(function (n) { ATT[n] = gl.getAttribLocation(prog, n); });
+        uint32 = !!gl.getExtension('OES_element_index_uint');
+      } catch (e) { gl = null; }
+    }
+    void uint32;
+    function puffer(daten) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, daten, gl.STATIC_DRAW); return b; }
+    // Normalen je Dreieck (flach)
+    function flacheNormalen(p) {
+      const n = new Float32Array(p.length);
+      for (let i = 0; i < p.length; i += 9) {
+        const ux = p[i + 3] - p[i], uy = p[i + 4] - p[i + 1], uz = p[i + 5] - p[i + 2], vx = p[i + 6] - p[i], vy = p[i + 7] - p[i + 1], vz = p[i + 8] - p[i + 2];
+        let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
+        for (let k = 0; k < 9; k += 3) { n[i + k] = x; n[i + k + 1] = y; n[i + k + 2] = z; }
+      }
+      return n;
+    }
+    // Normalen über gleiche Ecken gemittelt (glatt); Kanten über 60° bleiben scharf
+    function glatteNormalen(p, flach) {
+      let gr = 0; for (let i = 0; i < Math.min(p.length, 30000); i++) gr = Math.max(gr, Math.abs(p[i]));
+      const q = (gr || 1) * 1e-6, karte = new Map(), summe = [];
+      const id = new Int32Array(p.length / 3);
+      for (let i = 0; i < p.length; i += 3) { const k = Math.round(p[i] / q) + ',' + Math.round(p[i + 1] / q) + ',' + Math.round(p[i + 2] / q); let j = karte.get(k); if (j === undefined) { j = summe.length / 3; karte.set(k, j); summe.push(0, 0, 0); } id[i / 3] = j; }
+      for (let i = 0; i < p.length; i += 9) {
+        // flächengewichtet: Kreuzprodukt ohne Normierung
+        const ux = p[i + 3] - p[i], uy = p[i + 4] - p[i + 1], uz = p[i + 5] - p[i + 2], vx = p[i + 6] - p[i], vy = p[i + 7] - p[i + 1], vz = p[i + 8] - p[i + 2];
+        const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+        for (let k = 0; k < 3; k++) { const j = id[i / 3 + k] * 3; summe[j] += x; summe[j + 1] += y; summe[j + 2] += z; }
+      }
+      const n = new Float32Array(p.length);
+      for (let i = 0; i < p.length / 3; i++) {
+        const j = id[i] * 3; let x = summe[j], y = summe[j + 1], z = summe[j + 2]; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
+        // zu stark abweichend von der Flächennormale: flach lassen
+        if (x * flach[i * 3] + y * flach[i * 3 + 1] + z * flach[i * 3 + 2] < 0.5) { n[i * 3] = flach[i * 3]; n[i * 3 + 1] = flach[i * 3 + 1]; n[i * 3 + 2] = flach[i * 3 + 2]; }
+        else { n[i * 3] = x; n[i * 3 + 1] = y; n[i * 3 + 2] = z; }
+      }
+      return n;
+    }
+    function kantenAus(p) {
+      const k = new Float32Array(p.length * 2);
+      for (let i = 0, o = 0; i < p.length; i += 9) {
+        const e = [0, 3, 3, 6, 6, 0];
+        for (let j = 0; j < 6; j++) { k[o++] = p[i + e[j]]; k[o++] = p[i + e[j] + 1]; k[o++] = p[i + e[j] + 2]; }
+      }
+      return k;
+    }
+    function zweierPotenz(n) { let p = 1; while (p < n && p < 4096) p *= 2; return p; }
+    function texturLaden(t) {
+      const blob = new Blob([t.textur.daten], { type: t.textur.mime });
+      const url = URL.createObjectURL(blob), bild = new Image();
+      bild.onload = function () {
+        URL.revokeObjectURL(url);
+        // auf Zweierpotenz bringen: dann gehen Wiederholen und Mipmaps auch mit WebGL 1
+        const c = document.createElement('canvas'); c.width = zweierPotenz(bild.naturalWidth); c.height = zweierPotenz(bild.naturalHeight);
+        c.getContext('2d').drawImage(bild, 0, 0, c.width, c.height);
+        const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+        t.gpu.tex = tx; neu();
+      };
+      bild.onerror = function () { URL.revokeObjectURL(url); meldung('Eine Textur ließ sich nicht lesen (' + t.textur.mime + ').', true); };
+      bild.src = url;
+    }
+    function gpuAufbauen(t) {
+      if (!gl) return;
+      t.flach = t.punkte ? null : flacheNormalen(t.pos);
+      t.gpu = { pos: puffer(t.pos), nor: null, farbe: t.farbe ? puffer(t.farbe) : null, uv: t.uv ? puffer(t.uv) : null, kanten: null, n: t.pos.length / 3, tex: null };
+      normalenSetzen(t);
+      if (t.textur && t.uv) texturLaden(t);
+    }
+    function normalenSetzen(t) {
+      if (!gl || t.punkte) return;
+      const glatt = $('db-glatt').checked;
+      const n = glatt ? (t.nor || t.glattN || (t.glattN = glatteNormalen(t.pos, t.flach))) : t.flach;
+      if (t.gpu.nor) gl.deleteBuffer(t.gpu.nor);
+      t.gpu.nor = puffer(n);
+    }
+    function kantenBraucht(t) { if (!t.gpu.kanten && !t.punkte) { const k = kantenAus(t.pos); t.gpu.kanten = puffer(k); t.gpu.nk = k.length / 3; } }
+    function gpuFrei(m) { if (!gl) return; m.teile.forEach(function (t) { if (!t.gpu) return; ['pos', 'nor', 'farbe', 'uv', 'kanten'].forEach(function (k) { if (t.gpu[k]) gl.deleteBuffer(t.gpu[k]); }); if (t.gpu.tex) gl.deleteTexture(t.gpu.tex); }); }
+
+    // ---------- Matrizen (Spalten zuerst) ----------
+    function mat4Mal(a, b) { const r = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; r[i * 4 + j] = s; } return r; }
+    function perspektive(fov, asp, n, f) { const t = 1 / Math.tan(fov / 2); return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]); }
+    function parallel(h, asp, n, f) { const w = h * asp; return new Float32Array([1 / w, 0, 0, 0, 0, 1 / h, 0, 0, 0, 0, -2 / (f - n), 0, 0, 0, -(f + n) / (f - n), 1]); }
+
+    // =====================================================================
+    // Kamera: Kreisen um einen Drehpunkt, Z oben
+    // =====================================================================
+    const K = { ziel: [0, 0, 0], abstand: 5, gier: -0.6, nick: 0.45, fov: 35 * Math.PI / 180 };
+    function kameraBasis() {
+      const cn = Math.cos(K.nick), sn = Math.sin(K.nick), cg = Math.cos(K.gier), sg = Math.sin(K.gier);
+      // Blickrichtung vom Auge zum Ziel
+      const vor = [-cn * sg, cn * cg, -sn];
+      const auge = [K.ziel[0] - vor[0] * K.abstand, K.ziel[1] - vor[1] * K.abstand, K.ziel[2] - vor[2] * K.abstand];
+      const rechts = [cg, sg, 0];
+      const hoch = [rechts[1] * vor[2] - rechts[2] * vor[1], rechts[2] * vor[0] - rechts[0] * vor[2], rechts[0] * vor[1] - rechts[1] * vor[0]];
+      return { auge: auge, vor: vor, rechts: rechts, hoch: hoch };
+    }
+    function parallelHoehe() { return K.abstand * Math.tan(K.fov / 2); }
+    function sichtMatrix(B) {
+      const r = B.rechts, h = B.hoch, f = B.vor, a = B.auge;
+      return new Float32Array([r[0], h[0], -f[0], 0, r[1], h[1], -f[1], 0, r[2], h[2], -f[2], 0, -(r[0] * a[0] + r[1] * a[1] + r[2] * a[2]), -(h[0] * a[0] + h[1] * a[1] + h[2] * a[2]), f[0] * a[0] + f[1] * a[1] + f[2] * a[2], 1]);
+    }
+    let PV = null, BASIS = null, GROESSE = [300, 200];
+    function projektion() {
+      const sz = szenenRahmen(), r = sz ? sz.radius : 1;
+      const asp = GROESSE[0] / GROESSE[1];
+      const near = Math.max(K.abstand - r * 3, K.abstand * 0.002, r * 1e-4), far = K.abstand + r * 4 + 1e-3;
+      return $('db-proj').value === 'parallel' ? parallel(parallelHoehe(), asp, -r * 4 + Math.min(0, K.abstand - r * 4), K.abstand + r * 4) : perspektive(K.fov, asp, near, far);
+    }
+    function einpassen() {
+      const sz = szenenRahmen(); if (!sz) return;
+      K.ziel = sz.mitte.slice();
+      const asp = GROESSE[0] / GROESSE[1], f = Math.min(1, asp);
+      K.abstand = sz.radius / Math.sin(K.fov / 2) / f * 1.08;
+      neu();
+    }
+    function blick(art) {
+      if (art === 'iso') { K.gier = -0.6; K.nick = 0.45; }
+      if (art === 'vorne') { K.gier = 0; K.nick = 0; }
+      if (art === 'rechts') { K.gier = Math.PI / 2; K.nick = 0; }
+      if (art === 'oben') { K.gier = 0; K.nick = Math.PI / 2 - 1e-4; }
+      einpassen();
+    }
+
+    // =====================================================================
+    // Zeichnen
+    // =====================================================================
+    const DPR = function () { return Math.min(window.devicePixelRatio || 1, 2); };
+    let zeichnenGeplant = false;
+    function neu() { if (zeichnenGeplant) return; zeichnenGeplant = true; requestAnimationFrame(function () { zeichnenGeplant = false; zeichnen(); }); }
+    function groesse() {
+      const r = cv.getBoundingClientRect(), d = DPR(), w = Math.max(50, Math.round(r.width)), h = Math.max(50, Math.round(r.height));
+      GROESSE = [w, h];
+      if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+      if (ov.width !== Math.round(w * d) || ov.height !== Math.round(h * d)) { ov.width = Math.round(w * d); ov.height = Math.round(h * d); }
+    }
+    function farbeHex(h) { const n = parseInt(String(h).slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
+    const LINIEN = { buf: null };
+    function linien(daten, farbe, ohneTiefe) {
+      if (!daten.length) return;
+      if (!LINIEN.buf) LINIEN.buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, LINIEN.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(daten), gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(ATT.aPos); gl.vertexAttribPointer(ATT.aPos, 3, gl.FLOAT, false, 0, 0);
+      aus(ATT.aNor, [0, 0, 1]); aus(ATT.aFarbe, [0, 0, 0]); aus(ATT.aUv, [0, 0]);
+      gl.uniformMatrix4fv(U.uModel, false, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]));
+      gl.uniform1i(U.uLicht, 0); gl.uniform1i(U.uModus, 0); gl.uniform1i(U.uSchnittAn, 0); gl.uniform4fv(U.uGrund, farbe);
+      if (ohneTiefe) gl.disable(gl.DEPTH_TEST);
+      if (farbe[3] < 1) gl.enable(gl.BLEND);
+      gl.drawArrays(gl.LINES, 0, daten.length / 3);
+      gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
+    }
+    function aus(a, wert) { if (a < 0) return; gl.disableVertexAttribArray(a); if (wert.length === 3) gl.vertexAttrib3fv(a, wert); else gl.vertexAttrib2fv(a, wert); }
+    function attr(a, b, n) { if (a < 0) return; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, n, gl.FLOAT, false, 0, 0); }
+    function schoeneSchritt(x) { const p = Math.pow(10, Math.floor(Math.log10(x))), q = x / p; return (q < 1.5 ? 1 : q < 3.5 ? 2 : q < 7.5 ? 5 : 10) * p; }
+    function zeichnen() {
+      groesse();
+      const dunkel = Thema.aktuell() === 'dunkel', grund = dunkel ? [0.075, 0.08, 0.09] : [0.93, 0.94, 0.945];
+      $('db-leer').hidden = !!MODELLE.length;
+      if (!gl) { const c = ov.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, ov.width, ov.height); return; }
+      gl.viewport(0, 0, cv.width, cv.height);
+      gl.clearColor(grund[0], grund[1], grund[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST); gl.useProgram(prog);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      BASIS = kameraBasis();
+      PV = mat4Mal(projektion(), sichtMatrix(BASIS));
+      gl.uniformMatrix4fv(U.uMvp, false, PV);
+      gl.uniform3fv(U.uAuge, $('db-proj').value === 'parallel' ? [BASIS.auge[0] - BASIS.vor[0] * 1e6, BASIS.auge[1] - BASIS.vor[1] * 1e6, BASIS.auge[2] - BASIS.vor[2] * 1e6] : BASIS.auge);
+      gl.uniform3fv(U.uInnen, [0.93, 0.6, 0.15]);
+      gl.uniform1f(U.uPunkt, Math.max(1.5, 2.5 * DPR()));
+      const sz = szenenRahmen();
+      // Schnittebene in Weltkoordinaten
+      let schnitt = null;
+      if ($('db-schnitt').checked && sz) {
+        const a = +$('db-schnittachse').value, t = +$('db-schnittlage').value / 1000, d = sz.min[a] + (sz.max[a] - sz.min[a]) * t, s = $('db-schnittdreh').checked ? -1 : 1;
+        const n = [0, 0, 0]; n[a] = s; schnitt = [n[0], n[1], n[2], d * s];
+      }
+      const art = $('db-art').value, einheitlich = $('db-farbart').value === 'einheitlich', farbeE = farbeHex($('db-farbe').value);
+      // Raster unter dem Modell
+      if ($('db-raster').checked && sz) {
+        const ausd = Math.max(sz.max[0] - sz.min[0], sz.max[1] - sz.min[1]) * 1.6 + sz.radius * 0.4, s = schoeneSchritt(ausd / 12), z0 = sz.min[2];
+        const x0 = Math.floor((sz.mitte[0] - ausd / 2) / s) * s, y0 = Math.floor((sz.mitte[1] - ausd / 2) / s) * s, n = Math.ceil(ausd / s) + 1, l = [];
+        for (let i = 0; i <= n; i++) { l.push(x0 + i * s, y0, z0, x0 + i * s, y0 + n * s, z0, x0, y0 + i * s, z0, x0 + n * s, y0 + i * s, z0); }
+        linien(l, dunkel ? [1, 1, 1, 0.09] : [0, 0, 0, 0.1]);
+        zeichnen.raster = s;
+      } else zeichnen.raster = 0;
+      // undurchsichtige Teile zuerst, dann durchscheinende
+      const liste = [];
+      sichtbare().forEach(function (m) { m.teile.forEach(function (t) { if (t.gpu) liste.push([m, t]); }); });
+      liste.sort(function (a, b) { return (a[1].grund[3] < 1) - (b[1].grund[3] < 1); });
+      liste.forEach(function (x) {
+        const m = x[0], t = x[1], mm = new Float32Array(modellMatrix(m)), f = faktor(m);
+        gl.uniformMatrix4fv(U.uModel, false, mm);
+        gl.uniformMatrix3fv(U.uNorm, false, new Float32Array(m.oben === 'y' ? [1, 0, 0, 0, 0, 1, 0, -1, 0] : [1, 0, 0, 0, 1, 0, 0, 0, 1]));
+        void f;
+        gl.uniform1i(U.uSchnittAn, schnitt ? 1 : 0); if (schnitt) gl.uniform4fv(U.uSchnitt, schnitt);
+        gl.uniform1i(U.uRueck, $('db-rueck').checked ? 1 : 0);
+        const g = einheitlich ? [farbeE[0], farbeE[1], farbeE[2], 1] : t.grund;
+        gl.uniform4fv(U.uGrund, g);
+        const modus = einheitlich ? 0 : t.gpu.tex && t.gpu.uv ? 2 : t.gpu.farbe ? 1 : 0;
+        gl.uniform1i(U.uModus, modus);
+        attr(ATT.aPos, t.gpu.pos, 3);
+        if (t.gpu.farbe) attr(ATT.aFarbe, t.gpu.farbe, 3); else aus(ATT.aFarbe, [0.75, 0.75, 0.75]);
+        if (t.gpu.uv) attr(ATT.aUv, t.gpu.uv, 2); else aus(ATT.aUv, [0, 0]);
+        if (modus === 2) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.gpu.tex); gl.uniform1i(U.uTex, 0); }
+        if (t.punkte || art === 'punkte') {
+          aus(ATT.aNor, [0, 0, 1]); gl.uniform1i(U.uLicht, 0);
+          gl.drawArrays(gl.POINTS, 0, t.gpu.n); return;
+        }
+        attr(ATT.aNor, t.gpu.nor, 3);
+        if (art !== 'draht') {
+          gl.uniform1i(U.uLicht, 1);
+          if (g[3] < 1) { gl.enable(gl.BLEND); gl.depthMask(false); }
+          if (art === 'kanten') { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1); }
+          gl.drawArrays(gl.TRIANGLES, 0, t.gpu.n);
+          gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); gl.depthMask(true);
+        }
+        if (art === 'kanten' || art === 'draht') {
+          kantenBraucht(t);
+          attr(ATT.aPos, t.gpu.kanten, 3); aus(ATT.aNor, [0, 0, 1]); aus(ATT.aFarbe, [0, 0, 0]); aus(ATT.aUv, [0, 0]);
+          gl.uniform1i(U.uLicht, 0); gl.uniform1i(U.uModus, 0);
+          gl.uniform4fv(U.uGrund, art === 'draht' ? (einheitlich ? [farbeE[0], farbeE[1], farbeE[2], 1] : dunkel ? [0.82, 0.85, 0.9, 1] : [0.2, 0.22, 0.26, 1]) : dunkel ? [0.05, 0.05, 0.06, 0.55] : [0.1, 0.1, 0.12, 0.45]);
+          gl.enable(gl.BLEND);
+          gl.drawArrays(gl.LINES, 0, t.gpu.nk);
+          gl.disable(gl.BLEND);
+        }
+      });
+      // Hüllquader
+      if ($('db-huelle').checked && sz) {
+        const a = sz.min, b = sz.max, l = [];
+        const e = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+        const p = function (i) { return [i & 1 ? b[0] : a[0], i & 2 ? b[1] : a[1], i & 4 ? b[2] : a[2]]; };
+        e.forEach(function (k) { const u = p(k[0]), v = p(k[1]); l.push(u[0], u[1], u[2], v[0], v[1], v[2]); });
+        linien(l, [0.91, 0.64, 0.24, 1]);
+      }
+      overlayZeichnen(sz);
+      $('db-cv').setAttribute('aria-label', bildText(sz));
+    }
+    // Weltpunkt -> Bildschirm (CSS-Pixel), null hinter der Kamera
+    function aufBild(p) {
+      const m = PV, x = p[0], y = p[1], z = p[2];
+      const w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w <= 1e-9) return null;
+      return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * 0.5 + 0.5) * GROESSE[0], (1 - ((m[1] * x + m[5] * y + m[9] * z + m[13]) / w * 0.5 + 0.5)) * GROESSE[1]];
+    }
+    function marke(c, t, x, y, farbe) {
+      c.font = '600 12px ' + (Thema.farbe('--zahl') || 'monospace');
+      const w = c.measureText(t).width + 10;
+      c.fillStyle = 'rgba(15,16,18,0.82)'; c.beginPath(); if (c.roundRect) c.roundRect(x - w / 2, y - 10, w, 20, 5); else c.rect(x - w / 2, y - 10, w, 20); c.fill();
+      c.fillStyle = farbe || '#FFFFFF'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, x, y + 0.5);
+    }
+    function overlayZeichnen(sz) {
+      const c = ov.getContext('2d'), d = DPR();
+      c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, GROESSE[0], GROESSE[1]);
+      // Achsenkreuz unten links
+      const B = BASIS, o = [46, GROESSE[1] - 46];
+      [[1, 0, 0, '#E5484D', 'X'], [0, 1, 0, '#30A46C', 'Y'], [0, 0, 1, '#3E8EF7', 'Z']].forEach(function (a) {
+        const x = a[0] * B.rechts[0] + a[1] * B.rechts[1] + a[2] * B.rechts[2], y = a[0] * B.hoch[0] + a[1] * B.hoch[1] + a[2] * B.hoch[2];
+        c.strokeStyle = a[3]; c.lineWidth = 2.5; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(o[0] + x * 28, o[1] - y * 28); c.stroke();
+        c.fillStyle = a[3]; c.font = '700 11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(a[4], o[0] + x * 38, o[1] - y * 38);
+      });
+      if (zeichnen.raster) { c.fillStyle = Thema.farbe('--leise'); c.font = '500 11px sans-serif'; c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillText('Raster ' + laenge(zeichnen.raster), GROESSE[0] - 10, GROESSE[1] - 8); }
+      // Maße am Hüllquader
+      if ($('db-huelle').checked && sz) {
+        const a = sz.min, b = sz.max;
+        [[[a[0], a[1], a[2]], [b[0], a[1], a[2]], b[0] - a[0]], [[b[0], a[1], a[2]], [b[0], b[1], a[2]], b[1] - a[1]], [[b[0], b[1], a[2]], [b[0], b[1], b[2]], b[2] - a[2]]].forEach(function (k) {
+          const p = aufBild([(k[0][0] + k[1][0]) / 2, (k[0][1] + k[1][1]) / 2, (k[0][2] + k[1][2]) / 2]); if (p) marke(c, laenge(k[2]), p[0], p[1], '#F4C67A');
+        });
+      }
+      // Messstrecken
+      MESSUNGEN.concat(MESS_OFFEN ? [[MESS_OFFEN, MESS_OFFEN]] : []).forEach(function (s, i) {
+        const p = aufBild(s[0]), q = aufBild(s[1]); if (!p || !q) return;
+        c.strokeStyle = '#C3E27A'; c.lineWidth = 2; c.setLineDash([]); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke();
+        [p, q].forEach(function (r) { c.fillStyle = '#C3E27A'; c.beginPath(); c.arc(r[0], r[1], 4, 0, 7); c.fill(); c.strokeStyle = '#1A1C1F'; c.lineWidth = 1.5; c.stroke(); });
+        if (s[0] !== s[1]) marke(c, (i + 1) + ': ' + laenge(Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1], s[1][2] - s[0][2])), (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 14, '#C3E27A');
+      });
+    }
+    function bildText(sz) {
+      if (!MODELLE.length) return '3D-Ansicht: noch kein Modell geladen';
+      const v = sichtbare();
+      return '3D-Ansicht: ' + v.map(function (m) { return m.name; }).join(', ') + (sz ? ', Abmessungen ' + laenge(sz.max[0] - sz.min[0]) + ' × ' + laenge(sz.max[1] - sz.min[1]) + ' × ' + laenge(sz.max[2] - sz.min[2]) : '') + (MESSUNGEN.length ? ', ' + MESSUNGEN.length + ' Strecken gemessen' : '');
+    }
+
+    // =====================================================================
+    // Treffer auf dem Modell (für Messen und Drehpunkt)
+    // =====================================================================
+    function strahl(px, py) {
+      const B = kameraBasis(), asp = GROESSE[0] / GROESSE[1], nx = px / GROESSE[0] * 2 - 1, ny = 1 - py / GROESSE[1] * 2;
+      if ($('db-proj').value === 'parallel') {
+        const h = parallelHoehe(), w = h * asp;
+        return { o: [B.auge[0] + B.rechts[0] * nx * w + B.hoch[0] * ny * h, B.auge[1] + B.rechts[1] * nx * w + B.hoch[1] * ny * h, B.auge[2] + B.rechts[2] * nx * w + B.hoch[2] * ny * h], d: B.vor };
+      }
+      const t = Math.tan(K.fov / 2), d = [B.vor[0] + B.rechts[0] * nx * t * asp + B.hoch[0] * ny * t, B.vor[1] + B.rechts[1] * nx * t * asp + B.hoch[1] * ny * t, B.vor[2] + B.rechts[2] * nx * t * asp + B.hoch[2] * ny * t];
+      const l = Math.hypot(d[0], d[1], d[2]); return { o: B.auge, d: [d[0] / l, d[1] / l, d[2] / l] };
+    }
+    function treffer(px, py) {
+      const s = strahl(px, py);
+      let best = null, tmin = Infinity;
+      const schnitt = $('db-schnitt').checked ? (function () { const sz = szenenRahmen(); if (!sz) return null; const a = +$('db-schnittachse').value, t = +$('db-schnittlage').value / 1000, d = sz.min[a] + (sz.max[a] - sz.min[a]) * t, sg = $('db-schnittdreh').checked ? -1 : 1; return [a, d, sg]; })() : null;
+      sichtbare().forEach(function (m) {
+        // Strahl ins Modell umrechnen
+        const o = nachModell(m, s.o[0], s.o[1], s.o[2]), e = nachModell(m, s.o[0] + s.d[0], s.o[1] + s.d[1], s.o[2] + s.d[2]);
+        const d = [e[0] - o[0], e[1] - o[1], e[2] - o[2]], skal = Math.hypot(d[0], d[1], d[2]);
+        m.teile.forEach(function (t) {
+          if (t.punkte) return;
+          const p = t.pos;
+          for (let i = 0; i < p.length; i += 9) {
+            const ax = p[i], ay = p[i + 1], az = p[i + 2];
+            const e1x = p[i + 3] - ax, e1y = p[i + 4] - ay, e1z = p[i + 5] - az, e2x = p[i + 6] - ax, e2y = p[i + 7] - ay, e2z = p[i + 8] - az;
+            const hx = d[1] * e2z - d[2] * e2y, hy = d[2] * e2x - d[0] * e2z, hz = d[0] * e2y - d[1] * e2x;
+            const det = e1x * hx + e1y * hy + e1z * hz; if (Math.abs(det) < 1e-20) continue;
+            const f = 1 / det, sx = o[0] - ax, sy = o[1] - ay, sz2 = o[2] - az;
+            const u = f * (sx * hx + sy * hy + sz2 * hz); if (u < 0 || u > 1) continue;
+            const qx = sy * e1z - sz2 * e1y, qy = sz2 * e1x - sx * e1z, qz = sx * e1y - sy * e1x;
+            const v = f * (d[0] * qx + d[1] * qy + d[2] * qz); if (v < 0 || u + v > 1) continue;
+            const tt = f * (e2x * qx + e2y * qy + e2z * qz) / skal;
+            if (tt <= 0 || tt >= tmin) continue;
+            const w = [s.o[0] + s.d[0] * tt, s.o[1] + s.d[1] * tt, s.o[2] + s.d[2] * tt];
+            if (schnitt && w[schnitt[0]] * schnitt[2] > schnitt[1] * schnitt[2]) continue;
+            tmin = tt; best = { p: w, ecken: [nachWelt(m, ax, ay, az), nachWelt(m, p[i + 3], p[i + 4], p[i + 5]), nachWelt(m, p[i + 6], p[i + 7], p[i + 8])] };
+          }
+        });
+      });
+      if (best && $('db-fangen').checked) {
+        const b = aufBild(best.p); let d0 = 14;
+        best.ecken.forEach(function (e) { const q = aufBild(e); if (q && b && Math.hypot(q[0] - b[0], q[1] - b[1]) < d0) { d0 = Math.hypot(q[0] - b[0], q[1] - b[1]); best.p = e; best.gefangen = true; } });
+      }
+      return best;
+    }
+
+    // =====================================================================
+    // Messen
+    // =====================================================================
+    let MESSUNGEN = [], MESS_OFFEN = null, messModus = false;
+    function messenUmschalten(an) {
+      messModus = an === undefined ? !messModus : an; MESS_OFFEN = null;
+      $('db-messen').classList.toggle('an', messModus); $('db-messen').setAttribute('aria-pressed', messModus ? 'true' : 'false');
+      $('db-flaeche').classList.toggle('messen', messModus);
+      $('db-messhinweis').textContent = messModus ? 'Ersten Punkt auf dem Modell antippen.' : '„Messen“ wählen und zwei Punkte auf dem Modell antippen.';
+      neu();
+    }
+    function messPunkt(px, py) {
+      const t = treffer(px, py);
+      if (!t) { meldung('Dort ist kein Modell – auf eine Fläche tippen.'); return; }
+      if (!MESS_OFFEN) { MESS_OFFEN = t.p; $('db-messhinweis').textContent = 'Zweiten Punkt antippen.'; }
+      else { MESSUNGEN.push([MESS_OFFEN, t.p]); MESS_OFFEN = null; $('db-messhinweis').textContent = 'Nächste Strecke: ersten Punkt antippen. Esc beendet.'; messListe(); }
+      neu();
+    }
+    function messListe() {
+      const ul = $('db-messungen'); ul.textContent = '';
+      MESSUNGEN.forEach(function (s, i) {
+        const dx = s[1][0] - s[0][0], dy = s[1][1] - s[0][1], dz = s[1][2] - s[0][2];
+        const li = knoten('li'), t = knoten('span', '', (i + 1) + ': ' + laenge(Math.hypot(dx, dy, dz)));
+        t.title = 'Δx ' + laenge(Math.abs(dx)) + ', Δy ' + laenge(Math.abs(dy)) + ', Δz ' + laenge(Math.abs(dz));
+        const k = knoten('small', '', 'Δx ' + laenge(Math.abs(dx)) + ' · Δy ' + laenge(Math.abs(dy)) + ' · Δz ' + laenge(Math.abs(dz))); k.style.cssText = 'display:block;color:var(--leise);font-size:.74rem';
+        const w = knoten('div'); w.style.flex = '1'; w.append(t, k);
+        const b = knoten('button', '', '✕'); b.type = 'button'; b.setAttribute('aria-label', 'Strecke ' + (i + 1) + ' löschen');
+        b.addEventListener('click', function () { MESSUNGEN.splice(i, 1); messListe(); neu(); });
+        li.append(w, b); ul.append(li);
+      });
+      if (MESSUNGEN.length > 1) { const li = knoten('li'), b = knoten('button', 'knopf-leise', 'Alle löschen'); b.type = 'button'; b.addEventListener('click', function () { MESSUNGEN = []; messListe(); neu(); }); li.append(b); ul.append(li); }
+    }
+
+    // =====================================================================
+    // Maße und Prüfung
+    // =====================================================================
+    function masseZeigen() {
+      const tb = $('db-masse'); tb.textContent = '';
+      const zeile = function (a, b) { const tr = knoten('tr'); tr.append(knoten('td', '', a), knoten('td', '', b)); tb.append(tr); };
+      const v = sichtbare(), sz = szenenRahmen();
+      if (!v.length || !sz) { zeile('Modell', 'keins'); $('db-pruef').textContent = ''; return; }
+      zeile('Breite (x)', laenge(sz.max[0] - sz.min[0])); zeile('Tiefe (y)', laenge(sz.max[1] - sz.min[1])); zeile('Höhe (z)', laenge(sz.max[2] - sz.min[2]));
+      let dr = 0, pk = 0, fl = 0, vol = 0, offen = 0, falsch = 0, geprueft = true;
+      v.forEach(function (m) { const r = m.auswertung, f = faktor(m); dr += r.dreiecke; pk += r.punkte; fl += r.flaeche * f * f; vol += Math.abs(r.volumen) * f * f * f; offen += r.offeneKanten; falsch += r.falscheKanten; geprueft = geprueft && r.geprueft; });
+      if (dr) { zeile('Oberfläche', flaeche(fl)); zeile('Volumen', (offen || falsch ? '≈ ' : '') + volumen(vol)); }
+      zeile('Dreiecke', dr.toLocaleString('de-DE')); if (pk) zeile('Punkte', pk.toLocaleString('de-DE'));
+      let t = '';
+      if (dr && geprueft) t = offen || falsch ? 'Nicht dicht: ' + (offen ? offen.toLocaleString('de-DE') + ' offene Kanten' : '') + (offen && falsch ? ', ' : '') + (falsch ? falsch.toLocaleString('de-DE') + ' Kanten mit falscher Richtung oder mehr als zwei Flächen' : '') + '. Das Volumen ist nur ein Näherungswert.' : 'Geschlossen und einheitlich orientiert – das Volumen ist verlässlich.';
+      else if (dr) t = 'Sehr großes Modell: Dichtheit nicht geprüft.';
+      if (v.length > 1 && dr) t += ' Volumen und Fläche sind über alle sichtbaren Modelle summiert.';
+      $('db-pruef').textContent = t;
+    }
+
+    // =====================================================================
+    // Modellliste
+    // =====================================================================
+    function listeZeigen() {
+      const ul = $('db-modelle'); ul.textContent = '';
+      MODELLE.forEach(function (m) {
+        const li = knoten('li'), kopf = knoten('div', 'kopf');
+        const cb = knoten('input'); cb.type = 'checkbox'; cb.checked = m.sichtbar; cb.setAttribute('aria-label', m.name + ' zeigen');
+        cb.addEventListener('change', function () { m.sichtbar = cb.checked; masseZeigen(); neu(); });
+        const n = knoten('b', '', m.name); n.title = m.name;
+        const weg = knoten('button', 'weg', '✕'); weg.type = 'button'; weg.setAttribute('aria-label', m.name + ' schließen');
+        weg.addEventListener('click', function () { gpuFrei(m); MODELLE = MODELLE.filter(function (x) { return x !== m; }); MESSUNGEN = []; MESS_OFFEN = null; messListe(); listeZeigen(); masseZeigen(); einpassen(); neu(); });
+        kopf.append(cb, n, weg);
+        li.append(kopf, knoten('div', 'klein', m.format + ' · ' + (m.auswertung.dreiecke ? m.auswertung.dreiecke.toLocaleString('de-DE') + ' Dreiecke' : m.auswertung.punkte.toLocaleString('de-DE') + ' Punkte') + (m.teile.length > 1 ? ' · ' + m.teile.length + ' Teile' : '')));
+        const wahl = knoten('div', 'wahl');
+        const eh = knoten('select'); eh.setAttribute('aria-label', 'Einheit der Datei ' + m.name);
+        ['mm', 'cm', 'm', 'in'].forEach(function (e) { const o = knoten('option', '', 'Datei in ' + EINHEIT_TEXT[e]); o.value = e; eh.append(o); });
+        eh.value = m.einheit; eh.addEventListener('change', function () { m.einheit = eh.value; MESSUNGEN = []; messListe(); masseZeigen(); einpassen(); });
+        const ob = knoten('select'); ob.setAttribute('aria-label', 'Achse nach oben ' + m.name);
+        [['z', 'Z oben'], ['y', 'Y oben']].forEach(function (q) { const o = knoten('option', '', q[1]); o.value = q[0]; ob.append(o); });
+        ob.value = m.oben; ob.addEventListener('change', function () { m.oben = ob.value; MESSUNGEN = []; messListe(); masseZeigen(); einpassen(); });
+        wahl.append(eh, ob); li.append(wahl);
+        m.hinweise.forEach(function (h) { li.append(knoten('p', 'hinweis-klein', h)); });
+        ul.append(li);
+      });
+    }
+
+    // =====================================================================
+    // Laden
+    // =====================================================================
+    let werker = null, werkerKaputt = false;
+    function lesenImHintergrund(dateien) {
+      if (!werkerKaputt && typeof Worker !== 'undefined' && /^https?:$/.test(location.protocol)) {
+        try {
+          if (!werker) werker = new Worker('assets/3d-werker.js');
+          return new Promise(function (fertig) {
+            werker.onmessage = function (ev) { fertig({ modelle: ev.data.modelle || [], fehler: ev.data.fehler || [] }); };
+            werker.onerror = function (e) { e.preventDefault(); werkerKaputt = true; werker = null; fertig(Formate3D.lesen(dateien)); };
+            werker.postMessage({ dateien: dateien });
+          });
+        } catch (e) { werkerKaputt = true; }
+      }
+      return Formate3D.lesen(dateien);
+    }
+    function dateienLesen(liste) {
+      const fs = Array.prototype.slice.call(liste || []);
+      if (!fs.length) return;
+      const gesamt = fs.reduce(function (s, f) { return s + f.size; }, 0);
+      if (gesamt > 800 * 1048576) { meldung('Zusammen über 800 MB – das ist zu viel für den Browser.', true); return; }
+      $('db-laden').classList.add('an'); $('db-laden').textContent = 'Wird gelesen … (' + zahl(gesamt / 1048576, 1) + ' MB)';
+      Promise.all(fs.map(function (f) {
+        return new Promise(function (fertig, fehler) { const r = new FileReader(); r.onload = function () { fertig({ name: f.name, daten: r.result }); }; r.onerror = function () { fehler(new Error(f.name + ' ließ sich nicht lesen.')); }; r.readAsArrayBuffer(f); });
+      })).then(lesenImHintergrund).then(function (r) {
+        $('db-laden').classList.remove('an');
+        modelleUebernehmen(r.modelle, true);
+        if (r.fehler.length) meldung(r.fehler.join(' '), true);
+        else if (r.modelle.length) meldung(r.modelle.length === 1 ? r.modelle[0].name + ' geöffnet.' : r.modelle.length + ' Modelle geöffnet.');
+      }).catch(function (e) { $('db-laden').classList.remove('an'); meldung(e && e.message || 'Die Dateien ließen sich nicht lesen.', true); });
+    }
+    function modelleUebernehmen(liste, passen) {
+      liste.forEach(function (roh) {
+        const m = { id: naechsteId++, name: String(roh.name || 'Modell').slice(0, 120), format: String(roh.format || ''), einheit: IN_M[roh.einheit] ? roh.einheit : 'mm', oben: roh.oben === 'y' ? 'y' : 'z', sichtbar: true, teile: roh.teile || [], hinweise: (roh.hinweise || []).slice(0, 6).map(String) };
+        if (!roh.einheit) m.hinweise.unshift('Die Datei nennt keine Einheit – angenommen: Millimeter.');
+        m.auswertung = Formate3D.auswerten(m.teile);
+        m.teile.forEach(gpuAufbauen);
+        MODELLE.push(m);
+      });
+      // Anzeige in der Einheit des zuletzt geöffneten Modells
+      if (liste.length && IN_M[liste[liste.length - 1].einheit]) $('db-einheit').value = liste[liste.length - 1].einheit;
+      if (!gl && liste.length) meldung('Dieser Browser kann kein WebGL – das Modell wurde gelesen, lässt sich aber nicht zeigen. Maße und Speichern gehen trotzdem.', true);
+      listeZeigen(); masseZeigen();
+      if (passen) { groesse(); einpassen(); }
+      neu();
+    }
+    // Beispiel: Haus mit Satteldach, 10 m × 8 m, Traufe 3 m, First 5,5 m
+    function beispiel() {
+      const P = [[0, 0, 0], [10, 0, 0], [10, 8, 0], [0, 8, 0], [0, 0, 3], [10, 0, 3], [10, 8, 3], [0, 8, 3], [0, 4, 5.5], [10, 4, 5.5]];
+      const F = [[0, 2, 1], [0, 3, 2], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7], [4, 5, 9], [4, 9, 8], [6, 7, 8], [6, 8, 9], [5, 6, 9], [7, 4, 8]];
+      const wand = [], dach = [];
+      F.forEach(function (f, i) { const z = i >= 10 && i <= 13 ? dach : wand; f.forEach(function (k) { z.push(P[k][0], P[k][1], P[k][2]); }); });
+      MODELLE.forEach(gpuFrei); MODELLE = []; MESSUNGEN = []; MESS_OFFEN = null; messListe();
+      modelleUebernehmen([{ name: 'Beispiel: Haus mit Satteldach', format: 'Beispiel', einheit: 'm', oben: 'z', teile: [
+        { name: 'Wände', pos: new Float32Array(wand), nor: null, farbe: null, uv: null, grund: [0.86, 0.82, 0.74, 1], textur: null, punkte: false },
+        { name: 'Dach', pos: new Float32Array(dach), nor: null, farbe: null, uv: null, grund: [0.66, 0.24, 0.18, 1], textur: null, punkte: false }
+      ], hinweise: ['340 m³ umbauter Raum: 10 · 8 · 3 m Quader plus 10 · 8 · 2,5 / 2 m Dachprisma.'] }], true);
+      $('db-einheit').value = 'm'; masseZeigen(); neu();
+    }
+
+    // =====================================================================
+    // Speichern
+    // =====================================================================
+    function herunterladen(daten, name, typ) {
+      const url = URL.createObjectURL(new Blob([daten], { type: typ || 'application/octet-stream' }));
+      const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+    }
+    function exportieren(art) {
+      const v = sichtbare(); if (!v.length) return meldung('Kein sichtbares Modell zum Speichern.', true);
+      const teile = []; v.forEach(function (m) { m.teile.forEach(function (t) { teile.push(t); }); });
+      if (art === 'stl' && !teile.some(function (t) { return !t.punkte; })) return meldung('STL kann keine Punktwolken speichern – PLY oder OBJ wählen.', true);
+      const name = (v.length === 1 ? v[0].name.replace(/\.[^.]+$/, '') : 'modelle').replace(/[^A-Za-z0-9äöüÄÖÜß _.-]/g, '_').slice(0, 60) || 'modell';
+      try { herunterladen(Formate3D.schreiben(art, teile), name + '.' + art, art === 'obj' ? 'text/plain' : 'application/octet-stream'); meldung('Als ' + art.toUpperCase() + ' gespeichert.'); }
+      catch (e) { meldung('Speichern ging nicht: ' + (e && e.message || ''), true); }
+    }
+    function bildSpeichern() {
+      zeichnen();
+      const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
+      const x = c.getContext('2d'); x.drawImage(cv, 0, 0); x.drawImage(ov, 0, 0);
+      c.toBlob(function (b) { if (b) herunterladen(b, (sichtbare()[0] ? sichtbare()[0].name.replace(/\.[^.]+$/, '') : 'ansicht') + '.png', 'image/png'); }, 'image/png');
+    }
+
+    // =====================================================================
+    // Bedienung: Maus, Finger, Tastatur
+    // =====================================================================
+    const finger = {};
+    let zug = null, gesten = null, hinweisRad = false;
+    function istVoll() { return document.documentElement.classList.contains('pl-voll-aktiv'); }
+    function lokal(ev) { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+    function verschieben(dx, dy) {
+      const B = kameraBasis(), h = $('db-proj').value === 'parallel' ? parallelHoehe() * 2 : 2 * K.abstand * Math.tan(K.fov / 2), s = h / GROESSE[1];
+      for (let k = 0; k < 3; k++) K.ziel[k] += (-B.rechts[k] * dx + B.hoch[k] * dy) * s;
+      neu();
+    }
+    function zoom(f, px, py) {
+      const sz = szenenRahmen(), r = sz ? sz.radius : 1;
+      const alt = K.abstand; K.abstand = Math.max(r * 0.002, Math.min(r * 200, K.abstand / f));
+      // zum Zeiger hin zoomen: der Punkt unter dem Zeiger bleibt (in der Ebene des Drehpunkts) stehen
+      if (px !== undefined) {
+        const B = kameraBasis(), hAlt = 2 * alt * Math.tan(K.fov / 2) / GROESSE[1], hNeu = 2 * K.abstand * Math.tan(K.fov / 2) / GROESSE[1], ox = px - GROESSE[0] / 2, oy = py - GROESSE[1] / 2;
+        for (let k = 0; k < 3; k++) K.ziel[k] += (B.rechts[k] * ox - B.hoch[k] * oy) * (hAlt - hNeu);
+      }
+      neu();
+    }
+    cv.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+    cv.addEventListener('pointerdown', function (ev) {
+      cv.focus({ preventScroll: true });
+      finger[ev.pointerId] = lokal(ev);
+      try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* alt */ }
+      const ids = Object.keys(finger);
+      if (ids.length === 2) { const a = finger[ids[0]], b = finger[ids[1]]; gesten = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; zug = null; return; }
+      const p = lokal(ev);
+      zug = { start: p, letzt: p, art: ev.button === 2 || ev.button === 1 || ev.shiftKey ? 'schieben' : 'drehen', bewegt: false };
+    });
+    cv.addEventListener('pointermove', function (ev) {
+      if (!finger[ev.pointerId]) return;
+      finger[ev.pointerId] = lokal(ev);
+      const ids = Object.keys(finger);
+      if (gesten && ids.length === 2) {
+        const a = finger[ids[0]], b = finger[ids[1]], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        if (gesten.d > 10 && d > 10) zoom(d / gesten.d);
+        verschieben(m[0] - gesten.m[0], m[1] - gesten.m[1]);
+        gesten.d = d; gesten.m = m; return;
+      }
+      if (!zug) return;
+      const p = lokal(ev), dx = p[0] - zug.letzt[0], dy = p[1] - zug.letzt[1];
+      if (Math.hypot(p[0] - zug.start[0], p[1] - zug.start[1]) > 4) zug.bewegt = true;
+      if (!zug.bewegt) return;
+      if (zug.art === 'drehen') { K.gier -= dx * 0.008; K.nick = Math.max(-Math.PI / 2 + 1e-4, Math.min(Math.PI / 2 - 1e-4, K.nick + dy * 0.008)); neu(); }
+      else verschieben(dx, dy);
+      zug.letzt = p;
+    });
+    function ende(ev) {
+      delete finger[ev.pointerId];
+      if (gesten) { if (Object.keys(finger).length < 2) gesten = null; zug = null; return; }
+      const z = zug; zug = null;
+      if (z && !z.bewegt && ev.type === 'pointerup' && messModus) messPunkt(z.start[0], z.start[1]);
+    }
+    cv.addEventListener('pointerup', ende); cv.addEventListener('pointercancel', ende);
+    cv.addEventListener('dblclick', function (ev) {
+      const p = lokal(ev), t = treffer(p[0], p[1]); if (!t) return;
+      // Drehpunkt auf den Treffer, Abstand so, dass der Punkt an seiner Stelle bleibt
+      const B = kameraBasis(); K.ziel = t.p; K.abstand = Math.max(1e-6, (t.p[0] - B.auge[0]) * B.vor[0] + (t.p[1] - B.auge[1]) * B.vor[1] + (t.p[2] - B.auge[2]) * B.vor[2]); neu();
+    });
+    cv.addEventListener('wheel', function (ev) {
+      if (!(ev.ctrlKey || ev.metaKey || istVoll())) { if (!hinweisRad && MODELLE.length) { hinweisRad = true; meldung('Strg + Mausrad zoomt, im Vollbild das Mausrad allein.'); } return; }
+      ev.preventDefault(); const p = lokal(ev);
+      zoom(Math.pow(1.0015, -ev.deltaY * (ev.deltaMode === 1 ? 30 : 1)), p[0], p[1]);
+    }, { passive: false });
+    cv.addEventListener('keydown', function (ev) {
+      const k = ev.key;
+      if (k === 'ArrowLeft' || k === 'ArrowRight') { K.gier += (k === 'ArrowLeft' ? 1 : -1) * 0.12; neu(); ev.preventDefault(); }
+      if (k === 'ArrowUp' || k === 'ArrowDown') { K.nick = Math.max(-Math.PI / 2 + 1e-4, Math.min(Math.PI / 2 - 1e-4, K.nick + (k === 'ArrowUp' ? 0.12 : -0.12))); neu(); ev.preventDefault(); }
+      if (k === '+' || k === '=') zoom(1.25); if (k === '-') zoom(0.8);
+    });
+    document.addEventListener('keydown', function (ev) {
+      const z = ev.target; if (z && (z.tagName === 'INPUT' || z.tagName === 'SELECT' || z.tagName === 'TEXTAREA' || z.isContentEditable)) return;
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || !$('db-app').offsetParent && !istVoll()) return;
+      if (!(istVoll() || $('db-app').contains(document.activeElement) || document.activeElement === document.body)) return;
+      const k = ev.key.toLowerCase();
+      if (k === 'f') einpassen();
+      else if (k === 'm') messenUmschalten();
+      else if (k === 'o') $('db-datei').click();
+      else if (k === 'escape' && messModus) messenUmschalten(false);
+      else if (k === '1' || k === '2' || k === '3' || k === '4') blick(['iso', 'vorne', 'rechts', 'oben'][+k - 1]);
+    });
+    // Ablegen von Dateien
+    const flaeche2 = $('db-flaeche');
+    let tiefe = 0;
+    ['dragenter', 'dragover'].forEach(function (t) { $('db-app').addEventListener(t, function (ev) { if (!ev.dataTransfer || Array.prototype.indexOf.call(ev.dataTransfer.types || [], 'Files') < 0) return; ev.preventDefault(); if (t === 'dragenter') tiefe++; $('db-abwurf').classList.add('an'); }); });
+    $('db-app').addEventListener('dragleave', function () { tiefe = Math.max(0, tiefe - 1); if (!tiefe) $('db-abwurf').classList.remove('an'); });
+    $('db-app').addEventListener('drop', function (ev) { ev.preventDefault(); tiefe = 0; $('db-abwurf').classList.remove('an'); if (ev.dataTransfer && ev.dataTransfer.files) dateienLesen(ev.dataTransfer.files); });
+    void flaeche2;
+
+    // ---------- Leiste und Einstellungen ----------
+    $('db-oeffnen').addEventListener('click', function () { $('db-datei').click(); });
+    $('db-datei').addEventListener('change', function () { dateienLesen($('db-datei').files); $('db-datei').value = ''; });
+    $('db-beispiel').addEventListener('click', beispiel);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-blick]'), function (b) { b.addEventListener('click', function () { blick(b.getAttribute('data-blick')); }); });
+    $('db-zoom-plus').addEventListener('click', function () { zoom(1.25); });
+    $('db-zoom-minus').addEventListener('click', function () { zoom(0.8); });
+    $('db-einpassen').addEventListener('click', einpassen);
+    $('db-messen').addEventListener('click', function () { messenUmschalten(); });
+    $('db-bild').addEventListener('click', bildSpeichern);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-export]'), function (b) { b.addEventListener('click', function () { exportieren(b.getAttribute('data-export')); }); });
+    const EINST = '3d-betrachter-einstellungen', FELDER = ['db-art', 'db-farbart', 'db-farbe', 'db-glatt', 'db-rueck', 'db-raster', 'db-huelle', 'db-proj', 'db-einheit', 'db-fangen'];
+    function einstellungenSpeichern() { const o = {}; FELDER.forEach(function (id) { const e = $(id); o[id] = e.type === 'checkbox' ? e.checked : e.value; }); try { localStorage.setItem(EINST, JSON.stringify(o)); } catch (e) { /* ohne Speicher */ } }
+    (function () {
+      let o = null; try { o = JSON.parse(localStorage.getItem(EINST) || 'null'); } catch (e) { o = null; }
+      if (!o || typeof o !== 'object') return;
+      FELDER.forEach(function (id) {
+        const e = $(id), v = o[id]; if (v === undefined) return;
+        if (e.type === 'checkbox') { if (typeof v === 'boolean') e.checked = v; }
+        else if (e.tagName === 'SELECT') { if (Array.prototype.some.call(e.options, function (q) { return q.value === v; })) e.value = v; }
+        else if (e.type === 'color' && /^#[0-9a-fA-F]{6}$/.test(v)) e.value = v;
+      });
+    })();
+    FELDER.concat(['db-schnitt', 'db-schnittachse', 'db-schnittlage', 'db-schnittdreh']).forEach(function (id) {
+      $(id).addEventListener(id === 'db-schnittlage' || id === 'db-farbe' ? 'input' : 'change', function () {
+        if (id === 'db-glatt') MODELLE.forEach(function (m) { m.teile.forEach(normalenSetzen); });
+        if (id === 'db-einheit') { masseZeigen(); messListe(); }
+        einstellungenSpeichern(); neu();
+      });
+    });
+    window.addEventListener('resize', neu);
+    document.addEventListener('themawechsel', neu);
+
+    // ---------- Formelsammlung ----------
+    [
+      ['Fläche eines Dreiecks', 'A = \\tfrac{1}{2}\\,\\left|(\\vec b - \\vec a) \\times (\\vec c - \\vec a)\\right|', 'Die Oberfläche ist die Summe aller Dreiecksflächen.'],
+      ['Volumen eines geschlossenen Netzes', 'V = \\tfrac{1}{6} \\sum_i \\vec a_i \\cdot (\\vec b_i \\times \\vec c_i)', 'Divergenzsatz: jedes Dreieck bildet mit dem Ursprung einen Tetraeder; Teile außerhalb heben sich auf. Nur bei dichten, einheitlich orientierten Netzen richtig.'],
+      ['Schwerpunkt bei gleicher Dichte', '\\vec s = \\frac{1}{24\\,V} \\sum_i \\left(\\vec a_i \\cdot (\\vec b_i \\times \\vec c_i)\\right)(\\vec a_i + \\vec b_i + \\vec c_i)', 'gewichtet mit den Tetraedervolumen'],
+      ['Flächennormale', '\\vec n = \\frac{(\\vec b - \\vec a) \\times (\\vec c - \\vec a)}{\\left|(\\vec b - \\vec a) \\times (\\vec c - \\vec a)\\right|}', 'zeigt nach außen, wenn die Ecken von außen gesehen gegen den Uhrzeigersinn laufen'],
+      ['Strecke zwischen zwei Punkten', 'd = \\sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2 + (z_2 - z_1)^2}', 'gemessen in der Ansicht, umgerechnet in die gewählte Einheit'],
+      ['Eulersche Polyederformel', 'E - K + F = 2', 'für geschlossene Netze ohne Löcher (E Ecken, K Kanten, F Flächen); jedes Loch verringert die linke Seite um 2'],
+      ['Maßstab beim Umrechnen', 'V_2 = V_1 \\cdot k^3, \\quad A_2 = A_1 \\cdot k^2', 'z. B. mm nach cm: k = 0{,}1; Volumen wird 1000-mal kleiner']
+    ].forEach(function (q) {
+      const s = knoten('section'), f = knoten('div', 'formelblock');
+      Formel.setze(f, q[1], true);
+      s.append(knoten('h3', '', q[0]), f, knoten('p', '', q[2]));
+      $('sammlung').append(s);
+    });
+
+    // ---------- Vollbild ----------
+    const leiste = $('db-leiste');
+    Vollbild.einrichten({ app: $('db-app'), zeichnen: $('db-zeichnen'), leisten: [leiste], arbeit: $('db-arbeit'), palette: $('db-palette'), eigen: $('db-eigen'), flaeche: $('db-flaeche'), meldung: $('db-meldung'), knopfIn: leiste, zoom: { minus: 'db-zoom-minus', plus: 'db-zoom-plus', passen: 'db-einpassen' }, paletteName: 'Modelle', schluessel: '3d-betrachter-vollbild', passenNachWechsel: true });
+
+    if (!gl) meldung('Dieser Browser kann kein WebGL. Modelle lassen sich lesen, prüfen und umwandeln, aber nicht zeigen.', true);
+    messListe();
+    beispiel();
+    window.Betrachter3D = { modelle: function () { return MODELLE; }, messungen: function () { return MESSUNGEN; }, kamera: K, lesen: function (d) { return Formate3D.lesen(d).then(function (r) { modelleUebernehmen(r.modelle, true); return r; }); }, treffer: treffer, aufBild: function (p) { zeichnen(); return aufBild(p); } };
+  })();
+  </script>
+</body>
+</html>
