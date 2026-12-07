@@ -24,6 +24,13 @@
     main.seite > :not(.db-breit) { max-width: 1164px; margin-left: auto; margin-right: auto; }
     #db-arbeit { grid-template-columns: 210px minmax(0, 1fr) 270px; }
     #db-flaeche { position: relative; }
+    /* Bild am Handy: kein Markieren, kein Langdruck-Menü (Teilen/Kopieren), kein Ziehen */
+    #db-flaeche, #db-flaeche *, #db-app.pl-voll { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none; -webkit-tap-highlight-color: transparent; }
+    #db-app.pl-voll input, #db-app.pl-voll select { -webkit-user-select: auto; user-select: auto; }
+    #db-flaeche > canvas { touch-action: none; }
+    /* im Vollbild unten mittig, oben liegen Meldung und Zoomknöpfe */
+    #db-app.pl-voll .db-status { top: auto; bottom: 40px; left: 50%; max-width: min(70%, 520px); transform: translate(-50%, 6px); }
+    #db-app.pl-voll .db-status.an { transform: translate(-50%, 0); }
     #db-flaeche > canvas { display: block; width: 100%; height: 74vh; min-height: 440px; max-height: 1100px; touch-action: none; }
     #db-overlay { position: absolute; inset: 0; pointer-events: none; }
     #db-flaeche.messen > canvas#db-cv { cursor: crosshair; }
@@ -78,7 +85,7 @@
     .wissen-karte p { font-size: .93rem; line-height: 1.45; margin: 0; }
     .db-formate td:first-child { font-family: var(--zahl); white-space: nowrap; }
     @media (max-width: 1100px) { #db-arbeit { grid-template-columns: 190px minmax(0, 1fr); } }
-    @media (max-width: 700px) { #db-arbeit { grid-template-columns: minmax(0, 1fr); } #db-palette { display: block; order: 2; padding: 10px; } #db-palette h3 { display: block; } #db-palette .ed-tipps, #db-palette > p { display: none; } #db-flaeche { order: 1; } #db-eigen { order: 3; } #db-flaeche > canvas { height: 62vh; min-height: 320px; } }
+    @media (max-width: 700px) { #db-arbeit { grid-template-columns: minmax(0, 1fr); } #db-app:not(.pl-voll) #db-palette { display: block; order: 2; padding: 10px; } #db-app:not(.pl-voll) #db-palette h3 { display: block; } #db-app:not(.pl-voll) #db-palette .ed-tipps, #db-app:not(.pl-voll) #db-palette > p { display: none; } #db-app:not(.pl-voll) #db-flaeche { order: 1; } #db-app:not(.pl-voll) #db-eigen { order: 3; } #db-flaeche > canvas { height: 62vh; min-height: 320px; } }
     @media print { .db-abwurf, .db-status, .db-leer, #db-abschnitt-messen .db-knoepfe, .db-modelle .wahl, .db-knoepfe, .db-messungen button { display: none !important; } #db-flaeche > canvas { height: auto !important; min-height: 0; } }
   </style>
 </head>
@@ -981,7 +988,11 @@
       fahreZu({ gier: z[0], nick: z[1] });
       status('Blick ' + { X: gegen ? 'von links' : 'von rechts', Y: gegen ? 'von vorne' : 'von hinten', Z: gegen ? 'von unten' : 'von oben' }[g.achse], '', 1800);
     }
-    cv.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+    // Langdruck, Markieren und Ziehen im Bild abfangen: sonst öffnen Handys Menüs wie „Link teilen“ oder „Kopieren“
+    ['contextmenu', 'selectstart', 'dragstart'].forEach(function (t) { $('db-flaeche').addEventListener(t, function (ev) { if (!ev.target.closest('button')) ev.preventDefault(); }); });
+    cv.addEventListener('touchstart', function (ev) { ev.preventDefault(); }, { passive: false });
+    cv.addEventListener('touchmove', function (ev) { ev.preventDefault(); }, { passive: false });
+    let letzterTipp = null;
     cv.addEventListener('pointerdown', function (ev) {
       cv.focus({ preventScroll: true }); FAHRT = null;
       finger[ev.pointerId] = lokal(ev);
@@ -1019,6 +1030,11 @@
       if (gesten) { if (Object.keys(finger).length < 2) gesten = null; zug = null; return; }
       const z = zug; zug = null;
       if (!z || z.bewegt || ev.type !== 'pointerup') return;
+      if (ev.pointerType !== 'mouse') {
+        const jetzt = Date.now();
+        if (letzterTipp && jetzt - letzterTipp.t < 350 && Math.hypot(z.start[0] - letzterTipp.p[0], z.start[1] - letzterTipp.p[1]) < 30) { letzterTipp = null; doppelt(z.start); return; }
+        letzterTipp = { t: jetzt, p: z.start };
+      }
       const g = gizmoTreffer(z.start);
       if (g) { gizmoKlick(g); return; }
       if (messModus) { messPunkt(z.start[0], z.start[1]); return; }
@@ -1027,14 +1043,15 @@
       if (t ? GEWAEHLT !== t.m : GEWAEHLT) waehle(t ? t.m : null);
     }
     cv.addEventListener('pointerup', ende); cv.addEventListener('pointercancel', ende);
-    cv.addEventListener('dblclick', function (ev) {
-      const p = lokal(ev); if (gizmoTreffer(p)) return;
+    function doppelt(p) {
+      if (gizmoTreffer(p)) return;
       const t = treffer(p[0], p[1]);
       if (!t) { einpassen(); return; }
       // Drehpunkt auf den Treffer, Abstand so, dass der Punkt an seiner Stelle bleibt
       const B = kameraBasis(); K.ziel = t.p; K.abstand = Math.max(1e-6, (t.p[0] - B.auge[0]) * B.vor[0] + (t.p[1] - B.auge[1]) * B.vor[1] + (t.p[2] - B.auge[2]) * B.vor[2]); neu();
       status('Drehpunkt gesetzt', '', 1500);
-    });
+    }
+    cv.addEventListener('dblclick', function (ev) { doppelt(lokal(ev)); });
     cv.addEventListener('wheel', function (ev) {
       // Mausrad zoomt, wenn das Bild den Fokus hat (hineingeklickt), mit Strg oder im Vollbild; sonst scrollt die Seite
       if (!(ev.ctrlKey || ev.metaKey || istVoll() || document.activeElement === cv)) { if (!hinweisRad && MODELLE.length) { hinweisRad = true; status('Zum Zoomen ins Bild klicken oder Strg + Mausrad', '', 3500); } return; }
