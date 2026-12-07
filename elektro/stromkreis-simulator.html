@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="../assets/katex/katex.min.css">
   <link rel="stylesheet" href="../assets/stil.css">
   <script src="../assets/basis.js"></script>
+  <script src="../assets/editor.js"></script>
   <style>
     .sk-leiste, .sk-sim { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
     .sk-sim { margin: 10px 0 0; }
@@ -158,7 +159,8 @@
       <div class="sk-leiste" id="sk-leiste">
         <button type="button" class="knopf-haupt" id="sk-plus" aria-expanded="false" aria-controls="sk-palette">+ Bauteil</button>
         <select id="sk-beispiel" aria-label="Beispiel laden" data-nicht-merken><option value="">Beispiel laden …</option></select>
-        <button type="button" class="knopf" id="sk-rueck">↶ Rückgängig</button>
+        <button type="button" class="knopf" id="sk-rueck" title="Rückgängig (Strg+Z)">↶ Rückgängig</button>
+        <button type="button" class="knopf" id="sk-vor" title="Wiederholen (Strg+Y)">↷</button>
         <button type="button" class="knopf" id="sk-loeschen">Löschen</button>
         <span class="sk-gruppe-knopf"><button type="button" class="knopf" id="sk-zoom-minus" aria-label="Verkleinern">−</button><button type="button" class="knopf" id="sk-zoom-plus" aria-label="Vergrößern">+</button></span>
         <button type="button" class="knopf" id="sk-einpassen">Einpassen</button>
@@ -1864,11 +1866,11 @@
     svg.addEventListener('pointercancel', function (ev) { delete zeiger[ev.pointerId]; zug = null; pinch = null; gummi.setAttribute('d', ''); });
     svg.addEventListener('wheel', function (ev) { if (!ev.ctrlKey && !ev.metaKey && !istVoll()) return; ev.preventDefault(); const p = punkt(ev); zoom(ev.deltaY > 0 ? 1.15 : 1 / 1.15, p.x, p.y); }, { passive: false });
     window.addEventListener('resize', ansichtSetzen);
-    document.addEventListener('keydown', function (ev) {
-      const tag = (ev.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
-      if ((ev.key === 'Delete' || ev.key === 'Backspace') && auswahl) { ev.preventDefault(); auswahlLoeschen(); }
-      else if (ev.key === 'Escape') { aderStart = null; hinweis(''); auswaehlen(null); if (istVoll()) vollbild(false); }
-      else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); rueckgaengig(); }
+    // Entf, Esc, Rückgängig und Wiederholen über den Editor-Kern
+    Editor.tasten($('sk-app'), {
+      loeschen: function () { if (!auswahl) return false; auswahlLoeschen(); return true; },
+      esc: function () { aderStart = null; hinweis(''); auswaehlen(null); if (istVoll()) vollbild(false); },
+      zurueck: function () { rueckgaengig(); }, vor: function () { wiederholen(); }
     });
     function klemmName(s) { const i = s.lastIndexOf('.'), t = teilVon(s.slice(0, i)); if (!t) return s; const g = geo(t), k = g.kl[s.slice(i + 1)]; return name(t) + ' ' + (k ? (k.gruppe ? k.gruppe + ' ' : '') + k.label : ''); }
     function hinweis(t) { $('sk-hinweis').textContent = t; $('sk-hinweis').hidden = !t; }
@@ -1899,9 +1901,12 @@
     function aktionAusfuehren(f) { G.T0 = G.T; f(); schmutzig = true; speichern(); if (G.pause) loesen(); aktualisieren(); panelWerte(); protokollZeigen(); }
 
     // ---------- Rückgängig ----------
-    let verlauf = [];
-    function merke() { verlauf.push(JSON.stringify(planDaten())); if (verlauf.length > 60) verlauf.shift(); $('sk-rueck').disabled = false; }
-    function rueckgaengig() { const s = verlauf.pop(); if (!s) return; laden(JSON.parse(s), true); $('sk-rueck').disabled = !verlauf.length; speichern(); }
+    // Verlauf aus dem Editor-Kern; die Seite merkt vor jeder Änderung (Grenze zwischen zwei Schritten),
+    // der Kern übernimmt die letzte Änderung beim Rückgängig selbst. Angelegt nach dem ersten Laden.
+    let verlauf = null;
+    function merke() { if (verlauf) verlauf.merke(); }
+    function rueckgaengig() { if (verlauf && verlauf.zurueck()) speichern(); }
+    function wiederholen() { if (verlauf && verlauf.vor()) speichern(); }
 
     // ---------- Eigenschaften ----------
     function auswaehlen(a) {
@@ -2107,7 +2112,7 @@
     }
     let speicherUhr = null;
     function speichernJetzt() { try { localStorage.setItem(SPEICHER, JSON.stringify(planDaten())); } catch (e) { /* ohne Speicher */ } }
-    function speichern() { clearTimeout(speicherUhr); speicherUhr = setTimeout(speichernJetzt, 400); }
+    function speichern() { clearTimeout(speicherUhr); speicherUhr = setTimeout(speichernJetzt, 400); if (verlauf) verlauf.knoepfe(); }
     window.addEventListener('pagehide', function () { clearTimeout(speicherUhr); speichernJetzt(); });
 
     // ---------- Beispiele ----------
@@ -2457,7 +2462,6 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-tempo]'), function (b) {
       b.addEventListener('click', function () { G.tempo = Number(b.getAttribute('data-tempo')) || 1; Array.prototype.forEach.call(document.querySelectorAll('[data-tempo]'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); });
     });
-    $('sk-rueck').addEventListener('click', rueckgaengig);
     $('sk-loeschen').addEventListener('click', auswahlLoeschen);
     $('sk-zoom-plus').addEventListener('click', function () { zoom(1 / 1.25); });
     $('sk-zoom-minus').addEventListener('click', function () { zoom(1.25); });
@@ -2536,13 +2540,17 @@
     try { const roh = localStorage.getItem(SPEICHER); if (roh) start = pruefen(JSON.parse(roh)); } catch (e) { start = null; }
     if (!start) start = BEISPIELE.tncs[1]();
     laden(start);
-    $('sk-rueck').disabled = true; $('sk-loeschen').disabled = true; pauseZeigen(); protokollZeigen();
+    verlauf = Editor.verlauf({ holen: function () { return JSON.stringify(planDaten()); }, setzen: function (t) { laden(JSON.parse(t), true); },
+      // Zustände der laufenden Simulation (Zählerstände, Schalter) sind kein Bearbeitungsschritt
+      schluessel: function (t) { const d = JSON.parse(t); d.teile.forEach(function (x) { delete x.st; }); return JSON.stringify(d); },
+      zurueck: $('sk-rueck'), vor: $('sk-vor'), max: 60 });
+    $('sk-loeschen').disabled = true; pauseZeigen(); protokollZeigen();
     requestAnimationFrame(schleife);
     Teilen.lesen('plan').then(function (roh) {
       if (!roh) return;
       const p = pruefen(roh); if (!p) throw new Error('ungültig');
       const gesichert = Teilen.sichern(SPEICHER, JSON.stringify(p));
-      laden(p); speichernJetzt(); vorherKnopf.zeigen();
+      laden(p); verlauf.neu(); speichernJetzt(); vorherKnopf.zeigen();
       hinweis('Aufbau aus dem Link geladen.' + (gesichert ? ' Dein vorheriger ist gesichert.' : ''));
     }).catch(function () { hinweis('Der Link ist unvollständig oder beschädigt – es gilt der gespeicherte Aufbau.'); });
     if (window.SK_TEST) window.SK = { TYP: TYP, baue: baue, hausanschluss: hausanschluss, BEISPIELE: BEISPIELE, laden: laden, simulieren: simulieren, loesen: loesen, G: G, C: C, kl: kl, uk: uk, teilVon: teilVon, teile: function () { return teile; }, adern: function () { return adern; }, protokoll: function () { return protokoll; }, leeren: function () { protokoll = []; } };
