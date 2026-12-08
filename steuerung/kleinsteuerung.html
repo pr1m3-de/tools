@@ -541,9 +541,7 @@
     // Tastatur auf der Zeichenfläche
     cv.addEventListener('keydown', function (ev) {
       if (!SEL) return;
-      const pf = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
-      if (pf && SEL.art === 'b') { ev.preventDefault(); positionenFestlegen(); const bl = P.bl[SEL.i]; bl.xy = [einrasten(bl.xy[0] + pf[0] * RASTER), einrasten(bl.xy[1] + pf[1] * RASTER)]; aenderung(); A.neu(); }
-      else if ((ev.key === 'n' || ev.key === 'N') && SEL.art === 'pin') { ev.preventDefault(); const v = verbindung(SEL.z); v[1] = !v[1]; aenderung(); }
+      if ((ev.key === 'n' || ev.key === 'N') && SEL.art === 'pin') { ev.preventDefault(); const v = verbindung(SEL.z); v[1] = !v[1]; aenderung(); }
     });
     function auswahlLoeschen() {
       if (!SEL) return false;
@@ -757,7 +755,12 @@
 
     // ---------- Rückgängig, Ansicht, Vollbild ----------
     V = Editor.verlauf({ holen: function () { return JSON.stringify(P); }, setzen: function (t) { const p = pruefen(JSON.parse(t)); if (!p) return; P = p; SEL = null; speichern(); anzeigen(); }, zurueck: $('ks-zurueck'), vor: $('ks-vor') });
-    Editor.tasten($('ks-app'), { zurueck: V.zurueck, vor: V.vor, loeschen: auswahlLoeschen, esc: function () { if (SEL) waehlen(null); } });
+    // Pfeiltasten verschieben den gewählten Baustein um ein Raster, mit Umschalt um zehn
+    Editor.tasten($('ks-app'), { zurueck: V.zurueck, vor: V.vor, loeschen: auswahlLoeschen, esc: function () { if (SEL) waehlen(null); },
+      pfeil: function (dx, dy) {
+        if (!SEL || SEL.art !== 'b') return false;
+        positionenFestlegen(); const bl = P.bl[SEL.i]; bl.xy = [einrasten(bl.xy[0] + dx * RASTER), einrasten(bl.xy[1] + dy * RASTER)]; aenderung(); A.neu();
+      } });
     $('ks-zoom-minus').addEventListener('click', function () { A.zoom(1 / 1.25); });
     $('ks-zoom-plus').addEventListener('click', function () { A.zoom(1.25); });
     $('ks-einpassen').addEventListener('click', function () { A.passen(); A.neu(); });
