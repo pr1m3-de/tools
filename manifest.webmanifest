@@ -9,8 +9,103 @@
   "background_color": "#0E0F11",
   "theme_color": "#0E0F11",
   "icons": [
-    { "src": "assets/symbol-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "assets/symbol-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "assets/symbol-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+    {
+      "src": "assets/symbol-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/symbol-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/symbol-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "./3d-betrachter.html",
+      "name": "3D-Modell",
+      "accept": {
+        "model/stl": [
+          ".stl"
+        ],
+        "model/obj": [
+          ".obj"
+        ],
+        "model/mtl": [
+          ".mtl"
+        ],
+        "application/x-ply": [
+          ".ply"
+        ],
+        "model/x-off": [
+          ".off"
+        ],
+        "model/gltf-binary": [
+          ".glb"
+        ],
+        "model/gltf+json": [
+          ".gltf"
+        ],
+        "application/octet-stream": [
+          ".bin"
+        ],
+        "model/3mf": [
+          ".3mf"
+        ],
+        "application/x-xyz": [
+          ".xyz",
+          ".pts"
+        ],
+        "application/zip": [
+          ".zip"
+        ]
+      },
+      "icons": [
+        {
+          "src": "assets/symbol-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ],
+      "launch_type": "single-client"
+    }
+  ],
+  "share_target": {
+    "action": "./3d-betrachter.html",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "dateien",
+          "accept": [
+            ".stl",
+            ".obj",
+            ".mtl",
+            ".ply",
+            ".off",
+            ".glb",
+            ".gltf",
+            ".bin",
+            ".3mf",
+            ".xyz",
+            ".pts",
+            ".zip",
+            "model/*",
+            "application/octet-stream",
+            "application/sla",
+            "application/vnd.ms-pki.stl",
+            "application/vnd.ms-package.3dmanufacturing-3dmodel+xml",
+            "application/zip"
+          ]
+        }
+      ]
+    }
+  }
 }

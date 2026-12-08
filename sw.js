@@ -16,6 +16,7 @@ const DATEIEN = [
 // wird von werkzeuge/bauen.js gefüllt: { "pfad/seite.html": ["pfad/seite.html", "assets/nur-fuer-diese-seite.js", …] }
 const AUF_WUNSCH = {};
 const WUNSCH = 'auf-wunsch';
+const GETEILT = 'geteilt-3d';   // an die App geteilte Dateien, die der 3D-Betrachter gleich wieder abholt
 // Datei (Pfad ab der Wurzel) -> große Seite, zu der sie gehört
 const WUNSCH_DATEI = {};
 Object.keys(AUF_WUNSCH).forEach(function (s) { AUF_WUNSCH[s].forEach(function (d) { WUNSCH_DATEI[d] = s; }); });
@@ -96,6 +97,17 @@ function wunschOfflineSeite() {
 
 self.addEventListener('fetch', function (ev) {
   const anfrage = ev.request;
+  // Teilen an die App (Handy): Dateien für den 3D-Betrachter kurz ablegen und die Seite öffnen
+  if (anfrage.method === 'POST' && /\/3d-betrachter\.html$/.test(new URL(anfrage.url).pathname)) {
+    const ziel = new URL('3d-betrachter.html', anfrage.url).href;
+    ev.respondWith(anfrage.formData().then(function (fd) {
+      const dateien = fd.getAll('dateien').filter(function (f) { return f && typeof f !== 'string'; }).slice(0, 50);
+      return caches.delete(GETEILT).then(function () { return caches.open(GETEILT); }).then(function (c) {
+        return Promise.all(dateien.map(function (f, i) { return c.put(new Request(ziel + '?geteilt-datei=' + i + '&name=' + encodeURIComponent(f.name || 'modell')), new Response(f)); }));
+      }).then(function () { return Response.redirect(ziel + '?geteilt=' + dateien.length, 303); });
+    }).catch(function () { return Response.redirect(ziel, 303); }));
+    return;
+  }
   if (anfrage.method !== 'GET' || new URL(anfrage.url).origin !== self.location.origin) return;
   const pfad = new URL(anfrage.url).pathname;
   const seite = anfrage.mode === 'navigate' || (anfrage.headers.get('accept') || '').indexOf('text/html') >= 0;

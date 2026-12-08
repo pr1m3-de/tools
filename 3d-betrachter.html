@@ -230,6 +230,7 @@
       <details><summary>Werden meine Modelle hochgeladen?</summary><p>Nein. Die Dateien liest der Browser auf diesem Gerät; die Seite schickt nichts weg und speichert die Modelle auch nicht.</p></details>
       <details><summary>Warum stimmt das Volumen nicht?</summary><p>Das Volumen ist nur bei geschlossenen, richtig orientierten Netzen sinnvoll. Unter „Maße“ steht, ob das Modell offene oder falsche Kanten hat. Außerdem muss die Einheit der Datei stimmen: Ein in Millimetern gezeichnetes Teil, das als Meter gelesen wird, hat ein milliardenfach zu großes Volumen.</p></details>
       <details><summary>Kann ich STEP-Dateien öffnen?</summary><p>Nein, STEP beschreibt Flächen mathematisch und braucht einen CAD-Kern. Aus dem CAD-Programm als STL oder 3MF exportieren, für Farben und Texturen als GLB oder OBJ.</p></details>
+      <details><summary>Kann ich 3D-Dateien per Doppelklick hier öffnen?</summary><p>Ja, wenn die Seite als App installiert ist (im Browser „Installieren“ oder „Zum Startbildschirm hinzufügen“). Am Rechner erscheint sie dann bei STL, OBJ, PLY, OFF, GLB, glTF, 3MF, XYZ und ZIP unter „Öffnen mit“ und lässt sich dort als Standard festlegen. Am Android-Handy steht sie beim Teilen einer Datei zur Auswahl. Auf iPhone und iPad erlauben Browser das nicht; dort „Öffnen“ nutzen.</p></details>
       <details><summary>Wie groß dürfen die Dateien sein?</summary><p>Einige Millionen Dreiecke laufen auf aktuellen Rechnern flüssig, auf dem Handy etwas weniger. Über 20 Millionen Dreiecke bricht der Betrachter ab.</p></details>
     </section>
   </main>
@@ -1156,6 +1157,30 @@
     messListe();
     beispiel();
     status('Beispielmodell – „Öffnen“ lädt eine eigene Datei', '', 6000);
+
+    // ---------- Als App installiert: Dateien aus dem Dateimanager oder „Teilen“ direkt öffnen ----------
+    function alsDatei(blob, name) { try { return new File([blob], name, { type: blob.type }); } catch (e) { blob.name = name; return blob; } }
+    if ('launchQueue' in window && window.launchQueue && window.launchQueue.setConsumer) {
+      window.launchQueue.setConsumer(function (p) {
+        if (!p || !p.files || !p.files.length) return;
+        Promise.all(Array.prototype.map.call(p.files, function (h) { return h.getFile(); })).then(function (fs) { dateienLesen(fs, false); })
+          .catch(function () { status('Die Datei ließ sich nicht öffnen.', 'fehler', 9000); });
+      });
+    }
+    if (/[?&]geteilt=/.test(location.search) && window.caches) {
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* egal */ }
+      caches.open('geteilt-3d').then(function (c) {
+        return c.keys().then(function (ks) {
+          return Promise.all(ks.map(function (k) {
+            const name = decodeURIComponent((k.url.match(/[?&]name=([^&]*)/) || [0, 'modell'])[1]).slice(0, 200);
+            return c.match(k).then(function (a) { return a.blob(); }).then(function (b) { return alsDatei(b, name); });
+          }));
+        });
+      }).then(function (fs) {
+        caches.delete('geteilt-3d');
+        if (fs.length) dateienLesen(fs, false); else status('Es kam keine Datei an.', 'fehler', 9000);
+      }).catch(function () { status('Die geteilte Datei ließ sich nicht öffnen.', 'fehler', 9000); });
+    }
     window.Betrachter3D = { modelle: function () { return MODELLE; }, messungen: function () { return MESSUNGEN; }, kamera: K, lesen: function (d) { return Formate3D.lesen(d).then(function (r) { modelleUebernehmen(r.modelle, true); return r; }); }, treffer: treffer, aufBild: function (p) { zeichnen(); return aufBild(p); } };
   })();
   </script>
