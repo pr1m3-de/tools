@@ -749,3 +749,7 @@ ol.weg li::before {
 
 /* Versionsnummer im Fuß (basis.js) */
 .fuss-version { font-family: var(--zahl); white-space: nowrap; }
+
+/* Zeichenflächen am Handy: kein Langdruck-Menü, keine Markierung beim Ziehen */
+canvas, .ed-flaeche, .pl-app.pl-voll .ed-arbeit { -webkit-touch-callout: none; }
+canvas, .ed-flaeche, .ed-flaeche svg { -webkit-user-select: none; user-select: none; }
