@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gut gehütete Geheimnisse: wie die Welt gesichert ist – Formeln &amp; Rechner</title>
-  <meta name="description" content="Sechs Systeme als animierte 3D-Bilder Schritt für Schritt: Geheimschriften, HTTPS, Bitcoin, Stromnetz, KI und Quantencomputer – was sie schützt, was sie gefährdet, und zu jedem ein Versuch zum Ausprobieren.">
+  <meta name="description" content="14 Kapitel als animierte 3D-Bilder Schritt für Schritt: Geheimschriften, Passwörter, RSA, elliptische Kurven, HTTPS, Funk, Passkeys, Softwarelücken, Bezahlen, Bitcoin, Stromnetz, KI und Quantencomputer, zu jedem ein Versuch.">
   <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="../manifest.webmanifest">
@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="../assets/rechner.css">
   <script src="../assets/basis.js"></script>
   <style>
-    .themen { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 18px 0 14px; }
+    .themen { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 18px 0 14px; }
     .themen button { min-width: 0; min-height: 48px; padding: 8px 10px; border: 1px solid var(--linie); border-left: 4px solid #3B5BDB; border-radius: var(--rund-klein); background: var(--flaeche); text-align: left; cursor: pointer; line-height: 1.25; font-size: .95rem; }
     .themen button small { display: block; color: var(--leise); font-size: .78rem; }
     .themen button[aria-current] { background: var(--akzent-flaeche); border-color: var(--akzent); }
@@ -56,9 +56,13 @@
     .glied .hash { font-family: var(--zahl); font-size: .8rem; overflow-wrap: anywhere; color: var(--leise); margin: 8px 0 0; }
     .glied .hash b { color: var(--ergebnis); }
     .glied.kaputt .hash b { color: var(--fehler); }
+    .speicher { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; max-width: 640px; }
+    .speicher span { padding: 10px 0; text-align: center; font-family: var(--zahl); border-radius: var(--rund-klein); background: var(--flaeche2); border: 1px solid var(--linie); }
+    .speicher .recht { background: var(--ergebnis-flaeche); color: var(--ergebnis); }
+    .speicher .kaputt { background: var(--fehler-flaeche); color: var(--fehler); }
     .druck-schritte { display: none; }
-    @media (max-width: 960px) { .buehne { grid-template-columns: minmax(0, 1fr); } .themen { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (max-width: 620px) { .kette { grid-template-columns: minmax(0, 1fr); } .themen { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .themen button { min-height: 42px; font-size: .88rem; padding: 6px 8px; } .themen button small { display: none; } .punkte { margin-top: 0; } }
+    @media (max-width: 960px) { .buehne { grid-template-columns: minmax(0, 1fr); } .themen { display: flex; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; } .themen button { flex: 0 0 auto; scroll-snap-align: start; } }
+    @media (max-width: 620px) { .kette { grid-template-columns: minmax(0, 1fr); } .themen { gap: 6px; } .themen button { min-height: 42px; font-size: .88rem; padding: 6px 8px; } .themen button small { display: none; } .punkte { margin-top: 0; } }
     @media print { .versuch canvas { width: auto; max-width: 100%; max-height: 70mm; } .themen, .stepper, .punkte, .buehne .schritt-tafel, .zeichen .knopf-leise { display: none !important; } .buehne { display: block; } .druck-schritte { display: block; } }
   </style>
 </head>
@@ -69,7 +73,7 @@
   <main class="seite" data-merken>
     <section class="held">
       <h1>Gut gehütete Geheimnisse</h1>
-      <p>Was schützt Nachrichten, Geld, Strom und KI, und woran könnte der Schutz scheitern? Sechs Systeme zum Durchklicken.</p>
+      <p>Was schützt Nachrichten, Geld, Strom und KI, und woran könnte der Schutz scheitern? 14 Kapitel mit 84 Schritten zum Durchklicken.</p>
     </section>
 
     <div class="themen" id="themen" role="group" aria-label="Thema wählen" data-nicht-merken></div>
@@ -100,7 +104,88 @@
     <section class="tafel abstand versuch" aria-labelledby="h-versuch">
       <h2 id="h-versuch">Ausprobieren</h2>
 
-      <div data-versuch="codes">
+      <div data-versuch="grundlagen">
+        <p>Jedes Bit mehr verdoppelt die Zahl der möglichen Schlüssel. Wie lange dauert es, alle durchzuprobieren?</p>
+        <div class="versuch-felder">
+          <label><span>Schlüssellänge: <b id="s-bit-w"></b></span><input type="range" id="s-bit" min="8" max="256" step="1" value="56"></label>
+          <label>Angreifer schafft<select id="s-tempo"><option value="6">1 Million Versuche je Sekunde</option><option value="9">1 Milliarde</option><option value="12" selected>1 Billion</option><option value="18">1 Trillion</option></select></label>
+        </div>
+        <div class="kacheln" id="s-kacheln"></div>
+        <p id="s-ergebnis" class="hinweis abstand"></p>
+      </div>
+
+      <div data-versuch="passwort" hidden>
+        <p>Wie lange hält ein zufälliges Passwort, wenn die Hashes gestohlen sind? Gib hier kein echtes Passwort ein, die Länge genügt.</p>
+        <div class="versuch-felder">
+          <label>Art<select id="p-art"><option value="10">nur Ziffern</option><option value="26">Kleinbuchstaben</option><option value="62" selected>Buchstaben und Ziffern</option><option value="94">mit Sonderzeichen</option><option value="7776">gewürfelte Wörter</option></select></label>
+          <label><span>Länge: <b id="p-n-w"></b></span><input type="range" id="p-n" min="1" max="24" value="8"></label>
+          <label>Gespeichert als<select id="p-tempo"><option value="10" selected>schneller Hash, 10 Milliarden je Sekunde</option><option value="4">langsamer Hash, 10 000 je Sekunde</option></select></label>
+        </div>
+        <div class="kacheln" id="p-kacheln"></div>
+        <p id="p-ergebnis" class="hinweis abstand"></p>
+        <p class="absatz">Die Geschwindigkeiten sind Annahmen. Für selbst ausgedachte Passwörter gilt die Rechnung nicht, die stehen oft schon in Wörterlisten.</p>
+      </div>
+
+      <div data-versuch="rsa" hidden>
+        <p>RSA mit kleinen Zahlen: verschlüsseln, entschlüsseln und den Angreifer die Primzahlen suchen lassen.</p>
+        <div class="versuch-felder">
+          <label>Primzahl p<select id="r-p"><option>11</option><option selected>61</option><option>101</option><option>997</option></select></label>
+          <label>Primzahl q<select id="r-q"><option>13</option><option selected>53</option><option>103</option><option>1009</option></select></label>
+          <label>Nachricht (Zahl)<input type="number" id="r-m" min="0" max="1000000" value="65"></label>
+        </div>
+        <div class="rahmen"><div id="r-tabelle"></div></div>
+        <p id="r-ergebnis" class="hinweis"></p>
+      </div>
+
+      <div data-versuch="ecc" hidden>
+        <p>Die Kurve y² = x³ + 2x + 3 mit Resten modulo 79. Wie oft wird der Startpunkt G addiert?</p>
+        <div class="versuch-felder"><label><span>Geheime Zahl n: <b id="e-n-w"></b></span><input type="range" id="e-n" min="1" max="75" value="13"></label></div>
+        <canvas id="e-bild" role="img" aria-label="Punkte der Kurve und Sprünge"></canvas>
+        <p id="e-ergebnis" class="hinweis abstand"></p>
+      </div>
+
+      <div data-versuch="funk" hidden>
+        <p>Drück den Autoschlüssel, während ein Dieb mitschneidet. Dann spielt er die Aufnahme ab.</p>
+        <div class="versuch-felder">
+          <label>Schlüssel<select id="f-art"><option value="fest">immer derselbe Code</option><option value="zaehler" selected>neuer Code bei jedem Druck</option></select></label>
+          <label class="haken"><input type="checkbox" id="f-stoeren"> Dieb stört den Empfang beim Auto</label>
+          <button type="button" class="knopf" id="f-druck">Schlüssel drücken</button>
+          <button type="button" class="knopf" id="f-ab">Aufnahme abspielen</button>
+        </div>
+        <p class="geheimtext" id="f-code"></p>
+        <p id="f-ergebnis" class="hinweis" aria-live="polite"></p>
+      </div>
+
+      <div data-versuch="anmelden" hidden>
+        <p>So entsteht ein Einmalcode (TOTP): Geheimnis und Uhrzeit werden zusammen gehasht. Nur ein Übungsgeheimnis eintragen.</p>
+        <div class="versuch-felder">
+          <label>Geheimnis der App<input type="text" id="t-a" maxlength="60" value="Uebung-12345" autocomplete="off" data-nicht-merken></label>
+          <label>Geheimnis beim Dienst<input type="text" id="t-b" maxlength="60" value="Uebung-12345" autocomplete="off" data-nicht-merken></label>
+          <label><span>Uhr der App geht vor: <b id="t-uhr-w"></b></span><input type="range" id="t-uhr" min="-120" max="120" step="10" value="0"></label>
+        </div>
+        <div class="kacheln" id="t-kacheln"></div>
+        <p id="t-ergebnis" class="hinweis abstand"></p>
+      </div>
+
+      <div data-versuch="software" hidden>
+        <p>Ein Programm reserviert 8 Plätze für den Namen, direkt dahinter stehen die Rechte. Tippe einen längeren Namen ein.</p>
+        <div class="versuch-felder">
+          <label>Name<input type="text" id="u-name" maxlength="12" value="Anna" autocomplete="off"></label>
+          <label class="haken"><input type="checkbox" id="u-pruefen"> Programm prüft die Länge</label>
+          <button type="button" class="knopf" id="u-trick">Angriff zeigen</button>
+        </div>
+        <div class="speicher" id="u-speicher" role="img" aria-label="Speicherinhalt"></div>
+        <p id="u-ergebnis" class="hinweis abstand"></p>
+      </div>
+
+      <div data-versuch="bezahlen" hidden>
+        <p>Jede IBAN trägt zwei Prüfziffern gegen Tippfehler. Ändere in der Beispielnummer eine Ziffer oder vertausche zwei.</p>
+        <div class="versuch-felder"><label class="breit">IBAN (Beispiel)<input type="text" id="i-iban" maxlength="42" value="DE89 3704 0044 0532 0130 00" autocomplete="off" data-nicht-merken></label></div>
+        <div class="rahmen"><div id="i-tabelle"></div></div>
+        <p id="i-ergebnis" class="hinweis"></p>
+      </div>
+
+      <div data-versuch="codes" hidden>
         <p>Verschiebe jeden Buchstaben um die gewählte Zahl. Der Knopf findet den Schlüssel allein aus den Buchstabenhäufigkeiten wieder.</p>
         <div class="versuch-felder">
           <label class="breit">Nachricht<input type="text" id="c-text" maxlength="200" value="Treffen heute Abend an der alten Mühle" autocomplete="off"></label>
@@ -189,7 +274,7 @@
     <section class="tafel abstand formelsammlung" aria-labelledby="h-formeln">
       <h2 id="h-formeln">Formelsammlung</h2>
       <div id="sammlung"></div>
-      <p class="quellen">RFC 8446 (TLS 1.3), FIPS 180-4 (SHA-256), FIPS 203 bis 205 (Post-Quanten-Verfahren), BSI TR-02102-1 in der Fassung 2026-01, VDE-AR-N 4142 (Lastabwurf), Abschlussbericht der ENTSO-E zum Blackout vom 28. April 2025 (März 2026), Babbush u. a., ePrint 2026/625 (Aufwand gegen elliptische Kurven), Gidney, arXiv 2505.15917 (Aufwand gegen RSA-2048), OWASP Top 10 für LLM-Anwendungen. Idee nach „Well-Kept Secrets“ von Dilum Sanjaya, Bilder und Texte eigenständig.</p>
+      <p class="quellen">RFC 8446 (TLS 1.3), RFC 6238 (Einmalcodes), RFC 8017 (RSA), ISO 13616 (IBAN), Verordnung (EU) 2024/886 (Empfängerprüfung), FIPS 180-4 (SHA-256), FIPS 203 bis 205 (Post-Quanten-Verfahren), BSI TR-02102-1 in der Fassung 2026-01, VDE-AR-N 4142 (Lastabwurf), Abschlussbericht der ENTSO-E zum Blackout vom 28. April 2025 (März 2026), Babbush u. a., ePrint 2026/625 (Aufwand gegen elliptische Kurven), Gidney, arXiv 2505.15917 (Aufwand gegen RSA-2048), OWASP Top 10 für LLM-Anwendungen. Idee nach „Well-Kept Secrets“ von Dilum Sanjaya, Bilder und Texte eigenständig.</p>
     </section>
 
     <section class="tafel abstand seo-info" aria-labelledby="h-faq">
@@ -222,6 +307,130 @@
     function zyl(id, x, y, r, h, name, farbe, o) { return block(id, x, y, 0, 0, h, name, farbe, Object.assign({ art: 'zyl', r: r }, o || {})); }
     function buchstaben(v, wort) { const a = {}; wort.split('').forEach(function (b, i) { a[v + i] = b; }); return a; }
     const KLAR = ['k0', 'k1', 'k2', 'k3', 'k4'], GEHEIM = ['g0', 'g1', 'g2', 'g3', 'g4'], BALKEN = ['h0', 'h1', 'h2', 'h3', 'h4', 'h5'];
+
+    const grundlagen = {
+      id: 'grundlagen', titel: 'Grundlagen', kurz: 'was sicher heißt', boden: [0, 0, 11, 8.4], oben: 1.7,
+      teile: [person('a', 1, 4, 'Anna'), person('b', 10, 4, 'Ben'), person('l', 5.5, 1, 'Angreifer', RT),
+        block('z1', 2, 5.8, 1.4, 1.4, 0.8, 'vertraulich', BL, { auf: '1' }), block('z2', 4.8, 5.8, 1.4, 1.4, 0.8, 'unverändert', OR, { auf: '2' }), block('z3', 7.6, 5.8, 1.4, 1.4, 0.8, 'verfügbar', LI, { auf: '3' }),
+        block('mauer', 5.3, 2, 0.4, 1.5, 1.2, 'Schutz', GR, { versteckt: true })],
+      wege: [{ id: 'ab', p: [[1.4, 4], [9.6, 4]] }, { id: 'al', p: [[5.5, 4], [5.5, 1.5]], versteckt: true }, { id: 'la', p: [[5.2, 1.2], [1.3, 3.6]], versteckt: true }],
+      schritte: [
+        { t: 'Überall steckt Kryptografie', x: 'Handy entsperren, Tür öffnen, bezahlen, chatten: Jedes Mal weist sich etwas aus oder wird etwas verschlüsselt. Meist merkt man davon nichts.', m: 'Sicher heißt nie „unmöglich zu brechen“, sondern: Der Angriff kostet mehr, als er einbringt.', an: ['a', 'b'], fluss: [{ w: 'ab', f: 'zu', n: 3 }] },
+        { t: 'Ziel 1: Niemand liest mit', x: 'Vertraulichkeit bedeutet, dass nur Anna und Ben den Inhalt kennen. Dafür wird verschlüsselt.', m: 'Auch ohne Inhalt verrät sich viel: wer mit wem, wann und wie oft.', an: ['a', 'b', 'l', 'z1'], rot: ['l'], fluss: [{ w: 'ab', f: 'klar' }, { w: 'al', f: 'boese', n: 1 }] },
+        { t: 'Ziel 2: Niemand ändert etwas', x: 'Integrität bedeutet, dass jede Änderung auffällt. Aus „100 Euro an Ben“ darf unterwegs nicht „900 Euro an Eva“ werden.', m: 'Verschlüsseln allein reicht nicht: Manche Verfahren lassen sich blind verändern. Deshalb kommt ein Prüfwert dazu.', an: ['a', 'b', 'l', 'z2'], rot: ['l'], fluss: [{ w: 'ab', f: 'zu', n: 1 }, { w: 'ab', f: 'boese', n: 1 }] },
+        { t: 'Ziel 3: Es funktioniert', x: 'Verfügbarkeit bedeutet, dass Dienst und Daten erreichbar sind. Erpresser greifen genau das an: Sie verschlüsseln fremde Daten und verkaufen den Schlüssel.', m: 'Dagegen hilft vor allem eine Sicherung, die nicht am Netz hängt.', an: ['a', 'b', 'z3'], rot: ['z3'], name: { z3: 'blockiert' } },
+        { t: 'Gegen wen eigentlich?', x: 'Ein neugieriger Nachbar, eine Bande und ein Geheimdienst haben sehr verschiedene Mittel. Guter Schutz beginnt mit der Frage, wer angreift und was er will.', m: 'Ein Fahrradschloss muss keinen Panzer aufhalten. Es muss nur besser sein als das daneben.', an: ['a', 'l', 'mauer'], rot: ['l'], gut: ['mauer'], fluss: [{ w: 'ab', f: 'zu', n: 1 }] },
+        { t: 'Das schwächste Glied', x: 'Kaum jemand bricht die Mathematik. Angreifer rufen lieber an, schicken eine falsche Mail oder nutzen eine vergessene Lücke.', m: 'Die nächsten Kapitel zeigen darum immer beides: was schützt und wo es trotzdem bricht.', an: ['l', 'a'], rot: ['l', 'a'], name: { l: '„Hier ist Ihre Bank …“', a: 'glaubt es' }, fluss: [{ w: 'la', f: 'boese', n: 1 }] }
+      ]
+    };
+
+    const passwort = {
+      id: 'passwort', titel: 'Passwörter', kurz: 'Hash und Salz', boden: [0, 0, 11, 8.6], oben: 1.8,
+      teile: [block('pc', 0.8, 3.4, 1.3, 1.5, 0.1, 'Anmeldung', TK, { art: 'schirm' }), zyl('h', 4.6, 4.2, 0.8, 1, 'Hash', LI, { dreht: 1.2 }), block('sv', 8.6, 3.4, 1.4, 1.4, 1.8, 'Server', BL, { art: 'turm' }), person('x', 9.6, 1.2, 'Dieb', RT, true),
+        block('liste', 5.8, 0.7, 1.4, 1.2, 0.3, 'Wörterliste', RT, { auf: '123', versteckt: true }), block('salz', 4, 1.6, 0.9, 0.9, 0.4, 'Salz', GB, { auf: '+', versteckt: true })]
+        .concat([0, 1, 2, 3].map(function (i) { return block('d' + i, 2.2 + i * 1.9, 6.6, 1.6, 1, 0.35, i === 3 ? 'Datenbank' : '', BL, { auf: ['8f3a', 'c91e', '8f3a', '07bd'][i] }); })),
+      wege: [{ id: 'ph', p: [[2.1, 4.2], [4.6, 4.2]] }, { id: 'hs', p: [[4.6, 4.2], [8.6, 4.2]] }, { id: 'sd', p: [[9.2, 4.8], [8.6, 6.6]] }, { id: 'sh', p: [[4.5, 2.5], [4.6, 4.2]], versteckt: true }, { id: 'raub', p: [[8.4, 6.6], [10.4, 5.4], [9.7, 1.6]], versteckt: true }, { id: 'lh', p: [[6.4, 1.9], [4.9, 3.8]], versteckt: true }],
+      schritte: [
+        { t: 'Ein Fingerabdruck für Daten', x: 'Eine Hashfunktion macht aus jedem Text, ob Wort oder Film, einen kurzen Wert fester Länge. Gleicher Text ergibt immer denselben Wert.', m: 'Ändert sich ein Zeichen, ist der ganze Wert anders. So fällt jede Änderung auf.', an: ['pc', 'h'], fluss: [{ w: 'ph', f: 'klar' }] },
+        { t: 'Es geht nur vorwärts', x: 'Aus dem Hash lässt sich der Text nicht zurückrechnen. Man kann nur raten, hashen und vergleichen.', m: 'Auch zwei Texte mit gleichem Hash darf niemand finden. Beim alten SHA-1 gelang das 2017, seitdem gilt es als gebrochen.', an: ['h', 'sv'], fluss: [{ w: 'ph', f: 'klar', n: 1 }, { w: 'hs', f: 'zu' }] },
+        { t: 'Der Server kennt dein Passwort nicht', x: 'Ein guter Dienst speichert nur den Hash. Beim Anmelden hasht er die Eingabe und vergleicht.', m: 'Schickt dir ein Dienst dein altes Passwort per Mail zu, hat er es offen gespeichert.', an: ['pc', 'h', 'sv', 'd0', 'd1', 'd2', 'd3'], fluss: [{ w: 'ph', f: 'klar', n: 1 }, { w: 'hs', f: 'zu', n: 1 }, { w: 'sd', f: 'zu', n: 1 }] },
+        { t: 'Die Datenbank wird gestohlen', x: 'Der Dieb hasht nun Milliarden häufiger Passwörter und sucht Treffer. Gleiche Hashes verraten sofort gleiche Passwörter.', m: 'Kurze und bekannte Passwörter fallen in Sekunden. Wer dasselbe überall nutzt, verliert alle Konten auf einmal.', an: ['x', 'liste', 'h', 'd0', 'd1', 'd2', 'd3'], rot: ['x', 'd0', 'd2'], fluss: [{ w: 'raub', f: 'boese' }, { w: 'lh', f: 'boese' }] },
+        { t: 'Salz und Langsamkeit', x: 'Zu jedem Passwort kommt ein zufälliger Zusatz, das Salz. Außerdem rechnen Verfahren wie Argon2 absichtlich langsam und brauchen viel Speicher.', m: 'Für dich dauert die Anmeldung einen Wimpernschlag länger, für den Dieb Jahre.', an: ['salz', 'h', 'd0', 'd1', 'd2', 'd3'], gut: ['salz', 'h'], auf: { d0: '41c7', d2: 'e05b' }, fluss: [{ w: 'sh', f: 'gut', n: 1 }, { w: 'hs', f: 'zu', n: 1 }, { w: 'sd', f: 'zu', n: 1 }] },
+        { t: 'Was du tun kannst', x: 'Länge schlägt Sonderzeichen: Fünf zufällig gewürfelte Wörter sind stark und merkbar. Alles andere merkt sich ein Passwortmanager, für jedes Konto ein eigenes.', m: 'Die meisten Konten fallen durch abgefischte oder wiederverwendete Passwörter, nicht durch Rechenleistung.', an: ['pc', 'sv'], gut: ['pc', 'sv'], name: { pc: 'lang und einmalig' }, fluss: [{ w: 'ph', f: 'zu', n: 1 }, { w: 'hs', f: 'zu' }] }
+      ]
+    };
+
+    const rsa = {
+      id: 'rsa', titel: 'Öffentliche Schlüssel', kurz: 'RSA und Signatur', boden: [0, 0, 11, 8.6], oben: 1.6,
+      teile: [person('a', 1, 4, 'Anna'), person('b', 10, 4, 'Ben'), person('l', 5.5, 1, 'Lauscher', RT), block('oe', 8.4, 5.4, 1.1, 1.1, 0.4, 'öffentlich', OR, { auf: 'n, e' }), block('ge', 9.9, 5.4, 1, 1.1, 0.4, 'geheim', GB, { auf: 'd' }),
+        block('p', 2, 6.8, 1.1, 1.1, 0.5, 'Primzahl p', TK, { auf: '61', versteckt: true }), block('q', 3.6, 6.8, 1.1, 1.1, 0.5, 'Primzahl q', TK, { auf: '53', versteckt: true }), block('n', 5.8, 6.6, 1.7, 1.5, 0.8, 'Produkt n', OR, { auf: '3233', versteckt: true })]
+        .concat([0, 1, 2, 3].map(function (i) { return person('m' + i, [3, 5.5, 8, 5.5][i], [6.6, 7.4, 6.6, 2.4][i], '', TK, true); })),
+      wege: [{ id: 'ab', p: [[1.4, 4], [9.6, 4]] }, { id: 'al', p: [[5.5, 4], [5.5, 1.5]], versteckt: true }, { id: 'k1', p: [[1.2, 4.3], [3, 6.6], [5.5, 7.4], [8, 6.6], [9.9, 4.4]], versteckt: true }, { id: 'k2', p: [[1.3, 3.8], [5.5, 2.4], [9.7, 3.8]], versteckt: true }, { id: 'k3', p: [[3, 6.6], [5.5, 2.4], [8, 6.6], [3, 6.6]], versteckt: true }, { id: 'pn', p: [[3.1, 7.3], [5.8, 7.3]], versteckt: true }],
+      schritte: [
+        { t: 'Zu viele Schlüssel', x: 'Mit einem gemeinsamen Schlüssel je Paar brauchen 6 Leute 15 Schlüssel, 1000 Leute fast eine halbe Million. Und jeder müsste vorher heimlich übergeben werden.', m: 'Bis in die 1970er galt das als unvermeidlich.', an: ['a', 'b', 'm0', 'm1', 'm2', 'm3'], aus: ['l', 'oe', 'ge'], fluss: [{ w: 'k1', f: 'zu', n: 3 }, { w: 'k2', f: 'zu' }, { w: 'k3', f: 'zu', n: 3 }] },
+        { t: 'Ein offenes Schloss für alle', x: 'Ben verteilt offene Vorhängeschlösser und behält den einzigen Schlüssel dazu. Jeder kann etwas für ihn zuschließen, nur er kann öffnen.', m: 'Das Schloss ist der öffentliche Schlüssel. Er darf überall stehen.', an: ['a', 'b', 'oe', 'ge'], fluss: [{ w: 'ab', f: 'gut', r: true, n: 1 }, { w: 'ab', f: 'zu', n: 1 }] },
+        { t: 'Das Schloss aus Primzahlen', x: 'Bei RSA (1977) wählt Ben zwei geheime Primzahlen und veröffentlicht ihr Produkt. Das Malnehmen ist leicht, das Zerlegen nicht.', m: 'Hier ist n = 61 · 53 = 3233. In echt hat n mindestens 617 Stellen.', an: ['p', 'q', 'n', 'oe'], auf: { oe: '3233' }, fluss: [{ w: 'pn', f: 'gut', n: 1 }] },
+        { t: 'Zuschließen und öffnen', x: 'Anna rechnet mit Bens öffentlichen Zahlen, Ben macht es mit seiner geheimen Zahl rückgängig. Der Lauscher sieht nur das Ergebnis.', m: 'RSA ist langsam. Deshalb verschickt man damit höchstens einen Schlüssel, die Daten selbst laufen über ein schnelles Verfahren wie AES.', an: ['a', 'b', 'ge', 'l'], rot: ['l'], fluss: [{ w: 'ab', f: 'zu', n: 3 }, { w: 'al', f: 'zu', n: 1 }] },
+        { t: 'Umgedreht: die Unterschrift', x: 'Ben rechnet mit seiner geheimen Zahl über den Hash einer Nachricht. Mit dem öffentlichen Schlüssel kann jeder prüfen, dass nur Ben das gewesen sein kann.', m: 'So werden Programme, Updates, Zertifikate und Ausweise unterschrieben.', an: ['a', 'b', 'oe', 'ge'], gut: ['a'], name: { a: 'Anna prüft' }, fluss: [{ w: 'ab', f: 'gut', r: true }] },
+        { t: 'Woran es bricht', x: 'Zu kurze Zahlen lassen sich zerlegen. Schlimmer ist schlechter Zufall: Forscher fanden 2012 Tausende Geräte im Netz, die sich dieselbe Primzahl teilten und damit sofort geknackt waren.', m: 'Außerdem muss man wissen, wem ein öffentlicher Schlüssel wirklich gehört. Und ein großer Quantencomputer würde RSA ganz brechen.', an: ['p', 'q', 'n', 'l'], rot: ['p', 'l'], name: { p: 'doppelt vergeben' }, fluss: [{ w: 'pn', f: 'boese', n: 1 }] }
+      ]
+    };
+
+    const HUEPF = [[1, 6], [3.2, 3.2], [5, 6.8], [6.6, 2.2], [8, 5.6], [9.8, 3]];
+    const ecc = {
+      id: 'ecc', titel: 'Elliptische Kurven', kurz: 'kurze, starke Schlüssel', boden: [0, 0, 11, 8.4], oben: 1.6,
+      teile: HUEPF.map(function (p, i) { return zyl('k' + i, p[0], p[1], 0.45, 0.25, i === 0 ? 'Start G' : i === 5 ? 'Ziel' : '', i === 0 ? GR : BL); })
+        .concat([block('r', 3.6, 4.4, 1.6, 1.6, 2, 'RSA 3072 Bit', OR, { versteckt: true }), block('e', 6.4, 4.4, 1, 1, 0.3, 'Kurve 256 Bit', GR, { versteckt: true }), person('l', 5.5, 0.7, 'Angreifer', RT, true), block('z', 0.6, 7.2, 1, 0.9, 0.3, 'geheime Zahl', GB, { auf: 'n', versteckt: true }), block('u', 9, 7, 1.2, 1, 0.3, 'Unterschrift', LI, { auf: '✓', versteckt: true })]),
+      wege: [{ id: 'h', p: HUEPF, versteckt: true }, { id: 'zu', p: [[1.6, 7.7], [9, 7.5]], versteckt: true }, { id: 'lz', p: [[5.5, 1], [9.4, 2.8]], versteckt: true }],
+      schritte: [
+        { t: 'Gleich stark, viel kürzer', x: 'RSA braucht immer längere Zahlen. Elliptische Kurven erreichen mit 256 Bit dieselbe Sicherheit wie RSA mit etwa 3072 Bit.', m: 'Kurze Schlüssel bedeuten schnelle Verbindungen. Deshalb laufen heute fast alle Webseiten und Chats darüber.', an: ['r', 'e'], aus: ['k0', 'k1', 'k2', 'k3', 'k4', 'k5'] },
+        { t: 'Punkte, die man addieren kann', x: 'Auf der Kurve y² = x³ + ax + b lässt sich aus zwei Punkten immer ein dritter berechnen. Gerechnet wird mit Resten, so entsteht eine Wolke aus einzelnen Punkten.', m: 'Mit Ellipsen hat das nichts zu tun, der Name kommt aus der Geschichte der Mathematik.', an: ['k0', 'k1', 'k2', 'k3', 'k4', 'k5'] },
+        { t: 'Hüpfen mit geheimer Zahl', x: 'Man startet bei einem bekannten Punkt G und addiert ihn n-mal zu sich selbst. Der Weg springt scheinbar wahllos umher.', m: 'n ist der geheime Schlüssel, der Zielpunkt der öffentliche. Durch Verdoppeln kommt man auch bei riesigem n in wenigen hundert Schritten an.', an: ['k0', 'k1', 'k2', 'k3', 'k4', 'k5', 'z'], fluss: [{ w: 'h', f: 'gut' }] },
+        { t: 'Kein Weg zurück', x: 'Wer nur Start und Ziel kennt, müsste herausfinden, wie oft gehüpft wurde. Dafür ist kein brauchbarer Trick bekannt.', m: 'Bei 256 Bit bleiben selbst mit dem besten bekannten Verfahren rund 2 hoch 128 Schritte.', an: ['k0', 'k5', 'l'], rot: ['l'], name: { l: 'wie viele Sprünge?' }, fluss: [{ w: 'lz', f: 'boese', n: 1 }] },
+        { t: 'Unterschreiben mit Kurven', x: 'Für eine Unterschrift mischt man geheime Zahl, Hash der Nachricht und eine frische Zufallszahl. Prüfen kann jeder mit dem öffentlichen Punkt.', m: 'So werden zum Beispiel Bitcoin-Zahlungen und Passkeys unterschrieben.', an: ['z', 'u', 'k5'], gut: ['u'], fluss: [{ w: 'zu', f: 'gut' }] },
+        { t: 'Der Würfel, der immer gleich fällt', x: 'Die Zufallszahl darf nur einmal vorkommen. Ein Konsolenhersteller benutzte immer dieselbe, 2010 ließ sich daraus der geheime Hauptschlüssel ausrechnen.', m: 'Die Mathematik war in Ordnung, die Umsetzung nicht. Neuere Verfahren leiten die Zahl deshalb aus Schlüssel und Nachricht ab.', an: ['z', 'u', 'l'], rot: ['z', 'l'], name: { z: 'Schlüssel verraten' }, fluss: [{ w: 'zu', f: 'boese' }] }
+      ]
+    };
+
+    const funk = {
+      id: 'funk', titel: 'Funk', kurz: 'WLAN, Handy, Autoschlüssel', boden: [0, 0, 11.4, 8.8], oben: 2,
+      teile: [block('pc', 0.8, 3.6, 1.3, 1.5, 0.1, 'Laptop', TK, { art: 'schirm' }), block('wl', 4.8, 3.8, 0.9, 0.9, 0.5, 'WLAN-Router', BL), person('l', 3.6, 0.9, 'Mithörer', RT), { id: 'ma', art: 'mast', x: 9.8, y: 1.6, h: 2.4, farbe: OR, name: 'Mobilfunkmast' }, { id: 'fm', art: 'mast', x: 7.4, y: 0.9, h: 1.6, farbe: RT, name: 'falscher Mast', versteckt: true }, block('hd', 8.6, 4.2, 0.6, 0.9, 0.25, 'Handy', TK),
+        block('au', 6.4, 6.6, 2.4, 1.2, 0.7, 'Auto', LI), block('ks', 1, 7, 0.6, 0.6, 0.2, 'Autoschlüssel', GB), person('r1', 2.6, 6.6, 'Verstärker 1', RT, true), person('r2', 5.4, 6.8, 'Verstärker 2', RT, true), block('fw', 2.8, 2, 0.9, 0.9, 0.5, 'falsches WLAN', RT, { versteckt: true })],
+      wege: [{ id: 'w', p: [[2.1, 4.3], [4.8, 4.3]], art: 'daten' }, { id: 'wl', p: [[3.5, 4.3], [3.6, 1.3]], art: 'daten', versteckt: true }, { id: 'wf', p: [[1.9, 3.8], [2.9, 2.8]], art: 'daten', versteckt: true }, { id: 'hm', p: [[8.9, 4.2], [9.8, 1.8]], art: 'daten' }, { id: 'hf', p: [[8.8, 4.2], [7.4, 1.1]], art: 'daten', versteckt: true }, { id: 'ka', p: [[1.6, 7.3], [6.4, 7.2]], art: 'daten' }],
+      schritte: [
+        { t: 'Jeder hört mit', x: 'Funk hört nicht an der Wohnungstür auf. Wer in Reichweite ist, empfängt jedes Paket, ganz ohne einzubrechen.', m: 'Deshalb muss Funk immer verschlüsselt werden. Das erste Verfahren für WLAN (WEP) war schon 2001 geknackt.', an: ['pc', 'wl', 'l'], rot: ['l'], fluss: [{ w: 'w', f: 'klar', n: 3 }, { w: 'wl', f: 'boese', n: 1 }] },
+        { t: 'WLAN mit Passwort', x: 'Bei WPA2 leiten Gerät und Router aus dem Passwort frische Schlüssel ab. Wer die Begrüßung mitschneidet, kann zu Hause in Ruhe Passwörter durchprobieren.', m: 'WPA3 beendet das: Für jeden Rateversuch muss man wieder mit dem Router sprechen. Bei WPA2 hilft nur ein langes Passwort.', an: ['pc', 'wl', 'l'], gut: ['wl'], fluss: [{ w: 'w', f: 'zu', n: 3 }] },
+        { t: 'Der böse Zwilling', x: 'Ein Angreifer spannt ein WLAN mit bekanntem Namen auf. Geräte, die sich offene Netze gemerkt haben, verbinden sich womöglich von selbst.', m: 'HTTPS schützt den Inhalt weiter. Gefährlich sind gefälschte Anmeldeseiten. Alte offene Netze löscht man besser aus der Liste.', an: ['pc', 'fw', 'l'], rot: ['fw', 'l'], fluss: [{ w: 'wf', f: 'klar' }] },
+        { t: 'Der falsche Funkmast', x: 'Im alten 2G-Netz weist sich nur das Handy aus, nicht der Mast. Ein nachgebauter Mast kann sich deshalb dazwischenschalten.', m: 'Ab 3G müssen sich beide ausweisen. Viele Handys können 2G abschalten, dann greift auch der Trick nicht mehr, sie zurückzustufen.', an: ['hd', 'fm', 'ma'], rot: ['fm'], fluss: [{ w: 'hf', f: 'boese' }] },
+        { t: 'Autoschlüssel mit Zähler', x: 'Sendet ein Schlüssel immer denselben Code, genügt eine Aufnahme. Moderne Schlüssel erzeugen bei jedem Druck einen neuen, den das Auto nur einmal annimmt.', m: 'Probier den Unterschied unten aus.', an: ['ks', 'au'], gut: ['au'], fluss: [{ w: 'ka', f: 'zu' }] },
+        { t: 'Das verlängerte Signal', x: 'Bei schlüssellosen Autos fragt der Wagen ständig, ob der Schlüssel in der Nähe ist. Zwei Diebe verlängern den Funk vom Hausflur bis zum Auto, und es öffnet.', m: 'Die Verschlüsselung wird dabei gar nicht gebrochen. Abhilfe schafft Ultrabreitband, das die Laufzeit misst und so die echte Entfernung kennt.', an: ['ks', 'r1', 'r2', 'au'], rot: ['r1', 'r2', 'au'], fluss: [{ w: 'ka', f: 'boese', n: 3 }] }
+      ]
+    };
+
+    const anmelden = {
+      id: 'anmelden', titel: 'Anmelden', kurz: 'Codes und Passkeys', boden: [0, 0, 11.2, 8.6], oben: 1.8,
+      teile: [person('a', 1, 4.4, 'Du'), block('hd', 1.6, 6.6, 0.8, 1.2, 0.25, 'Handy', TK), block('sv', 9, 3.8, 1.4, 1.4, 1.9, 'Dienst', BL, { art: 'turm' }), block('fs', 5, 3.8, 1.3, 1.3, 1.3, 'gefälschte Seite', RT, { art: 'turm', versteckt: true }), person('x', 5.6, 1.4, 'Betrüger', RT, true), block('pa', 4.6, 6.6, 1, 1, 0.3, 'geheimer Teil', GB, { auf: 'd', versteckt: true }), block('pb', 8.8, 6.6, 1, 1, 0.3, 'öffentlicher Teil', OR, { auf: 'Q', versteckt: true }), block('id', 8.8, 0.8, 1.4, 1.3, 0.9, 'Anmeldedienst', LI, { art: 'haus', versteckt: true })],
+      wege: [{ id: 'as', p: [[1.4, 4.5], [9, 4.5]] }, { id: 'hs', p: [[2.4, 7.1], [4, 5.4], [9, 4.8]], versteckt: true }, { id: 'fx', p: [[5.6, 3.8], [5.6, 1.8]], versteckt: true }, { id: 'xs', p: [[6, 1.4], [9.4, 3.8]], versteckt: true }, { id: 'af', p: [[1.4, 4.5], [5, 4.5]], versteckt: true }, { id: 'ai', p: [[1.3, 4], [8.8, 1.5]], versteckt: true }, { id: 'is', p: [[9.6, 2.1], [9.6, 3.8]], versteckt: true }],
+      schritte: [
+        { t: 'Wissen, Haben, Sein', x: 'Man kann sich ausweisen mit etwas, das man weiß (Passwort), hat (Handy) oder ist (Finger). Zwei verschiedene zusammen sind viel stärker als eines.', m: 'Zwei Passwörter hintereinander sind noch kein zweiter Faktor.', an: ['a', 'hd', 'sv'], fluss: [{ w: 'as', f: 'zu', n: 1 }, { w: 'hs', f: 'gut', n: 1 }] },
+        { t: 'Der Code, der alle 30 Sekunden wechselt', x: 'App und Dienst teilen ein Geheimnis und rechnen es mit der Uhrzeit zu sechs Ziffern zusammen. Eine Verbindung braucht die App dafür nicht.', m: 'Codes per SMS sind schwächer: Betrüger lassen sich die Nummer auf eine neue SIM-Karte umschreiben.', an: ['hd', 'sv'], fluss: [{ w: 'hs', f: 'zu' }] },
+        { t: 'Auch Codes lassen sich abfischen', x: 'Eine nachgebaute Seite fragt nach Passwort und Code und reicht beides sofort an den echten Dienst weiter. Der Betrüger ist drin.', m: 'Entscheidend ist die Adresszeile, nicht das Aussehen der Seite. Am besten öffnet man wichtige Seiten über ein Lesezeichen.', an: ['a', 'fs', 'x', 'sv'], rot: ['fs', 'x'], fluss: [{ w: 'af', f: 'klar', n: 1 }, { w: 'fx', f: 'boese', n: 1 }, { w: 'xs', f: 'boese', n: 1 }] },
+        { t: 'Passkeys: nichts mehr zu verraten', x: 'Dein Gerät erzeugt für jeden Dienst ein eigenes Schlüsselpaar. Der Dienst bekommt nur den öffentlichen Teil und lässt dich eine Zufallszahl unterschreiben.', m: 'Finger oder Gesicht entsperren nur das Gerät. Sie werden nicht übertragen.', an: ['a', 'hd', 'sv', 'pa', 'pb'], gut: ['pa'], fluss: [{ w: 'as', f: 'gut', n: 1 }, { w: 'as', f: 'gut', n: 1, r: true }] },
+        { t: 'Warum Phishing daran scheitert', x: 'Der Browser bindet den Passkey fest an die echte Adresse. Auf einer gefälschten Seite gibt es schlicht keinen passenden Schlüssel.', m: 'Der Schutz hängt also nicht mehr davon ab, ob du die Fälschung bemerkst.', an: ['a', 'fs', 'sv', 'pa'], rot: ['fs'], gut: ['pa', 'sv'], name: { fs: 'bekommt nichts' } },
+        { t: 'Was trotzdem schiefgeht', x: 'Nach dem Anmelden merkt sich der Browser eine Sitzung. Schadsoftware kann sie stehlen, ganz ohne Passwort. Auch „Passwort vergessen“ ist oft die Hintertür.', m: 'Meldet man sich überall über einen Anbieter an, öffnet dieses eine Konto alles. Es braucht den besten Schutz.', an: ['a', 'id', 'sv'], rot: ['id'], name: { id: 'ein Konto für alles' }, fluss: [{ w: 'ai', f: 'klar', n: 1 }, { w: 'is', f: 'boese', n: 1 }] }
+      ]
+    };
+
+    const software = {
+      id: 'software', titel: 'Softwarelücken', kurz: 'wenn Programme versagen', boden: [0, 0, 11.4, 8.8], oben: 2.4,
+      teile: [block('s1', 4.2, 3.2, 2.2, 2.2, 0.5, '', TK, { versteckt: true }), block('s2', 4.2, 3.2, 2.2, 2.2, 0.5, 'fremde Bausteine', OR, { z: 0.5, hinten: -0.1, versteckt: true }), block('s3', 4.2, 3.2, 2.2, 2.2, 0.5, 'Programm', BL, { z: 1, hinten: -0.2, versteckt: true }), person('x', 1, 4.4, 'Angreifer', RT), block('up', 8.8, 0.8, 1.3, 1.3, 1.6, 'Hersteller', GR, { art: 'turm' }), person('e', 1.4, 7.4, 'ehrenamtlicher Entwickler', TK, true)]
+        .concat([0, 1, 2, 3].map(function (i) { return block('m' + i, 3 + i * 1.1, 6.4, 0.95, 0.95, 0.35, i === 0 ? 'Textfeld' : '', TK, { versteckt: true }); }))
+        .concat([block('m4', 7.4, 6.4, 1.5, 0.95, 0.35, 'Rechte', GB, { auf: 'Gast', versteckt: true })])
+        .concat([0, 1, 2].map(function (i) { return block('r' + i, 8.8, 3.2 + i * 1.9, 1.2, 1.2, 0.8, i === 1 ? 'Rechner' : '', LI); })),
+      wege: [{ id: 'xp', p: [[1.4, 4.4], [4.2, 4.4]] }, { id: 'ur', p: [[9.4, 2.1], [9.4, 7.6]] }, { id: 'pr', p: [[6.4, 4.4], [8.8, 5.6]] }, { id: 'ep', p: [[1.7, 7.2], [4.4, 5.4]], versteckt: true }, { id: 'rr', p: [[9.4, 3.4], [9.4, 7.8]], versteckt: true }],
+      schritte: [
+        { t: 'Ein Fehler wird zur Tür', x: 'Große Programme haben Millionen Zeilen, und Fehler stecken immer darin. Kann man einen von außen auslösen, wird er zur Sicherheitslücke.', m: 'Die beste Verschlüsselung nützt nichts, wenn das Programm daneben die Daten herausgibt.', an: ['x', 's1', 's3'], rot: ['x'], da: ['s2'], fluss: [{ w: 'xp', f: 'boese' }] },
+        { t: 'Der übergelaufene Speicher', x: 'Ein Programm erwartet 8 Buchstaben und prüft die Länge nicht. Der neunte landet im Speicher daneben, hier ausgerechnet bei den Rechten.', m: 'Bei großen Programmen in C und C++ waren lange rund 70 Prozent der schweren Lücken solche Speicherfehler. Neuere Sprachen verhindern sie.', an: ['m0', 'm1', 'm2', 'm3', 'm4', 'x'], rot: ['m4', 'x'], auf: { m0: 'AB', m1: 'CD', m2: 'EF', m3: 'GH', m4: 'Chef' }, name: { m4: 'überschrieben' }, aus: ['r0', 'r1', 'r2', 'up'] },
+        { t: 'Zu viel verraten', x: 'Bei Heartbleed (2014) fragte man einen Server nach einem kurzen Wort, behauptete aber, es sei sehr lang. Er antwortete mit dem Wort und allem, was dahinter im Speicher lag.', m: 'So kamen Passwörter und geheime Schlüssel heraus, ohne eine Spur im Protokoll. Der Fehler steckte in der Verschlüsselungssoftware selbst.', an: ['s3', 's1', 'x'], rot: ['s1'], da: ['s2'], name: { s1: '', x: 'liest mit' }, fluss: [{ w: 'xp', f: 'boese', n: 1 }, { w: 'xp', f: 'klar', n: 2, r: true }] },
+        { t: 'Fremde Bausteine', x: 'Fast jedes Programm besteht zum Großteil aus fertigen Teilen anderer. Eine Lücke im Baustein Log4j traf Ende 2021 auf einen Schlag unzählige Dienste.', m: 'Viele Firmen wussten nicht einmal, dass sie ihn benutzen. Stücklisten für Software sollen das ändern.', an: ['s1', 's2', 's3', 'x'], rot: ['s2', 'x'], fluss: [{ w: 'xp', f: 'boese' }, { w: 'pr', f: 'boese', n: 1 }] },
+        { t: 'Der geduldige Helfer', x: 'Jahrelang half jemand unter falschem Namen einem überlasteten Entwickler des Packprogramms xz. 2024 schmuggelte er eine Hintertür ein, die viele Linux-Server geöffnet hätte.', m: 'Aufgefallen ist es einem Einzelnen, weil seine Anmeldung eine halbe Sekunde zu lange dauerte.', an: ['e', 'x', 's2'], rot: ['x', 's2'], da: ['s1', 's3'], name: { x: 'falscher Helfer', s2: 'Hintertür' }, fluss: [{ w: 'ep', f: 'klar', n: 1 }, { w: 'xp', f: 'boese', n: 1 }] },
+        { t: 'Das Wettrennen', x: 'Der Hersteller veröffentlicht eine Korrektur, und damit kennt jeder die Lücke. Für den Erpressungswurm WannaCry gab es sie 2017 schon zwei Monate vorher.', m: 'Updates sind unterschrieben, damit niemand falsche verteilt. Wer sie schnell einspielt, ist gegen die meisten Angriffe geschützt.', an: ['up', 'r0', 'r1', 'r2'], gut: ['up', 'r0'], rot: ['r2'], name: { r1: '', r0: 'aktuell', r2: 'nicht aktualisiert' }, fluss: [{ w: 'ur', f: 'gut' }] }
+      ]
+    };
+
+    const bezahlen = {
+      id: 'bezahlen', titel: 'Bezahlen', kurz: 'Karte, Handy, Konto', boden: [0, 0, 11.4, 8.6], oben: 1.8,
+      teile: [person('a', 1, 4.2, 'Kundin'), block('ka', 2, 5.8, 1.3, 0.9, 0.12, 'Karte mit Chip', GB), block('te', 4.2, 3.8, 0.9, 1.1, 0.5, 'Kartenleser', TK), block('la', 4, 1, 1.5, 1.4, 0.9, 'Laden', TK, { art: 'haus' }), block('nz', 6.9, 4, 0.9, 0.9, 0.5, 'Kartennetz', BL), block('bk', 9.4, 3.6, 1.6, 1.6, 1.4, 'Bank', LI, { art: 'haus' }), person('x', 5, 7.6, 'Betrüger', RT, true), block('hd', 2.2, 7, 0.7, 1.1, 0.2, 'Handy', TK, { versteckt: true }), block('to', 6.8, 6.4, 1.2, 1, 0.3, 'Ersatznummer', GR, { auf: '≠', versteckt: true })],
+      wege: [{ id: 'at', p: [[1.4, 4.3], [4.2, 4.3]] }, { id: 'tn', p: [[5.1, 4.4], [6.9, 4.4]] }, { id: 'nb', p: [[7.8, 4.4], [9.4, 4.4]] }, { id: 'kt', p: [[3, 5.8], [4.4, 4.9]], versteckt: true }, { id: 'ht', p: [[2.9, 7.2], [4.6, 4.9]], versteckt: true }, { id: 'xa', p: [[4.7, 7.4], [1.2, 4.6]], versteckt: true }, { id: 'xb', p: [[5.4, 7.6], [10, 5.2]], versteckt: true }],
+      schritte: [
+        { t: 'Der Magnetstreifen war nur Text', x: 'Früher standen Kartennummer und Ablaufdatum offen auf dem Streifen. Wer ihn einmal auslas, konnte beliebig viele Kopien prägen.', m: 'Diebe bauten dafür Lesegeräte vor Geldautomaten. Das lohnt sich nur noch, wo der Streifen weiter angenommen wird.', an: ['ka', 'te', 'x'], rot: ['ka', 'x'], name: { ka: 'Magnetstreifen' }, fluss: [{ w: 'kt', f: 'klar' }] },
+        { t: 'Der Chip rechnet mit', x: 'Im Chip steckt ein Schlüssel, der ihn nie verlässt. Für jede Zahlung berechnet er einen neuen Prüfwert aus Betrag, Zähler und Zufallszahl.', m: 'Eine mitgeschnittene Zahlung ist wertlos, weil der nächste Prüfwert anders lautet.', an: ['ka', 'te', 'bk', 'nz'], gut: ['ka'], fluss: [{ w: 'kt', f: 'zu', n: 1 }, { w: 'tn', f: 'zu', n: 1 }, { w: 'nb', f: 'zu', n: 1 }] },
+        { t: 'Kontaktlos an der Kasse', x: 'Auch über Funk schickt der Chip nur den Einmalwert. Bis 50 Euro geht es meist ohne PIN, nach einigen Zahlungen wird sie trotzdem verlangt.', m: 'Das Abgreifen im Gedränge ist deshalb kaum ein Thema. Gefährlicher ist die verlorene Karte: sofort sperren, in Deutschland unter 116 116.', an: ['a', 'ka', 'te'], fluss: [{ w: 'kt', f: 'zu' }] },
+        { t: 'Das Handy nennt eine Ersatznummer', x: 'Beim Bezahlen mit dem Handy bekommt der Laden nie die echte Kartennummer, sondern eine Ersatznummer, die nur mit diesem Gerät funktioniert.', m: 'Wird der Laden gehackt, lässt sich mit der Nummer nichts anfangen.', an: ['hd', 'te', 'to', 'la'], gut: ['to'], fluss: [{ w: 'ht', f: 'zu' }, { w: 'tn', f: 'zu', n: 1 }] },
+        { t: 'Im Internet fragt die Bank nach', x: 'Online gibt es keinen Chip. In Europa muss man Zahlungen deshalb meist mit zwei Faktoren freigeben, und die Freigabe gilt nur für diesen Betrag und Empfänger.', m: 'Lies in der App immer, was du freigibst. Dort steht der wahre Betrag.', an: ['a', 'hd', 'bk'], gut: ['hd'], name: { hd: 'Freigabe' }, fluss: [{ w: 'at', f: 'gut', n: 1 }, { w: 'tn', f: 'gut', n: 1 }, { w: 'nb', f: 'gut', n: 1 }] },
+        { t: 'Angegriffen wird der Mensch', x: 'Weil die Technik hält, rufen Betrüger als „Bank“ an oder verschicken Rechnungen mit falscher IBAN. Seit Oktober 2025 vergleichen Banken im Euroraum Name und IBAN vor der Überweisung.', m: 'Keine echte Bank verlangt am Telefon eine Freigabe. Auflegen und selbst die bekannte Nummer wählen.', an: ['a', 'x', 'bk'], rot: ['x'], gut: ['bk'], name: { bk: 'prüft den Namen' }, fluss: [{ w: 'xa', f: 'boese', n: 1 }] }
+      ]
+    };
 
     const codes = {
       id: 'codes', titel: 'Geheimschriften', kurz: 'Cäsar bis Enigma', boden: [0, 0, 11, 8.4], oben: 1.6,
@@ -329,14 +538,14 @@
         { t: 'Neue Schlösser', x: 'Seit 2024 sind Verfahren genormt, die auf anderen Rätseln beruhen, etwa ML-KEM mit Gittern. Viele Browser nutzen es bereits, zusammen mit dem alten Verfahren. Ein Angreifer müsste beide brechen.', m: 'Das BSI empfiehlt den klassischen Schlüsselaustausch allein nur noch bis Ende 2031, klassische Signaturen bis Ende 2035.', an: ['pc', 'sv', 'pq', 'kl'], gut: ['pq'], fluss: [{ w: 'ps', f: 'zu', n: 3 }] }
       ]
     };
-    const THEMEN = [codes, https, bitcoin, strom, ki, quanten];
+    const THEMEN = [grundlagen, codes, passwort, rsa, ecc, https, funk, anmelden, software, bezahlen, bitcoin, strom, ki, quanten];
 
     // ---------- Durchklicken ----------
     let T = 0, N = 0;
     const cv = $('bild');
     const B = IsoBild.starte({ cv: cv, hoehe: function (w) { return w < 520 ? w * 0.76 : Math.min(560, w * 0.66); } });
     const themenKnoepfe = THEMEN.map(function (t, i) {
-      const k = knoten('button', '', t.titel); k.type = 'button'; k.append(knoten('small', '', t.kurz));
+      const k = knoten('button', '', t.titel); k.type = 'button'; k.prepend((i + 1) + ' '); k.append(knoten('small', '', t.kurz));
       k.addEventListener('click', function () { zeige(i, 0); }); $('themen').append(k); return k;
     });
     function zeige(t, n, start) {
@@ -351,13 +560,14 @@
           const li = knoten('li'); li.append(knoten('b', '', x.t + '. '), document.createTextNode(x.x + ' ' + x.m)); $('druck-schritte').append(li);
         });
         B.szene(th, n); versuchNeu();
+        const leiste = $('themen'), kn = themenKnoepfe[t]; leiste.scrollLeft = Math.max(0, kn.offsetLeft - leiste.offsetLeft - (leiste.clientWidth - kn.offsetWidth) / 2);
       } else B.schritt(n);
       Array.prototype.forEach.call($('punkte').children, function (k, i) { if (i === n) k.setAttribute('aria-current', 'step'); else k.removeAttribute('aria-current'); k.className = i < n ? 'war' : ''; });
       $('s-nr').textContent = th.titel + ' · ' + (n + 1) + ' von ' + th.schritte.length;
       $('s-titel').textContent = s.t; $('s-text').textContent = s.x; $('s-merke').textContent = s.m;
       const letzter = n === th.schritte.length - 1;
       $('zurueck').disabled = !t && !n;
-      $('weiter').textContent = !letzter ? 'Weiter' : t < THEMEN.length - 1 ? 'Weiter zu ' + THEMEN[t + 1].titel : 'Von vorn';
+      $('weiter').textContent = !letzter ? 'Weiter' : t < THEMEN.length - 1 ? 'Weiter: ' + THEMEN[t + 1].titel : 'Von vorn';
       cv.setAttribute('aria-label', 'Bild zu ' + th.titel + ', ' + s.t + ': ' + s.x);
       if (!start) { try { history.replaceState(null, '', '#' + th.id + '-' + (n + 1)); } catch (e) { /* file:// */ } }
     }
@@ -443,8 +653,9 @@
       for (let n = 2; KK.length < 64; n++) { let prim = true; for (let i = 2; i * i <= n; i++) if (n % i === 0) { prim = false; break; } if (prim) { if (H0.length < 8) H0.push(bruch(Math.sqrt(n))); KK.push(bruch(Math.pow(n, 1 / 3))); } }
     })();
     const roh = new Uint8Array(512), w32 = new Int32Array(64);
-    function sha256(text) {
-      const u = unescape(encodeURIComponent(text)), l = u.length, ges = Math.ceil((l + 9) / 64) * 64, H = H0.slice();
+    function sha256(text) { return sha256bin(unescape(encodeURIComponent(text))); }
+    function sha256bin(u) {
+      const l = u.length, ges = Math.ceil((l + 9) / 64) * 64, H = H0.slice();
       roh.fill(0, 0, ges); for (let i = 0; i < l; i++) roh[i] = u.charCodeAt(i);
       roh[l] = 128; for (let i = 0; i < 4; i++) roh[ges - 1 - i] = (l * 8 >>> (8 * i)) & 255;
       const rot = function (x, n) { return x >>> n | x << 32 - n; };
@@ -535,14 +746,128 @@
       hinweis('q-ergebnis', x + y > z ? 'Zu spät: ' + x + ' + ' + y + ' > ' + z + '. Daten wären ' + jahre(x + y - z) + ' lang lesbar, obwohl sie noch geheim sein müssten.' : 'Reicht: ' + x + ' + ' + y + ' ≤ ' + z + '. Spätester Beginn der Umstellung ' + (z - x - y ? 'in ' + (z - x - y) + (z - x - y === 1 ? ' Jahr' : ' Jahren') : 'jetzt') + '.', x + y > z);
     }
 
-    const VERSUCHE = { codes: caesarBild, https: dh, bitcoin: function () { if (!schuerft) ketteZeigen(); }, strom: netz, ki: schichten, quanten: mosca };
+    // Zeitangabe aus dem Zehnerlogarithmus der Sekunden (Schlüssel bis 256 Bit)
+    function dauer(l) {
+      if (l < 0) return 'unter 1 Sekunde';
+      const s = Math.pow(10, Math.min(l, 300)), e = [[31557600, 'Jahr', 'Jahre'], [86400, 'Tag', 'Tage'], [3600, 'Stunde', 'Stunden'], [60, 'Minute', 'Minuten'], [1, 'Sekunde', 'Sekunden']];
+      if (l > Math.log10(31557600) + 6) { const j = l - Math.log10(31557600), w = [[6, 'Mio.'], [9, 'Mrd.'], [12, 'Bio.']].filter(function (q) { return j >= q[0]; }).pop(); return j < 15 ? zahl(Math.pow(10, j - w[0]), 0) + ' ' + w[1] + ' Jahre' : '10 hoch ' + Math.floor(j) + ' Jahre'; }
+      for (let i = 0; i < e.length; i++) if (s >= e[i][0]) { const n = Math.round(s / e[i][0]); return zahl(n) + ' ' + (n === 1 ? e[i][1] : e[i][2]); }
+      return 'unter 1 Sekunde';
+    }
+    function schluessel() {
+      const n = Math.round(wert('s-bit', 8, 256, 56)), t = wert('s-tempo', 6, 18, 12), l = n * Math.log10(2) - t;
+      $('s-bit-w').textContent = n + ' Bit';
+      const g = n * Math.log10(2);
+      kacheln($('s-kacheln'), [[g < 15 ? zahl(Math.pow(2, n)) : '10 hoch ' + Math.floor(g), 'mögliche Schlüssel (ungefähr)', BL], [dauer(l), 'alle durchprobieren', l > 17 ? GR : RT]]);
+      hinweis('s-ergebnis', l > 17.64 ? 'Länger, als das Universum alt ist (rund 13,8 Mrd. Jahre). Durchprobieren scheidet aus.' : l > 9 ? 'Für einen Einzelnen unerreichbar, mit vielen Rechnern aber nicht ausgeschlossen. Heute gelten 128 Bit als Untergrenze.' : 'Zu kurz. Ein Schlüssel mit 56 Bit (DES) wurde schon 1998 in wenigen Tagen gebrochen.', l <= 9);
+    }
+    function passwortDauer() {
+      const a = wert('p-art', 10, 7776, 62), n = Math.round(wert('p-n', 1, 24, 8)), t = wert('p-tempo', 4, 10, 10), bit = n * Math.log(a) / Math.LN2, l = bit * Math.log10(2) - t - Math.log10(2);
+      $('p-n-w').textContent = n + (a === 7776 ? (n === 1 ? ' Wort' : ' Wörter') : ' Zeichen');
+      kacheln($('p-kacheln'), [[zahl(bit, 0) + ' Bit', 'Stärke', BL], [dauer(l), 'bis zum Treffer im Mittel', l > 9.5 ? GR : RT]]);
+      hinweis('p-ergebnis', l > 9.5 ? 'Stark genug. Rechenleistung allein hilft dem Dieb nicht.' : l > 6 ? 'Grenzwertig. Zwei, drei Zeichen oder ein Wort mehr machen den Unterschied.' : 'Zu schwach. Länger machen wirkt stärker als Sonderzeichen.', l <= 6);
+    }
+    function rsaVersuch() {
+      const p = wert('r-p', 11, 997, 61), q = wert('r-q', 13, 1009, 53), n = p * q, phi = (p - 1) * (q - 1), m = Math.round(wert('r-m', 0, n - 1, 65)), ggt = function (x, y) { return y ? ggt(y, x % y) : x; };
+      let e = 17; while (ggt(e, phi) !== 1) e += 2;
+      let d = 1; while ((d * e) % phi !== 1) d++;
+      const c = potenz(m, e, n), z = [['öffentlich', 'n = ' + p + ' · ' + q + ' = ' + n + ', e = ' + e], ['geheim', 'd = ' + d], ['verschlüsselt', m + '^' + e + ' mod ' + n + ' = ' + c], ['entschlüsselt', c + '^' + d + ' mod ' + n + ' = ' + potenz(c, d, n)]], t = knoten('table', 'tabelle');
+      z.forEach(function (y) { const tr = knoten('tr'); tr.append(knoten('th', '', y[0]), knoten('td', '', y[1])); t.append(tr); });
+      $('r-tabelle').textContent = ''; $('r-tabelle').append(t);
+      let v = 0; for (let i = 2; i <= n; i++) { v++; if (n % i === 0) break; }
+      const ang = m !== Math.round(wert('r-m', -1e9, 1e9, 65)) ? ' Die Nachricht muss zwischen 0 und ' + (n - 1) + ' liegen und wurde angepasst.' : '';
+      hinweis('r-ergebnis', 'Der Angreifer kennt n = ' + n + ' und findet den Teiler ' + (v + 1) + ' nach ' + v + ' Versuchen. Bei 617 Stellen wären es mehr, als es Atome im All gibt.' + ang);
+    }
+    const EP = 79, EG = [6, 28];
+    function inv(x) { return potenz(((x % EP) + EP) % EP, EP - 2, EP); }
+    function punktPlus(P, Q) {
+      if (!P) return Q; if (!Q) return P; if (P[0] === Q[0] && (P[1] + Q[1]) % EP === 0) return null;
+      const l = P[0] === Q[0] ? (3 * P[0] * P[0] + 2) * inv(2 * P[1]) % EP : (((Q[1] - P[1]) % EP + EP) % EP) * inv(Q[0] - P[0]) % EP, r = function (x) { return ((x % EP) + EP) % EP; }, x = r(l * l - P[0] - Q[0]);
+      return [x, r(l * (P[0] - x) - P[1])];
+    }
+    function kurve() {
+      const n = Math.round(wert('e-n', 1, 75, 13)); $('e-n-w').textContent = n;
+      const B2 = $('e-bild'), br = Math.max(240, B2.parentNode.clientWidth), L = leinwand(B2, Math.min(420, br)), cx = L.cx, g = Math.min(L.w, L.h) - 28, x0 = (L.w - g) / 2, y0 = 14, X = function (x) { return x0 + x / 78 * g; }, Y = function (y) { return y0 + g - y / 78 * g; };
+      const punkt = function (p, r, fa) { cx.beginPath(); cx.arc(X(p[0]), Y(p[1]), r, 0, 2 * Math.PI); cx.fillStyle = fa; cx.fill(); };
+      for (let x = 0; x < EP; x++) for (let y = 0; y < EP; y++) if ((y * y - x * x * x - 2 * x - 3) % EP === 0) punkt([x, y], 2.5, f('--linie-stark'));
+      let Q = null; const weg = []; for (let i = 0; i < n; i++) { Q = punktPlus(Q, EG); weg.push(Q); }
+      cx.strokeStyle = f('--kalt'); cx.globalAlpha = 0.55; cx.lineWidth = 1.2; cx.beginPath(); weg.forEach(function (p, i) { if (i) cx.lineTo(X(p[0]), Y(p[1])); else cx.moveTo(X(p[0]), Y(p[1])); }); cx.stroke(); cx.globalAlpha = 1;
+      weg.forEach(function (p) { punkt(p, 2.5, f('--kalt')); }); punkt(EG, 5.5, GR); punkt(Q, 5.5, RT);
+      txt(cx, 'G', X(EG[0]) + 9, Y(EG[1]), 'left', f('--text'), 12); if (n > 1) txt(cx, n + '·G', Q[0] > 60 ? X(Q[0]) - 9 : X(Q[0]) + 9, Y(Q[1]), Q[0] > 60 ? 'right' : 'left', f('--text'), 12);
+      hinweis('e-ergebnis', 'Öffentlich sind G = (6 | 28) und das Ziel (' + Q[0] + ' | ' + Q[1] + '). Um n zu finden, muss ein Angreifer hier höchstens 75 Sprünge testen. Echte Kurven haben rund 10 hoch 77 Punkte.');
+    }
+    // Autoschlüssel
+    const FB = { zaehler: 4711, auto: 4711, aufnahme: null };
+    function fcode(n) { return sha256('Schluessel|' + n).slice(0, 8).toUpperCase(); }
+    function funkNeu() { FB.zaehler = FB.auto = 4711; FB.aufnahme = null; funkZeigen('Noch nichts gesendet.'); }
+    function funkZeigen(t, fehler) { $('f-code').textContent = FB.aufnahme ? 'Aufnahme des Diebs: ' + FB.aufnahme.c : 'Aufnahme des Diebs: leer'; $('f-ab').disabled = !FB.aufnahme; hinweis('f-ergebnis', t, fehler); }
+    $('f-druck').addEventListener('click', function () {
+      const fest = $('f-art').value === 'fest', stoer = $('f-stoeren').checked;
+      if (!fest) FB.zaehler++;
+      FB.aufnahme = { n: fest ? 0 : FB.zaehler, c: fcode(fest ? 0 : FB.zaehler) };
+      if (stoer) { funkZeigen('Gesendet ' + FB.aufnahme.c + ', aber das Auto hat nichts gehört. Der Code ist noch unbenutzt, und der Dieb hat ihn.'); return; }
+      if (!fest) FB.auto = FB.zaehler;
+      funkZeigen('Gesendet ' + FB.aufnahme.c + '. Das Auto öffnet.');
+    });
+    $('f-ab').addEventListener('click', function () {
+      const a = FB.aufnahme; if (!a) return;
+      if (!a.n) funkZeigen('Das Auto öffnet dem Dieb: Der Code ist immer gültig.', true);
+      else if (a.n > FB.auto) { FB.auto = a.n; funkZeigen('Das Auto öffnet dem Dieb: Der gestörte Code war noch nicht verbraucht. Deshalb nutzt man zusätzlich Uhrzeit oder Rückfrage.', true); }
+      else funkZeigen('Abgelehnt: Diesen Code hat das Auto schon gesehen. Der nächste wäre ein anderer.');
+    });
+    // Einmalcode nach RFC 6238 mit SHA-256
+    function bin(t) { return unescape(encodeURIComponent(t)); }
+    function hexBin(h) { return h.replace(/../g, function (b) { return String.fromCharCode(parseInt(b, 16)); }); }
+    function hmac(k, t) {
+      if (k.length > 64) k = hexBin(sha256bin(k));
+      const x = function (w) { let s = ''; for (let i = 0; i < 64; i++) s += String.fromCharCode((i < k.length ? k.charCodeAt(i) : 0) ^ w); return s; };
+      return sha256bin(x(92) + hexBin(sha256bin(x(54) + t)));
+    }
+    function totp(k, sek) {
+      let z = Math.floor(sek / 30), t = ''; for (let i = 0; i < 8; i++) { t = String.fromCharCode(z % 256) + t; z = Math.floor(z / 256); }
+      const h = hmac(bin(k), t), o = parseInt(h.slice(-1), 16) * 2, n = parseInt(h.slice(o, o + 8), 16) & 0x7fffffff;
+      return ('000000' + n % 1000000).slice(-6);
+    }
+    function einmalcode() {
+      const sek = Date.now() / 1000, v = wert('t-uhr', -120, 120, 0), c = totp($('t-a').value, sek + v), ok = [-30, 0, 30].some(function (d) { return totp($('t-b').value, sek + d) === c; });
+      $('t-uhr-w').textContent = (v > 0 ? '+' : '') + zahl(v) + ' s';
+      kacheln($('t-kacheln'), [[c.slice(0, 3) + ' ' + c.slice(3), 'Code in der App', BL], [totp($('t-b').value, sek).replace(/(...)/, '$1 '), 'Code beim Dienst', TK], [(30 - Math.floor(sek) % 30) + ' s', 'bis zum nächsten Code', OR]]);
+      hinweis('t-ergebnis', ok ? 'Anmeldung angenommen. Der Dienst lässt auch den Code davor und danach gelten, falls die Uhr leicht falsch geht.' : $('t-a').value === $('t-b').value ? 'Abgelehnt: Die Uhren liegen zu weit auseinander.' : 'Abgelehnt: Die Geheimnisse sind verschieden.', !ok);
+    }
+    setInterval(function () { if (THEMEN[T].id === 'anmelden' && !document.hidden) einmalcode(); }, 1000);
+    // Überlauf
+    function ueberlauf() {
+      const pruef = $('u-pruefen').checked, alles = Array.from($('u-name').value.replace(/\s/g, '_')).slice(0, 12), t = pruef ? alles.slice(0, 8) : alles, recht = ['G', 'A', 'S', 'T'];
+      $('u-speicher').textContent = '';
+      for (let i = 0; i < 12; i++) { const ueber = i >= 8 && t[i] !== undefined, z = knoten('span', i < 8 ? '' : ueber ? 'kaputt' : 'recht', t[i] !== undefined ? t[i] : i < 8 ? '·' : recht[i - 8]); $('u-speicher').append(z); if (ueber) recht[i - 8] = t[i]; }
+      const r = recht.join('');
+      hinweis('u-ergebnis', r === 'GAST' ? (pruef && alles.length > 8 ? 'Das Programm hat nach 8 Zeichen abgeschnitten. Die Rechte bleiben GAST.' : 'Der Name passt. Die Rechte bleiben GAST.') : r === 'CHEF' ? 'Gelungen: Aus GAST wurde CHEF, nur durch einen zu langen Namen.' : 'Übergelaufen: Die Rechte heißen jetzt ' + r + '. Meist stürzt das Programm hier ab.', r !== 'GAST');
+    }
+    $('u-trick').addEventListener('click', function () { $('u-name').value = 'AAAAAAAACHEF'; $('u-name').dispatchEvent(new Event('input', { bubbles: true })); });
+    // IBAN
+    function iban() {
+      const s = $('i-iban').value.toUpperCase().replace(/[^A-Z0-9]/g, ''), gut = /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s), t = knoten('table', 'tabelle'); $('i-tabelle').textContent = '';
+      if (!gut) { hinweis('i-ergebnis', 'Eine IBAN beginnt mit zwei Buchstaben und zwei Prüfziffern und hat 15 bis 34 Zeichen.', true); return; }
+      const u = s.slice(4) + s.slice(0, 4), z = u.replace(/[A-Z]/g, function (b) { return String(b.charCodeAt(0) - 55); }); let r = 0; for (let i = 0; i < z.length; i++) r = (r * 10 + +z[i]) % 97;
+      [['Anfang nach hinten', u], ['Buchstaben als Zahlen', z], ['Rest bei Teilung durch 97', String(r)]].forEach(function (y) { const tr = knoten('tr'), td = knoten('td', '', y[1]); td.style.overflowWrap = 'anywhere'; tr.append(knoten('th', '', y[0]), td); t.append(tr); });
+      $('i-tabelle').append(t);
+      const lang = s.slice(0, 2) === 'DE' && s.length !== 22;
+      hinweis('i-ergebnis', lang ? 'Eine deutsche IBAN hat 22 Zeichen, diese ' + s.length + '.' : r === 1 ? 'Rest 1: Die Prüfziffern stimmen. Ob es das Konto gibt und wem es gehört, sagt das nicht.' : 'Rest ' + r + ' statt 1: Tippfehler. Jede einzelne falsche Ziffer und jeder Zahlendreher in der Kontonummer fällt so auf.', lang || r !== 1);
+    }
+
+    const VERSUCHE = { grundlagen: schluessel, passwort: passwortDauer, rsa: rsaVersuch, ecc: kurve, funk: function () { if (!FB.aufnahme) funkNeu(); }, anmelden: einmalcode, software: ueberlauf, bezahlen: iban, codes: caesarBild, https: dh, bitcoin: function () { if (!schuerft) ketteZeigen(); }, strom: netz, ki: schichten, quanten: mosca };
     function versuchNeu() { VERSUCHE[THEMEN[T].id](); }
     document.querySelector('.versuch').addEventListener('input', function (ev) { if (ev.target.id === 'c-text' || ev.target.id === 'c-schluessel') $('c-ergebnis').textContent = ''; if (/^b-/.test(ev.target.id)) schuerft = 0; versuchNeu(); });
-    document.querySelector('.versuch').addEventListener('change', function (ev) { if (/^b-/.test(ev.target.id)) schuerft = 0; versuchNeu(); });
+    document.querySelector('.versuch').addEventListener('change', function (ev) { if (ev.target.id === 'f-art') funkNeu(); if (/^b-/.test(ev.target.id)) schuerft = 0; versuchNeu(); });
     document.addEventListener('themawechsel', versuchNeu);
     window.addEventListener('resize', versuchNeu);
 
-    [['Cäsar-Verschiebung', 'c = (k + n) \\bmod 26', 'k Klartextbuchstabe (A = 0), n Schlüssel, c Geheimbuchstabe'],
+    [['Mögliche Schlüssel', 'N = 2^n', 'n Schlüssellänge in Bit'],
+      ['Stärke eines Passworts', 'H = L \\cdot \\log_2 Z', 'L Länge, Z Anzahl möglicher Zeichen oder Wörter, gilt nur für zufällig gewählte'],
+      ['Schlüssel für n Personen', 'S = \\frac{n \\cdot (n - 1)}{2}', 'ein gemeinsamer Schlüssel je Paar'],
+      ['RSA', 'c = m^e \\bmod n \\qquad m = c^d \\bmod n', 'n = p · q, e öffentlich, d geheim'],
+      ['Elliptische Kurve', 'y^2 = x^3 + a \\cdot x + b', 'öffentlicher Schlüssel Q = n · G'],
+      ['Cäsar-Verschiebung', 'c = (k + n) \\bmod 26', 'k Klartextbuchstabe (A = 0), n Schlüssel, c Geheimbuchstabe'],
       ['Schlüsselaustausch (Diffie-Hellman)', 'K = B^a \\bmod p = A^b \\bmod p', 'mit A = g^a mod p und B = g^b mod p'],
       ['Erwartete Versuche beim Schürfen', 'N = 16^{n}', 'n Nullen am Anfang des Hashes in Hexadezimalschreibweise'],
       ['Frequenzabfall bei Erzeugungsausfall', '\\frac{\\Delta f}{\\Delta t} = \\frac{f_0 \\cdot \\Delta P}{2 \\cdot H \\cdot S}', 'f₀ = 50 Hz, ΔP ausgefallene Leistung, H Schwungmasse in s, S Netzleistung'],
