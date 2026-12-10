@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gut gehütete Geheimnisse: wie die Welt gesichert ist – Formeln &amp; Rechner</title>
+  <meta name="description" content="Sechs Systeme als animierte 3D-Bilder Schritt für Schritt: Geheimschriften, HTTPS, Bitcoin, Stromnetz, KI und Quantencomputer – was sie schützt, was sie gefährdet, und zu jedem ein Versuch zum Ausprobieren.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <script src="../assets/basis.js"></script>
+  <style>
+    .themen { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 18px 0 14px; }
+    .themen button { min-width: 0; min-height: 48px; padding: 8px 10px; border: 1px solid var(--linie); border-left: 4px solid #3B5BDB; border-radius: var(--rund-klein); background: var(--flaeche); text-align: left; cursor: pointer; line-height: 1.25; font-size: .95rem; }
+    .themen button small { display: block; color: var(--leise); font-size: .78rem; }
+    .themen button[aria-current] { background: var(--akzent-flaeche); border-color: var(--akzent); }
+    .buehne { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); gap: 16px; align-items: stretch; }
+    .buehne .tafel { margin: 0; min-width: 0; }
+    .bild-tafel { padding: 10px; }
+    .bild-tafel canvas { display: block; width: 100%; border-radius: var(--rund); touch-action: pan-y; }
+    .zeichen { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 6px 2px; font-size: .84rem; color: var(--leise); }
+    .zeichen i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+    .schritt-tafel { display: flex; flex-direction: column; }
+    .schritt-tafel h2 { margin: 2px 0 8px; }
+    .schritt-nr { color: var(--leise); font-size: .88rem; margin: 0; font-variant-numeric: tabular-nums; }
+    .schritt-text { margin: 0 0 12px; text-wrap: pretty; }
+    .schritt-tafel .hinweis { margin: 0 0 14px; }
+    .punkte { display: flex; gap: 2px; margin: auto 0 8px; }
+    .punkte button { flex: 1; height: 34px; padding: 0; border: none; background: none; cursor: pointer; }
+    .punkte button::before { content: ''; display: block; height: 5px; border-radius: 3px; background: var(--linie-stark); }
+    .punkte button.war::before { background: var(--leise); }
+    .punkte button[aria-current]::before { background: var(--akzent); }
+    .stepper { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; }
+    .stepper .knopf, .stepper .knopf-haupt { min-height: 44px; }
+    .versuch-felder { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 12px 16px; margin: 10px 0 12px; align-items: end; }
+    .versuch-felder label { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; color: var(--leise); min-width: 0; }
+    .versuch-felder input:not([type="range"]):not([type="checkbox"]), .versuch-felder select { padding: 8px 10px; border: 1.5px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); color: var(--text); min-width: 0; width: 100%; font-size: 1rem; }
+    .versuch-felder input[type="range"] { width: 100%; min-height: 34px; accent-color: var(--akzent); }
+    .versuch-felder .breit { grid-column: 1 / -1; }
+    .versuch-felder label.haken { flex-direction: row; align-items: center; gap: 8px; min-height: 40px; color: var(--text); }
+    .versuch-felder .haken input { width: 20px; height: 20px; accent-color: var(--akzent); }
+    .geheimtext { font-family: var(--zahl); font-size: 1.1rem; overflow-wrap: anywhere; padding: 10px 12px; border-radius: var(--rund-klein); background: var(--ergebnis-flaeche); color: var(--ergebnis); margin: 0 0 10px; min-height: 1.5em; }
+    .versuch .kacheln { grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); }
+    .versuch canvas { display: block; width: 100%; border-radius: var(--rund); background: var(--flaeche2); }
+    .kette { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    .glied { border: 1px solid var(--linie); border-left: 4px solid #2E8B57; border-radius: var(--rund); background: var(--flaeche2); padding: 12px; min-width: 0; }
+    .glied.kaputt { border-left-color: #C0392B; }
+    .glied h3 { margin: 0 0 8px; font-size: 1rem; }
+    .glied input { width: 100%; padding: 8px 10px; border: 1.5px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); min-width: 0; }
+    .glied label { font-size: .85rem; color: var(--leise); }
+    .glied .hash { font-family: var(--zahl); font-size: .8rem; overflow-wrap: anywhere; color: var(--leise); margin: 8px 0 0; }
+    .glied .hash b { color: var(--ergebnis); }
+    .glied.kaputt .hash b { color: var(--fehler); }
+    .druck-schritte { display: none; }
+    @media (max-width: 960px) { .buehne { grid-template-columns: minmax(0, 1fr); } .themen { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 620px) { .kette { grid-template-columns: minmax(0, 1fr); } .themen { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .themen button { min-height: 42px; font-size: .88rem; padding: 6px 8px; } .themen button small { display: none; } .punkte { margin-top: 0; } }
+    @media print { .versuch canvas { width: auto; max-width: 100%; max-height: 70mm; } .themen, .stepper, .punkte, .buehne .schritt-tafel, .zeichen .knopf-leise { display: none !important; } .buehne { display: block; } .druck-schritte { display: block; } }
+  </style>
+</head>
+
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite" data-merken>
+    <section class="held">
+      <h1>Gut gehütete Geheimnisse</h1>
+      <p>Was schützt Nachrichten, Geld, Strom und KI, und woran könnte der Schutz scheitern? Sechs Systeme zum Durchklicken.</p>
+    </section>
+
+    <div class="themen" id="themen" role="group" aria-label="Thema wählen" data-nicht-merken></div>
+    <div class="buehne" id="buehne">
+      <section class="tafel bild-tafel" aria-label="Bild">
+        <canvas id="bild" role="img" tabindex="0" aria-label="Animiertes Bild zum aktuellen Schritt"></canvas>
+        <div class="zeichen">
+          <span><i style="background:#E0A800"></i>offen lesbar</span><span><i style="background:#2E8B57"></i>geschützt</span><span><i style="background:#3B82D6"></i>Daten, Strom</span><span><i style="background:#D9432F"></i>Angriff, Störung</span>
+        </div>
+      </section>
+      <section class="tafel schritt-tafel" aria-labelledby="s-titel">
+        <div aria-live="polite">
+          <p class="schritt-nr" id="s-nr"></p>
+          <h2 id="s-titel"></h2>
+          <p class="schritt-text" id="s-text"></p>
+          <p class="hinweis" id="s-merke"></p>
+        </div>
+        <div class="punkte" id="punkte" role="group" aria-label="Schritt wählen"></div>
+        <div class="stepper">
+          <button type="button" class="knopf" id="zurueck" aria-label="Schritt zurück">←</button>
+          <button type="button" class="knopf-haupt" id="weiter">Weiter</button>
+          <button type="button" class="knopf" id="pause">Pause</button>
+        </div>
+      </section>
+    </div>
+    <ol class="druck-schritte" id="druck-schritte"></ol>
+
+    <section class="tafel abstand versuch" aria-labelledby="h-versuch">
+      <h2 id="h-versuch">Ausprobieren</h2>
+
+      <div data-versuch="codes">
+        <p>Verschiebe jeden Buchstaben um die gewählte Zahl. Der Knopf findet den Schlüssel allein aus den Buchstabenhäufigkeiten wieder.</p>
+        <div class="versuch-felder">
+          <label class="breit">Nachricht<input type="text" id="c-text" maxlength="200" value="Treffen heute Abend an der alten Mühle" autocomplete="off"></label>
+          <label><span>Verschiebung: <b id="c-n"></b></span><input type="range" id="c-schluessel" min="0" max="25" value="3"></label>
+          <button type="button" class="knopf" id="c-knacken">Geheimtext knacken</button>
+        </div>
+        <p class="geheimtext" id="c-geheim"></p>
+        <p id="c-ergebnis" aria-live="polite"></p>
+        <canvas id="c-bild" role="img" aria-label="Buchstabenhäufigkeit im Geheimtext"></canvas>
+      </div>
+
+      <div data-versuch="https" hidden>
+        <p>Zwei Seiten einigen sich öffentlich auf einen geheimen Schlüssel. Hier mit winzigen Zahlen, echte Verbindungen nutzen Zahlen mit rund 77 Stellen.</p>
+        <div class="versuch-felder">
+          <label>Primzahl p (öffentlich)<select id="d-p"><option value="23,5">23 mit g = 5</option><option value="97,5">97 mit g = 5</option><option value="1019,2" selected>1019 mit g = 2</option><option value="7919,7">7919 mit g = 7</option></select></label>
+          <label>Geheimzahl Browser a<input type="number" id="d-a" min="2" max="7000" value="347"></label>
+          <label>Geheimzahl Server b<input type="number" id="d-b" min="2" max="7000" value="681"></label>
+          <label>Angreifer<select id="d-mitte"><option value="lesen">liest nur mit</option><option value="mitte">sitzt dazwischen, ohne Zertifikat</option><option value="zert">sitzt dazwischen, mit Zertifikatsprüfung</option></select></label>
+        </div>
+        <div class="rahmen"><div id="d-tabelle"></div></div>
+        <p id="d-ergebnis" class="hinweis"></p>
+      </div>
+
+      <div data-versuch="bitcoin" hidden>
+        <p>Drei verkettete Blöcke mit echtem SHA-256. Ändere eine Buchung: Der Block und alle danach werden ungültig, bis jemand neu schürft.</p>
+        <div class="versuch-felder">
+          <label>Schwierigkeit<select id="b-stufe"><option value="1">1 Null am Anfang</option><option value="2">2 Nullen</option><option value="3" selected>3 Nullen</option><option value="4">4 Nullen</option></select></label>
+          <button type="button" class="knopf" id="b-schuerfen">Ungültige Blöcke schürfen</button>
+        </div>
+        <p id="b-ergebnis" aria-live="polite"></p>
+        <div class="kette" id="b-kette">
+          <div class="glied"><h3>Block 1</h3><label>Buchung<input type="text" id="b-1" maxlength="80" value="Anna → Ben: 5" autocomplete="off"></label><p class="hash"></p></div>
+          <div class="glied"><h3>Block 2</h3><label>Buchung<input type="text" id="b-2" maxlength="80" value="Ben → Cem: 2" autocomplete="off"></label><p class="hash"></p></div>
+          <div class="glied"><h3>Block 3</h3><label>Buchung<input type="text" id="b-3" maxlength="80" value="Cem → Dora: 1" autocomplete="off"></label><p class="hash"></p></div>
+        </div>
+      </div>
+
+      <div data-versuch="strom" hidden>
+        <p>Ein Netz mit 100 GW Last verliert plötzlich Erzeugung. Halten Schwungmasse, Reserve und Lastabwurf die Frequenz?</p>
+        <div class="versuch-felder">
+          <label><span>Ausfall: <b id="n-aus-w"></b></span><input type="range" id="n-aus" min="0" max="30" step="0.5" value="8"></label>
+          <label><span>Schwungmasse H: <b id="n-h-w"></b></span><input type="range" id="n-h" min="1" max="8" step="0.5" value="4"></label>
+          <label><span>Schnelle Reserve: <b id="n-res-w"></b></span><input type="range" id="n-res" min="0" max="10" step="0.5" value="3"></label>
+          <label class="haken"><input type="checkbox" id="n-abwurf" checked> Lastabwurf ab 49,0 Hz</label>
+        </div>
+        <canvas id="n-bild" role="img" aria-label="Verlauf der Netzfrequenz"></canvas>
+        <div class="kacheln" id="n-kacheln"></div>
+        <p id="n-ergebnis" class="hinweis abstand"></p>
+        <p class="absatz">Vereinfachtes Modell mit einem einzigen Schwungrad, Lastabwurf in sechs Stufen zu 7,5 % zwischen 49,0 und 48,0 Hz, Netzzusammenbruch bei 47,5 Hz.</p>
+      </div>
+
+      <div data-versuch="ki" hidden>
+        <p>Keine Schutzschicht hält alles auf. Wie oft kommt ein Angriff durch, wenn mehrere hintereinander stehen? Die Anteile sind frei gewählt, keine Messwerte.</p>
+        <div class="versuch-felder">
+          <label><span>Training lässt durch: <b id="k-1-w"></b></span><input type="range" id="k-1" min="1" max="100" value="20"></label>
+          <label><span>Eingangsprüfung lässt durch: <b id="k-2-w"></b></span><input type="range" id="k-2" min="1" max="100" value="30"></label>
+          <label><span>Ausgangsprüfung lässt durch: <b id="k-3-w"></b></span><input type="range" id="k-3" min="1" max="100" value="30"></label>
+          <label><span>Freigabe durch Menschen lässt durch: <b id="k-4-w"></b></span><input type="range" id="k-4" min="1" max="100" value="10"></label>
+          <label>Angriffsversuche<input type="number" id="k-n" min="1" max="1000000" value="100"></label>
+          <label class="haken"><input type="checkbox" id="k-gleich"> Alle Schichten haben dieselbe Schwachstelle</label>
+        </div>
+        <div class="kacheln" id="k-kacheln"></div>
+        <p id="k-ergebnis" class="hinweis abstand"></p>
+      </div>
+
+      <div data-versuch="quanten" hidden>
+        <p>Die Regel von Mosca: Müssen Daten länger geheim bleiben, als bis zum ersten großen Quantencomputer Zeit ist, muss die Umstellung vorher fertig sein. Wann er kommt, weiß niemand, deshalb ist z deine Annahme.</p>
+        <div class="versuch-felder">
+          <label><span>Daten bleiben geheim: <b id="q-x-w"></b></span><input type="range" id="q-x" min="0" max="50" value="10"></label>
+          <label><span>Umstellung dauert: <b id="q-y-w"></b></span><input type="range" id="q-y" min="0" max="20" value="5"></label>
+          <label><span>Quantencomputer kommt in: <b id="q-z-w"></b></span><input type="range" id="q-z" min="1" max="50" value="12"></label>
+        </div>
+        <canvas id="q-bild" role="img" aria-label="Zeitstrahl"></canvas>
+        <p id="q-ergebnis" class="hinweis abstand"></p>
+        <div class="rahmen"><table class="tabelle">
+          <tr><th>Verfahren</th><th>Gegen Quantencomputer</th></tr>
+          <tr><td>RSA, elliptische Kurven <span class="absatz">· Schlüsselaustausch, Signatur</span></td><td>gebrochen (Shor)</td></tr>
+          <tr><td>AES-128 <span class="absatz">· Daten verschlüsseln</span></td><td>geschwächt (Grover), in der Praxis weiter sehr schwer</td></tr>
+          <tr><td>AES-256, SHA-256 <span class="absatz">· Daten verschlüsseln, Hash</span></td><td>sicher</td></tr>
+          <tr><td>ML-KEM (FIPS 203) <span class="absatz">· Schlüsselaustausch</span></td><td>nach heutigem Wissen sicher</td></tr>
+          <tr><td>ML-DSA, SLH-DSA (FIPS 204, 205) <span class="absatz">· Signatur</span></td><td>nach heutigem Wissen sicher</td></tr>
+        </table></div>
+      </div>
+    </section>
+
+    <section class="tafel abstand formelsammlung" aria-labelledby="h-formeln">
+      <h2 id="h-formeln">Formelsammlung</h2>
+      <div id="sammlung"></div>
+      <p class="quellen">RFC 8446 (TLS 1.3), FIPS 180-4 (SHA-256), FIPS 203 bis 205 (Post-Quanten-Verfahren), BSI TR-02102-1 in der Fassung 2026-01, VDE-AR-N 4142 (Lastabwurf), Abschlussbericht der ENTSO-E zum Blackout vom 28. April 2025 (März 2026), Babbush u. a., ePrint 2026/625 (Aufwand gegen elliptische Kurven), Gidney, arXiv 2505.15917 (Aufwand gegen RSA-2048), OWASP Top 10 für LLM-Anwendungen. Idee nach „Well-Kept Secrets“ von Dilum Sanjaya, Bilder und Texte eigenständig.</p>
+    </section>
+
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div class="faq">
+        <details><summary>Kann jemand im offenen WLAN mitlesen, was ich auf einer HTTPS-Seite eingebe?</summary><p>Nein. Sichtbar bleiben aber die Adresse des Servers, meist sein Name und wie viele Daten fließen.</p></details>
+        <details><summary>Ist eine Seite mit Schloss-Symbol automatisch seriös?</summary><p>Nein. Das Zertifikat bestätigt nur, dass die Verbindung wirklich zu dieser Adresse führt. Auch eine Betrugsseite kann ein gültiges Zertifikat haben.</p></details>
+        <details><summary>Kann ein Quantencomputer heute schon Bankverbindungen knacken?</summary><p>Nein. Heutige Geräte sind dafür viel zu klein und zu fehleranfällig. Abgefangene Daten lassen sich aber aufheben und später entschlüsseln, deshalb läuft die Umstellung jetzt.</p></details>
+        <details><summary>Warum muss die Netzfrequenz genau 50 Hz sein?</summary><p>Sie zeigt, ob Erzeugung und Verbrauch im Gleichgewicht sind. Fehlt Erzeugung, werden die Generatoren langsamer und die Frequenz sinkt.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+
+  <script src="../assets/katex/katex.min.js"></script>
+  <script src="../assets/isobild.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const $ = function (id) { return document.getElementById(id); };
+    function knoten(tag, klasse, text) { const k = document.createElement(tag); if (klasse) k.className = klasse; if (text !== undefined) k.textContent = text; return k; }
+    function zahl(w, n) { if (typeof w !== 'number' || !isFinite(w)) return '–'; const t = w.toFixed(n || 0).replace('-', '−').replace('.', ',').split(','); t[0] = t[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' '); return t.join(','); }
+    function wert(id, min, max, sonst) { const w = parseFloat(String($(id).value).replace(',', '.')); return isFinite(w) ? Math.max(min, Math.min(max, w)) : sonst; }
+    const BL = '#3B5BDB', TK = '#0E7C86', GR = '#2E8B57', OR = '#C2571A', RT = '#C0392B', GB = '#C99400', LI = '#8B4FC7';
+
+    // ---------- Szenen ----------
+    function person(id, x, y, name, farbe, versteckt) { return { id: id, art: 'person', x: x, y: y, name: name, farbe: farbe || TK, versteckt: versteckt }; }
+    function block(id, x, y, w, d, h, name, farbe, o) { const t = { id: id, x: x, y: y, w: w, d: d, h: h, name: name, farbe: farbe }; Object.keys(o || {}).forEach(function (k) { t[k] = o[k]; }); return t; }
+    function zyl(id, x, y, r, h, name, farbe, o) { return block(id, x, y, 0, 0, h, name, farbe, Object.assign({ art: 'zyl', r: r }, o || {})); }
+    function buchstaben(v, wort) { const a = {}; wort.split('').forEach(function (b, i) { a[v + i] = b; }); return a; }
+    const KLAR = ['k0', 'k1', 'k2', 'k3', 'k4'], GEHEIM = ['g0', 'g1', 'g2', 'g3', 'g4'], BALKEN = ['h0', 'h1', 'h2', 'h3', 'h4', 'h5'];
+
+    const codes = {
+      id: 'codes', titel: 'Geheimschriften', kurz: 'Cäsar bis Enigma', boden: [0, 0, 11, 8.4], oben: 1.6,
+      teile: [person('a', 1, 4, 'Absender'), person('b', 10, 4, 'Empfänger'), person('l', 5.5, 1, 'Lauscher', RT),
+        block('sa', 0.6, 5.9, 0.8, 0.8, 0.35, 'Schlüssel', GB, { versteckt: true }), block('sb', 9.6, 5.9, 0.8, 0.8, 0.35, 'Schlüssel', GB, { versteckt: true })]
+        .concat(KLAR.map(function (id, i) { return block(id, 2.9 + i * 1.1, 5.4, 0.95, 0.95, 0.35, '', TK, { auf: 'HALLO'[i] }); }))
+        .concat(GEHEIM.map(function (id, i) { return block(id, 2.9 + i * 1.1, 6.8, 0.95, 0.95, 0.35, '', GR, { versteckt: true }); }))
+        .concat(BALKEN.map(function (id, i) { return block(id, 2.5 + i * 1.05, 2.2, 0.8, 0.8, [2.6, 1.5, 1.2, 1.1, 1.05, 1][i], '', OR, { auf: 'ENISRA'[i], versteckt: true }); }))
+        .concat([zyl('r0', 4, 2.4, 0.55, 1.1, '', LI, { dreht: 0.25, versteckt: true }), zyl('r1', 5.5, 2.4, 0.55, 1.1, 'Walzen', LI, { dreht: 0.8, versteckt: true }), zyl('r2', 7, 2.4, 0.55, 1.1, '', LI, { dreht: 2.4, versteckt: true })]),
+      wege: [{ id: 'ab', p: [[1.4, 4], [9.6, 4]] }, { id: 'al', p: [[5.5, 4], [5.5, 1.5]], versteckt: true }],
+      schritte: [
+        { t: 'Ohne Schutz', x: 'Ein Bote trägt die Nachricht zum Empfänger. Wer den Boten abfängt, liest alles mit.', m: 'Jede Geheimschrift versucht, genau dieses Mitlesen nutzlos zu machen.', an: ['a', 'b', 'l'].concat(KLAR), rot: ['l'], fluss: [{ w: 'ab', f: 'klar' }, { w: 'al', f: 'boese', n: 1 }] },
+        { t: 'Buchstaben umstellen', x: 'In Sparta wickelte man einen Streifen um einen Stab und schrieb quer darüber. Abgewickelt stehen dieselben Buchstaben in anderer Reihenfolge.', m: 'Der Schlüssel ist die Dicke des Stabs. Davon gibt es zu wenige, also probiert man sie durch.', an: ['a', 'b', 'sa', 'sb'].concat(KLAR, GEHEIM), auf: buchstaben('g', 'HLOAL'), name: { sa: 'Stab', sb: 'gleicher Stab' }, fluss: [{ w: 'ab', f: 'zu' }] },
+        { t: 'Buchstaben verschieben', x: 'Cäsar ersetzte jeden Buchstaben durch den, der drei Stellen später im Alphabet steht. Aus HALLO wird KDOOR.', m: 'Es gibt nur 25 sinnvolle Schlüssel. Wer das Verfahren kennt, ist in Minuten fertig.', an: ['a', 'b', 'sa', 'sb'].concat(KLAR, GEHEIM), auf: buchstaben('g', 'KDOOR'), name: { sa: 'Schlüssel 3', sb: 'Schlüssel 3' }, fluss: [{ w: 'ab', f: 'zu' }] },
+        { t: 'Durch Zählen geknackt', x: 'Im Deutschen ist etwa jeder sechste Buchstabe ein E. Der häufigste Buchstabe im Geheimtext ist deshalb meist das verschlüsselte E. Al-Kindi beschrieb das Verfahren schon im 9. Jahrhundert.', m: 'Auch ein wild gemischtes Alphabet hilft nicht, solange jeder Buchstabe immer gleich ersetzt wird.', an: ['l'].concat(BALKEN, GEHEIM), auf: buchstaben('g', 'KDOOR'), rot: ['l'], da: GEHEIM },
+        { t: 'Walzen gegen das Zählen', x: 'Die Enigma drehte nach jedem Buchstaben ihre Walzen weiter. Dasselbe E wurde jedes Mal anders verschlüsselt, bei rund 159 Trillionen Einstellungen.', m: 'Gebrochen wurde sie trotzdem, zuerst in Polen, dann in Bletchley Park. Ein Buchstabe konnte nie er selbst werden, und viele Funksprüche begannen gleich.', an: ['r0', 'r1', 'r2', 'a', 'b'].concat(KLAR, GEHEIM), auf: buchstaben('g', 'XQBTM'), fluss: [{ w: 'ab', f: 'zu' }] },
+        { t: 'Nur der Schlüssel ist geheim', x: 'Seit Kerckhoffs (1883) gilt: Das Verfahren darf jeder kennen, geheim bleibt allein der Schlüssel. Ein zufälliger Schlüssel, so lang wie die Nachricht und nur einmal benutzt, ist sogar beweisbar unknackbar.', m: 'Offen bleibt: Wie kommt der Schlüssel sicher zum Empfänger? Das löst erst das nächste Thema.', an: ['sa', 'sb', 'a', 'b'].concat(GEHEIM), auf: buchstaben('g', '#####'), gut: ['sa', 'sb'], fluss: [{ w: 'ab', f: 'zu', n: 3 }] }
+      ]
+    };
+
+    const https = {
+      id: 'https', titel: 'HTTPS', kurz: 'sicher im Netz', boden: [0, 0, 11, 8.2], oben: 1.6,
+      teile: [block('pc', 0.8, 4.3, 1.3, 1.5, 0.1, 'Browser', TK, { art: 'schirm' }), block('wl', 3.2, 4.6, 0.8, 0.8, 0.4, 'WLAN', BL), person('l', 5.8, 1.4, 'Lauscher', RT),
+        block('sv', 9.2, 4.2, 1.3, 1.3, 2.2, 'Server', BL, { art: 'turm' }), block('ca', 8.8, 0.6, 1.6, 1.3, 0.9, 'Zertifizierungsstelle', LI, { art: 'haus' }),
+        block('fs', 5.4, 4.3, 1.2, 1.2, 1.6, 'Falscher Server', RT, { art: 'turm', versteckt: true }),
+        block('ha', 0.9, 6.9, 0.9, 0.9, 0.3, 'geheim a', GB, { auf: 'a', versteckt: true }), block('hb', 9.5, 6.9, 0.9, 0.9, 0.3, 'geheim b', GB, { auf: 'b', versteckt: true }),
+        block('kx', 4.4, 6.5, 0.9, 0.9, 0.3, '', OR, { auf: 'A', versteckt: true }), block('ky', 5.9, 6.5, 0.9, 0.9, 0.3, 'öffentlich', OR, { auf: 'B', versteckt: true }),
+        block('z', 7, 2.2, 0.9, 0.9, 0.3, 'Zertifikat', LI, { auf: '✓', versteckt: true })],
+      wege: [{ id: 'ls', p: [[2.1, 5], [9.2, 5]] }, { id: 'al', p: [[5.8, 5], [5.8, 1.9]], versteckt: true }, { id: 'li', p: [[2.1, 5], [5.4, 5]], versteckt: true }, { id: 're', p: [[6.6, 5], [9.2, 5]], versteckt: true }, { id: 'ca', p: [[9.8, 1.9], [9.8, 4.2]], art: 'daten' }],
+      schritte: [
+        { t: 'Offen wie eine Postkarte', x: 'Bei reinem HTTP läuft alles lesbar durch WLAN, Router und Leitungen. Jede Station kann mitlesen oder etwas ändern.', m: 'Passwörter, Suchanfragen und Formulare sind dann für alle auf dem Weg sichtbar.', an: ['pc', 'wl', 'sv', 'l'], rot: ['l'], fluss: [{ w: 'ls', f: 'klar', n: 3 }, { w: 'al', f: 'boese', n: 1 }] },
+        { t: 'Hälften tauschen', x: 'Browser und Server denken sich je eine Geheimzahl aus und berechnen daraus eine öffentliche Hälfte. Nur diese Hälften gehen über die Leitung (Diffie-Hellman).', m: 'Der Lauscher sieht beide Hälften. Aus ihnen die Geheimzahl zurückzurechnen, würde mit heutigen Rechnern länger dauern, als das Universum alt ist.', an: ['pc', 'sv', 'ha', 'hb', 'kx', 'ky', 'l'], fluss: [{ w: 'ls', f: 'klar', n: 1 }, { w: 'ls', f: 'klar', n: 1, r: true }] },
+        { t: 'Derselbe Schlüssel auf beiden Seiten', x: 'Jede Seite verrechnet die fremde Hälfte mit der eigenen Geheimzahl. Beide erhalten dasselbe Ergebnis, obwohl es nie übertragen wurde.', m: 'Für jede Verbindung entsteht ein neuer Schlüssel. Wird später einer gestohlen, bleiben alte Gespräche geheim.', an: ['pc', 'sv', 'ha', 'hb'], gut: ['ha', 'hb'], auf: { ha: 'K', hb: 'K' }, name: { ha: 'Schlüssel K', hb: 'Schlüssel K' }, fluss: [{ w: 'ls', f: 'zu', n: 3 }] },
+        { t: 'Aber mit wem eigentlich?', x: 'Jemand kann sich dazwischensetzen, mit beiden Seiten je einen eigenen Schlüssel vereinbaren und alles umverpacken.', m: 'Verschlüsselung allein genügt also nicht. Der Browser muss wissen, dass er mit dem richtigen Server spricht.', an: ['pc', 'sv', 'fs'], rot: ['fs'], aus: ['l'], fluss: [{ w: 'li', f: 'zu' }, { w: 're', f: 'boese' }] },
+        { t: 'Der Ausweis: das Zertifikat', x: 'Eine Zertifizierungsstelle prüft, wem die Adresse gehört, und unterschreibt den öffentlichen Schlüssel des Servers. Der Browser kennt die Unterschriften vertrauenswürdiger Stellen.', m: 'Passt Unterschrift oder Adresse nicht, warnt der Browser. Diese Warnung sollte man nie wegklicken.', an: ['pc', 'sv', 'ca', 'z'], gut: ['z', 'sv'], fluss: [{ w: 'ca', f: 'gut', n: 1 }, { w: 'ls', f: 'gut', r: true, n: 1 }] },
+        { t: 'Was bleibt und was gefährdet', x: 'Jetzt ist jedes Paket verschlüsselt und gegen Änderung geschützt. Sichtbar bleiben Adresse, Datenmenge und meist der Name des Servers.', m: 'Gefahren sind gestohlene Serverschlüssel und gehackte Zertifizierungsstellen wie 2011 in den Niederlanden. Zertifikate gelten darum immer kürzer, seit März 2026 höchstens 200 Tage.', an: ['pc', 'wl', 'sv', 'ca', 'l'], rot: ['ca'], name: { ca: 'Ziel für Angriffe', l: 'sieht nur Adressen' }, fluss: [{ w: 'ls', f: 'zu', n: 3 }] }
+      ]
+    };
+
+    const RING = [[0.6, 0.8], [3, 0.4], [5.4, 0.8], [7.8, 0.4], [10, 0.9]];
+    const bitcoin = {
+      id: 'bitcoin', titel: 'Bitcoin', kurz: 'Geld ohne Bank', boden: [0, 0, 11.4, 9.4], oben: 1.8,
+      teile: RING.map(function (p, i) { return block('n' + i, p[0], p[1], 0.8, 0.8, 1.1, i === 2 ? 'Rechner im Netz' : '', TK, { art: 'turm' }); })
+        .concat([0, 1, 2, 3].map(function (i) { return block('b' + i, 0.8 + i * 2.6, 5, 1.6, 1.4, 0.8, '', BL, { auf: String(i + 1) }); }))
+        .concat([1, 2, 3].map(function (i) { return block('f' + i, 0.8 + i * 2.6, 7.4, 1.6, 1.4, 0.8, '', RT, { auf: i + '′', versteckt: true }); }))
+        .concat([person('p', 1.2, 3.6, 'Zahlerin', GB), block('s', 2.8, 2.6, 0.8, 0.8, 0.3, 'geheimer Schlüssel', GB, { versteckt: true }), person('x', 10.6, 4, 'Fälscher', RT, true)]),
+      wege: [{ id: 'netz', p: [[1, 1.4], [3.4, 1], [5.8, 1.4], [8.2, 1], [10.4, 1.5]] }, { id: 'zahl', p: [[1.2, 3.2], [1.1, 1.7]] }, { id: 'neu', p: [[8.2, 1.3], [9.4, 5]], versteckt: true }, { id: 'kette', p: [[2.4, 5.7], [8.6, 5.7]] }, { id: 'f', p: [[4.2, 6.4], [4.2, 7.4]], versteckt: true }, { id: 'fk', p: [[5, 8.1], [8.6, 8.1]], versteckt: true }],
+      schritte: [
+        { t: 'Unterschrift statt Ausweis', x: 'Wer zahlt, unterschreibt die Buchung mit einem geheimen Schlüssel. Jeder kann die Unterschrift prüfen, ohne den Schlüssel zu kennen.', m: 'Besitz heißt hier nur: Man hat den Schlüssel. Wer ihn verliert, verliert das Geld für immer.', an: ['p', 's', 'n0'], name: { n0: 'prüft' }, fluss: [{ w: 'zahl', f: 'gut', n: 1 }] },
+        { t: 'Alle führen dasselbe Buch', x: 'Statt einer Bank speichern Zehntausende Rechner jede Buchung. Wer Geld zweimal ausgeben will, fällt sofort auf.', m: 'Es gibt keine Zentrale, die man hacken oder abschalten könnte.', an: ['n0', 'n1', 'n2', 'n3', 'n4'], fluss: [{ w: 'netz', f: 'gut' }, { w: 'netz', f: 'gut', r: true }] },
+        { t: 'Blöcke, die aneinander hängen', x: 'Buchungen werden zu Blöcken gebündelt. Jeder Block enthält den Fingerabdruck (Hash) des vorigen, so entsteht eine Kette.', m: 'Schon ein geänderter Buchstabe ergibt einen völlig anderen Fingerabdruck.', an: ['b0', 'b1', 'b2', 'b3'], name: { b0: 'Block', b3: 'neuester Block' }, fluss: [{ w: 'kette', f: 'gut', n: 3 }] },
+        { t: 'Arbeit macht Fälschen teuer', x: 'Ein neuer Block gilt erst, wenn sein Fingerabdruck mit vielen Nullen beginnt. Das gelingt nur durch massenhaftes Raten, im ganzen Netz etwa alle zehn Minuten.', m: 'Wer zuerst trifft, bekommt seit April 2024 3,125 Bitcoin und die Gebühren. Alle 2016 Blöcke passt sich die Schwierigkeit an.', an: ['n0', 'n1', 'n2', 'n3', 'n4', 'b3'], gut: ['n3', 'b3'], name: { n2: 'raten um die Wette', n3: 'Treffer', b3: 'neuer Block' }, fluss: [{ w: 'neu', f: 'gut', n: 1 }] },
+        { t: 'Ein Fälschungsversuch', x: 'Wer Block 2 ändert, macht alle folgenden ungültig. Er müsste sie neu berechnen und dabei schneller sein als alle ehrlichen Rechner zusammen.', m: 'Das gelingt dauerhaft nur mit mehr als der Hälfte der gesamten Rechenleistung, dem 51-Prozent-Angriff.', an: ['b0', 'b1', 'b2', 'b3', 'f1', 'f2', 'x'], rot: ['f1', 'f2', 'x'], gut: ['b0', 'b1', 'b2', 'b3'], name: { b0: 'gültige Kette', f2: 'kommt nie hinterher' }, fluss: [{ w: 'f', f: 'boese', n: 1 }, { w: 'fk', f: 'boese', n: 1 }, { w: 'kette', f: 'gut' }] },
+        { t: 'Woran es wirklich scheitert', x: 'Die Kette selbst wurde nie gefälscht. Gestohlen wird an den Rändern: geklaute Schlüssel, gehackte Börsen, Betrug.', m: 'Dazu kommen wenige große Schürfgemeinschaften und künftig Quantencomputer, die aus sichtbaren öffentlichen Schlüsseln die geheimen berechnen könnten.', an: ['p', 's', 'n1', 'n2', 'n3'], rot: ['s', 'n2'], name: { s: 'gestohlener Schlüssel', n2: 'große Gemeinschaft' }, fluss: [{ w: 'zahl', f: 'boese', n: 1 }] }
+      ]
+    };
+
+    const strom = {
+      id: 'strom', titel: 'Stromnetz', kurz: '50 Hz im Gleichgewicht', boden: [0, 0, 12, 9], oben: 2.2,
+      teile: [block('kw', 0.5, 0.6, 1.8, 1.4, 1.1, 'Kraftwerk', TK), zyl('kt', 3.1, 1.2, 0.5, 1.7, '', TK), { id: 'w1', art: 'windrad', x: 0.9, y: 4, h: 2, farbe: TK, name: 'Wind' }, { id: 'w2', art: 'windrad', x: 2.2, y: 4.2, h: 2, farbe: TK, name: '' },
+        block('pv', 0.5, 6, 2.2, 1.6, 0.18, 'Solar', BL, { raster: 4 }), { id: 'm1', art: 'mast', x: 4.8, y: 3.2, h: 2.2, farbe: OR, name: '' }, { id: 'm2', art: 'mast', x: 6.6, y: 3.2, h: 2.2, farbe: OR, name: 'Höchstspannung' },
+        block('uw', 7.9, 2.6, 1.3, 1.2, 0.6, 'Umspannwerk', OR), block('bat', 5, 0.5, 1.5, 0.8, 0.6, 'Batterie, Reserve', GB), block('lw', 4.8, 6.4, 1.7, 1.4, 0.8, 'Leitwarte', LI, { art: 'haus' }),
+        block('e1', 10.2, 0.8, 1, 1, 0.6, 'Haushalte', GR, { art: 'haus' }), block('e2', 10.2, 2.7, 1, 1, 0.6, '', GR, { art: 'haus' }), block('e3', 9.8, 5.2, 1.6, 1.5, 0.9, 'Industrie', GR), person('x', 8.4, 8, 'Angreifer', RT, true)],
+      wege: [{ id: 'kw', p: [[2.4, 1.6, 1], [4.8, 3.2, 1.9]], art: 'luft' }, { id: 'hs', p: [[4.8, 3.2, 1.9], [6.6, 3.2, 1.9], [8.5, 3.2, 0.7]], art: 'luft' }, { id: 'wi', p: [[2.4, 4.4], [4.8, 3.4]] }, { id: 'pv', p: [[2.7, 6.6], [4.8, 3.6]] }, { id: 'bat', p: [[5.9, 1.3], [6.5, 3]] }, { id: 'n2', p: [[2.4, 5], [5, 5.3], [8.2, 3.8]] }, { id: 'hh', p: [[9.2, 3.1], [10.2, 1.7]] }, { id: 'h2', p: [[9.2, 3.2], [10.2, 3.2]] }, { id: 'in', p: [[8.8, 3.8], [10.3, 5.2]] }, { id: 'da', p: [[6.5, 6.8], [8.3, 3.8]], art: 'daten' }, { id: 'xa', p: [[8.1, 7.8], [6.5, 7.2]], art: 'daten', versteckt: true }],
+      schritte: [
+        { t: 'Jede Sekunde im Gleichgewicht', x: 'Strom wird im selben Moment erzeugt, in dem er verbraucht wird. Ob es passt, zeigt die Frequenz: In ganz Kontinentaleuropa drehen alle Generatoren im Takt von 50 Hz.', m: 'Zu wenig Erzeugung, und die Frequenz sinkt. Zu viel, und sie steigt.', an: ['kw', 'w1', 'w2', 'pv', 'uw', 'e1', 'e2', 'e3'], fluss: [{ w: 'kw', f: 'gut', n: 1 }, { w: 'hs', f: 'gut' }, { w: 'wi', f: 'gut', n: 1 }, { w: 'pv', f: 'gut', n: 1 }, { w: 'hh', f: 'gut', n: 1 }, { w: 'h2', f: 'gut', n: 1 }, { w: 'in', f: 'gut', n: 1 }] },
+        { t: 'Reserven in drei Stufen', x: 'Fällt ein Kraftwerk aus, bremsen zuerst die schweren Schwungmassen den Absturz. Dann springt die Primärreserve ein (30 Sekunden), danach Sekundärreserve (5 Minuten) und Minutenreserve (12,5 Minuten).', m: 'Europa hält 3000 MW Primärreserve vor, so viel wie der gleichzeitige Ausfall zweier großer Kraftwerksblöcke.', an: ['kw', 'bat', 'e1', 'e3'], rot: ['kw'], gut: ['bat'], name: { kw: 'ausgefallen' }, fluss: [{ w: 'bat', f: 'gut' }, { w: 'hs', f: 'gut' }, { w: 'in', f: 'gut', n: 1 }] },
+        { t: 'Eins darf immer ausfallen', x: 'Nach der n−1-Regel wird das Netz so gefahren, dass jede einzelne Leitung und jeder Transformator ausfallen darf, ohne dass es dunkel wird.', m: 'Gefährlich wird der zweite Ausfall, bevor der erste ausgeglichen ist.', an: ['m1', 'm2', 'uw', 'e1', 'e2', 'e3'], rot: ['m1', 'm2'], name: { m2: 'Leitung ausgefallen', uw: 'Umweg hält' }, fluss: [{ w: 'n2', f: 'gut', n: 3 }, { w: 'hh', f: 'gut', n: 1 }, { w: 'in', f: 'gut', n: 1 }] },
+        { t: 'Die Notbremse', x: 'Sinkt die Frequenz auf 49,0 Hz, schalten Relais automatisch Teile der Last ab. Einige sitzen im Dunkeln, damit das übrige Netz überlebt.', m: 'Bei 47,5 Hz trennen sich die Kraftwerke selbst vom Netz, um nicht zerstört zu werden. Dann ist der Blackout da.', an: ['uw', 'e1', 'e2', 'e3'], rot: ['e3'], gut: ['e1', 'e2'], name: { e3: 'abgeworfen' }, fluss: [{ w: 'hs', f: 'gut' }, { w: 'hh', f: 'gut', n: 1 }, { w: 'h2', f: 'gut', n: 1 }] },
+        { t: 'Die Kaskade', x: 'Am 28. April 2025 stieg in Spanien die Spannung außer Kontrolle. Eine Anlage nach der anderen schaltete sich zum Selbstschutz ab, nach rund 90 Sekunden waren Spanien und Portugal ohne Strom.', m: 'Laut Abschlussbericht gab es viele Ursachen zugleich, vor allem fehlende Spannungsregelung. Die Schutzgeräte taten, was sie sollten, und verschlimmerten es zusammen.', an: ['kw', 'w1', 'w2', 'pv', 'uw', 'e1', 'e2', 'e3'], rot: ['kw', 'w1', 'w2', 'pv', 'uw', 'e1', 'e2', 'e3'], name: { kw: 'aus', w1: 'aus', pv: 'aus', uw: 'Blackout', e1: '', e3: '' } },
+        { t: 'Angriff und Neustart', x: 'In der Ukraine öffneten Hacker 2015 Leistungsschalter aus der Ferne, rund 225 000 Haushalte waren stundenlang ohne Strom. Deshalb trennt man die Netzleittechnik streng vom Internet.', m: 'Nach einem Blackout starten einige Kraftwerke ohne Fremdstrom, etwa mit Wasserkraft oder Batterien. Von dort wird das Netz Insel für Insel wieder aufgebaut.', an: ['lw', 'uw', 'x', 'bat'], rot: ['x', 'lw'], gut: ['bat'], name: { bat: 'Schwarzstart' }, fluss: [{ w: 'xa', f: 'boese', n: 1 }, { w: 'da', f: 'boese', n: 1 }, { w: 'bat', f: 'gut', n: 1 }] }
+      ]
+    };
+
+    const ki = {
+      id: 'ki', titel: 'KI', kurz: 'Modelle absichern', boden: [0, 0, 11.6, 9], oben: 1.5,
+      teile: [person('u', 1, 5, 'Nutzer'), block('e', 2.8, 3.6, 0.4, 2.8, 1.3, 'Eingangsprüfung', GB, { versteckt: true }), block('box', 4.1, 2.9, 3.6, 4.2, 0.08, 'abgeschotteter Bereich', GR, { versteckt: true, hinten: 20 }), block('m', 4.9, 4, 2, 2, 1.3, 'KI-Modell', BL, { z: 0.08, raster: 4 }), block('a', 8.1, 3.6, 0.4, 2.8, 1.3, 'Ausgangsprüfung', GB, { versteckt: true }),
+        block('w1', 9.8, 2.4, 1, 1, 0.5, 'Post', TK, { auf: '@' }), block('w2', 9.8, 4.5, 1, 1, 0.5, 'Dateien', TK, { auf: '≡' }), block('w3', 9.8, 6.6, 1, 1, 0.5, 'Internet', TK, { auf: 'www' }),
+        block('d', 5.3, 0.7, 1.2, 1.2, 0.2, 'fremde Webseite', OR, { auf: '≡' }), person('x', 2.4, 1.4, 'Angreifer', RT, true), person('f', 7.6, 8, 'Mensch gibt frei', GR, true),
+        block('t1', 4.5, 7.6, 0.8, 0.8, 0.4, '', LI, { versteckt: true }), block('t2', 5.5, 7.6, 0.8, 0.8, 0.4, 'Trainingsbeispiele', LI, { versteckt: true }), block('t3', 6.5, 7.6, 0.8, 0.8, 0.4, '', LI, { versteckt: true })],
+      wege: [{ id: 'ein', p: [[1.4, 5], [4.9, 5]] }, { id: 'aus', p: [[6.9, 5], [9.8, 5]] }, { id: 'p', p: [[6.9, 4.6], [9.8, 2.9]] }, { id: 'n', p: [[6.9, 5.6], [9.8, 7]] }, { id: 'd', p: [[5.9, 1.9], [5.9, 4]] }, { id: 'x', p: [[2.8, 1.4], [5.3, 1.3]], versteckt: true }, { id: 't', p: [[5.9, 7.6], [5.9, 6]], versteckt: true }, { id: 'f', p: [[7.7, 7.6], [8.3, 5.6]], versteckt: true }, { id: 'raub', p: [[5.2, 4], [2.8, 1.8]], versteckt: true }],
+      schritte: [
+        { t: 'Verhalten wird antrainiert', x: 'Ein Sprachmodell hat keine festen Regeln im Programm. Es lernt aus Beispielen und Rückmeldungen, was es tun und was es ablehnen soll.', m: 'Gelerntes Verhalten ist sehr wahrscheinlich, aber nie garantiert.', an: ['m', 't1', 't2', 't3'], fluss: [{ w: 't', f: 'gut' }] },
+        { t: 'Überreden', x: 'Angreifer verpacken eine verbotene Bitte als Rollenspiel, als Rätsel oder in vielen kleinen Schritten. Manchmal rutscht sie so durch (Jailbreak).', m: 'Anbieter testen ihre Modelle deshalb vor dem Start mit eigenen Angriffen, dem Red Teaming.', an: ['u', 'm'], rot: ['u'], name: { u: 'überredet' }, fluss: [{ w: 'ein', f: 'boese' }, { w: 'aus', f: 'klar', n: 1 }] },
+        { t: 'Versteckte Befehle', x: 'Liest die KI eine fremde Webseite oder E-Mail, können darin unsichtbare Anweisungen stehen. Das Modell hält sie womöglich für einen Auftrag (Prompt Injection).', m: 'Für das Modell sind Auftrag und fremder Text derselbe Strom aus Wörtern. Eine vollständige Lösung gibt es bisher nicht.', an: ['x', 'd', 'm', 'w1'], rot: ['x', 'd'], name: { w1: 'Daten fließen ab' }, fluss: [{ w: 'x', f: 'boese', n: 1 }, { w: 'd', f: 'boese', n: 1 }, { w: 'p', f: 'boese', n: 1 }] },
+        { t: 'Mehrere Schichten', x: 'Vor und hinter dem Modell prüfen weitere Programme, was hineingeht und was herauskommt. Was eine Schicht übersieht, fängt oft die nächste.', m: 'Das klappt nur, wenn die Schichten verschiedene Schwächen haben. Probier es unten aus.', an: ['e', 'm', 'a', 'u'], gut: ['e', 'a'], fluss: [{ w: 'ein', f: 'gut' }, { w: 'aus', f: 'zu', n: 1 }] },
+        { t: 'Wenig Rechte', x: 'Das Modell läuft abgeschottet und darf nur, was die Aufgabe braucht. Geld überweisen, löschen oder verschicken geht erst, wenn ein Mensch zustimmt.', m: 'So bleibt der Schaden klein, auch wenn ein Angriff gelingt. Wer nur noch blind zustimmt, hebelt diesen Schutz aus.', an: ['box', 'm', 'f', 'a', 'w2'], gut: ['f'], name: { a: 'wartet auf Freigabe' }, fluss: [{ w: 'f', f: 'gut', n: 1 }, { w: 'aus', f: 'zu', n: 1 }] },
+        { t: 'Das Modell selbst bewachen', x: 'Wer die Modelldatei stiehlt, kann alle Schutzregeln entfernen. Wer die Trainingsdaten vergiftet, baut eine Hintertür ein.', m: 'Dagegen helfen strenge Zugriffsrechte, geprüfte Datenquellen und dauernde Überwachung. Offen bleibt, wie man prüft, ob ein sehr fähiges Modell wirklich will, was es soll.', an: ['m', 'x', 't1', 't2', 't3'], rot: ['x', 't2'], name: { t2: 'vergiftet', x: 'stiehlt das Modell' }, fluss: [{ w: 'raub', f: 'boese', n: 1 }, { w: 't', f: 'boese', n: 1 }] }
+      ]
+    };
+
+    const quanten = {
+      id: 'quanten', titel: 'Quantencomputer', kurz: 'Gefahr und Abwehr', boden: [0, 0, 11.4, 9], oben: 1.8,
+      teile: [zyl('q', 5.6, 4.2, 0.95, 2, 'Quantencomputer', LI, { dreht: 0.7 }), block('rsa', 9, 0.8, 1.5, 1.5, 1.2, '', BL, { auf: 'RSA' }), block('ecc', 9, 3.2, 1.5, 1.5, 1.2, '', BL, { auf: 'ECC' }), block('aes', 9, 5.6, 1.5, 1.5, 1.2, '', BL, { auf: 'AES' }),
+        block('sp', 1.6, 0.8, 1.3, 1.3, 1.9, 'Datenspeicher', RT, { art: 'turm', versteckt: true }), block('pc', 0.6, 7, 1.3, 1.5, 0.1, 'Browser', TK, { art: 'schirm' }), block('sv', 7.2, 7.5, 1.1, 1.1, 1.2, 'Server', TK, { art: 'turm' }),
+        block('pq', 4.9, 6.3, 1.5, 1.5, 0.7, 'ML-KEM', GR, { auf: 'PQ', versteckt: true }), block('kl', 2.9, 6.3, 1.5, 1.5, 0.7, 'elliptische Kurve', BL, { auf: 'ECC', versteckt: true }),
+        zyl('q1', 2.2, 3.4, 0.4, 0.2, '', LI, { dreht: 1.5, versteckt: true }), zyl('q2', 2.2, 4.8, 0.4, 0.2, 'Qubits', LI, { dreht: -1.1, versteckt: true }), zyl('q3', 3.5, 4.1, 0.4, 0.2, '', LI, { dreht: 2, versteckt: true })],
+      wege: [{ id: 'r', p: [[6.5, 3.8], [9, 1.6]], versteckt: true }, { id: 'e', p: [[6.6, 4.1], [9, 4]], versteckt: true }, { id: 'a', p: [[6.5, 4.6], [9, 6.3]], versteckt: true }, { id: 'sam', p: [[1.3, 7], [2.2, 2.1]], versteckt: true }, { id: 'sq', p: [[2.9, 1.6], [5, 3.4]], versteckt: true }, { id: 'ps', p: [[1.9, 8.2], [7.2, 8.2]] }],
+      schritte: [
+        { t: 'Einbahnstraßen der Mathematik', x: 'Zwei große Primzahlen zu multiplizieren geht sofort. Aus dem Ergebnis die beiden zurückzufinden, schafft kein heutiger Rechner. Darauf beruht RSA, auf einem ähnlichen Problem beruhen elliptische Kurven (ECC).', m: 'Niemand hat bewiesen, dass es keinen schnelleren Weg gibt. Es hat nur noch niemand einen für normale Rechner gefunden.', an: ['rsa', 'ecc', 'aes', 'pc', 'sv'], gut: ['rsa', 'ecc', 'aes'], fluss: [{ w: 'ps', f: 'zu', n: 3 }], aus: ['q'] },
+        { t: 'Qubits rechnen anders', x: 'Ein Qubit ist nicht nur 0 oder 1, es kann beides zugleich in Anteilen sein. Der Rechner lässt diese Anteile sich überlagern wie Wellen: Falsche Antworten löschen sich aus, richtige verstärken sich.', m: 'Er probiert also nicht einfach alles gleichzeitig. Das hilft nur bei Aufgaben mit einem passenden Muster.', an: ['q', 'q1', 'q2', 'q3'] },
+        { t: 'Shor bricht RSA und ECC', x: 'Das Faktorisieren hat so ein Muster. Der Shor-Algorithmus (1994) fände geheime Schlüssel in Stunden bis Tagen.', m: 'Schätzungen von 2025 und 2026: unter einer Million Qubits für RSA-2048, unter 500 000 für elliptische Kurven. Heutige Geräte haben rund tausend und machen noch zu viele Fehler, doch die nötige Zahl sinkt.', an: ['q', 'rsa', 'ecc'], rot: ['rsa', 'ecc'], name: { rsa: 'gebrochen', ecc: 'gebrochen' }, fluss: [{ w: 'r', f: 'boese' }, { w: 'e', f: 'boese' }] },
+        { t: 'AES hält stand', x: 'Gegen AES und Hashes hilft nur der Grover-Algorithmus. Er verkürzt die Suche, halbiert aber nur die wirksame Schlüssellänge.', m: 'Ein 256-Bit-Schlüssel wirkt dann noch wie 128 Bit, und das bleibt unknackbar.', an: ['q', 'aes'], gut: ['aes'], name: { aes: 'hält' }, fluss: [{ w: 'a', f: 'klar', n: 1 }] },
+        { t: 'Heute sammeln, später lesen', x: 'Verschlüsselte Daten lassen sich schon jetzt abfangen und aufheben. Gibt es irgendwann den großen Quantencomputer, werden sie nachträglich lesbar.', m: 'Für Krankenakten, Staatsgeheimnisse und Baupläne beginnt die Gefahr deshalb heute.', an: ['pc', 'sp', 'q'], rot: ['sp'], name: { q: 'irgendwann' }, fluss: [{ w: 'sam', f: 'zu' }, { w: 'sq', f: 'boese', n: 1 }] },
+        { t: 'Neue Schlösser', x: 'Seit 2024 sind Verfahren genormt, die auf anderen Rätseln beruhen, etwa ML-KEM mit Gittern. Viele Browser nutzen es bereits, zusammen mit dem alten Verfahren. Ein Angreifer müsste beide brechen.', m: 'Das BSI empfiehlt den klassischen Schlüsselaustausch allein nur noch bis Ende 2031, klassische Signaturen bis Ende 2035.', an: ['pc', 'sv', 'pq', 'kl'], gut: ['pq'], fluss: [{ w: 'ps', f: 'zu', n: 3 }] }
+      ]
+    };
+    const THEMEN = [codes, https, bitcoin, strom, ki, quanten];
+
+    // ---------- Durchklicken ----------
+    let T = 0, N = 0;
+    const cv = $('bild');
+    const B = IsoBild.starte({ cv: cv, hoehe: function (w) { return w < 520 ? w * 0.76 : Math.min(560, w * 0.66); } });
+    const themenKnoepfe = THEMEN.map(function (t, i) {
+      const k = knoten('button', '', t.titel); k.type = 'button'; k.append(knoten('small', '', t.kurz));
+      k.addEventListener('click', function () { zeige(i, 0); }); $('themen').append(k); return k;
+    });
+    function zeige(t, n, start) {
+      const neu = t !== T || start; T = t; N = n;
+      const th = THEMEN[t], s = th.schritte[n];
+      if (neu) {
+        themenKnoepfe.forEach(function (k, i) { if (i === t) k.setAttribute('aria-current', 'true'); else k.removeAttribute('aria-current'); });
+        document.querySelectorAll('[data-versuch]').forEach(function (d) { d.hidden = d.getAttribute('data-versuch') !== th.id; });
+        $('punkte').textContent = ''; $('druck-schritte').textContent = '';
+        th.schritte.forEach(function (x, i) {
+          const k = knoten('button'); k.type = 'button'; k.title = x.t; k.setAttribute('aria-label', 'Schritt ' + (i + 1) + ': ' + x.t); k.addEventListener('click', function () { zeige(T, i); }); $('punkte').append(k);
+          const li = knoten('li'); li.append(knoten('b', '', x.t + '. '), document.createTextNode(x.x + ' ' + x.m)); $('druck-schritte').append(li);
+        });
+        B.szene(th, n); versuchNeu();
+      } else B.schritt(n);
+      Array.prototype.forEach.call($('punkte').children, function (k, i) { if (i === n) k.setAttribute('aria-current', 'step'); else k.removeAttribute('aria-current'); k.className = i < n ? 'war' : ''; });
+      $('s-nr').textContent = th.titel + ' · ' + (n + 1) + ' von ' + th.schritte.length;
+      $('s-titel').textContent = s.t; $('s-text').textContent = s.x; $('s-merke').textContent = s.m;
+      const letzter = n === th.schritte.length - 1;
+      $('zurueck').disabled = !t && !n;
+      $('weiter').textContent = !letzter ? 'Weiter' : t < THEMEN.length - 1 ? 'Weiter zu ' + THEMEN[t + 1].titel : 'Von vorn';
+      cv.setAttribute('aria-label', 'Bild zu ' + th.titel + ', ' + s.t + ': ' + s.x);
+      if (!start) { try { history.replaceState(null, '', '#' + th.id + '-' + (n + 1)); } catch (e) { /* file:// */ } }
+    }
+    function weiter() { if (N < THEMEN[T].schritte.length - 1) zeige(T, N + 1); else zeige((T + 1) % THEMEN.length, 0); }
+    function zurueck() { if (N) zeige(T, N - 1); else if (T) zeige(T - 1, THEMEN[T - 1].schritte.length - 1); }
+    $('weiter').addEventListener('click', weiter);
+    $('zurueck').addEventListener('click', zurueck);
+    let pause = false;
+    $('pause').addEventListener('click', function () { pause = !pause; this.textContent = pause ? 'Abspielen' : 'Pause'; B.pause(pause); });
+    $('buehne').addEventListener('keydown', function (ev) {
+      if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      if (ev.key === 'ArrowRight') { ev.preventDefault(); weiter(); } else if (ev.key === 'ArrowLeft') { ev.preventDefault(); zurueck(); }
+    });
+    // Wischen auf dem Bild
+    let wisch = null;
+    cv.addEventListener('pointerdown', function (ev) { wisch = [ev.clientX, ev.clientY]; });
+    cv.addEventListener('pointerup', function (ev) { if (!wisch) return; const dx = ev.clientX - wisch[0], dy = ev.clientY - wisch[1]; wisch = null; if (Math.abs(dx) > 45 && Math.abs(dx) > 2 * Math.abs(dy)) { if (dx < 0) weiter(); else zurueck(); } });
+    cv.addEventListener('pointercancel', function () { wisch = null; });
+    function ausAdresse() {
+      const m = /^#?(?:.*&)?([a-z]+)(?:-(\d))?(?:&|$)/.exec(location.hash); if (!m) return null;
+      for (let i = 0; i < THEMEN.length; i++) if (THEMEN[i].id === m[1]) return [i, Math.max(0, Math.min(THEMEN[i].schritte.length - 1, (+m[2] || 1) - 1))];
+      return null;
+    }
+    window.addEventListener('hashchange', function () { const a = ausAdresse(); if (a && (a[0] !== T || a[1] !== N)) zeige(a[0], a[1]); });
+
+    // ---------- Hilfen für die Versuche ----------
+    function f(n) { return Thema.farbe(n); }
+    function leinwand(c, h) {
+      const d = window.devicePixelRatio || 1, w = Math.max(240, c.parentNode.clientWidth);
+      c.width = Math.round(w * d); c.height = Math.round(h * d); c.style.height = h + 'px';
+      const cx = c.getContext('2d'); cx.setTransform(d, 0, 0, d, 0, 0); cx.clearRect(0, 0, w, h); return { cx: cx, w: w, h: h };
+    }
+    function txt(cx, t, x, y, a, farbe, g) { cx.fillStyle = farbe || f('--text'); cx.font = '500 ' + (g || 11) + 'px ' + (f('--technik') || 'sans-serif'); cx.textAlign = a || 'left'; cx.textBaseline = 'middle'; cx.fillText(t, x, y); }
+    function kacheln(ziel, liste) { ziel.textContent = ''; liste.forEach(function (q) { const d = knoten('div', 'kachel'); d.style.setProperty('--farbe', q[2] || 'var(--linie)'); d.append(knoten('div', 'wert', q[0]), knoten('small', '', q[1])); ziel.append(d); }); }
+    function hinweis(id, text, fehler) { $(id).textContent = text; $(id).classList.toggle('fehler', !!fehler); }
+
+    // Cäsar
+    const DE = [6.51, 1.89, 3.06, 5.08, 17.4, 1.66, 3.01, 4.76, 7.55, 0.27, 1.21, 3.44, 2.53, 9.78, 2.51, 0.79, 0.02, 7, 7.27, 6.15, 4.35, 0.67, 1.89, 0.03, 0.04, 1.13];
+    function nurBuchstaben(t) { return t.toUpperCase().replace(/Ä/g, 'AE').replace(/Ö/g, 'OE').replace(/Ü/g, 'UE').replace(/ß|ẞ/g, 'SS'); }
+    function caesar(t, n) { return t.replace(/[A-Z]/g, function (b) { return String.fromCharCode((b.charCodeAt(0) - 65 + n + 26) % 26 + 65); }); }
+    function caesarBild() {
+      const n = wert('c-schluessel', 0, 25, 3), g = caesar(nurBuchstaben($('c-text').value), n), zaehler = DE.map(function () { return 0; });
+      $('c-n').textContent = n; $('c-geheim').textContent = g;
+      let s = 0; g.replace(/[A-Z]/g, function (b) { zaehler[b.charCodeAt(0) - 65]++; s++; return b; });
+      const L = leinwand($('c-bild'), 170), cx = L.cx, b = (L.w - 24) / 26, max = Math.max(0.2, Math.max.apply(null, zaehler) / Math.max(1, s));
+      txt(cx, 'Anteil im Geheimtext', 12, 14, 'left', f('--leise'));
+      for (let i = 0; i < 26; i++) {
+        const x = 12 + i * b, h = s ? zaehler[i] / s / max * 105 : 0, e = (4 + n) % 26 === i;
+        cx.fillStyle = e ? f('--akzent') : f('--kalt'); cx.fillRect(x + 1, 142 - h, b - 2, h);
+        txt(cx, String.fromCharCode(65 + i), x + b / 2, 154, 'center', e ? f('--text') : f('--leise'), L.w < 420 ? 9 : 11);
+      }
+      txt(cx, 'grün: hier steckt das E', L.w - 12, 14, 'right', f('--leise'));
+      return { g: g, s: s, z: zaehler };
+    }
+    $('c-knacken').addEventListener('click', function () {
+      const c = caesarBild();
+      if (c.s < 8) { $('c-ergebnis').textContent = 'Zum Zählen ist der Text zu kurz. Mindestens acht Buchstaben eingeben.'; return; }
+      let best = 0, wertBest = Infinity;
+      for (let k = 0; k < 26; k++) { let x = 0; for (let i = 0; i < 26; i++) { const soll = DE[i] / 100 * c.s, ist = c.z[(i + k) % 26]; x += (ist - soll) * (ist - soll) / soll; } if (x < wertBest) { wertBest = x; best = k; } }
+      $('c-ergebnis').textContent = 'Wahrscheinlichster Schlüssel: ' + best + '. Entschlüsselt: ' + caesar(c.g, -best) + (best === wert('c-schluessel', 0, 25, 3) ? '' : '. Das ist falsch, der Text ist zu kurz oder zu ungewöhnlich.');
+    });
+
+    // Diffie-Hellman
+    function potenz(b, e, m) { let r = 1; b %= m; while (e > 0) { if (e % 2) r = r * b % m; b = b * b % m; e = Math.floor(e / 2); } return r; }
+    function dh() {
+      const q = $('d-p').value.split(',').map(Number), p = q[0], g = q[1], a = Math.round(wert('d-a', 2, p - 2, 2)), b = Math.round(wert('d-b', 2, p - 2, 2)), A = potenz(g, a, p), Bo = potenz(g, b, p), K = potenz(Bo, a, p), art = $('d-mitte').value, m = Math.max(2, Math.floor(p / 3)), M = potenz(g, m, p);
+      const z = [['Geheimzahl', 'a = ' + a, 'b = ' + b], ['sendet öffentlich', 'A = ' + g + '^' + a + ' mod ' + p + ' = ' + A, 'B = ' + g + '^' + b + ' mod ' + p + ' = ' + Bo]];
+      if (art === 'mitte') { z.push(['empfängt', M + ' vom Angreifer statt ' + Bo, M + ' vom Angreifer statt ' + A]); z.push(['Schlüssel', String(potenz(M, a, p)), String(potenz(M, b, p))]); }
+      else z.push(['Schlüssel', Bo + '^' + a + ' mod ' + p + ' = ' + K, A + '^' + b + ' mod ' + p + ' = ' + potenz(A, b, p)]);
+      const t = knoten('table', 'tabelle'); [['', 'Browser', 'Server']].concat(z).forEach(function (zeile, i) { const tr = knoten('tr'); zeile.forEach(function (w) { tr.append(knoten(i ? 'td' : 'th', '', w)); }); t.append(tr); });
+      $('d-tabelle').textContent = ''; $('d-tabelle').append(t);
+      let n = 1, w = g % p; while (w !== A && n < p) { w = w * g % p; n++; }
+      const grenze = a !== Math.round(wert('d-a', -1e9, 1e9, 2)) || b !== Math.round(wert('d-b', -1e9, 1e9, 2)) ? ' Geheimzahlen gelten nur von 2 bis ' + (p - 2) + ', sie wurden angepasst.' : '';
+      if (art === 'lesen') hinweis('d-ergebnis', 'Der Angreifer sieht ' + p + ', ' + g + ', ' + A + ' und ' + Bo + '. Bei diesen kleinen Zahlen findet er durch Probieren nach ' + n + (n === 1 ? ' Versuch' : ' Versuchen') + ' eine passende Geheimzahl. Bei echten Längen ist das aussichtslos.' + grenze);
+      else if (art === 'mitte') hinweis('d-ergebnis', 'Der Angreifer hat mit beiden Seiten je einen Schlüssel und liest alles mit. Keiner von beiden merkt etwas.' + grenze, true);
+      else hinweis('d-ergebnis', 'Angriff gescheitert: Der Angreifer kann die Hälfte des Servers nicht unterschreiben, der Browser bricht ab. Mit dem echten Server entsteht der Schlüssel ' + K + '.' + grenze);
+    }
+
+    // SHA-256
+    const KK = [], H0 = [];
+    (function () {
+      const bruch = function (x) { return (x - Math.floor(x)) * 4294967296 | 0; };
+      for (let n = 2; KK.length < 64; n++) { let prim = true; for (let i = 2; i * i <= n; i++) if (n % i === 0) { prim = false; break; } if (prim) { if (H0.length < 8) H0.push(bruch(Math.sqrt(n))); KK.push(bruch(Math.pow(n, 1 / 3))); } }
+    })();
+    const roh = new Uint8Array(512), w32 = new Int32Array(64);
+    function sha256(text) {
+      const u = unescape(encodeURIComponent(text)), l = u.length, ges = Math.ceil((l + 9) / 64) * 64, H = H0.slice();
+      roh.fill(0, 0, ges); for (let i = 0; i < l; i++) roh[i] = u.charCodeAt(i);
+      roh[l] = 128; for (let i = 0; i < 4; i++) roh[ges - 1 - i] = (l * 8 >>> (8 * i)) & 255;
+      const rot = function (x, n) { return x >>> n | x << 32 - n; };
+      for (let o = 0; o < ges; o += 64) {
+        for (let i = 0; i < 16; i++) w32[i] = roh[o + 4 * i] << 24 | roh[o + 4 * i + 1] << 16 | roh[o + 4 * i + 2] << 8 | roh[o + 4 * i + 3];
+        for (let i = 16; i < 64; i++) { const x = w32[i - 15], y = w32[i - 2]; w32[i] = w32[i - 16] + (rot(x, 7) ^ rot(x, 18) ^ x >>> 3) + w32[i - 7] + (rot(y, 17) ^ rot(y, 19) ^ y >>> 10); }
+        let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], g = H[5], h = H[6], k = H[7];
+        for (let i = 0; i < 64; i++) { const t1 = k + (rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)) + (e & g ^ ~e & h) + KK[i] + w32[i] | 0, t2 = (rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + (a & b ^ a & c ^ b & c) | 0; k = h; h = g; g = e; e = d + t1 | 0; d = c; c = b; b = a; a = t1 + t2 | 0; }
+        [a, b, c, d, e, g, h, k].forEach(function (x, i) { H[i] = H[i] + x | 0; });
+      }
+      return H.map(function (x) { return ('0000000' + (x >>> 0).toString(16)).slice(-8); }).join('');
+    }
+
+    // Blockkette
+    const nonce = [0, 0, 0]; let schuerft = 0;
+    const glieder = document.querySelectorAll('#b-kette .glied');
+    function inhalt(i, vor, n) { return (i + 1) + '|' + $('b-' + (i + 1)).value.slice(0, 80) + '|' + vor + '|' + n; }
+    function kette() {
+      const st = Math.round(wert('b-stufe', 1, 4, 3)), null0 = '0000'.slice(0, st); let vor = '0000000000000000', ok = true; const l = [];
+      for (let i = 0; i < 3; i++) { const h = sha256(inhalt(i, vor, nonce[i])), gut = ok && h.slice(0, st) === null0; l.push({ h: h, gut: gut, vor: vor }); ok = gut; vor = h; }
+      return { l: l, st: st, n0: null0 };
+    }
+    function ketteZeigen(meldung) {
+      const k = kette();
+      k.l.forEach(function (x, i) {
+        const g = glieder[i], p = g.querySelector('.hash'); g.classList.toggle('kaputt', !x.gut); g.querySelector('h3').textContent = 'Block ' + (i + 1) + (x.gut ? ' ✓ gültig' : ' ✗ ungültig');
+        p.textContent = 'Vorgänger ' + x.vor.slice(0, 12) + '… · Zufallszahl ' + nonce[i] + ' · Hash '; p.append(knoten('b', '', x.h.slice(0, 20) + '…'));
+      });
+      const schlecht = k.l.filter(function (x) { return !x.gut; }).length;
+      $('b-ergebnis').textContent = meldung || (schlecht ? schlecht + ' von 3 Blöcken ungültig. Erwartete Versuche je Block: ' + zahl(Math.pow(16, k.st)) + '.' : 'Alle drei Blöcke sind gültig.');
+      $('b-schuerfen').disabled = !schlecht || !!schuerft;
+    }
+    $('b-schuerfen').addEventListener('click', function () {
+      if (schuerft) return; const lauf = ++schuerft; let versuche = 0;
+      $('b-schuerfen').disabled = true;
+      (function naechster() {
+        if (schuerft !== lauf) return;
+        const k = kette(); let i = -1; for (let j = 0; j < 3; j++) if (!k.l[j].gut) { i = j; break; }
+        if (i < 0) { schuerft = 0; ketteZeigen('Fertig nach ' + zahl(versuche) + ' Versuchen. Ein Fälscher müsste dieses Wettrennen gegen das ganze Netz gewinnen.'); return; }
+        const vor = k.l[i].vor; let n = nonce[i];
+        for (let j = 0; j < 1500; j++) { n++; versuche++; if (sha256(inhalt(i, vor, n)).slice(0, k.st) === k.n0) break; }
+        nonce[i] = n; ketteZeigen('Block ' + (i + 1) + ': ' + zahl(versuche) + ' Versuche …'); setTimeout(naechster, 0);
+      })();
+    });
+
+    // Netzfrequenz
+    function netz() {
+      const aus = wert('n-aus', 0, 30, 8), h = wert('n-h', 1, 8, 4), res = wert('n-res', 0, 10, 3), abwurf = $('n-abwurf').checked;
+      $('n-aus-w').textContent = zahl(aus, 1) + ' GW'; $('n-h-w').textContent = zahl(h, 1) + ' s'; $('n-res-w').textContent = zahl(res, 1) + ' GW';
+      let fr = 50, r = 0, ab = 0, min = 50, zeit0 = null; const dt = 0.01, p = [], stufen = [49, 48.8, 48.6, 48.4, 48.2, 48]; let st = 0, spaet = -1;
+      for (let t = -2; t <= 40; t += dt) {
+        const fehlt = t >= 0 ? aus : 0, soll = Math.max(-res, Math.min(res, (50 - fr) / 0.2 * res));
+        r += (soll - r) * dt / 4;
+        if (abwurf && st < 6 && fr <= stufen[st] && t > spaet) { ab += 7.5; st++; spaet = t + 0.1; }
+        fr += 50 * (r + ab - fehlt + (50 - fr) * 1) / (2 * h * 100) * dt;
+        min = Math.min(min, fr); p.push([t, fr]);
+        if (fr <= 47.5 || fr >= 51.5) { zeit0 = t; break; }
+      }
+      const L = leinwand($('n-bild'), 240), cx = L.cx, x0 = 46, x1 = L.w - 12, y0 = 14, y1 = 208, X = function (t) { return x0 + (t + 2) / 42 * (x1 - x0); }, Y = function (v) { return y1 - (Math.max(47.3, Math.min(51.6, v)) - 47.3) / 4.3 * (y1 - y0); };
+      [48, 49, 50, 51].forEach(function (v) { cx.strokeStyle = f('--linie-stark'); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x0, Y(v)); cx.lineTo(x1, Y(v)); cx.stroke(); txt(cx, v + ' Hz', x0 - 6, Y(v), 'right', f('--leise')); });
+      cx.strokeStyle = f('--fehler'); cx.setLineDash([5, 5]); cx.beginPath(); cx.moveTo(x0, Y(47.5)); cx.lineTo(x1, Y(47.5)); cx.stroke(); cx.setLineDash([]); txt(cx, '47,5 Hz: Zusammenbruch', x1, Y(47.5) - 9, 'right', f('--fehler'));
+      [0, 10, 20, 30, 40].forEach(function (t) { txt(cx, t + ' s', X(t), y1 + 16, t === 40 ? 'right' : 'center', f('--leise')); });
+      cx.strokeStyle = zeit0 !== null ? f('--fehler') : f('--akzent'); cx.lineWidth = 2.5; cx.lineJoin = 'round'; cx.beginPath(); p.forEach(function (q, i) { if (i % 5 && i !== p.length - 1) return; if (i) cx.lineTo(X(q[0]), Y(q[1])); else cx.moveTo(X(q[0]), Y(q[1])); }); cx.stroke();
+      kacheln($('n-kacheln'), [[zahl(min, 2) + ' Hz', 'tiefster Wert', min < 49 ? RT : GR], [zahl(50 * aus / (2 * h * 100), 2) + ' Hz/s', 'Absturz am Anfang', BL], [zahl(ab, 1) + ' GW', 'abgeworfene Last', OR]]);
+      if (zeit0 !== null) hinweis('n-ergebnis', 'Blackout nach ' + zahl(zeit0, 1) + ' Sekunden. Mehr Schwungmasse gibt Zeit, mehr Reserve oder Lastabwurf fängt den Ausfall auf.', true);
+      else if (ab) hinweis('n-ergebnis', 'Das Netz hält, aber ' + zahl(ab, 1) + ' GW Last wurden abgeschaltet. Für etwa ' + zahl(ab, 0) + ' % der Verbraucher ist es dunkel.');
+      else hinweis('n-ergebnis', min < 49.8 ? 'Das Netz hält ohne Abschaltung. Die langsameren Reserven bringen die Frequenz in den nächsten Minuten auf 50 Hz zurück.' : 'Das Netz merkt den Ausfall kaum.');
+    }
+
+    // KI-Schichten
+    function schichten() {
+      const p = [1, 2, 3, 4].map(function (i) { const w = wert('k-' + i, 1, 100, 20); $('k-' + i + '-w').textContent = w + ' %'; return w / 100; }), n = Math.round(wert('k-n', 1, 1e6, 100)), gleich = $('k-gleich').checked;
+      const einer = gleich ? Math.min.apply(null, p) : p.reduce(function (a, b) { return a * b; }, 1), einmal = einer >= 1 ? 1 : -Math.expm1(n * Math.log1p(-einer));
+      const proz = function (x) { return x >= 0.999995 ? (x >= 1 ? '100 %' : '> 99,99 %') : zahl(x * 100, x < 0.01 ? 3 : 1) + ' %'; };
+      kacheln($('k-kacheln'), [[proz(einer), 'ein einzelner Versuch kommt durch', BL], [proz(einmal), 'mindestens einer von ' + zahl(n) + ' kommt durch', einmal > 0.5 ? RT : GR]]);
+      hinweis('k-ergebnis', gleich ? 'Haben alle dieselbe Lücke, zählt nur noch die beste Schicht. Verschiedene Schichten wären viel stärker.' : einmal > 0.5 ? 'Wer oft genug probiert, kommt wahrscheinlich durch. Deshalb begrenzt man zusätzlich die Versuche und die Rechte der KI.' : 'Die Schichten multiplizieren sich und halten zusammen viel mehr ab als jede allein.', gleich);
+    }
+
+    // Mosca
+    function mosca() {
+      const x = wert('q-x', 0, 50, 10), y = wert('q-y', 0, 20, 5), z = wert('q-z', 1, 50, 12), jahr = new Date().getFullYear(), jahre = function (n) { return n + (n === 1 ? ' Jahr' : ' Jahre'); };
+      $('q-x-w').textContent = jahre(x); $('q-y-w').textContent = jahre(y); $('q-z-w').textContent = z + (z === 1 ? ' Jahr' : ' Jahren');
+      const L = leinwand($('q-bild'), 130), cx = L.cx, max = Math.max(x + y, z) * 1.12, X = function (j) { return 12 + j / max * (L.w - 24); };
+      const balken = function (a, b, yy, farbe, t) { cx.fillStyle = farbe; cx.fillRect(X(a), yy, Math.max(0, X(b) - X(a)), 26); cx.font = '500 11px ' + (f('--technik') || 'sans-serif'); if (X(b) - X(a) > cx.measureText(t).width + 8) txt(cx, t, (X(a) + X(b)) / 2, yy + 13, 'center', '#FFFFFF'); };
+      balken(0, y, 14, BL, 'Umstellung'); balken(y, y + x, 14, TK, 'muss geheim bleiben'); balken(0, z, 52, LI, 'bis zum Quantencomputer');
+      cx.strokeStyle = f('--text'); cx.setLineDash([4, 4]); cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(X(z), 6); cx.lineTo(X(z), 92); cx.stroke(); cx.setLineDash([]);
+      txt(cx, String(jahr), 12, 106, 'left', f('--leise')); if (X(z) > 60) txt(cx, String(jahr + z), X(z), 106, 'center', f('--text'));
+      hinweis('q-ergebnis', x + y > z ? 'Zu spät: ' + x + ' + ' + y + ' > ' + z + '. Daten wären ' + jahre(x + y - z) + ' lang lesbar, obwohl sie noch geheim sein müssten.' : 'Reicht: ' + x + ' + ' + y + ' ≤ ' + z + '. Spätester Beginn der Umstellung ' + (z - x - y ? 'in ' + (z - x - y) + (z - x - y === 1 ? ' Jahr' : ' Jahren') : 'jetzt') + '.', x + y > z);
+    }
+
+    const VERSUCHE = { codes: caesarBild, https: dh, bitcoin: function () { if (!schuerft) ketteZeigen(); }, strom: netz, ki: schichten, quanten: mosca };
+    function versuchNeu() { VERSUCHE[THEMEN[T].id](); }
+    document.querySelector('.versuch').addEventListener('input', function (ev) { if (ev.target.id === 'c-text' || ev.target.id === 'c-schluessel') $('c-ergebnis').textContent = ''; if (/^b-/.test(ev.target.id)) schuerft = 0; versuchNeu(); });
+    document.querySelector('.versuch').addEventListener('change', function (ev) { if (/^b-/.test(ev.target.id)) schuerft = 0; versuchNeu(); });
+    document.addEventListener('themawechsel', versuchNeu);
+    window.addEventListener('resize', versuchNeu);
+
+    [['Cäsar-Verschiebung', 'c = (k + n) \\bmod 26', 'k Klartextbuchstabe (A = 0), n Schlüssel, c Geheimbuchstabe'],
+      ['Schlüsselaustausch (Diffie-Hellman)', 'K = B^a \\bmod p = A^b \\bmod p', 'mit A = g^a mod p und B = g^b mod p'],
+      ['Erwartete Versuche beim Schürfen', 'N = 16^{n}', 'n Nullen am Anfang des Hashes in Hexadezimalschreibweise'],
+      ['Frequenzabfall bei Erzeugungsausfall', '\\frac{\\Delta f}{\\Delta t} = \\frac{f_0 \\cdot \\Delta P}{2 \\cdot H \\cdot S}', 'f₀ = 50 Hz, ΔP ausgefallene Leistung, H Schwungmasse in s, S Netzleistung'],
+      ['Mehrere Schutzschichten', 'p = p_1 \\cdot p_2 \\cdot \\ldots \\cdot p_n', 'gilt nur, wenn die Schichten unabhängig voneinander versagen'],
+      ['Mindestens ein Treffer', 'P = 1 - (1 - p)^N', 'N Versuche mit der Einzelwahrscheinlichkeit p'],
+      ['Suche mit Grover', 'N_\\text{Quanten} \\approx \\sqrt{2^n} = 2^{n/2}', 'n Schlüssellänge in Bit'],
+      ['Regel von Mosca', 'x + y > z', 'x Geheimhaltungsdauer, y Dauer der Umstellung, z Zeit bis zum Quantencomputer: dann ist es zu spät']
+    ].forEach(function (q) { const s = knoten('section'), fo = knoten('div', 'formelblock'); Formel.setze(fo, q[1], true); s.append(knoten('h3', '', q[0]), fo, knoten('p', '', q[2])); $('sammlung').append(s); });
+
+    const a = ausAdresse();
+    zeige(a ? a[0] : 0, a ? a[1] : 0, true);
+    // Die Beispielkette ist von Anfang an gültig geschürft
+    (function () { for (let i = 0; i < 3; i++) { const k = kette(); let n = 0; if (!k.l[i].gut) while (sha256(inhalt(i, k.l[i].vor, n)).slice(0, k.st) !== k.n0) n++; nonce[i] = n; } if (THEMEN[T].id === 'bitcoin') ketteZeigen(); })();
+  })();
+  </script>
+</body>
+</html>

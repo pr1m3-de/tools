@@ -1,0 +1,16 @@
+{
+  "nr": 1480,
+  "titel": "Gut gehütete Geheimnisse: wie die Welt gesichert ist",
+  "gruppe": "Sicherheit",
+  "bereich": "IT und Netzwerk",
+  "themen": ["Geheimschrift", "Cäsar", "Enigma", "HTTPS", "Zertifikat", "Diffie-Hellman", "Bitcoin", "Blockchain", "Stromnetz", "Netzfrequenz", "Blackout", "KI-Sicherheit", "Prompt Injection", "Quantencomputer", "Post-Quanten-Kryptografie"],
+  "text": "Sechs Systeme als animierte 3D-Bilder Schritt für Schritt: Geheimschriften, HTTPS, Bitcoin, Stromnetz, KI und Quantencomputer – was sie schützt, was sie gefährdet, und zu jedem ein Versuch zum Ausprobieren.",
+  "tex": "K = g^{a \\cdot b} \\bmod p",
+  "verwandt": ["it/verschluesselung.html", "it/dns-http-tls.html"],
+  "fragen": [
+    ["Warum ist die Cäsar-Verschiebung unsicher?", "Es gibt nur 25 Schlüssel, und die Häufigkeit der Buchstaben bleibt erkennbar.", ["Weil der Schlüssel zu lang ist.", "Weil sie nur mit Computern funktioniert.", "Weil der Text dabei kürzer wird."], "Durchprobieren oder Buchstaben zählen reicht zum Knacken."],
+    ["Was schützt eine verschlüsselte Verbindung davor, dass sich jemand als Server ausgibt?", "das Zertifikat, das eine vertrauenswürdige Stelle unterschrieben hat", ["ein langes Passwort", "eine schnelle Leitung", "die IP-Adresse"], "Diffie-Hellman allein verhindert nur das Mitlesen, nicht das Dazwischensetzen."],
+    ["Was passiert im Verbundnetz, wenn die Frequenz auf 49,0 Hz fällt?", "Automatisch werden Teile der Last abgeworfen.", ["Alle Kraftwerke schalten sofort ab.", "Nichts, das ist noch normal.", "Die Spannung wird verdoppelt."], "Der Lastabwurf soll verhindern, dass das Netz bis 47,5 Hz weiter absinkt."],
+    ["Welche Verfahren bricht der Shor-Algorithmus auf einem großen Quantencomputer?", "RSA und Verfahren mit elliptischen Kurven", ["AES-256", "SHA-256", "ML-KEM"], "Deshalb werden Schlüsselaustausch und Signaturen auf Post-Quanten-Verfahren umgestellt."]
+  ]
+}
