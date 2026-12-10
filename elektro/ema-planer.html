@@ -382,10 +382,8 @@
     cv.addEventListener('pointercancel', function () { ziehenEnde(true); });
     cv.addEventListener('keydown', function (ev) {
       if (!SEL) return;
-      const pf = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
       const o = SEL.art === 'teil' ? teilVon(SEL.id) : raumVon(SEL.id); if (!o) return;
-      if (pf) { ev.preventDefault(); o.x += pf[0] * 0.25; o.y += pf[1] * 0.25; aenderung(); }
-      else if ((ev.key === 'r' || ev.key === 'R') && SEL.art === 'teil') { ev.preventDefault(); o.rot = (o.rot + (ev.shiftKey ? -45 : 45) + 360) % 360; aenderung(); }
+      if ((ev.key === 'r' || ev.key === 'R') && SEL.art === 'teil') { ev.preventDefault(); o.rot = (o.rot + (ev.shiftKey ? -45 : 45) + 360) % 360; aenderung(); }
     });
     const neueId = function (pre, liste) { let n = 1; while (liste.some(function (x) { return x.id === pre + n; })) n++; return pre + n; };
     function teilHinzu(typ, x, y) {
@@ -550,7 +548,12 @@
     let V = null;
     function aenderung(ohneVerlauf) { speichern(); $('ema-grad').value = String(P.grad); pruefung(); listen(); eigen(); A.neu(); if (V && !ohneVerlauf) V.merke(); }
     V = Editor.verlauf({ holen: function () { return JSON.stringify(P); }, setzen: function (t) { const p = pruefen(JSON.parse(t)); if (!p) return; P = p; SEL = null; aenderung(true); }, zurueck: $('ema-zurueck'), vor: $('ema-vor') });
-    Editor.tasten($('ema-app'), { zurueck: V.zurueck, vor: V.vor, esc: function () { if (RAUMMODUS) $('ema-raum').click(); else waehlen(null); }, loeschen: function () { const ae = document.activeElement; if (ae !== cv && !(ae && ae.closest && ae.closest('.ed-palette'))) return false; return loeschen(); } });
+    Editor.tasten($('ema-app'), { zurueck: V.zurueck, vor: V.vor, esc: function () { if (RAUMMODUS) $('ema-raum').click(); else waehlen(null); }, loeschen: function () { const ae = document.activeElement; if (ae !== cv && !(ae && ae.closest && ae.closest('.ed-palette'))) return false; return loeschen(); },
+      // Pfeile: 25 cm, mit Umschalt 2,5 m
+      pfeil: function (dx, dy) {
+        const o = SEL && (SEL.art === 'teil' ? teilVon(SEL.id) : raumVon(SEL.id)); if (!o) return false;
+        o.x += dx * 0.25; o.y += dy * 0.25; aenderung();
+      } });
     $('ema-grad').addEventListener('change', function () { P.grad = Math.round(zahlIn(+$('ema-grad').value, 1, 4, 3)); aenderung(); meld('Prüfung jetzt gegen Grad ' + P.grad + '.'); });
     $('ema-raum').addEventListener('click', function () { RAUMMODUS = !RAUMMODUS; this.setAttribute('aria-pressed', RAUMMODUS ? 'true' : 'false'); meld(RAUMMODUS ? 'Raum zeichnen: Rechteck auf der Fläche aufziehen (Raster 25 cm).' : 'Raum zeichnen aus.'); });
     $('ema-bereiche').addEventListener('click', function () { BEREICHE = !BEREICHE; this.setAttribute('aria-pressed', BEREICHE ? 'true' : 'false'); A.neu(); });
