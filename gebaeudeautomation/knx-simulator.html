@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KNX-Simulator: programmieren, bedienen, Telegramme lesen – Formeln &amp; Rechner</title>
-  <meta name="description" content="KNX im Browser: eigene Anlage mit Räumen und Unterverteilung bauen, aus 59 Bauteilen wählen, Gruppenadressen anlegen, Objekte verknüpfen, Adressen und Applikationen programmieren und jedes Telegramm im Busmonitor lesen – mit Fehlersuch-Aufgaben.">
+  <meta name="description" content="KNX im Browser: eigene Anlage mit Räumen und Unterverteilung bauen, aus 62 Bauteilen wählen, Gruppenadressen anlegen, Objekte verknüpfen, Adressen und Applikationen programmieren und jedes Telegramm im Busmonitor lesen – mit Fehlersuch-Aufgaben.">
   <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="../manifest.webmanifest">
@@ -131,7 +131,7 @@
   <main class="seite">
     <section class="tafel">
       <h1><span class="unterstrichen">KNX-Simulator</span></h1>
-      <p>Eine eigene KNX-Anlage bauen und in Betrieb nehmen: Räume und Unterverteilung anlegen, aus 59 Bauteilen wählen (frei belegbare Tastsensoren 1- bis 8-fach mit Schalten, Dimmen, Jalousie, Wert und Szene je Wippe, Raumbediengerät, Touchpanel, Schlüsselschalter, Klingeltaster, Präsenz- und Bewegungsmelder, Helligkeits-, Dämmerungs-, Regen-, Temperatur-, Feuchte- und CO₂-Sensoren, Wetterstation, Tür-, Fenster-, Rauch-, Wasser- und Glasbruchmelder, Energiezähler, Zeitschaltuhr, Logik, Zeitglied, Schwellwertschalter, Szenen- und Alarmbaustein, Schalt-, Dimm-, Jalousie-, Rollladen-, Markisen- und Heizungsaktoren bis 16-fach, DALI-Gateway, Lüftungsgerät, Anzeige) und alles bedienen, programmieren und auf Fehler untersuchen. Wie in echt: Ein Gerät reagiert erst, wenn es eine physikalische Adresse und seine Applikation hat, und nur auf Gruppenadressen, die mit seinen Kommunikationsobjekten verknüpft sind. Jedes Telegramm erscheint im Busmonitor. Grundlagen und Planung: <a href="knx-planung.html">KNX: Topologie, Adressen und Planung</a>.</p>
+      <p>Eine eigene KNX-Anlage bauen und in Betrieb nehmen: Räume und Unterverteilung anlegen, aus 62 Bauteilen wählen (frei belegbare Tastsensoren 1- bis 8-fach mit Schalten, Dimmen, Jalousie, Wert und Szene je Wippe, Raumbediengerät, Touchpanel, Schlüsselschalter, Klingeltaster, Präsenz- und Bewegungsmelder, Helligkeits-, Dämmerungs-, Regen-, Temperatur-, Feuchte- und CO₂-Sensoren, Wetterstation, Tür-, Fenster-, Rauch-, Wasser- und Glasbruchmelder, Energiezähler, Zeitschaltuhr, Logik, Zeitglied, Schwellwertschalter, Szenen- und Alarmbaustein, Schalt-, Dimm-, Jalousie-, Rollladen-, Markisen- und Heizungsaktoren bis 16-fach, Universal-Dimmaktoren mit Phasenan- und -abschnitt, DALI-Gateway, Lüftungsgerät, Anzeige) und alles bedienen, programmieren und auf Fehler untersuchen. Wie in echt: Ein Gerät reagiert erst, wenn es eine physikalische Adresse und seine Applikation hat, und nur auf Gruppenadressen, die mit seinen Kommunikationsobjekten verknüpft sind. Jedes Telegramm erscheint im Busmonitor. Grundlagen und Planung: <a href="knx-planung.html">KNX: Topologie, Adressen und Planung</a>.</p>
       <div class="sim-leiste">
         <label>Ausgangslage
           <select id="szenario" data-nicht-merken></select>
@@ -304,6 +304,7 @@
         <details><summary>Wie schaltet und dimmt man mit einer Wippe?</summary><p>Beim frei belegbaren Tastsensor stellt man je Wippe die Funktion „Dimmen“ ein. Kurz drücken oben schaltet ein, unten aus (Objekt Schalten, DPT 1.001). Gedrückt halten oben dimmt heller, unten dunkler: Der Taster sendet „Dimmen relativ“ (DPT 3.007) mit Richtung und Schrittweite, beim Loslassen ein Stopp-Telegramm. Der Dimmaktor dimmt so lange in diese Richtung, bis der Stopp kommt. Als Einzeltaste schaltet kurzes Drücken um, langes Drücken dimmt abwechselnd heller und dunkler.</p></details>
         <details><summary>Welche Wege gibt es, ein Gerät zu programmieren?</summary><p>Die physikalische Adresse bekommt ein Gerät über die Programmiertaste (dann darf nur dieses eine Gerät im Programmiermodus sein) oder ohne Taste über die Seriennummer vom Typenschild. Die Applikation lädt man vollständig oder nach kleinen Änderungen nur die Parameter bzw. nur die Gruppenadressen – das geht schneller, setzt aber eine geladene Applikation voraus. Dazu kommen Geräteinfo lesen, Neustart, Entladen und das Zurücksetzen auf 15.15.255. „Linie scannen“ zeigt, welche Adressen antworten, und deckt doppelt vergebene Adressen auf. Zugang über IP-Schnittstelle, USB-Schnittstelle oder IP-Router.</p></details>
         <details><summary>Dreistufig, zweistufig oder frei – welche Gruppenadressen gibt es?</summary><p>Im Telegramm ist eine Gruppenadresse immer eine 16-Bit-Zahl. Wie sie geschrieben wird, legt man im Projekt fest: dreistufig Hauptgruppe/Mittelgruppe/Untergruppe (5/3/8 Bit, z. B. 1/0/1), zweistufig Hauptgruppe/Untergruppe (5/11 Bit, z. B. 1/1 mit Untergruppe bis 2047) oder frei als eine Zahl (z. B. 2049). Alle drei meinen dieselbe Adresse; üblich ist dreistufig, nach Gewerk/Funktion/Raum oder Gebäude/Gewerk/Funktion. Im Simulator lässt sich die Darstellung unter „1 Gruppenadressen“ umschalten.</p></details>
+        <details><summary>Was ist ein Universal-Dimmaktor?</summary><p>Ein Dimmer regelt die Helligkeit, indem er jede Halbwelle der Netzspannung nur teilweise durchlässt. Beim <strong>Phasenanschnitt</strong> schaltet er erst mitten in der Halbwelle ein. Das passt zu induktiven Lasten (L) wie gewickelten Niedervolt-Trafos. Beim <strong>Phasenabschnitt</strong> schaltet er früher aus. Das passt zu kapazitiven Lasten (C) wie elektronischen Trafos und den meisten dimmbaren LED-Lampen. Glüh- und Halogenlampen (R) gehen mit beidem. Ein Universal-Dimmaktor kann beides und erkennt die Last meist selbst. Das falsche Verfahren erzeugt Spannungsspitzen oder Überhitzung, der Aktor schaltet dann ab und meldet eine Störung. Für LED stellt man eine Grundhelligkeit ein, damit sie unten nicht flackern, und plant Reserve bei der Leistung ein.</p></details>
         <details><summary>Warum sitzt der Aktor in der Unterverteilung und nicht bei der Leuchte?</summary><p>Schalt-, Dimm-, Jalousie- und Heizungsaktoren sind meist Reiheneinbaugeräte auf der Hutschiene im Verteiler. Von dort führt eine 230-V-Leitung zum Verbraucher im Raum: Leuchte, Steckdose, Jalousiemotor oder Stellantrieb am Heizkörper. Sensoren wie Taster und Präsenzmelder sitzen dagegen im Raum an der Wand oder Decke. Im Simulator wirkt jeder Verbraucher dort, wo er liegt: Licht und Wärme im Raum, in den du ihn ziehst.</p></details>
         <details><summary>Warum gibt es die Programmiertaste?</summary><p>Neue Geräte haben alle die Adresse 15.15.255. Damit die Inbetriebnahme-Software weiß, welches Gerät eine Adresse bekommen soll, drückt man an genau diesem Gerät die Programmiertaste – die rote LED leuchtet, nur dieses Gerät nimmt die Adresse an.</p></details>
       </div>
@@ -537,6 +538,7 @@
         } },
       binaer8: binaerTyp('Binäreingang 8-fach', 8),
       dimm: dimmTyp('Dimmaktor 1-fach', ['']), dimm2: dimmTyp('Dimmaktor 2-fach', ['a', 'b']), dimm4: dimmTyp('Dimmaktor 4-fach', ['a', 'b', 'c', 'd']), dimm6: dimmTyp('Dimmaktor 6-fach', ['a', 'b', 'c', 'd', 'e', 'f']),
+      dimmu1: udimmTyp('Universal-Dimmaktor 1-fach', [''], 500), dimmu2: udimmTyp('Universal-Dimmaktor 2-fach', ['a', 'b'], 300), dimmu4: udimmTyp('Universal-Dimmaktor 4-fach', ['a', 'b', 'c', 'd'], 250),
       dali: Object.assign(dimmTyp('DALI-Gateway (8 Gruppen)', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']), { gruppe: 'Schalten und Fahren' }),
       schalt2: schaltTyp('Schaltaktor 2-fach', 'ab'), schalt12: schaltTyp('Schaltaktor 12-fach', 'abcdefghijkl'), schalt16: schaltTyp('Schaltaktor 16-fach', 'abcdefghijklmnop'),
       jal2: jalTyp('Jalousieaktor 2-fach', ['a', 'b'], 'jalousie'), jal8: jalTyp('Jalousieaktor 8-fach', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], 'jalousie'),
@@ -651,6 +653,55 @@
       const k = function (p, x) { return p ? p + '_' + x : x; }, z = zst(g), p = ks[i];
       S.wert[g.id + '.' + k(p, 'wert')] = Math.round(z.k[i]); senden(g, k(p, 'status'), z.k[i] > 0 ? 1 : 0); senden(g, k(p, 'statuswert'), Math.round(z.k[i]));
     }
+    // ---- Universal-Dimmaktor: Phasenanschnitt (L) oder -abschnitt (C, LED), automatische Lasterkennung, Grundhelligkeit, Störmeldung ----
+    // Baut auf dimmTyp auf. Falsches Dimmverfahren oder Überlast schaltet den Kanal ab und meldet „Störung“ (DPT 1.005).
+    function udimmFehler(c, max) {
+      const v = c.p.verfahren, l = c.p.lastart;
+      if (c.p.leistung > max) return 'Überlast: ' + c.p.leistung + ' W > ' + max + ' W je Kanal';
+      if (v === 'abschnitt' && l === 'ktrafo') return 'Abschnitt an induktiver Last: Spannungsspitzen, Kanal abgeschaltet';
+      if (v === 'anschnitt' && l === 'etrafo') return 'Anschnitt an kapazitiver Last: Überhitzung, Kanal abgeschaltet';
+      return '';
+    }
+    function udimmHinweis(c) {
+      const v = c.p.verfahren, l = c.p.lastart;
+      if (v === 'auto') return 'erkannt: ' + (l === 'ktrafo' ? 'Phasenanschnitt' : l === 'halogen' ? 'Phasenabschnitt (R geht mit beiden)' : 'Phasenabschnitt');
+      if (v === 'anschnitt' && l === 'led') return 'LED mit Anschnitt: Flackern oder Brummen möglich, Abschnitt empfohlen';
+      return v === 'anschnitt' ? 'Phasenanschnitt' : 'Phasenabschnitt';
+    }
+    function udimmTyp(name, ks, max) {
+      const DIMM_VERFAHREN = [['auto', 'Automatisch'], ['anschnitt', 'Anschnitt (L)'], ['abschnitt', 'Abschnitt (C)']];
+      const DIMM_LAST = [['led', 'LED (C)'], ['halogen', 'Halogen (R)'], ['ktrafo', 'Trafo Kern (L)'], ['etrafo', 'Trafo elektr. (C)']];
+      const t = dimmTyp(name, ks), n = ks.length, k = function (p, x) { return p ? p + '_' + x : x; };
+      ks.forEach(function (p) { t.obj.push([k(p, 'stoerung'), kanalName(p, n) + 'Status Störung', '1.005', 'KLÜ']); });
+      t.param = t.param.concat([['verfahren', 'Dimmverfahren (Phasenanschnitt für L, Phasenabschnitt für C und LED)', 'wahl', DIMM_VERFAHREN, 'auto'], ['lastart', 'Angeschlossene Last (LED, Glüh-/Halogenlampe, Niedervolt-Halogen mit gewickeltem oder elektronischem Trafo)', 'wahl', DIMM_LAST, 'led'],
+        ['leistung', 'Last je Kanal in W (max. ' + max + ' W)', 'zahl', [1, 2000], 60], ['grund', 'Grundhelligkeit in % (LED)', 'zahl', [0, 50], 10]]);
+      t.max = max;
+      const basisWirkung = t.wirkung, basisTakt = t.takt;
+      t.start = function () { return { k: ks.map(function () { return 0; }), d: ks.map(function () { return 0; }), st: ks.map(function () { return 0; }) }; };
+      t.wirkung = function (g, o, v, c) {
+        const z = zst(g), f = udimmFehler(c, max);
+        ks.forEach(function (p, i) {
+          if (o !== k(p, 'schalten') && o !== k(p, 'wert') && o !== k(p, 'dimmen')) return;
+          if (f) { z.d[i] = 0; const war = z.k[i]; z.k[i] = 0; if (!z.st[i]) { z.st[i] = 1; senden(g, k(p, 'stoerung'), 1); } if (war) dimmMelden(g, ks, i); return; }
+          if (z.st[i]) { z.st[i] = 0; senden(g, k(p, 'stoerung'), 0); }
+          if (o === k(p, 'wert') && v > 0 && v < c.p.grund) v = c.p.grund;   // nicht unter die Grundhelligkeit
+          basisWirkung(g, o, v, c);
+          if (z.k[i] > 0 && z.k[i] < c.p.grund && !z.d[i]) { z.k[i] = c.p.grund; dimmMelden(g, ks, i); }
+        });
+      };
+      t.takt = function (g, dt, c) {
+        const z = zst(g);
+        basisTakt(g, dt, c);
+        z.d.forEach(function (d, i) { if (d < 0 && z.k[i] > 0 && z.k[i] < c.p.grund) { z.k[i] = c.p.grund; z.d[i] = 0; dimmMelden(g, ks, i); } });
+      };
+      t.bedien = function (g, B, c) {
+        const z = zst(g);
+        B.text(ks.map(function (p, i) { return (n > 1 ? p.toUpperCase() + ' ' : 'Leuchte ') + (z.st[i] ? 'Störung' : zahl(z.k[i], 0) + ' %'); }).join(' · '));
+        const cfg = c || geladenCfg(g);
+        if (cfg) { const f = udimmFehler(cfg, max); B.text(f ? '⚠ ' + f : udimmHinweis(cfg)); }
+      };
+      return t;
+    }
     function schaltTyp(name, ks) {
       const l = ks.split(''), n = l.length, obj = [];
       l.forEach(function (p) { obj.push([p, 'Kanal ' + p.toUpperCase() + ': Schalten', '1.001', 'KS'], [p + 'status', 'Kanal ' + p.toUpperCase() + ': Status', '1.001', 'KLÜ']); });
@@ -711,7 +762,7 @@
     // Leistungsaufnahme in W für den Energiezähler (vereinfacht)
     const LAST_W = { leuchte: 40, steckdose: 230, luefter: 35, signal: 15, pumpe: 60, gong: 5, tueroeffner: 8, boiler: 2000, wallbox: 11000, jalousie: 120, rollladen: 120, markise: 150, heizkoerper: 2, fussboden: 2, kwl: 60 };
     const LAST_START = { schalt: 'steckdose', schalt4: 'leuchte', schalt8: 'leuchte' };
-    const ZEICHEN = { tsu1: '▭', tsu2: '▥', tsu4: '▦', tsu6: '▦', tsu8: '▩', bewegunginnen: '◎', konstantlicht: '◉', binaer8: '⋮⋮', dimm2: '◑2', dimm6: '◑6', dali: 'DALI', schalt2: '2×', schalt12: '12×', schalt16: '16×', jal2: '≡2', jal8: '≡8', heiz2: '⫼2', taster: '▤', taster1: '▭', taster2: '▥', taster4: '▦', taster8: '▩', dimmtaster: '◐', szenentaster: '❖', raumbedien: '▣', touchpanel: '▢', schluessel: '⚿', klingel: '♪',
+    const ZEICHEN = { tsu1: '▭', tsu2: '▥', tsu4: '▦', tsu6: '▦', tsu8: '▩', bewegunginnen: '◎', konstantlicht: '◉', binaer8: '⋮⋮', dimm2: '◑2', dimm6: '◑6', dimmu1: '◑U', dimmu2: '◑U2', dimmu4: '◑U4', dali: 'DALI', schalt2: '2×', schalt12: '12×', schalt16: '16×', jal2: '≡2', jal8: '≡8', heiz2: '⫼2', taster: '▤', taster1: '▭', taster2: '▥', taster4: '▦', taster8: '▩', dimmtaster: '◐', szenentaster: '❖', raumbedien: '▣', touchpanel: '▢', schluessel: '⚿', klingel: '♪',
       praesenz: '◉', bewegung: '◎', helligkeit: '☀', daemmerung: '◑', rtr: '°C', binaer: '◫', binaer4: '⋮⋮', tuer: '◧', wetter: '☼', regen: '☂', aussentemp: '°', feuchte: '%', co2: 'CO₂', rauch: '◌', wasser: '≈', glasbruch: '✕', zaehler: 'kWh',
       uhr: '◷', logik: '&', szenenbaustein: 'SZ', zeitglied: 't', schwelle: '≥', alarmzentrale: '!', anzeige: '▣',
       dimm: '◑', dimm4: '◑4', schalt: '1×', schalt4: '4×', schalt8: '8×', jal: '≡', jal4: '≡4', rollladen: '▤', markise: '◠', heiz: '⫼', heiz6: '⫼6', kwl: '❋' };
@@ -1067,7 +1118,7 @@
       let w = 0;
       P.lasten.forEach(function (L) { const g = G(L.g); if (!g) return; const a = lastArt(g, L.k), v = lastWert(L), t = TYPEN[g.typ]; if (!v) return;
         if (t.jal) { const j = zst(g).j[L.k]; if (j && Math.abs(j.ziel - j.pos) > 0.01) w += LAST_W[a]; return; }
-        w += (LAST_W[a] || 0) * (g.typ === 'dimm' || g.typ === 'dimm4' || a === 'kwl' ? v / 100 : 1); });
+        w += (LAST_W[a] || 0) * (/^dimm/.test(g.typ) || g.typ === 'dali' || a === 'kwl' ? v / 100 : 1); });
       return w;
     }
     const lastenIn = function (raumId) { return P.lasten.filter(function (L) { return (L.raum || '') === raumId && G(L.g); }); };
@@ -1162,7 +1213,7 @@
           ax.fillStyle = leise; ax.fillRect(-15, -2, 30, 1);
           if (t.jal) { const n = z.j.length; z.j.forEach(function (j, i) { const fahr = Math.abs(j.ziel - j.pos) > 0.01, cx2 = n > 1 ? -10.5 + i * 7 : 0; if (n > 1) kreis(cx2, -9, 2.6, fahr ? '#2F9E44' : j.pos > 0 ? '#FFB020' : FX('--flaeche2')); else TX(fahr ? (j.ziel > j.pos ? '▼' : '▲') : '■', 0, -9, 'center', 9, true, fahr ? '#2F9E44' : leise); }); TX(n > 1 ? 'A B C D' : zahl(z.j[0].pos, 0), 0, 8, 'center', n > 1 ? 7 : 8, true, n > 1 ? leise : text, true); if (z.sperre) TX('!', 12, -9, 'center', 10, true, ROT); }
           else if (t.heiz) { const n = z.v.length; if (n > 1) { z.v.forEach(function (v, i) { kreis(-12.5 + i * 5, -9, 2, v > 0 ? ROT : FX('--flaeche2')); }); TX('A–F', 0, 8, 'center', 7, true, leise, true); } else { TX(zahl(z.v[0], 0) + '%', 0, -9, 'center', 8, true, z.v[0] > 0 ? ROT : leise, true); TX('Ventil', 0, 8, 'center', 7, false, leise); } }
-          else if (z.k) { const n = z.k.length; z.k.forEach(function (v, i) { const cx2 = n > 1 ? -12.5 + (i + 0.5) * 25 / n : 0; kreis(cx2, -9, n > 4 ? 1.6 : 2.6, v ? '#FFB020' : FX('--flaeche2')); }); TX(n > 4 ? 'A–H' : n > 1 ? 'A B C D' : (g.typ === 'dimm' ? zahl(z.k[0], 0) + '%' : 'K1'), 0, 8, 'center', 7, true, leise, true); }
+          else if (z.k) { const n = z.k.length; z.k.forEach(function (v, i) { const cx2 = n > 1 ? -12.5 + (i + 0.5) * 25 / n : 0; kreis(cx2, -9, n > 4 ? 1.6 : 2.6, v ? '#FFB020' : FX('--flaeche2')); }); TX(n > 4 ? 'A–H' : n > 1 ? 'A B C D' : (/^dimm/.test(g.typ) ? zahl(z.k[0], 0) + '%' : 'K1'), 0, 8, 'center', 7, true, leise, true); }
           else { const aus = S.wert[g.id + '.aus'] || S.wert[g.id + '.a'] || S.wert[g.id + '.sirene'] || zst(g).szene; kreis(0, -9, 2.6, aus ? (g.typ === 'alarmzentrale' ? ROT : '#FFB020') : FX('--flaeche2')); TX(g.typ === 'logik' ? (({ und: '&', oder: '≥1', xor: '=1', nicht: '1' })[g.param.fkt] || '&') : ZEICHEN[g.typ] || 'SZ', 0, 8, 'center', 8, true, leise, true); }
         }
         ax.restore(); void leise;
@@ -1332,7 +1383,7 @@
 
       // ---- Anlegen ----
       function neueId(typ) {
-        const p = ({ tsu1: 't', tsu2: 't', tsu4: 't', tsu6: 't', tsu8: 't', bewegunginnen: 'bm', konstantlicht: 'p', binaer8: 'be', dimm2: 'dm', dimm6: 'dm', dali: 'dg', schalt2: 'sa', schalt12: 'sb', schalt16: 'sb', jal2: 'ja', jal8: 'ja', heiz2: 'hz', taster: 't', taster1: 't', taster2: 't', taster4: 't', taster8: 't', dimmtaster: 't', szenentaster: 'st', raumbedien: 'rb', touchpanel: 'tp', schluessel: 'ks', klingel: 'kl',
+        const p = ({ tsu1: 't', tsu2: 't', tsu4: 't', tsu6: 't', tsu8: 't', bewegunginnen: 'bm', konstantlicht: 'p', binaer8: 'be', dimm2: 'dm', dimm6: 'dm', dimmu1: 'd', dimmu2: 'dm', dimmu4: 'dm', dali: 'dg', schalt2: 'sa', schalt12: 'sb', schalt16: 'sb', jal2: 'ja', jal8: 'ja', heiz2: 'hz', taster: 't', taster1: 't', taster2: 't', taster4: 't', taster8: 't', dimmtaster: 't', szenentaster: 'st', raumbedien: 'rb', touchpanel: 'tp', schluessel: 'ks', klingel: 'kl',
           praesenz: 'p', bewegung: 'bm', helligkeit: 'hs', daemmerung: 'ds', rtr: 'r', binaer: 'b', binaer4: 'be', tuer: 'tk', wetter: 'w', regen: 'rs', aussentemp: 'at', feuchte: 'f', co2: 'q', rauch: 'rm', wasser: 'wm', glasbruch: 'gb', zaehler: 'ez',
           uhr: 'u', logik: 'lg', szenenbaustein: 'sz', zeitglied: 'zg', schwelle: 'sw', alarmzentrale: 'al', anzeige: 'a',
           dimm: 'd', dimm4: 'dm', schalt: 's', schalt4: 'sa', schalt8: 'sb', jal: 'j', jal4: 'ja', rollladen: 'rl', markise: 'mk', heiz: 'h', heiz6: 'hz', kwl: 'kw' })[typ] || 'x';
