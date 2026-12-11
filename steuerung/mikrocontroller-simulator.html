@@ -67,6 +67,8 @@
     main.seite { max-width: 1780px; }
     main.seite > :not(.mc-breit) { max-width: 1164px; margin-left: auto; margin-right: auto; }
     #mc-arbeit { grid-template-columns: 170px minmax(0, 1fr) 260px; }
+    /* im Vollbild steuert vollbild.css die Spalten; sonst bleibt beim Einklappen eine leere Spalte stehen */
+    #mc-app.pl-voll #mc-arbeit { grid-template-columns: auto minmax(0, 1fr) auto; }
     #beispiel { max-width: min(320px, 58vw); min-width: 0; }
     #mc-flaeche > canvas { height: 78vh; min-height: 480px; max-height: 1200px; }
     @media (max-width: 1100px) { #mc-arbeit { grid-template-columns: 160px minmax(0, 1fr); } }
@@ -650,7 +652,7 @@
       let r = ra + rk, ohne = false;
       if (r < 20) { r = 25; ohne = true; }   // nur der Innenwiderstand des Pins begrenzt
       const i = Math.min(0.06, (u - vf) / r), duty = Math.min(a.duty === undefined ? 1 : a.duty, k.schalt === undefined ? 1 : k.schalt, a.schalt === undefined ? 1 : a.schalt, 1);
-      return { i: i, hell: Math.min(1, Math.sqrt(i / 0.012)) * duty, ohne: ohne, duty: duty };
+      return { i: i, hell: Math.min(1, Math.sqrt(i / 0.004)) * duty, ohne: ohne, duty: duty };
     }
 
     // =====================================================================
@@ -884,7 +886,18 @@
       cx.save(); cx.translate(x, y); cx.rotate(-DREH * Math.PI / 2); cx.textAlign = DREH % 2 ? 'center' : o.a === 'left' ? 'right' : o.a === 'right' ? 'left' : 'center'; cx.fillText(s, 0, 0); cx.restore();
     }
     function rr(cx, x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
-    function glow(cx, x, y, r, f, h) { if (h <= 0.01) return; const g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, f); g.addColorStop(1, 'rgba(0,0,0,0)'); cx.globalAlpha = Math.min(1, h); cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.globalAlpha = 1; }
+    function glow(cx, x, y, r, f, h) {
+      if (h <= 0.01) return;
+      r *= 1.6;
+      const g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, f); g.addColorStop(0.35, f); g.addColorStop(1, 'rgba(0,0,0,0)');
+      cx.globalAlpha = Math.min(1, h) * 0.75; cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.globalAlpha = 1;
+    }
+    // heller Kern einer leuchtenden LED
+    function kern(cx, x, y, r, h) {
+      if (h <= 0.05) return;
+      const g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      cx.globalAlpha = Math.min(1, h); cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.globalAlpha = 1;
+    }
     function zeichnen(cx) {
       const s = A.s();
       // Raster
@@ -978,6 +991,7 @@
           cx.strokeStyle = '#9AA3AD'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(10, 60); cx.lineTo(10, 34); cx.stroke(); cx.beginPath(); cx.moveTo(30, 60); cx.lineTo(30, 38); cx.lineTo(26, 34); cx.stroke();
           glow(cx, 20, 18, 34, f[0], (z.hell || 0) * 1.2);
           cx.fillStyle = f[0]; cx.globalAlpha = 0.35 + 0.65 * Math.min(1, (z.hell || 0) * 1.5); rr(cx, 7, 4, 26, 30, 12); cx.fill(); cx.globalAlpha = 1;
+          kern(cx, 20, 17, 13, z.hell || 0);
           cx.fillStyle = 'rgba(255,255,255,0.35)'; rr(cx, 10, 7, 6, 14, 3); cx.fill();
           cx.strokeStyle = 'rgba(0,0,0,0.4)'; cx.lineWidth = 1; rr(cx, 7, 4, 26, 30, 12); cx.stroke();
           T(cx, '+', 4, 46, { g: 9, f: farbe('--leise'), b: true });
@@ -992,6 +1006,7 @@
           const h = Math.max(zr, zg, zb);
           glow(cx, 40, 20, 40, c, h * 1.2);
           cx.fillStyle = h > 0.02 ? c : '#E8E8EA'; cx.globalAlpha = 0.5 + 0.5 * Math.min(1, h * 2); rr(cx, 25, 4, 30, 34, 14); cx.fill(); cx.globalAlpha = 1;
+          kern(cx, 40, 19, 14, h);
           cx.strokeStyle = 'rgba(0,0,0,0.4)'; cx.lineWidth = 1; rr(cx, 25, 4, 30, 34, 14); cx.stroke();
           [['R', 10], ['K', 30], ['G', 50], ['B', 70]].forEach(function (p) { T(cx, p[0], p[1], 46, { g: 8, b: true, f: farbe('--leise') }); });
           break;
