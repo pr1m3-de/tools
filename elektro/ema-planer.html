@@ -395,6 +395,15 @@
       P.teile.push(t); SEL = { art: 'teil', id: t.id }; aenderung();
       meld(d.name + ' gesetzt' + (t.mg ? ' (Meldegruppe ' + t.mg + ')' : '') + '. Ziehen verschiebt, R dreht.');
     }
+    // Kopie des gewählten Teils oder Raums, um 50 cm versetzt bzw. rechts daneben
+    function duplizieren() {
+      const teil = SEL && SEL.art === 'teil', o = SEL && (teil ? teilVon(SEL.id) : raumVon(SEL.id)); if (!o) return false;
+      const liste = teil ? P.teile : P.raeume, grenze = teil ? LIMIT.teile : LIMIT.raeume;
+      if (liste.length >= grenze) { meld('Höchstens ' + grenze + (teil ? ' Teile.' : ' Räume.'), true); return; }
+      const k = Object.assign({}, o, { id: neueId(teil ? 't' : 'r', liste) });
+      if (teil) { k.x += 0.5; k.y += 0.5; } else k.x += o.w;
+      liste.push(k); SEL = { art: SEL.art, id: k.id }; aenderung(); meld((teil ? TYP[k.typ].name : 'Raum „' + k.name + '“') + ' dupliziert.');
+    }
     function loeschen() {
       if (!SEL) return false;
       if (SEL.art === 'teil') { const t = teilVon(SEL.id); if (!t) return false; P.teile.splice(P.teile.indexOf(t), 1); meld(TYP[t.typ].name + ' gelöscht.'); }
@@ -430,7 +439,7 @@
       if (!SEL) {
         z.append(kn('h3', '', 'So geht’s'));
         const ul = kn('ul', 'ed-tipps');
-        ['Symbol links antippen oder in den Grundriss ziehen. Türen und Fenster rasten an der Wand ein.', '„Raum zeichnen“ an, dann ein Rechteck aufziehen; Ecke unten rechts ändert die Größe.', 'Antippen wählt; Pfeiltasten verschieben, R dreht (Bewegungsmelder zeigen ihren Erfassungsbereich).', 'Unten: Prüfung gegen den Grad, Meldegruppen und Materialliste.', 'Entf löscht, Strg+Z macht rückgängig.'].forEach(function (t) { ul.append(kn('li', '', t)); });
+        ['Symbol links antippen oder in den Grundriss ziehen. Türen und Fenster rasten an der Wand ein.', '„Raum zeichnen“ an, dann ein Rechteck aufziehen; Ecke unten rechts ändert die Größe.', 'Antippen wählt; Pfeiltasten verschieben, Strg+D dupliziert, R dreht (Bewegungsmelder zeigen ihren Erfassungsbereich).', 'Unten: Prüfung gegen den Grad, Meldegruppen und Materialliste.', 'Entf löscht, Strg+Z macht rückgängig.'].forEach(function (t) { ul.append(kn('li', '', t)); });
         z.append(ul); return;
       }
       if (SEL.art === 'raum') {
@@ -553,7 +562,8 @@
       pfeil: function (dx, dy) {
         const o = SEL && (SEL.art === 'teil' ? teilVon(SEL.id) : raumVon(SEL.id)); if (!o) return false;
         o.x += dx * 0.25; o.y += dy * 0.25; aenderung();
-      } });
+      },
+      duplizieren: duplizieren });
     $('ema-grad').addEventListener('change', function () { P.grad = Math.round(zahlIn(+$('ema-grad').value, 1, 4, 3)); aenderung(); meld('Prüfung jetzt gegen Grad ' + P.grad + '.'); });
     $('ema-raum').addEventListener('click', function () { RAUMMODUS = !RAUMMODUS; this.setAttribute('aria-pressed', RAUMMODUS ? 'true' : 'false'); meld(RAUMMODUS ? 'Raum zeichnen: Rechteck auf der Fläche aufziehen (Raster 25 cm).' : 'Raum zeichnen aus.'); });
     $('ema-bereiche').addEventListener('click', function () { BEREICHE = !BEREICHE; this.setAttribute('aria-pressed', BEREICHE ? 'true' : 'false'); A.neu(); });
