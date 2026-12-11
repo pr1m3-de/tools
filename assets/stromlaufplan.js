@@ -1028,8 +1028,9 @@
   function wahlUebernehmen() { ED.wahlL = null; ED.wahl = AW.anzahl() === 1 ? AW.liste()[0].id : null; eigenschaftenZeigen(); zeichnen(); }
   function wahlRahmen(b) { return '<rect x="' + (b[0] - 1.5) + '" y="' + (b[1] - 1.5) + '" width="' + (b[2] - b[0] + 3) + '" height="' + (b[3] - b[1] + 3) + '" fill="rgba(217,84,44,.06)" stroke="#D9542C" stroke-width="0.4" stroke-dasharray="1.5 1" pointer-events="none"/>'; }
   // Gruppe ziehen: Leitungen mit einem Ende an der Gruppe werden nachgeführt, Leitungen zwischen zwei Gruppenmitgliedern verschoben
-  function gruppeStart(g, geklickt) {
-    const liste = AW.liste(), pins = {};
+  // Leitungen zu einer Gruppe: ganz = beide Enden an der Gruppe (auch über Abzweige), dran(q) = Punkt an einem Anschluss oder einer gewählten Schiene
+  function gruppenLeitungen(liste) {
+    const pins = {};
     liste.forEach(function (e) { pinsVon(e).forEach(function (q) { pins[q[0] + ',' + q[1]] = 1; }); });
     // Leitungsenden an einem Anschluss oder auf einer gewählten Potentialschiene
     const dran = function (q) { return !!pins[q[0] + ',' + q[1]] || liste.some(function (e) { return e.t === 'pot' && e.y === q[1] && q[0] >= e.x && q[0] <= e.x + e.len; }); };
@@ -1047,6 +1048,10 @@
         }
       });
     }
+    return { ganz: ganz, dran: function (q) { return dran(q) || !!punkte[q[0] + ',' + q[1]]; } };
+  }
+  function gruppeStart(g, geklickt) {
+    const liste = AW.liste(), gl = gruppenLeitungen(liste), ganz = gl.ganz, dran = gl.dran, punkte = {};
     const ltg = [];
     P.ltg.forEach(function (w) {
       if (w.b !== P.aktiv) return;
@@ -1054,6 +1059,38 @@
       if (a || b) ltg.push({ w: w, a: a, b: b, orig: w.p.map(function (q) { return q.slice(); }) });
     });
     ED.ziehen = { gruppe: liste.map(function (e) { return { e: e, x: e.x, y: e.y }; }), ltg: ltg, start: g, geklickt: geklickt, bewegt: false };
+  }
+  // Kopieren, Einfügen, Duplizieren: Schaltzeichen samt Leitungen zwischen ihnen. Geräte (Spule, Motor, Schutzorgan …)
+  // bekommen ein neues Kennzeichen; Kontakte einer mitkopierten Spule folgen ihr, andere behalten ihr Kennzeichen.
+  function kopieren() {
+    const liste = AW.anzahl() ? AW.liste() : ED.wahl && elVon(ED.wahl) ? [elVon(ED.wahl)] : [];
+    if (!liste.length) return false;
+    const ganz = gruppenLeitungen(liste).ganz;
+    ED.ablage = { el: JSON.parse(JSON.stringify(liste)), ltg: JSON.parse(JSON.stringify(P.ltg.filter(function (w) { return ganz[w.id]; }))), mal: 0 };
+    melde(liste.length === 1 ? '1 Schaltzeichen kopiert.' : liste.length + ' Schaltzeichen kopiert.');
+    return true;
+  }
+  function einfuegen() {
+    const A0 = ED.ablage; if (!A0 || !A0.el.length) return false;
+    werkzeug('wahl');
+    A0.mal++;
+    let dx = 4 * A0.mal, dy = 4 * A0.mal;
+    A0.el.forEach(function (e) { dx = Math.min(dx, XMAX - e.x - (e.t === 'pot' ? e.len : 0)); dy = Math.min(dy, YMAX - e.y); });
+    dx = Math.max(0, dx); dy = Math.max(0, dy);
+    const neuBmk = {}, neue = [];
+    // erst die Geräte (neues Kennzeichen), dann Kontakte und Übriges
+    const reihe = A0.el.filter(function (e) { return e.bmk && !KONTAKT[e.t] && e.t !== 'hk3' && e.t !== 'klemme' && SYM[e.t].kz; }).concat(A0.el.filter(function (e) { return !(e.bmk && !KONTAKT[e.t] && e.t !== 'hk3' && e.t !== 'klemme' && SYM[e.t].kz); }));
+    reihe.forEach(function (e) {
+      const c = JSON.parse(JSON.stringify(e)); c.id = neueId('e'); c.b = P.aktiv; c.x = e.x + dx; c.y = e.y + dy;
+      if (c.bmk && !KONTAKT[c.t] && c.t !== 'hk3' && c.t !== 'klemme' && SYM[c.t].kz) { if (!neuBmk[e.bmk]) neuBmk[e.bmk] = naechstesBmk(c.t === 'spule' ? (e.bmk.charAt(1) || 'Q') : SYM[c.t].kz); c.bmk = neuBmk[e.bmk]; }
+      else if (c.bmk && neuBmk[e.bmk]) c.bmk = neuBmk[e.bmk];
+      P.el.push(c); neue.push(c);
+    });
+    A0.ltg.forEach(function (w) { P.ltg.push({ id: neueId('l'), b: P.aktiv, p: w.p.map(function (q) { return [q[0] + dx, q[1] + dy]; }) }); });
+    neue.forEach(function (c) { auftrennen(c); });
+    AW.setze(neue); ED.wahlL = null; ED.wahl = neue.length === 1 ? neue[0].id : null;
+    neu();
+    return true;
   }
   function gruppeZiehen(g) {
     const z = ED.ziehen;
@@ -1324,6 +1361,9 @@
       zurueck: V.zurueck, vor: V.vor,
       loeschen: function () { if (SIM.an || (!ED.wahl && !ED.wahlL && !mehrfach())) return false; loeschen(); return true; },
       alle: function () { if (SIM.an) return false; werkzeug('wahl'); AW.alle(); wahlUebernehmen(); return true; },
+      kopieren: function () { if (SIM.an) return false; return kopieren(); },
+      einfuegen: function () { if (SIM.an) return false; return einfuegen(); },
+      duplizieren: function () { if (SIM.an || !kopieren()) return false; return einfuegen(); },
       esc: function () { if (SIM.an) return; if (ED.linie) linieFertig(); else { werkzeug('wahl'); AW.leeren(); ED.wahl = null; ED.wahlL = null; eigenschaftenZeigen(); zeichnen(); } }
     });
     document.addEventListener('keydown', function (ev) {
@@ -1446,8 +1486,8 @@
     if (SIM.an) { bedienungZeigen(); return; }
     const z = $('slp-eigen'); z.innerHTML = '';
     if (mehrfach()) {
-      z.append(el('h3', '', AW.anzahl() + ' Schaltzeichen gewählt'), el('p', 'klein', 'Ziehen verschiebt alle zusammen, angeschlossene Leitungen gehen mit. Umschalt + Klick nimmt eins dazu oder weg, Esc hebt die Auswahl auf.'));
-      const r = el('div', 'knopf-reihe'); r.append(knopf('Alle löschen', loeschen, 'gefahr klein')); z.append(r); return;
+      z.append(el('h3', '', AW.anzahl() + ' Schaltzeichen gewählt'), el('p', 'klein', 'Ziehen verschiebt alle zusammen, angeschlossene Leitungen gehen mit. Umschalt + Klick nimmt eins dazu oder weg, Esc hebt die Auswahl auf. Strg + C, Strg + V und Strg + D kopieren, fügen ein und duplizieren.'));
+      const r = el('div', 'knopf-reihe'); r.append(knopf('Kopieren', kopieren, 'klein'), knopf('Duplizieren', function () { if (kopieren()) einfuegen(); }, 'klein'), knopf('Alle löschen', loeschen, 'gefahr klein')); z.append(r); return;
     }
     const e = elVon(ED.wahl), w = ltgVon(ED.wahlL);
     if (w) {
