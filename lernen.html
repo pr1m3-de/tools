@@ -29,6 +29,9 @@
     .gegeben .gname { color: var(--leise); font-size: .88rem; }
     .gegeben .gwert { font-weight: 600; font-family: var(--technik); font-size: 1.05rem; }
     .gesucht { font-weight: 600; margin: 4px 0 8px; }
+    .aufgabe-text { font-size: 1.05rem; line-height: 1.6; margin: 4px 0 14px; max-width: 70ch; color: var(--text); }
+    .aufgabe-text .gwert { font-family: var(--technik); font-weight: 600; white-space: nowrap; }
+    .aufgabe-text .sym { white-space: nowrap; }
     .antwort { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .antwort input { width: 160px; max-width: 100%; padding: 9px 10px; border: 1.5px solid var(--text); border-radius: var(--rund-klein); background: var(--flaeche); color: var(--text); font: 600 1.05rem var(--technik); }
     .antwort .einheit { color: var(--leise); }
@@ -916,6 +919,68 @@
       return t || (k + ' = ' + zahl(q[k]).replace(/ /g, '\\,'));
     }
 
+
+    // ---------- Aufgabe als kurzer Text ----------
+    // „Bekannt sind die Wirkleistung P = 120 kW und … Berechne den Leistungsfaktor cos φ₂.“
+    // Der Artikel wird aus dem Hauptwort des Feldnamens geraten; ohne Treffer bleibt er weg.
+    // Rechnerseiten können je Löser kurze Einleitungen mitgeben: loeser.situationen = ['Ein Betrieb …', …]
+    // Sie dürfen keine Zahlenwerte nennen, weil die Werte der Aufgabe zufällig sind.
+    const GESCHLECHT = [
+      ['p', ['kosten', 'zinsen', 'windungen', 'stunden', 'tage', 'jahre', 'daten', 'stufen', 'geräte', 'kanäle', 'teilnehmer']],
+      ['n', ['volumen', 'gewicht', 'moment', 'verhältnis', 'maß', 'niveau', 'feld', 'alter', 'jahr', 'gefälle', 'intervall', 'potential', 'potenzial', 'produkt', 'ergebnis', 'kapital', 'licht', 'signal', 'gefäß', 'gas', 'öl', 'wasser', 'blech', 'rohr', 'kabel', 'seil', 'stück', 'teil', 'netz', 'jahresentgelt', 'entgelt', 'budget', 'guthaben', 'darlehen', 'einkommen', 'vermögen', 'trägheitsmoment']],
+      ['m', ['strom', 'widerstand', 'faktor', 'wert', 'querschnitt', 'druck', 'winkel', 'grad', 'verlust', 'abstand', 'messer', 'radius', 'bedarf', 'preis', 'betrag', 'anteil', 'fluss', 'pegel', 'koeffizient', 'ertrag', 'verbrauch', 'punkt', 'weg', 'hub', 'schlupf', 'fall', 'zuschlag', 'satz', 'zins', 'lohn', 'tarif', 'schall', 'takt', 'zähler', 'leiter', 'motor', 'kreis', 'durchfluss', 'umfang', 'inhalt', 'gewinn', 'umsatz', 'rabatt', 'skonto', 'kurs', 'raum', 'körper', 'schritt', 'abfall', 'anstieg', 'zuwachs', 'bogen', 'kegel', 'zylinder', 'quader', 'würfel', 'speicher', 'akku', 'kondensator', 'transformator', 'trafo', 'luftspalt', 'spalt', 'überstand', 'versatz', 'stoß', 'impuls', 'auftrieb', 'schub', 'zug', 'quotient', 'nenner', 'zähler', 'exponent', 'logarithmus', 'mittelwert', 'scheitelwert', 'effektivwert', 'gehalt', 'gang']],
+      ['f', ['ung', 'heit', 'keit', 'schaft', 'tät', 'ion', 'ik', 'enz', 'anz', 'ur', 'ie', 'kraft', 'zeit', 'last', 'zahl', 'dichte', 'menge', 'rate', 'dauer', 'art', 'arbeit', 'fläche', 'höhe', 'länge', 'breite', 'tiefe', 'stärke', 'masse', 'wärme', 'kälte', 'stufe', 'konstante', 'steigung', 'neigung', 'seite', 'kante', 'strecke', 'achse', 'quote', 'miete', 'prämie', 'summe', 'differenz', 'gebühr', 'steuer', 'abgabe', 'pumpe', 'phase', 'welle', 'periode', 'amplitude', 'reserve', 'grenze', 'marge', 'rendite', 'tilgung', 'zulage', 'pause', 'schicht', 'spule', 'last', 'sicherung', 'nummer', 'luft', 'größe', 'güte']]
+    ];
+    const ARTIKEL = { m: ['der', 'den'], f: ['die', 'die'], n: ['das', 'das'], p: ['die', 'die'] };
+    const PRAEP = /\s+(zwischen|je|im|in|am|an|bei|beim|des|der|pro|von|vom|für|mit|ohne|nach|vor|über|unter|auf|aus|bis|zum|zur|gegen)\s.*$/;
+    // Hauptwort: das erste großgeschriebene Wort vor einer Präposition („Masse Oberkörper“ → Masse)
+    function kopfwort(name) {
+      const w = name.replace(/\s*\(.*?\)\s*/g, ' ').replace(PRAEP, '').trim().split(/\s+/);
+      for (let i = 0; i < w.length; i++) if (/^[A-ZÄÖÜ]/.test(w[i])) return i;
+      return -1;
+    }
+    function geschlecht(name) {
+      const w = name.replace(/\s*\(.*?\)\s*/g, ' ').replace(PRAEP, '').trim().split(/\s+/), i = kopfwort(name);
+      if (i < 0) return '';
+      const wort = w[i].toLowerCase().replace(/[^a-zäöüß-]/g, '');
+      for (let a = 0; a < GESCHLECHT.length; a++) {
+        const l = GESCHLECHT[a][1];
+        for (let j = 0; j < l.length; j++) if (wort === l[j] || wort.slice(-l[j].length) === l[j] && (wort.length > l[j].length || l[j].length > 3)) return GESCHLECHT[a][0];
+      }
+      return '';
+    }
+    // Feldname mit Artikel; fall: 0 = wer (Nominativ), 1 = wen (Akkusativ)
+    function mitArtikel(name, fall) {
+      const n = String(name || '').replace(/\s*\((?:z\.\s?B\.|zum Beispiel|etwa)[^)]*\)/g, '').trim();
+      const g = geschlecht(n); if (!g) return n;
+      // Eigenschaftswörter vor dem Hauptwort beugen: „spezifischer Widerstand“ → „den spezifischen Widerstand“
+      const w = n.split(/\s+/), k = kopfwort(n), endung = (g === 'm' && fall === 1) || g === 'p' ? 'en' : 'e';
+      for (let i = 0; i < k; i++) {
+        if (!/^[a-zäöüß]{4,}$/.test(w[i])) continue;
+        const stamm = /(er|es|en)$/.test(w[i]) ? w[i].slice(0, -2) : /e$/.test(w[i]) ? w[i].slice(0, -1) : w[i];
+        w[i] = stamm + endung;
+      }
+      return ARTIKEL[g][fall] + ' ' + w.join(' ');
+    }
+    function aufgabeText(a, lo) {
+      const zf = feld(lo, a.ziel), p = el('p', 'aufgabe-text');
+      const sit = lo.situationen && lo.situationen.length ? lo.situationen[Math.floor(Math.random() * lo.situationen.length)] : '';
+      if (sit) p.append(document.createTextNode(String(sit).trim() + ' '));
+      p.append(document.createTextNode(a.gegeben.length === 1 ? 'Bekannt ist ' : 'Bekannt sind '));
+      a.gegeben.forEach(function (x, i) {
+        const f = feld(lo, x[0]), sym = el('span', 'sym');
+        if (i) p.append(document.createTextNode(i === a.gegeben.length - 1 ? ' und ' : ', '));
+        p.append(document.createTextNode((f.name ? mitArtikel(f.name, 0) : '') + ' '));
+        formel(sym, f.tex || x[0], false);
+        p.append(sym, el('b', 'gwert', ' = ' + zahl(x[1]) + (f.e ? ' ' + f.e : '')));
+      });
+      p.append(document.createTextNode('. Berechne ' + (zf.name ? mitArtikel(zf.name, 1) : 'die gesuchte Größe') + ' '));
+      // Formelzeichen, Einheit und Punkt bleiben zusammen in einer Zeile
+      const zs = el('span', 'sym'), schluss = el('span', 'sym'); formel(zs, zf.tex || a.ziel, false);
+      schluss.append(zs, document.createTextNode((zf.e ? ' in ' + zf.e : '') + '.')); p.append(schluss);
+      return p;
+    }
+
     // ---------- Aufgaben anzeigen ----------
     let stufe = lies(S_STUFE, 'mittel'), aktuelle = null, stand = lies(S_STAND, { richtig: 0, gesamt: 0, serie: 0, beste: 0, themen: {} });
     if (['leicht', 'mittel', 'schwer'].indexOf(stufe) < 0) stufe = 'mittel';
@@ -954,17 +1019,7 @@
       box.innerHTML = '';
       const k = el('div', 'karte'); k.style.borderLeftColor = farbe(t.bereich);
       const kopf = el('div', 'thema'); const link = el('a', '', t.titel); link.href = a.pfad; kopf.append(link, el('span', '', t.bereich + (a.gleichung ? ' · ' + a.gleichung : '')));
-      k.append(kopf, el('h3', '', 'Gegeben'));
-      const ul = el('ul', 'gegeben');
-      a.gegeben.forEach(function (x) {
-        const f = feld(lo, x[0]), li = el('li'), sym = el('span'); formel(sym, f.tex || x[0], false);
-        li.append(sym, el('span', 'gwert', '= ' + zahl(x[1]) + (f.e ? ' ' + f.e : '')), el('span', 'gname', f.name || ''));
-        ul.append(li);
-      });
-      k.append(ul);
-      const ges = el('p', 'gesucht'), sym = el('span'); formel(sym, zf.tex || a.ziel, false);
-      ges.append(document.createTextNode('Gesucht: ' + (zf.name || a.ziel) + ' '), sym);
-      k.append(ges);
+      k.append(kopf, aufgabeText(a, lo));
       const form = el('form', 'antwort'); form.setAttribute('autocomplete', 'off');
       const inp = el('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.setAttribute('aria-label', 'Lösung: ' + (zf.name || a.ziel)); inp.setAttribute('data-nicht-merken', ''); inp.setAttribute('data-rechner-ziel', ''); inp.placeholder = 'Ergebnis';
       const pruef = el('button', 'knopf-haupt', 'Prüfen'); pruef.type = 'submit';
@@ -1732,11 +1787,7 @@
       });
       box.append(punkte);
       const k = el('div', 'karte'); k.style.borderLeftColor = farbe(t.bereich);
-      const th = el('div', 'thema'); th.append(el('span', '', t.titel), el('span', '', t.bereich)); k.append(th, el('h3', '', 'Gegeben'));
-      const ul = el('ul', 'gegeben');
-      a.gegeben.forEach(function (x) { const f = feld(lo, x[0]), li = el('li'), sym = el('span'); formel(sym, f.tex || x[0], false); li.append(sym, el('span', 'gwert', '= ' + zahl(x[1]) + (f.e ? ' ' + f.e : '')), el('span', 'gname', f.name || '')); ul.append(li); });
-      k.append(ul);
-      const ges = el('p', 'gesucht'), sym = el('span'); formel(sym, zf.tex || a.ziel, false); ges.append(document.createTextNode('Gesucht: ' + (zf.name || a.ziel) + ' '), sym); k.append(ges);
+      const th = el('div', 'thema'); th.append(el('span', '', t.titel), el('span', '', t.bereich)); k.append(th, aufgabeText(a, lo));
       const form = el('form', 'antwort'); form.setAttribute('autocomplete', 'off');
       const zur = el('button', 'knopf', '← Zurück'); zur.type = 'button'; zur.disabled = P.i === 0;
       const letzte = P.i >= P.aufgaben.length - 1, vor = el('button', 'knopf-haupt', letzte ? 'Speichern' : 'Weiter →'); vor.type = 'submit';

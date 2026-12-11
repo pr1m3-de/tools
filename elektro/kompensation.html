@@ -565,7 +565,14 @@
         return vor.concat(wegKern(r, e)).concat(nach);
       },
       loeser: {
-        titel: 'Kompensation – in jede Richtung', hilfe: 'Zum Beispiel: Welchen Leistungsfaktor erreicht eine vorhandene 50-kvar-Anlage bei 120 kW? Welche Kapazität hat ein Kondensator mit 25 kvar bei 400 V? Welcher c/k-Wert gehört zu einer 10-kvar-Stufe?',
+        titel: 'Kompensation – in jede Richtung',
+        situationen: [
+          'Eine Werkstatt mit mehreren Asynchronmotoren zahlt Blindarbeit an den Netzbetreiber und soll eine Kompensationsanlage bekommen.',
+          'In einer Fertigungshalle zeigt der Messwandler einen schlechten Leistungsfaktor. Eine zentrale Kondensatoranlage soll Abhilfe schaffen.',
+          'Für einen Gewerbebetrieb wird eine automatisch geregelte Blindleistungs-Kompensation geplant.',
+          'Ein Elektrofachbetrieb prüft, ob die vorhandene Kompensationsanlage eines Kunden noch richtig ausgelegt ist.'
+        ],
+        hilfe: 'Zum Beispiel: Welchen Leistungsfaktor erreicht eine vorhandene 50-kvar-Anlage bei 120 kW? Welche Kapazität hat ein Kondensator mit 25 kvar bei 400 V? Welcher c/k-Wert gehört zu einer 10-kvar-Stufe?',
         felder: [
           { k: 'P', tex: 'P', name: 'Wirkleistung', e: 'kW', min: 0.001, max: 1e6, n: 1 }, { k: 'c1', tex: '\\cos\\varphi_1', name: 'Leistungsfaktor vorher', e: '', min: 0.05, max: 1, n: 3 },
           { k: 'c2', tex: '\\cos\\varphi_2', name: 'Leistungsfaktor nachher', e: '', min: 0.05, max: 1, n: 3 }, { k: 'Qc', tex: 'Q_\\text{C}', name: 'Kompensationsleistung', e: 'kvar', min: 0, max: 1e6, n: 1 },
