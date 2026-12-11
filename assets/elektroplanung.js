@@ -879,6 +879,18 @@
   const ED = { werkzeug: 'wahl', typ: 'sd', wahl: null, wahlRaum: null, passen: true, raster: true, leitungen: true, koord: true, fang: true, kalib: null, ziehen: null };
   // Ansicht (Zoom, Verschieben, zwei Finger) und Verlauf kommen aus dem Editor-Kern (assets/editor.js)
   let A = null, V = null, imVerlauf = false;
+  // Mehrfachauswahl über den Editor-Kern: nur Geräte des aktiven Geschosses; ein einzelnes Gerät bleibt zusätzlich ED.wahl
+  const AW = Editor.auswahl({
+    elemente: function () { return P.geraete.filter(function (d) { return d.g === P.aktiv; }); },
+    schluessel: function (d) { return d.id; },
+    rahmen: function (d) { const r = S() * 0.75; return [d.x - r, d.y - r, d.x + r, d.y + r]; }
+  });
+  function mehrfach() { return !ED.wahl && AW.anzahl() > 1; }
+  function auswahlUebernehmen() {
+    const l = AW.liste();
+    ED.wahl = l.length === 1 ? l[0].id : null; ED.wahlRaum = null; ED.wahlKreis = l.length === 1 ? l[0].k : null;
+    eigenschaftenZeigen(); bauplanZeichnen();
+  }
   const bilder = {};   // Geschoss-ID → DataURL
   function bildLaden(gid) { if (bilder[gid] === undefined) { try { bilder[gid] = localStorage.getItem(BILD + gid) || ''; } catch (e) { bilder[gid] = ''; } } return bilder[gid]; }
   function S() { return P.projekt.symbol; }
@@ -967,6 +979,8 @@
     const sv = planSvg(); if (!sv || !A) return;
     // nach Geschosswechsel, Laden usw.: einmal einpassen, sobald die Fläche sichtbar ist
     if (ED.passen && sv.clientWidth) { ED.passen = false; A.passen(); A.neu(); return; }
+    AW.aufraeumen();
+    const mehr = mehrfach();
     const sh = A.sicht(), g = P.aktiv, G = aktivG(), Sz = S(), v = { x: sh[0], y: sh[1], w: sh[2], h: sh[3] };
     const o = [];
     o.push('<rect x="' + (v.x - 50) + '" y="' + (v.y - 50) + '" width="' + (v.w + 100) + '" height="' + (v.h + 100) + '" fill="#FFFFFF"/>');
@@ -1008,7 +1022,7 @@
     // Geräte
     P.geraete.filter(function (d) { return d.g === g; }).forEach(function (d) {
       const k = kreisVon(d.k), c = TYP[d.t].kreis ? kreisFarbe(k) : '#212529', info = R && R.geraetInfo[d.id];
-      const wand = TYP[d.t].wand, w = wand ? WINKEL[d.rot] : 0, sel = ED.wahl === d.id;
+      const wand = TYP[d.t].wand, w = wand ? WINKEL[d.rot] : 0, sel = ED.wahl === d.id || (mehr && AW.ist(d));
       o.push('<g data-id="' + d.id + '" class="geraet" transform="translate(' + d.x + ' ' + d.y + ')" color="' + c + '">');
       o.push('<circle r="' + Sz * 0.75 + '" cx="' + (wand ? RICHT[d.rot][0] * Sz * 0.5 : 0) + '" cy="' + (wand ? RICHT[d.rot][1] * Sz * 0.5 : 0) + '" fill="' + (sel ? 'rgba(43,123,185,.18)' : 'transparent') + '" stroke="' + (sel ? '#2B7BB9' : 'none') + '" stroke-width="2" vector-effect="non-scaling-stroke"/>');
       o.push('<g transform="scale(' + Sz + ') rotate(' + w + ')">' + sym(d.t, info && info.rolle, { winkel: w, anz: d.anz, name: d.name }) + '</g>');
@@ -1021,6 +1035,8 @@
       }
       o.push('</g>');
     });
+    // Auswahlrahmen (Umschalt + ziehen)
+    if (ED.rahmen) { const q = ED.rahmen; o.push('<rect x="' + Math.min(q[0], q[2]) + '" y="' + Math.min(q[1], q[3]) + '" width="' + Math.abs(q[2] - q[0]) + '" height="' + Math.abs(q[3] - q[1]) + '" fill="rgba(43,123,185,.10)" stroke="#2B7BB9" stroke-width="1.2" vector-effect="non-scaling-stroke" stroke-dasharray="5 4" style="pointer-events:none"/>'); }
     // Raum aufziehen / Kalibrierlinie
     if (ED.neuRaum) { const n = ED.neuRaum; o.push('<rect x="' + Math.min(n.x0, n.x1) + '" y="' + Math.min(n.y0, n.y1) + '" width="' + Math.abs(n.x1 - n.x0) + '" height="' + Math.abs(n.y1 - n.y0) + '" fill="rgba(43,123,185,.12)" stroke="#2B7BB9" stroke-width="2" vector-effect="non-scaling-stroke" stroke-dasharray="6 4"/><text x="' + (Math.min(n.x0, n.x1) + Math.abs(n.x1 - n.x0) / 2) + '" y="' + (Math.min(n.y0, n.y1) - 0.15) + '" font-size="' + Sz * 0.45 + '" text-anchor="middle" fill="#2B7BB9" font-family="Arial, sans-serif">' + zahl(Math.abs(n.x1 - n.x0), 2) + ' × ' + zahl(Math.abs(n.y1 - n.y0), 2) + ' m</text>'); }
     if (ED.kalib && ED.kalib.a) { const a = ED.kalib.a, z = ED.kalib.b || ED.kalib.m || a; o.push('<line x1="' + a.x + '" y1="' + a.y + '" x2="' + z.x + '" y2="' + z.y + '" stroke="#E8590C" stroke-width="3" vector-effect="non-scaling-stroke"/><circle cx="' + a.x + '" cy="' + a.y + '" r="' + Sz * 0.2 + '" fill="#E8590C"/>' + (ED.kalib.b ? '<circle cx="' + z.x + '" cy="' + z.y + '" r="' + Sz * 0.2 + '" fill="#E8590C"/>' : '')); }
@@ -1037,7 +1053,7 @@
     ED.kalib = w === 'kalib' ? {} : null; ED.vorschau = null; ED.neuRaum = null;
     document.querySelectorAll('[data-werkzeug]').forEach(function (k) { k.setAttribute('aria-pressed', String(k.getAttribute('data-werkzeug') === w && (w !== 'setzen' || k.getAttribute('data-typ') === ED.typ))); });
     planSvg().style.cursor = w === 'wahl' ? 'default' : 'crosshair';
-    $('ep-hinweis').textContent = w === 'raum' ? 'Raum aufziehen: Ecke drücken und ziehen. Maße danach rechts genau eintragen.' : w === 'setzen' ? TYP[ED.typ].n + ' setzen: tippen, Wandgeräte rasten an der nächsten Wand ein. Esc beendet.' : w === 'kalib' ? 'Maßstab: zwei Punkte im Plan antippen, deren Abstand du kennst.' : 'Antippen wählt, Ziehen verschiebt – Symbole auch direkt aus der Palette. Leere Fläche verschiebt die Ansicht, Strg + Mausrad oder zwei Finger zoomen.';
+    $('ep-hinweis').textContent = w === 'raum' ? 'Raum aufziehen: Ecke drücken und ziehen. Maße danach rechts genau eintragen.' : w === 'setzen' ? TYP[ED.typ].n + ' setzen: tippen, Wandgeräte rasten an der nächsten Wand ein. Esc beendet.' : w === 'kalib' ? 'Maßstab: zwei Punkte im Plan antippen, deren Abstand du kennst.' : 'Antippen wählt, Ziehen verschiebt – Symbole auch direkt aus der Palette. Umschalt + Antippen oder Umschalt + Ziehen wählt mehrere. Leere Fläche verschiebt die Ansicht, Strg + Mausrad oder zwei Finger zoomen.';
     bauplanZeichnen();
   }
   function zeigerEinrichten() {
@@ -1056,6 +1072,15 @@
         bauplanZeichnen(); return;
       }
       if (griff && ED.wahlRaum) { ED.ziehen = { art: 'griff', e: griff, r: raumNach(ED.wahlRaum), start: p, alt: kopie(raumNach(ED.wahlRaum)), bewegt: false }; return; }
+      if (ev.shiftKey) {
+        if (ED.wahl && AW.anzahl() < 2) AW.setze([geraetVon(ED.wahl)]);
+        if (gEl) { AW.klick(geraetVon(gEl.getAttribute('data-id')), true); auswahlUebernehmen(); return; }
+        AW.start(p.x, p.y, true); ED.rahmen = [p.x, p.y, p.x, p.y]; ED.ziehen = { art: 'rahmen' }; return;
+      }
+      if (gEl && mehrfach() && AW.ist(geraetVon(gEl.getAttribute('data-id')))) {
+        ED.ziehen = { art: 'gruppe', d: geraetVon(gEl.getAttribute('data-id')), start: p, mit: AW.liste().map(function (d) { return [d, d.x, d.y]; }), bewegt: false };
+        return;
+      }
       if (gEl) {
         const d = geraetVon(gEl.getAttribute('data-id'));
         waehle(d.id, null);
@@ -1082,6 +1107,7 @@
         A.verschiebe(ev.clientX - Z.letzt.x, ev.clientY - Z.letzt.y); Z.letzt = { x: ev.clientX, y: ev.clientY }; return;
       }
       if (ED.neuRaum) { ED.neuRaum.x1 = fang(p.x, 0.05); ED.neuRaum.y1 = fang(p.y, 0.05); bauplanZeichnen(); return; }
+      if (Z.art === 'rahmen') { ED.rahmen[2] = p.x; ED.rahmen[3] = p.y; AW.ziehen(p.x, p.y); bauplanZeichnen(); return; }
       const dx = p.x - Z.start.x, dy = p.y - Z.start.y;
       if (!Z.bewegt && Math.hypot(dx, dy) < sichtB() / 150) return;
       if (!Z.bewegt) Z.bewegt = true;
@@ -1089,6 +1115,9 @@
         const d = Z.d, roh = { x: Z.x + dx, y: Z.y + dy };
         const w = TYP[d.t].wand && ED.fang ? anWand(roh, d.g) : null;
         if (w) { d.x = w.x; d.y = w.y; d.rot = w.rot; } else { d.x = runde(fang(roh.x), 3); d.y = runde(fang(roh.y), 3); }
+      } else if (Z.art === 'gruppe') {
+        const ex = runde(fang(Z.mit[0][1] + dx) - Z.mit[0][1], 3), ey = runde(fang(Z.mit[0][2] + dy) - Z.mit[0][2], 3);
+        Z.mit.forEach(function (m) { m[0].x = runde(m[1] + ex, 3); m[0].y = runde(m[2] + ey, 3); });
       } else if (Z.art === 'raum') {
         const nx = runde(fang(Z.x + dx), 3), ny = runde(fang(Z.y + dy), 3);
         Z.r.x = nx; Z.r.y = ny;
@@ -1115,12 +1144,14 @@
         return;
       }
       if (!Z) return;
+      if (Z.art === 'rahmen') { AW.ende(); ED.rahmen = null; auswahlUebernehmen(); return; }
       if (Z.art === 'setzen') {
         const p = weltPunkt(ev);
         if (Math.hypot(p.x - Z.p.x, p.y - Z.p.y) > sichtB() / 60) return;   // war ein Wisch
         setzen(p); return;
       }
-      if (Z.art === 'pan') { if (!Z.bewegt) { ED.wahl = null; ED.wahlRaum = null; eigenschaftenZeigen(); bauplanZeichnen(); } return; }
+      if (Z.art === 'pan') { if (!Z.bewegt) { ED.wahl = null; ED.wahlRaum = null; AW.leeren(); eigenschaftenZeigen(); bauplanZeichnen(); } return; }
+      if (Z.art === 'gruppe' && !Z.bewegt) { waehle(Z.d.id, null); return; }
       if (Z.art === 'raum' && !Z.bewegt) { waehle(null, Z.r.id); return; }
       if (Z.bewegt) {
         if (Z.art === 'geraet' && Z.d.k) {
@@ -1146,8 +1177,9 @@
     ED.wahl = d.id; ED.wahlRaum = null;
     neu();
   }
-  function waehle(id, rid) { ED.wahl = id; ED.wahlRaum = rid; ED.wahlKreis = id ? (geraetVon(id) || {}).k : null; eigenschaftenZeigen(); bauplanZeichnen(); }
+  function waehle(id, rid) { ED.wahl = id; ED.wahlRaum = rid; AW.setze(id && geraetVon(id) ? [geraetVon(id)] : []); ED.wahlKreis = id ? (geraetVon(id) || {}).k : null; eigenschaftenZeigen(); bauplanZeichnen(); }
   function loeschen() {
+    if (mehrfach()) { const weg = AW.liste().map(function (d) { return d.id; }); P.geraete = P.geraete.filter(function (d) { return weg.indexOf(d.id) < 0; }); AW.leeren(); aufraeumen(P); neu(); return; }
     if (ED.wahl) { P.geraete = P.geraete.filter(function (d) { return d.id !== ED.wahl; }); ED.wahl = null; aufraeumen(P); neu(); }
     else if (ED.wahlRaum) {
       const r = raumNach(ED.wahlRaum), n = P.geraete.filter(function (d) { const rr = raumVon(P, d); return rr === r; }).length;
@@ -1156,6 +1188,12 @@
   }
   function drehen() { const d = geraetVon(ED.wahl); if (!d) return; d.rot = (d.rot + 1) % 4; neu(); }
   function duplizieren() {
+    if (mehrfach()) {
+      // Gruppe: alle außer dem Verteiler um 40 cm versetzt kopieren; die Kopien sind danach gewählt
+      const neue = AW.liste().filter(function (d) { return d.t !== 'uv'; }).map(function (d) { const n = kopie(d); n.id = neueId('d'); n.x = runde(d.x + 0.4, 3); n.y = runde(d.y + 0.4, 3); P.geraete.push(n); return n; });
+      if (!neue.length) return;
+      AW.setze(neue); ED.wahl = neue.length === 1 ? neue[0].id : null; neu(); eigenschaftenZeigen(); return;
+    }
     const d = geraetVon(ED.wahl); if (!d) return;
     const n = kopie(d); n.id = neueId('d'); const r = RICHT[d.rot]; n.x = runde(d.x + (r[1] !== 0 ? 0.4 : 0), 3); n.y = runde(d.y + (r[0] !== 0 ? 0.4 : 0), 3);
     if (d.t === 'uv') return;
@@ -1165,14 +1203,15 @@
   function tastenEinrichten() {
     Editor.tasten($('ep-ansicht-bauplan'), {
       zurueck: V.zurueck, vor: V.vor,
-      loeschen: function () { if (!ED.wahl && !ED.wahlRaum) return false; loeschen(); return true; },
-      duplizieren: function () { if (!ED.wahl) return false; duplizieren(); },
-      esc: function () { werkzeug('wahl'); ED.wahl = null; ED.wahlRaum = null; eigenschaftenZeigen(); bauplanZeichnen(); },
+      loeschen: function () { if (!ED.wahl && !ED.wahlRaum && !mehrfach()) return false; loeschen(); return true; },
+      duplizieren: function () { if (!ED.wahl && !mehrfach()) return false; duplizieren(); },
+      esc: function () { werkzeug('wahl'); ED.wahl = null; ED.wahlRaum = null; AW.leeren(); eigenschaftenZeigen(); bauplanZeichnen(); },
       // Pfeile: 5 cm, mit Umschalt 50 cm
       pfeil: function (dx, dy) {
-        if (!ED.wahl && !ED.wahlRaum) return false;
+        if (!ED.wahl && !ED.wahlRaum && !mehrfach()) return false;
         const sx = dx * 0.05, sy = dy * 0.05;
-        if (ED.wahl) { const d = geraetVon(ED.wahl); d.x = runde(d.x + sx, 3); d.y = runde(d.y + sy, 3); }
+        if (mehrfach()) AW.liste().forEach(function (d) { d.x = runde(d.x + sx, 3); d.y = runde(d.y + sy, 3); });
+        else if (ED.wahl) { const d = geraetVon(ED.wahl); d.x = runde(d.x + sx, 3); d.y = runde(d.y + sy, 3); }
         else { const r = raumNach(ED.wahlRaum); P.geraete.forEach(function (d) { if (raumVon(P, d) === r) { d.x = runde(d.x + sx, 3); d.y = runde(d.y + sy, 3); } }); r.x = runde(r.x + sx, 3); r.y = runde(r.y + sy, 3); }
         neu();
       }
@@ -1968,6 +2007,15 @@
     z.innerHTML = '';
     const d = ED.wahl ? geraetVon(ED.wahl) : null, r = ED.wahlRaum ? raumNach(ED.wahlRaum) : null;
     if (ED.werkzeug === 'kalib' && ED.kalib && ED.kalib.b) { kalibrierFeld(z); return; }
+    if (mehrfach()) {
+      z.append(el('h3', '', AW.anzahl() + ' Geräte gewählt'));
+      z.append(el('p', 'klein', 'Gemeinsam ziehen oder mit den Pfeiltasten schieben. Umschalt + Antippen nimmt einzelne heraus. Strg+D kopiert, Entf löscht.'));
+      Editor.ausrichtLeiste(z, AW, function (e, dx, dy) { e.x = runde(e.x + dx, 3); e.y = runde(e.y + dy, 3); }, neu, 'knopf');
+      const reihe = el('div', 'knopf-reihe');
+      reihe.append(knopf('Kopieren', duplizieren), knopf('Löschen', loeschen, 'gefahr'), knopf('Auswahl aufheben', function () { AW.leeren(); eigenschaftenZeigen(); bauplanZeichnen(); }));
+      z.append(reihe);
+      return;
+    }
     if (d) {
       const T0 = TYP[d.t], info = R.geraetInfo[d.id] || {}, rr = raumVon(P, d);
       z.append(el('h3', '', T0.n + (info.bmk ? ' ' + info.bmk : '')));
