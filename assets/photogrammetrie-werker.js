@@ -152,10 +152,35 @@ function verkleinern(src, w, h, f) {
   }
   return { b: o, w: nw, h: nh };
 }
+// Kontrast angleichen: dunkle, flaue Handyfotos (Innenräume) bekommen so ähnlich viele Ecken wie helle Außenaufnahmen.
+// global: Grauwerte zwischen 1- und 99-%-Quantil auf 0…255 strecken. lokal: zusätzlich je Umgebung (≈ 1/12 der Bildbreite)
+// auf gleiche Streuung bringen, mit Untergrenze, damit Rauschen auf glatten Wänden nicht hochgezogen wird.
+function kontrastAngleichen(g, w, h, lokal) {
+  const hist = new Uint32Array(256); for (let i = 0; i < g.length; i++) hist[Math.max(0, Math.min(255, g[i] | 0))]++;
+  let lo = 0, hi = 255, s = 0; const n1 = g.length * 0.01;
+  for (let v = 0; v < 256; v++) { s += hist[v]; if (s >= n1) { lo = v; break; } }
+  s = 0; for (let v = 255; v >= 0; v--) { s += hist[v]; if (s >= n1) { hi = v; break; } }
+  const k = hi - lo > 8 ? 255 / (hi - lo) : 1;
+  for (let i = 0; i < g.length; i++) g[i] = Math.max(0, Math.min(255, (g[i] - lo) * k));
+  if (!lokal) return g;
+  const r = Math.max(8, Math.round(Math.max(w, h) / 24)), W1 = w + 1, I = new Float64Array(W1 * (h + 1)), I2 = new Float64Array(W1 * (h + 1));
+  for (let y = 0; y < h; y++) { let a = 0, b = 0; for (let x = 0; x < w; x++) { const v = g[y * w + x]; a += v; b += v * v; I[(y + 1) * W1 + x + 1] = I[y * W1 + x + 1] + a; I2[(y + 1) * W1 + x + 1] = I2[y * W1 + x + 1] + b; } }
+  const o = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1), n = (y1 - y0) * (x1 - x0);
+      const sm = I[y1 * W1 + x1] - I[y0 * W1 + x1] - I[y1 * W1 + x0] + I[y0 * W1 + x0], sq = I2[y1 * W1 + x1] - I2[y0 * W1 + x1] - I2[y1 * W1 + x0] + I2[y0 * W1 + x0];
+      const m = sm / n, sd = Math.sqrt(Math.max(0, sq / n - m * m));
+      o[y * w + x] = Math.max(0, Math.min(255, 128 + (g[y * w + x] - m) * 48 / Math.max(sd, 12)));
+    }
+  }
+  return o;
+}
 function popcount(v) { v = v - ((v >>> 1) & 0x55555555); v = (v & 0x33333333) + ((v >>> 2) & 0x33333333); return (((v + (v >>> 4)) & 0x0F0F0F0F) * 0x01010101) >>> 24; }
-function merkmale(rgba, w, h, nMax, schwelle) {
+function merkmale(rgba, w, h, nMax, schwelle, angleichen) {
   const RAND = 20, F = 1.25;
-  const ebenen = [{ b: grauAus(rgba, w, h), w: w, h: h, s: 1 }];
+  const ebenen = [{ b: kontrastAngleichen(grauAus(rgba, w, h), w, h, angleichen === 'lokal'), w: w, h: h, s: 1 }];
   while (ebenen.length < 8) {
     const e = ebenen[ebenen.length - 1]; if (Math.min(e.w, e.h) / F < 90) break;
     const n = verkleinern(e.b, e.w, e.h, F); n.s = e.s * F; ebenen.push(n);
@@ -423,7 +448,8 @@ function entzerren(gr, cx, cy, u, v) { // Pixel → normierte, entzerrte Koordin
   for (let k = 0; k < 6; k++) { const d = 1 + gr.k1 * (x * x + y * y); x = xd / d; y = yd / d; }
   return [x, y];
 }
-function sfm(bilder, gruppen, paare, melden) {
+function sfm(bilder, gruppen, paare, melden, opt) {
+  opt = opt || {};
   const nB = bilder.length, off = [0];
   for (let i = 0; i < nB; i++) off.push(off[i] + bilder[i].n);
   // Spuren über Vereinigungsmengen
@@ -570,23 +596,38 @@ function sfm(bilder, gruppen, paare, melden) {
     return weg;
   }
   // ---------- Startpaar ----------
-  const kandidaten = paare.filter(function (p) { return p.n >= 40 && p.winkel >= 2; }).sort(function (a, b) {
-    const s = function (p) { return p.n * (p.hAnteil < 0.8 ? 1 : 0.25) * Math.min(1, p.winkel / 8); };
-    return s(b) - s(a);
-  });
+  // Erst streng (viele Treffer, deutliche Parallaxe), dann gelockert: Handyfotos in Innenräumen haben oft nur kurze Wege
+  // zwischen den Aufnahmen. Ein schwächeres Startpaar ist besser als gar keins, der Bündelausgleich zieht es nach.
+  const stufen = [{ n: 40, w: 2, anz: opt.gruendlich ? 12 : 6, mw: 1 }, { n: 25, w: 1, anz: opt.gruendlich ? 30 : 15, mw: 0.5 }];
   let start = null;
-  for (let ki = 0; ki < Math.min(6, kandidaten.length) && !start; ki++) {
-    const p = kandidaten[ki];
-    kam.forEach(function (k) { k.reg = false; }); spuren.forEach(function (s) { s.X = null; s.beob.forEach(function (o) { o.aus = false; }); });
-    kam[p.i].reg = true; kam[p.i].R = I3.slice(); kam[p.i].t = [0, 0, 0];
-    kam[p.j].reg = true; kam[p.j].R = p.R.slice(); kam[p.j].t = p.t.slice();
-    let n = 0; spuren.forEach(function (s) { if (s.beob.some(function (o) { return o.b === p.i; }) && s.beob.some(function (o) { return o.b === p.j; }) && triangulierenSpur(s, 6, 1)) n++; });
-    if (n < 30) continue;
-    const mit = spuren.filter(function (s) { return s.X; });
-    ausgleich([p.j], false, mit, 20); filtern(mit, 4);
-    if (mit.filter(function (s) { return s.X; }).length >= 30) start = p;
+  for (let si = 0; si < stufen.length && !start; si++) {
+    const st = stufen[si];
+    const kandidaten = paare.filter(function (p) { return p.n >= st.n && p.winkel >= st.w; }).sort(function (a, b) {
+      const s = function (p) { return p.n * (p.hAnteil < 0.8 ? 1 : 0.25) * Math.min(1, p.winkel / 8); };
+      return s(b) - s(a);
+    });
+    if (si > 0 && kandidaten.length) melden({ text: 'Kein Startpaar mit deutlicher Parallaxe – versuche ' + Math.min(st.anz, kandidaten.length) + ' Paare mit weniger Abstand' });
+    for (let ki = 0; ki < Math.min(st.anz, kandidaten.length) && !start; ki++) {
+      const p = kandidaten[ki];
+      kam.forEach(function (k) { k.reg = false; }); spuren.forEach(function (s) { s.X = null; s.beob.forEach(function (o) { o.aus = false; }); });
+      kam[p.i].reg = true; kam[p.i].R = I3.slice(); kam[p.i].t = [0, 0, 0];
+      kam[p.j].reg = true; kam[p.j].R = p.R.slice(); kam[p.j].t = p.t.slice();
+      let n = 0; spuren.forEach(function (s) { if (s.beob.some(function (o) { return o.b === p.i; }) && s.beob.some(function (o) { return o.b === p.j; }) && triangulierenSpur(s, 6, st.mw)) n++; });
+      if (n < 30) continue;
+      const mit = spuren.filter(function (s) { return s.X; });
+      ausgleich([p.j], false, mit, 20); filtern(mit, 4);
+      if (mit.filter(function (s) { return s.X; }).length >= 30) start = p;
+    }
   }
-  if (!start) return { fehler: 'Kein geeignetes Startpaar gefunden – die Fotos überlappen zu wenig oder es gibt zu wenig Parallaxe.' };
+  if (!start) {
+    kam.forEach(function (k) { k.reg = false; });
+    const viele = paare.filter(function (p) { return p.n >= 25; }), flach = viele.filter(function (p) { return p.winkel < 1 || p.hAnteil >= 0.8; });
+    let grund;
+    if (!viele.length) grund = 'Kein Bildpaar hat genug gemeinsame Punkte (mindestens 25). Die Fotos überlappen zu wenig oder die Flächen haben zu wenig Struktur.';
+    else if (flach.length >= 0.8 * viele.length) grund = viele.length + ' Bildpaare passen zusammen, aber fast alle ohne Parallaxe: Die Fotos wurden vermutlich von einem Standpunkt aus im Kreis gedreht. Zwischen den Fotos einen halben bis ganzen Schritt seitlich gehen.';
+    else grund = viele.length + ' Bildpaare passen zusammen, aber keins trägt als Start (zu wenig gemeinsame Punkte mit genug Blickwinkel). Mehr Fotos mit Überlappung von 60 bis 80 % aufnehmen.';
+    return { fehler: 'Kein geeignetes Startpaar gefunden. ' + grund };
+  }
   const fest = start.i;
   melden({ text: 'Startpaar: Bild ' + (start.i + 1) + ' und ' + (start.j + 1) + ' (' + start.n + ' Zuordnungen, ' + start.winkel.toFixed(1) + '°)', reg: 2 });
   let letzteGlobal = 2;
@@ -618,6 +659,9 @@ function sfm(bilder, gruppen, paare, melden) {
       if (kand && (!pose || kand.n > pose.n)) pose = kand;
     }
     if (!pose || pose.n < 0.5 * X.length) { const p2 = pnp(X, x, g.f, 4); if (p2 && (!pose || p2.n > pose.n)) pose = p2; }
+    // Fotos, die vom selben Standpunkt aus gedreht wurden (typisch bei Handyfotos im Raum): Essentialmatrix und DLT versagen
+    // dort. Dann den Standort eines Nachbarbilds annehmen, nur die Drehung schätzen und danach frei verfeinern.
+    if (!pose || pose.n < 0.5 * X.length) { const p3 = drehPose(nb.map(function (p) { return zentrum(p.i === i ? p.j : p.i); }), X, x, 4 / g.f); if (p3 && (!pose || p3.n > pose.n)) pose = p3; }
     if (!pose || pose.n < 12 || pose.n < 0.2 * X.length) { kam[i].versuche++; melden({ text: 'Bild ' + (i + 1) + ': Lage nicht bestimmbar (' + (pose ? pose.n : 0) + ' von ' + X.length + ' Treffern)' }); continue; }
     kam[i].reg = true; kam[i].R = pose.R; kam[i].t = pose.t;
     // neue Punkte
@@ -659,6 +703,23 @@ function sfm(bilder, gruppen, paare, melden) {
     kameras: kam.map(function (k) { return { reg: k.reg, R: k.R, t: k.t }; }), gruppen: gr, punkte: P, farben: F, nBeob: nBeob,
     sicht: sicht.map(function (l) { return Int32Array.from(l); }), fehler: anzahl ? summe / anzahl : 0
   };
+}
+// Pose bei (fast) bekanntem Standort C: Drehung aus zwei Blickrichtungen (RANSAC, nächste Drehmatrix), danach Gauß-Newton
+function drehPose(zentren, X, x, thr) {
+  const n = X.length; if (n < 6 || !zentren.length) return null;
+  const zf = zufallMit(n * 17 + 3); let best = null;
+  const bl = x.map(function (q) { return v3norm([q[0], q[1], 1]); });
+  zentren.forEach(function (C) {
+    const d = X.map(function (P) { return v3norm(v3sub(P, C)); });
+    const dreh = function (idx) { const M = [0, 0, 0, 0, 0, 0, 0, 0, 0]; idx.forEach(function (k) { for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) M[r * 3 + c] += bl[k][r] * d[k][c]; }); return drehungNahe(M); };
+    const treffer = function (R) { const t = v3mal(m3v(R, C), -1), inl = []; for (let k = 0; k < n; k++) { const Xc = v3add(m3v(R, X[k]), t); if (Xc[2] <= 0) continue; const ex = Xc[0] / Xc[2] - x[k][0], ey = Xc[1] / Xc[2] - x[k][1]; if (ex * ex + ey * ey < 9 * thr * thr) inl.push(k); } return inl; };
+    for (let it = 0; it < 150; it++) {
+      const s = stichprobe(n, 2, zf), R = dreh(s), inl = treffer(R);
+      if (!best || inl.length > best.inl.length) best = { R: inl.length >= 3 ? dreh(inl) : R, C: C, inl: inl };
+    }
+  });
+  if (!best || best.inl.length < 6) return null;
+  return pnpVerfeinern(best.R, v3mal(m3v(best.R, best.C), -1), X, x, thr);
 }
 // Pose aus 2D-3D-Paaren: DLT mit 6 Punkten in RANSAC, danach Gauß-Newton
 function pnp(X, x, f, schwellePx) {
@@ -1086,7 +1147,7 @@ self.onmessage = function (ev) {
   try {
     let erg = null, transfer = [];
     if (a.art === 'merkmale') {
-      erg = merkmale(a.rgba, a.w, a.h, a.nMax, a.schwelle); erg.schaerfe = schaerfeMass(a.rgba, a.w, a.h);
+      erg = merkmale(a.rgba, a.w, a.h, a.nMax, a.schwelle, a.angleichen); erg.schaerfe = schaerfeMass(a.rgba, a.w, a.h);
       transfer = [erg.x.buffer, erg.y.buffer, erg.ebene.buffer, erg.winkel.buffer, erg.antwort.buffer, erg.d.buffer, erg.farbe.buffer];
     } else if (a.art === 'ablegen') {
       ablage.merkmale = a.merkmale; ablage.K = a.K; erg = true;
@@ -1100,12 +1161,18 @@ self.onmessage = function (ev) {
           return { i: p.i, j: p.j, n: m.length };
         }
         m = zuordnen(A, B, null, null, a.verh || 0.8, a.maxD || 72);
-        const r = zweiBild(A, B, ablage.K[p.i], ablage.K[p.j], m, a.schwelle || 3);
+        let r = zweiBild(A, B, ablage.K[p.i], ablage.K[p.j], m, a.schwelle || 3);
+        // gründlich (Innenräume, Handyfotos): bei wenigen Treffern ein zweiter Versuch mit lockerem Verhältnistest –
+        // gleichförmige Wände und Ziegel geben oft zwei fast gleich gute Kandidaten, die die Geometrie danach trennt
+        if (a.gruendlich && (!r || r.n < 60)) {
+          const m2 = zuordnen(A, B, null, null, 0.9, 80), r2 = m2.length > m.length ? zweiBild(A, B, ablage.K[p.i], ablage.K[p.j], m2, a.schwelle || 3) : null;
+          if (r2 && (!r || r2.n > r.n * 1.2)) { r = r2; m = m2; }
+        }
         if (!r) return { i: p.i, j: p.j, n: 0, roh: m.length };
         r.i = p.i; r.j = p.j; r.roh = m.length; return r;
       });
     } else if (a.art === 'sfm') {
-      erg = sfm(a.bilder, a.gruppen, a.paare, melden);
+      erg = sfm(a.bilder, a.gruppen, a.paare, melden, { gruendlich: !!a.gruendlich });
     } else if (a.art === 'tiefe') {
       erg = tiefenkarte(a.ref, a.quellen, a.opt, melden); transfer = [erg.tiefe.buffer, erg.guete.buffer];
     } else if (a.art === 'pruefen') {

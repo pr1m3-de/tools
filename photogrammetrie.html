@@ -70,6 +70,7 @@
     .pg-optionen { margin: 10px 0 4px; } .pg-optionen summary { cursor: pointer; font-weight: 600; }
     .pg-haken-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 16px; margin-top: 6px; font-size: .92rem; }
     .pg-haken-liste label { display: flex; gap: 7px; align-items: flex-start; } .pg-haken-liste input { margin-top: 3px; }
+    .pg-haken-liste .pg-haken-wahl { align-items: center; flex-wrap: wrap; } .pg-haken-liste select { min-width: 0; max-width: 100%; }
     .pg-lage { display: grid; gap: 6px; margin: 6px 0 4px; }
     .pg-lage-zeile { display: grid; grid-template-columns: minmax(130px, 1fr) auto auto 74px 16px auto auto; gap: 5px; align-items: center; }
     .pg-lage-zeile .knopf { padding: 5px 8px; min-width: 44px; font-size: .85rem; }
@@ -88,7 +89,14 @@
     .formel-liste li { padding: 10px 12px; border-radius: var(--rund); background: var(--flaeche2); }
     .formel-liste h3 { margin: 0 0 4px; font-size: .98rem; }
     .formel-liste p { margin: 4px 0 0; font-size: .87rem; color: var(--leise); }
-    @media print { .pg-ablage, .pg-zeile, .pg-schwebend, .pg-unten, .pg-reiter, .pg-knoepfe, #pg-lauf { display: none !important; } }
+    .pg-ki-felder { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 14px; margin: 8px 0; }
+    .pg-ki-felder label, .pg-ki-frage { display: flex; flex-direction: column; gap: 3px; font-size: .9rem; min-width: 0; }
+    .pg-ki-felder .pg-ki-haken { flex-direction: row; align-items: center; gap: 7px; align-self: end; min-height: 34px; }
+    .pg-ki-felder select, .pg-ki-felder input[type=url], .pg-ki-felder input[type=text], .pg-ki-felder input[type=password], .pg-ki-frage textarea { padding: 8px 10px; border: 1.5px solid var(--linie); border-radius: var(--rund-klein); background: var(--flaeche); color: var(--text); font: inherit; min-width: 0; width: 100%; box-sizing: border-box; }
+    .pg-ki-frage textarea { resize: vertical; }
+    .pg-ki-antwort { border-left: 4px solid var(--akzent); background: var(--flaeche2); border-radius: var(--rund-klein); padding: 8px 12px; margin: 8px 0; font-size: .93rem; }
+    .pg-ki-antwort p { margin: 4px 0; } .pg-ki-antwort ul { margin: 4px 0; padding-left: 20px; }
+    @media print { #pg-ki, .pg-ablage, .pg-zeile, .pg-schwebend, .pg-unten, .pg-reiter, .pg-knoepfe, #pg-lauf { display: none !important; } }
   </style>
 </head>
 
@@ -107,7 +115,7 @@
       <h2 id="h-fotos">1 · Fotos</h2>
       <div class="pg-ablage" id="pg-ablage">
         <p><b>Fotos hierher ziehen</b> oder</p>
-        <p><label class="knopf-haupt" for="pg-datei" style="display:inline-block;cursor:pointer">Fotos wählen</label> <input type="file" id="pg-datei" accept="image/jpeg,image/png,image/webp" multiple hidden> <button type="button" class="knopf" id="pg-beispiel">Beispiel: Haus mit 36 Drohnenfotos</button></p>
+        <p><label class="knopf-haupt" for="pg-datei" style="display:inline-block;cursor:pointer">Fotos wählen</label> <input type="file" id="pg-datei" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple hidden> <button type="button" class="knopf" id="pg-beispiel">Beispiel: Haus mit 36 Drohnenfotos</button></p>
         <p class="hilfe" id="pg-foto-info"></p>
       </div>
       <div class="pg-fotos" id="pg-fotos"></div>
@@ -120,7 +128,25 @@
           <label><input type="checkbox" id="pg-schaerfen"> Textur leicht nachschärfen</label>
           <label class="pg-haken-wahl">Texturspeicher <select id="pg-texturspeicher"><option value="1">64 MB – 1 Seite</option><option value="4">256 MB – 4 Seiten</option><option value="8" selected>512 MB – 8 Seiten</option><option value="16">1 GB – 16 Seiten (gestochen scharf)</option><option value="32">2 GB – 32 Seiten (nur starke Grafik)</option></select></label>
           <label><input type="checkbox" id="pg-loecher"> Größere Löcher im Netz schließen</label>
+          <label><input type="checkbox" id="pg-innen"> Innenraum oder Handyfotos: gründlicher zuordnen (mehr Bildpaare, mehr Startpaare, langsamer)</label>
         </div>
+      </details>
+      <details class="pg-optionen" id="pg-ki"><summary>KI-Hilfe (freiwillig, mit eigenem API-Schlüssel)</summary>
+        <p class="hilfe">Die Berechnung bleibt in diesem Browser. Nur wenn man unten auf „Prüfen lassen“ tippt, geht eine Zusammenfassung an den gewählten Dienst: Zahlen zu den Fotos, das Protokoll und auf Wunsch kleine Vorschaubilder. Die KI schlägt Ursachen, Einstellungen, wegzulassende Fotos und zusätzliche Bildpaare vor; übernommen wird nur, was man bestätigt. Kosten und Datenschutz richten sich nach dem Dienst.</p>
+        <div class="pg-ki-felder">
+          <label>Dienst <select id="pg-ki-dienst"></select></label>
+          <label>Adresse <input type="url" id="pg-ki-url" maxlength="200" spellcheck="false" autocomplete="off"></label>
+          <label>Modell <input type="text" id="pg-ki-modell" maxlength="80" spellcheck="false" autocomplete="off"></label>
+          <label>API-Schlüssel <input type="password" id="pg-ki-schluessel" maxlength="300" autocomplete="off" spellcheck="false" placeholder="bei lokalen Programmen leer"></label>
+          <label>Vorschaubilder <select id="pg-ki-bilder"><option value="0">keine senden</option><option value="8">8 Bilder, 320 px</option><option value="24">24 Bilder, 320 px</option></select></label>
+          <label class="pg-ki-haken"><input type="checkbox" id="pg-ki-merken"> Schlüssel in diesem Browser merken</label>
+        </div>
+        <label class="pg-ki-frage">Eigene Frage (optional) <textarea id="pg-ki-frage" rows="2" maxlength="600" placeholder="z. B. Warum findet er kein Startpaar?"></textarea></label>
+        <div class="pg-knoepfe"><button type="button" class="knopf-haupt" id="pg-ki-fragen">Fotos und Berechnung prüfen lassen</button><button type="button" class="knopf-leise" id="pg-ki-schluessel-weg">Schlüssel löschen</button></div>
+        <p class="hilfe" id="pg-ki-status" hidden role="status"></p>
+        <div class="pg-ki-antwort" id="pg-ki-antwort" hidden aria-live="polite"></div>
+        <div class="pg-knoepfe"><button type="button" class="knopf" id="pg-ki-anwenden" hidden></button></div>
+        <p class="hilfe">Dienste, die keine Aufrufe direkt aus dem Browser zulassen, laufen über den lokalen Vermittler: <code>werkzeuge/ki-vermittler.js</code> aus dem Quelltext mit Node.js starten und „Lokaler Vermittler“ wählen. Lokale Programme mit OpenAI-kompatibler Schnittstelle (etwa auf Port 11434) gehen ohne Schlüssel; dort die Seite als erlaubte Herkunft eintragen.</p>
       </details>
       <div class="pg-zeile">
         <label>Projekt <input type="text" id="pg-projekt" maxlength="60" placeholder="Name"></label>
@@ -242,6 +268,8 @@
       <div class="faq">
         <details><summary>Wie genau sind die Maße?</summary><p>Mit gutem GPS (Drohne) oder einer Referenzstrecke liegen Strecken typischerweise innerhalb von 1 bis 3 Prozent, Dachneigungen innerhalb von 1 bis 2 Grad. Die Genauigkeit hängt von Fotoqualität, Abstand und Überlappung ab. Für Aufmaß und Bestellung immer kritische Maße vor Ort nachmessen.</p></details>
         <details><summary>Warum werden nicht alle Fotos ausgerichtet?</summary><p>Ein Foto braucht genug gemeinsame Punkte mit den anderen. Fehlende Überlappung, starke Unschärfe, Gegenlicht oder einfarbige Flächen verhindern das. Zusätzliche Fotos zwischen den Lücken helfen.</p></details>
+        <details><summary>Handyfotos im Innenraum: Warum findet er keine Verknüpfungspunkte oder kein Startpaar?</summary><p>Meist aus einem von drei Gründen: Die Fotos wurden von einer Stelle aus im Kreis gedreht (dann fehlt die Parallaxe), die Wände sind einfarbig und dunkel, oder die Reihenfolge stimmt nicht. Hilfe: an der Wand entlanggehen und alle ein bis zwei Schritte ein Foto machen, den Raum zweimal umrunden (einmal mit Blick zur Wand, einmal schräg in den Raum), Licht an, nicht zoomen und nicht zwischen Haupt- und Weitwinkelkamera wechseln. In den Qualitätsoptionen „Innenraum oder Handyfotos“ einschalten: Das Programm gleicht dann den Kontrast stärker an, prüft mehr Bildpaare und lässt auch Startpaare mit wenig Abstand zu. Das Protokoll und die Fehlermeldung nennen den Grund.</p></details>
+        <details><summary>Was macht die KI-Hilfe?</summary><p>Sie ist freiwillig. Mit einem eigenen API-Schlüssel (etwa von Mistral, Anthropic oder OpenAI), einem lokalen KI-Programm oder dem lokalen Vermittler aus dem Quelltext liest eine KI die Zusammenfassung der Berechnung, auf Wunsch auch kleine Vorschaubilder, und schlägt Ursachen, Einstellungen, wegzulassende Fotos und zusätzliche Bildpaare vor. Die eigentliche Rekonstruktion rechnet weiter dieser Browser; ohne Klick auf „Prüfen lassen“ verlässt nichts das Gerät.</p></details>
         <details><summary>Werden meine Fotos hochgeladen?</summary><p>Nein. Alles läuft lokal im Browser, auch ohne Internet, wenn die Seite einmal geladen war.</p></details>
         <details><summary>Wie komme ich zum PV-Plan?</summary><p>Im Reiter „Dach und PV“ die Dachflächen und Hindernisse einzeichnen und „Im PV-Dachplaner öffnen“ wählen. Der Planer übernimmt Form, Neigung, Ausrichtung und Hindernisse. Alternativ entsteht eine JSON-Datei im Austauschformat für Auslegungsrechner von Montagesystemen.</p></details>
         <details><summary>Kann ich eine Berechnung fortsetzen?</summary><p>Ja. Nach jedem Schritt und nach jeder Tiefenkarte wird der Zwischenstand im Speicher dieses Browsers abgelegt (IndexedDB) – auch die Fotos, sie verlassen das Gerät nicht. Nach einem Abbruch, Fehler oder Absturz des Tabs erscheint beim nächsten Öffnen „Gespeicherte Berechnung … Laden und fortsetzen“; fertige Schritte und Tiefenkarten werden übernommen. Mit „Verwerfen“ wird der Speicher geleert. Eine neue Berechnung ersetzt den alten Stand.</p></details>
@@ -256,6 +284,7 @@
   <div id="seitenfuss" data-wurzel=""></div>
 
   <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/photogrammetrie-ki.js"></script>
   <script>
   (function () {
     'use strict';
@@ -348,6 +377,8 @@
       });
       ifd(exifOff, function (tag, typ, anz, w) {
         if (tag === 0x920A) e.f = rat(w); else if (tag === 0xA405) e.f35 = u16(w);
+        else if (tag === 0x9003) { const z = /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec(text(w, anz)); if (z) e.zeit = Date.UTC(+z[1], z[2] - 1, +z[3], +z[4], +z[5], +z[6]); }
+        else if (tag === 0x9291) { const ms = Number('0.' + text(w, anz).replace(/\D/g, '')); if (ms > 0) e.zeitBruch = ms; }
       });
       const gps = {};
       ifd(gpsOff, function (tag, typ, anz, w) {
@@ -495,7 +526,7 @@ function quantil(a, q) { if (!a.length) return 0; const s = Array.prototype.slic
     // ---------- Ablauf der Berechnung ----------
     // Ablauf mit Generatoren (ES2015): yield wartet auf ein Promise
     // ---------- Zwischenstand im Browser speichern (IndexedDB), damit eine Berechnung fortgesetzt werden kann ----------
-    const DBNAME = 'photogrammetrie', REK_FELDER = ['stufe', 'bilder', 'merk', 'fertig', 'schluessel', 'paare', 'gruppen0', 'sfm', 'T', 'Tver', 'geo', 'massstab', 'nord', 'nordKorr', 'boden', 'netzRoh', 'netz', 'netzVoxel', 'lageKorr', 'Tvorher', 'refStrecke', 'zuschnitt', 'datum'];
+    const DBNAME = 'photogrammetrie', REK_FELDER = ['stufe', 'gruendlich', 'bilder', 'merk', 'fertig', 'schluessel', 'paare', 'gruppen0', 'sfm', 'T', 'Tver', 'geo', 'massstab', 'nord', 'nordKorr', 'boden', 'netzRoh', 'netz', 'netzVoxel', 'lageKorr', 'Tvorher', 'refStrecke', 'zuschnitt', 'datum'];
     let dbOffen = null, sicherKette = Promise.resolve(), sicherPlan = false;
     function db() {
       if (!dbOffen) dbOffen = new Promise(function (ja, nein) {
@@ -565,10 +596,11 @@ function quantil(a, q) { if (!a.length) return 0; const s = Array.prototype.slic
       if (neu) {
         document.querySelectorAll('#pg-schritte li').forEach(function (li) { li.className = ''; li.querySelector('i').style.width = '0'; li.querySelector('small').textContent = ''; });
         $('pg-protokoll').textContent = '';
-        rek = { stufe: st, bilder: [], merk: [], fertig: {}, schluessel: fotoSchluessel(), tiefenRoh: {}, datum: Date.now() };
+        rek = { stufe: st, gruendlich: $('pg-innen').checked, bilder: [], merk: [], fertig: {}, schluessel: fotoSchluessel(), tiefenRoh: {}, datum: Date.now() };
         yield dbTun('del').catch(function () { return null; }); yield fotosSichern();
       } else protokoll('Setze die Berechnung fort (Qualität ' + st.name + ') – fertige Schritte werden übernommen.');
-      const uebernommen = function (k) { schrittSetzen(k, 1, 'übernommen'); };
+      const uebernommen = function (k) { schrittSetzen(k, 1, 'übernommen'); }, gruendlich = !!rek.gruendlich;
+      if (neu && gruendlich) protokoll('Gründliches Zuordnen für Innenräume und Handyfotos ist an.');
       // 1 Merkmale (auch teilweise fortsetzbar)
       if (rek.fertig.merkmale) uebernommen('merkmale'); else {
       const offen = fotos.map(function (f, i) { return i; }).filter(function (i) { return !rek.merk[i]; });
@@ -579,7 +611,7 @@ function quantil(a, q) { if (!a.length) return 0; const s = Array.prototype.slic
           const px = pixel(b, st.feat);
           if (b.close) b.close();
           rek.bilder[i] = { w: px.w, h: px.h, w0: b.width, h0: b.height, cx: px.w / 2, cy: px.h / 2, f0: brennweitePx(f, px.w, px.h) };
-          return auftrag({ art: 'merkmale', rgba: px.rgba, w: px.w, h: px.h, nMax: st.nMax }, [px.rgba.buffer]);
+          return auftrag({ art: 'merkmale', rgba: px.rgba, w: px.w, h: px.h, nMax: gruendlich ? Math.round(st.nMax * 1.3) : st.nMax, angleichen: gruendlich ? 'lokal' : 'global' }, [px.rgba.buffer]);
         }).then(function (m) { rek.merk[i] = m; });
       }, function (n) { schrittSetzen('merkmale', (N - offen.length + n) / N, (N - offen.length + n) + ' von ' + N); if (n % 10 === 0) sichern(); });
       const mm = rek.merk.map(function (m) { return m.n; });
@@ -602,21 +634,27 @@ function quantil(a, q) { if (!a.length) return 0; const s = Array.prototype.slic
       yield anAlle({ art: 'ablegen', merkmale: M, K: K });
       const allePaare = []; for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) allePaare.push([i, j]);
       let kandidaten;
-      if (N <= 20) kandidaten = allePaare;
+      // Paare, die die KI-Hilfe auf den Vorschaubildern erkannt hat (über Dateinamen, damit sie nach Umsortieren stimmen)
+      const kiWahl = {}; kiPaare.forEach(function (q) { let a = -1, b = -1; fotos.forEach(function (f, i) { if (f.name === q[0]) a = i; if (f.name === q[1]) b = i; }); if (a >= 0 && b >= 0 && a !== b) kiWahl[Math.min(a, b) + ':' + Math.max(a, b)] = 1; });
+      if (N <= (gruendlich ? 30 : 20)) kandidaten = allePaare;
       else {
         const pakete = []; for (let k = 0; k < allePaare.length; k += 40) pakete.push(allePaare.slice(k, k + 40));
         const grob = [];
-        yield parallel(pakete, function (p) { return auftrag({ art: 'paare', liste: p.map(function (q) { return { i: q[0], j: q[1], grob: st.grob }; }) }).then(function (r) { r.forEach(function (x) { grob.push(x); }); }); },
+        yield parallel(pakete, function (p) { return auftrag({ art: 'paare', liste: p.map(function (q) { return { i: q[0], j: q[1], grob: gruendlich ? Math.round(st.grob * 1.5) : st.grob }; }) }).then(function (r) { r.forEach(function (x) { grob.push(x); }); }); },
           function (n) { schrittSetzen('paare', 0.3 * n / pakete.length, 'Vorauswahl ' + Math.round(n / pakete.length * 100) + ' %'); });
         const wahl = {}, jeBild = []; for (let i = 0; i < N; i++) jeBild.push([]);
         grob.forEach(function (g) { jeBild[g.i].push(g); jeBild[g.j].push(g); });
-        jeBild.forEach(function (l) { l.sort(function (a, b) { return b.n - a.n; }); l.slice(0, 12).forEach(function (g) { if (g.n >= 12) wahl[g.i + ':' + g.j] = 1; }); });
-        for (let i = 0; i < N; i++) for (let d = 1; d <= 2; d++) if (i + d < N) wahl[i + ':' + (i + d)] = 1;
+        // je Bild die besten Kandidaten der Vorauswahl; gründlich mehr und mit niedrigerer Schwelle
+        const jeAnz = gruendlich ? 20 : 12, minGrob = gruendlich ? 8 : 12, fenster = gruendlich ? 5 : 2;
+        jeBild.forEach(function (l) { l.sort(function (a, b) { return b.n - a.n; }); l.slice(0, jeAnz).forEach(function (g) { if (g.n >= minGrob) wahl[g.i + ':' + g.j] = 1; }); });
+        // Nachbarn in der Reihe (nach Aufnahmezeit oder Name geordnet) immer prüfen
+        for (let i = 0; i < N; i++) for (let d = 1; d <= fenster; d++) if (i + d < N) wahl[i + ':' + (i + d)] = 1;
+        Object.keys(kiWahl).forEach(function (k) { wahl[k] = 1; });
         kandidaten = Object.keys(wahl).map(function (k) { return k.split(':').map(Number); });
       }
       const pakete = []; for (let k = 0; k < kandidaten.length; k += 4) pakete.push(kandidaten.slice(k, k + 4));
       const paare = [];
-      yield parallel(pakete, function (p) { return auftrag({ art: 'paare', liste: p.map(function (q) { return { i: q[0], j: q[1] }; }), schwelle: 3 }).then(function (r) { r.forEach(function (x) { if (x.n >= 20) paare.push(x); }); }); },
+      yield parallel(pakete, function (p) { return auftrag({ art: 'paare', liste: p.map(function (q) { return { i: q[0], j: q[1] }; }), schwelle: 3, gruendlich: gruendlich }).then(function (r) { r.forEach(function (x) { if (x.n >= 20) paare.push(x); }); }); },
         function (n) { schrittSetzen('paare', 0.3 + 0.7 * n / pakete.length, n * 4 > kandidaten.length ? kandidaten.length + ' Paare geprüft' : n * 4 + ' von ' + kandidaten.length + ' Paaren'); });
       protokoll(paare.length + ' von ' + kandidaten.length + ' geprüften Bildpaaren passen zusammen');
       protokoll('Paare: ' + paare.map(function (x) { return (x.i + 1) + '-' + (x.j + 1) + ':' + x.n; }).join(' '));
@@ -627,7 +665,7 @@ function quantil(a, q) { if (!a.length) return 0; const s = Array.prototype.slic
       if (rek.fertig.kameras) uebernommen('kameras'); else {
       schrittSetzen('kameras', 0.01, 'Startpaar suchen');
       const sfmE = yield auftrag({
-        art: 'sfm', gruppen: rek.gruppen0, paare: rek.paare,
+        art: 'sfm', gruppen: rek.gruppen0, paare: rek.paare, gruendlich: !!rek.gruendlich,
         bilder: rek.bilder.map(function (b, i) { const m = rek.merk[i]; return { n: m.n, x: m.x, y: m.y, farbe: m.farbe, cx: b.cx, cy: b.cy, gruppe: b.gruppe }; })
       }, null, function (m) { if (m.reg) schrittSetzen('kameras', Math.min(0.95, m.reg / N), m.reg + ' von ' + N + ' ausgerichtet'); if (m.text) protokoll(m.text); });
       if (sfmE.fehler && typeof sfmE.fehler === 'string') throw new Error(sfmE.fehler);
@@ -636,6 +674,15 @@ function quantil(a, q) { if (!a.length) return 0; const s = Array.prototype.slic
       schrittSetzen('kameras', 1, nReg + ' von ' + N + ' ausgerichtet, Fehler ' + zahl(sfmE.fehler, 2) + ' px');
       protokoll('Kameras: ' + nReg + ' von ' + N + ', ' + (sfmE.punkte.length / 3) + ' Punkte, mittlerer Rückprojektionsfehler ' + zahl(sfmE.fehler, 2) + ' px, Brennweite ' + sfmE.gruppen.map(function (g) { return zahl(g.f, 0) + ' px'; }).join(', '));
       if (nReg < 3) throw new Error('Nur ' + nReg + ' Kameras ließen sich ausrichten. Mehr Fotos mit mehr Überlappung aufnehmen.');
+      // Fotos fast vom selben Standpunkt (im Kreis gedreht): Kameras liegen dicht beieinander gemessen am Abstand zu den Punkten
+      (function () {
+        const C = []; sfmE.kameras.forEach(function (k) { if (k.reg) C.push(v3mal(m3v(m3t(k.R), k.t), -1)); });
+        const m = [0, 1, 2].map(function (c) { return median(C.map(function (q) { return q[c]; })); });
+        const spann = median(C.map(function (q) { return v3len(v3sub(q, m)); })), P = sfmE.punkte, d = [];
+        for (let k = 0; k < P.length; k += 3 * Math.max(1, Math.floor(P.length / 3 / 2000))) d.push(v3len(v3sub([P[k], P[k + 1], P[k + 2]], m)));
+        const tiefe = median(d);
+        if (tiefe > 0 && spann / tiefe < 0.03) { rek.wenigParallaxe = true; protokoll('Achtung: Die Kameras stehen fast an einer Stelle (Abstand ' + zahl(spann / tiefe * 100, 1) + ' % der Entfernung zu den Flächen). Gedrehte Fotos ohne Ortswechsel geben keine Tiefe.'); }
+      })();
       ausrichtungBerechnen();
       rek.fertig.kameras = true; yield sichern(); }
       ergebnisZeigen('duenn');
@@ -1843,16 +1890,28 @@ function quantil(a, q) { if (!a.length) return 0; const s = Array.prototype.slic
         k.append(img, cap, x); box.append(k);
       });
       const n = fotos.length, mitGps = fotos.filter(function (f) { return f.exif && f.exif.gps; }).length, mitF = fotos.filter(function (f) { return f.exif && (f.exif.f35 || f.exif.f); }).length;
-      $('pg-foto-info').textContent = n ? n + (n === 1 ? ' Foto' : ' Fotos') + ' · ' + mitF + ' mit Brennweite · ' + mitGps + ' mit GPS' + (n < 8 ? ' · mindestens 8 Fotos nötig, besser 20 bis 80' : '') : 'Noch keine Fotos.';
+      $('pg-foto-info').textContent = (n ? n + (n === 1 ? ' Foto' : ' Fotos') + ' · ' + mitF + ' mit Brennweite · ' + mitGps + ' mit GPS' + (n < 8 ? ' · mindestens 8 Fotos nötig, besser 20 bis 80' : '') : 'Noch keine Fotos.') + (fotoMeldung ? ' ' + fotoMeldung : '');
       $('pg-start').disabled = n < 8 || laeuft;
       $('pg-leeren').hidden = !n;
     }
+    let fotoMeldung = '';
     function dateienHinzu(liste) {
-      const neu = Array.prototype.filter.call(liste, function (d) { return /^image\/(jpeg|png|webp)$/.test(d.type) || /\.(jpe?g|png|webp)$/i.test(d.name); });
-      const platz = MAX_BILDER - fotos.length, nehmen = neu.slice(0, Math.max(0, platz));
-      if (neu.length > nehmen.length) werkzeugHinweis('Höchstens ' + MAX_BILDER + ' Fotos – ' + (neu.length - nehmen.length) + ' wurden nicht übernommen.');
-      return Promise.all(nehmen.map(function (d) { return exifLesen(d).then(function (e) { fotos.push({ name: String(d.name).slice(0, 80), datei: d, exif: e }); }); })).then(function () {
-        fotos.sort(function (a, b) { return a.name.localeCompare(b.name, 'de', { numeric: true }); }); fotosZeigen();
+      const alle = Array.prototype.slice.call(liste);
+      const istHeic = function (d) { return /^image\/hei[cf]/.test(d.type) || /\.hei[cf]$/i.test(d.name); };
+      const neu = alle.filter(function (d) { return /^image\/(jpeg|png|webp)$/.test(d.type) || /\.(jpe?g|png|webp)$/i.test(d.name) || istHeic(d); });
+      const platz = MAX_BILDER - fotos.length, nehmen = neu.slice(0, Math.max(0, platz)), meldung = [];
+      if (neu.length > nehmen.length) meldung.push('Höchstens ' + MAX_BILDER + ' Fotos – ' + (neu.length - nehmen.length) + ' wurden nicht übernommen.');
+      if (alle.length > neu.length) meldung.push((alle.length - neu.length) + ' Dateien sind keine Fotos und wurden übergangen.');
+      let heicNein = 0;
+      // HEIC/HEIF (Standard bei vielen Handys) kann nicht jeder Browser lesen: einmal probehalber öffnen
+      const lesbar = function (d) { if (!istHeic(d)) return Promise.resolve(true); return bildLaden({ datei: d }).then(function (b) { if (b.close) b.close(); return true; }, function () { heicNein++; return false; }); };
+      return Promise.all(nehmen.map(function (d) { return lesbar(d).then(function (ok) { if (!ok) return null; return exifLesen(d).then(function (e) { fotos.push({ name: String(d.name).slice(0, 80), datei: d, exif: e }); }); }); })).then(function () {
+        if (heicNein) meldung.push(heicNein + ' HEIC-Fotos kann dieser Browser nicht öffnen. Am Handy das Kameraformat auf JPG („maximale Kompatibilität“) stellen oder die Fotos als JPG exportieren.');
+        // Handyfotos nach Aufnahmezeit ordnen (Nachbarbilder sind dann auch Nachbarn in der Liste), sonst nach Name
+        const zeit = function (f) { return f.exif && f.exif.zeit ? f.exif.zeit + (f.exif.zeitBruch || 0) * 1000 : null; };
+        const mitZeit = fotos.every(function (f) { return zeit(f) !== null; });
+        fotos.sort(function (a, b) { return (mitZeit && zeit(a) !== zeit(b)) ? zeit(a) - zeit(b) : a.name.localeCompare(b.name, 'de', { numeric: true }); });
+        fotoMeldung = meldung.join(' '); fotosZeigen();
       });
     }
     $('pg-datei').addEventListener('change', function () { dateienHinzu(this.files).then(function () { $('pg-datei').value = ''; }); });
@@ -1860,7 +1919,7 @@ function quantil(a, q) { if (!a.length) return 0; const s = Array.prototype.slic
     ['dragenter', 'dragover'].forEach(function (t) { zone.addEventListener(t, function (e) { e.preventDefault(); zone.classList.add('ueber'); }); });
     ['dragleave', 'drop'].forEach(function (t) { zone.addEventListener(t, function (e) { e.preventDefault(); zone.classList.remove('ueber'); }); });
     zone.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files) dateienHinzu(e.dataTransfer.files); });
-    $('pg-leeren').addEventListener('click', function () { fotos.forEach(function (f) { if (f.thumb) URL.revokeObjectURL(f.thumb); }); fotos.length = 0; fotosZeigen(); });
+    $('pg-leeren').addEventListener('click', function () { fotos.forEach(function (f) { if (f.thumb) URL.revokeObjectURL(f.thumb); }); fotos.length = 0; fotoMeldung = ''; fotosZeigen(); });
     $('pg-beispiel').addEventListener('click', function () {
       const b = this; b.disabled = true;
       beispielFotos(function (k, n) { b.textContent = 'Erzeuge Beispielfotos … ' + k + ' / ' + n; }).then(function (l) {
@@ -1881,6 +1940,8 @@ function quantil(a, q) { if (!a.length) return 0; const s = Array.prototype.slic
       berechnen(fortsetzen).then(function () { fotosZeigen(); }).catch(function (e) {
         const t = String(e && e.message || e);
         $('pg-fehler').hidden = false; $('pg-fehler').textContent = t === 'abgebrochen' ? 'Berechnung abgebrochen.' : 'Die Berechnung ist nicht gelungen: ' + t.split('\n')[0];
+        if (t !== 'abgebrochen' && rek && rek.wenigParallaxe) $('pg-fehler').textContent += ' Die Fotos wurden offenbar fast von einer Stelle aus gedreht: Zwischen den Aufnahmen einen halben bis ganzen Schritt seitlich gehen.';
+        if (t !== 'abgebrochen' && rek && !rek.fertig.kameras) $('pg-fehler').textContent += (rek.gruendlich ? '' : ' Tipp: In den Qualitätsoptionen „Innenraum oder Handyfotos“ einschalten und neu berechnen.') + ' Die KI-Hilfe unter „1 · Fotos“ kann das Protokoll auswerten.';
         if (rek && rek.sfm && rek.T) ergebnisZeigen('duenn');
       }).then(function () { laeuft = false; $('pg-abbruch').hidden = true; fotosZeigen(); weiterZeigen(); werker.forEach(function (w) { w.w.terminate(); }); werker = []; });
     }
@@ -2019,6 +2080,62 @@ function quantil(a, q) { if (!a.length) return 0; const s = Array.prototype.slic
       netzBerechnen({ budget: Number($('pg-aufloesung').value), glatt: Number($('pg-glatt').value) }).then(function () { return texturBerechnen(); }).then(function () { return sichern(); }).catch(function (e) { $('pg-fehler').hidden = false; $('pg-fehler').textContent = 'Netz nicht berechnet: ' + String(e.message).split('\n')[0]; })
         .then(function () { laeuft = false; b.disabled = false; werker.forEach(function (w) { w.w.terminate(); }); werker = []; });
     });
+    // ---------- KI-Hilfe: Zusammenfassung für den Dienst und Übernahme der Vorschläge ----------
+    let kiPaare = []; // Paare als Dateinamen, damit sie nach Umsortieren oder Entfernen noch stimmen
+    function bildGruppen(N, paare) {
+      const e = []; for (let i = 0; i < N; i++) e.push(i);
+      const w = function (a) { while (e[a] !== a) { e[a] = e[e[a]]; a = e[a]; } return a; };
+      (paare || []).forEach(function (p) { if (p.n >= 20) e[w(p.i)] = w(p.j); });
+      const g = {}; for (let i = 0; i < N; i++) { const r = w(i); (g[r] = g[r] || []).push(i + 1); }
+      return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return b.length - a.length; });
+    }
+    function kiLage() {
+      const N = fotos.length, r = rek && rek.schluessel === fotoSchluessel() ? rek : null, jePaar = new Array(N).fill(0);
+      if (r && r.paare) r.paare.forEach(function (p) { jePaar[p.i]++; jePaar[p.j]++; });
+      const zeilen = fotos.map(function (f, i) {
+        const e = f.exif || {}, b = r && r.bilder && r.bilder[i], m = r && r.merk && r.merk[i], k = r && r.sfm && r.sfm.kameras[i];
+        return [i + 1, f.name.slice(0, 40), b ? b.w0 + 'x' + b.h0 : (f.w0 ? f.w0 + 'x' + f.h0 : '?'), e.f35 || '', e.modell || '', f.schaerfe !== undefined ? Math.round(f.schaerfe * 100) : '', m ? m.n : '', r && r.paare ? jePaar[i] : '', k ? (k.reg ? 'ja' : 'nein') : ''].join(';');
+      });
+      const lage = {
+        fotos: N, qualitaet: $('pg-stufe').value, innenraumModus: $('pg-innen').checked,
+        spalten: 'Nr;Datei;Pixel;Brennweite KB mm;Modell;Schärfe % vom Median;Merkmale;passende Paare;ausgerichtet',
+        jeFoto: zeilen,
+        gpsFotos: fotos.filter(function (f) { return f.exif && f.exif.gps; }).length,
+        fehler: $('pg-fehler').hidden ? '' : $('pg-fehler').textContent.slice(0, 300),
+        protokoll: Array.prototype.map.call($('pg-protokoll').children, function (li) { return li.textContent.slice(0, 300); }).slice(-50)
+      };
+      if (r && r.paare) { const g = bildGruppen(N, r.paare); lage.zusammenhaengendeGruppen = g.slice(0, 12).map(function (l) { return l.length > 40 ? l.length + ' Fotos ab ' + l[0] : l.join(','); }); lage.paare = r.paare.length; }
+      if (r && r.sfm) lage.ausgerichtet = r.sfm.kameras.filter(function (k) { return k.reg; }).length;
+      return lage;
+    }
+    function kiBilder(anzahl) {
+      if (!anzahl || !fotos.length) return Promise.resolve([]);
+      const N = fotos.length, r = rek && rek.schluessel === fotoSchluessel() ? rek : null, wahl = [];
+      // zuerst nicht ausgerichtete Fotos, dann gleichmäßig über die Reihe verteilt
+      if (r && r.sfm) r.sfm.kameras.forEach(function (k, i) { if (!k.reg && wahl.length < anzahl / 2) wahl.push(i); });
+      for (let k = 0; wahl.length < Math.min(anzahl, N) && k < N; k++) { const i = Math.floor((k + 0.5) * N / Math.min(anzahl, N)) % N; if (wahl.indexOf(i) < 0) wahl.push(i); }
+      for (let i = 0; wahl.length < Math.min(anzahl, N); i++) if (wahl.indexOf(i) < 0) wahl.push(i);
+      wahl.sort(function (a, b) { return a - b; });
+      return Promise.all(wahl.map(function (i) {
+        return bildLaden(fotos[i]).then(function (b) { const p = pixel(b, 320); if (b.close) b.close(); const c = document.createElement('canvas'); c.width = p.w; c.height = p.h; c.getContext('2d').putImageData(new ImageData(p.rgba, p.w, p.h), 0, 0); return { nr: i + 1, url: c.toDataURL('image/jpeg', 0.7) }; }, function () { return null; });
+      })).then(function (l) { return l.filter(Boolean); });
+    }
+    function kiAnwenden(v) {
+      const teile = [];
+      if (v.qualitaet && $('pg-stufe').querySelector('option[value="' + v.qualitaet + '"]')) { $('pg-stufe').value = v.qualitaet; teile.push('Qualität gesetzt'); }
+      if (v.innenraum) { $('pg-innen').checked = true; teile.push('gründliches Zuordnen an'); }
+      if (v.paare.length) { kiPaare = v.paare.map(function (p) { return [fotos[p[0] - 1].name, fotos[p[1] - 1].name]; }); teile.push(v.paare.length + (v.paare.length === 1 ? ' Bildpaar' : ' Bildpaare') + ' vorgemerkt'); }
+      const fertig = function () { fotosZeigen(); $('pg-ki-status').hidden = false; $('pg-ki-status').className = 'hilfe'; $('pg-ki-status').textContent = 'Übernommen: ' + teile.join(', ') + '. Jetzt „3D-Modell berechnen“.'; };
+      if (v.weglassen.length && !laeuft) {
+        const namen = v.weglassen.map(function (n) { return fotos[n - 1].name; });
+        Nachfrage(v.weglassen.length + (v.weglassen.length === 1 ? ' Foto' : ' Fotos') + ' entfernen (' + v.weglassen.join(', ') + ')?', function () {
+          for (let i = fotos.length - 1; i >= 0; i--) if (namen.indexOf(fotos[i].name) >= 0) { if (fotos[i].thumb) URL.revokeObjectURL(fotos[i].thumb); fotos.splice(i, 1); }
+          teile.push(namen.length + (namen.length === 1 ? ' Foto' : ' Fotos') + ' entfernt'); fertig();
+        }, false, 'Entfernen');
+      }
+      fertig();
+    }
+    if (window.PhotogrammetrieKI) PhotogrammetrieKI.einbinden({ lage: kiLage, bilder: kiBilder, anwenden: kiAnwenden });
     // Liste der Schritte aufbauen
     SCHRITTE.forEach(function (s) { const li = kn('li'); li.setAttribute('data-schritt', s[0]); const b = kn('span', 'pg-balken'); b.append(kn('i')); li.append(kn('b', '', s[1]), b, kn('small')); $('pg-schritte').append(li); });
     if (!ansicht.gl) { $('pg-start').disabled = true; $('pg-foto-info').textContent = 'Dieser Browser kann kein WebGL – die 3D-Ansicht ist nicht möglich.'; }
