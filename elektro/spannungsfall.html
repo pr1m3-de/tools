@@ -27,6 +27,7 @@
         <details><summary>Wie berechnet man den Spannungsfall?</summary><p>Bei Wechselstrom: zweimal Länge mal Strom mal cos φ, geteilt durch Leitfähigkeit mal Querschnitt. Für Kupfer ist die Leitfähigkeit 56 m/(Ω·mm²). Bei Drehstrom steht statt der 2 die Wurzel aus 3. Beispiel: 35 m, 16 A, 2,5 mm² ergeben rund 8 V oder 3,5 %.</p></details>
         <details><summary>Warum rechnet man mit einer höheren Leitertemperatur?</summary><p>Der Widerstand von Kupfer steigt je Kelvin um etwa 0,4 %. Eine voll belastete Leitung wird 60 bis 70 °C warm, ihr Widerstand ist dann rund 20 % höher als bei 20 °C. Wer mit 20 °C rechnet, unterschätzt den Spannungsfall.</p></details>
         <details><summary>Lohnt sich ein größerer Querschnitt?</summary><p>Bei langen Laufzeiten oft ja. Die Verlustleistung wächst mit dem Quadrat des Stroms und sinkt im gleichen Maß wie der Querschnitt wächst. Bei einer Wallbox oder einer Wärmepumpe können die Verluste über die Jahre mehr kosten als der dickere Leiter.</p></details>
+        <details><summary>Was passiert, wenn der Querschnitt unterwegs wechselt?</summary><p>Die Abschnitte liegen in Reihe, ihre Spannungsfälle addieren sich. Ein Stück mit größerem Querschnitt hat weniger Widerstand, deshalb ist der Spannungsfall immer kleiner als bei einer Leitung, die durchgehend den kleinsten Querschnitt hat. Beispiel: 25 m bei 16 A, davon 10 m in 2,5 mm² und 15 m in 1,5 mm², ergeben rund 3,5 % statt 4,1 % (Kupfer bei 20 °C, cos φ = 1). Sicherung und Strombelastbarkeit richten sich trotzdem nach dem kleinsten Querschnitt.</p></details>
         <details><summary>Was ist bei Aluminium anders?</summary><p>Aluminium leitet schlechter: Für denselben Spannungsfall braucht man etwa das 1,6-Fache des Kupferquerschnitts. Dafür ist es leichter und günstiger. Es braucht geeignete Klemmen und wird in Gebäuden erst ab 16 mm² eingesetzt.</p></details>
       </div>
     </section>
@@ -51,18 +52,35 @@
     const QUER = [0.75, 1, 1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240];
     const GRENZE = { 0.5: '0,5 % – Hauptleitung vor dem Zähler (TAB)', 1: '1 % – PV-Gleichstromseite (Empfehlung)', 3: '3 % – Zähler bis Verbraucher (DIN 18015-1)', 4: '4 % – Verbraucheranlage (DIN VDE 0100-520)', 5: '5 % – Motoren im Anlauf, Kleinspannung' };
     const XL = 0.00008;   // Blindwiderstand je Meter und Leiter, Ω/m (Kabel, Mantelleitung)
-    function fall(e, A) {
-      const N = NETZ[e.netz], W = WERK[e.werk], U = N[3] === 'dc' ? e.udc : N[1];
-      const rho = W[1] * (1 + W[2] * (e.temp - 20)), Rl = rho * e.laenge / A;         // Ω je Leiter
-      const cos = N[3] === 'dc' ? 1 : e.cos, sin = Math.sqrt(1 - cos * cos), Xl = N[3] === 'dc' ? 0 : XL * e.laenge;
-      const dU = N[2] * e.strom * (Rl * cos + Xl * sin);
-      const leiter = e.netz === 'ac3' ? 3 : 2;
-      return { U: U, rho: rho, Rl: Rl, Xl: Xl, dU: dU, proz: dU / U * 100, Pv: leiter * e.strom * e.strom * Rl, cos: cos, sin: sin, k: N[2], P: (e.netz === 'ac3' ? Math.sqrt(3) : 1) * U * e.strom * cos };
+    const QWAHL = QUER.map(function (q) { return [q, z(q, q < 1 ? 2 : q < 10 && q % 1 ? 1 : 0) + ' mm²']; });
+    const WWAHL = Object.keys(WERK).map(function (k) { return [k, WERK[k][0]]; });
+    const qText = function (q) { return z(q, q < 1 ? 2 : q % 1 ? 1 : 0) + ' mm²'; };
+    // Leitungsabschnitte in Reihenfolge ab Verteiler: der erste aus den Feldern oben (Querschnitt A), dann die Liste
+    function teileVon(e, A, alle) {
+      return [{ l: e.laenge, A: alle || A, werk: e.werk }].concat((e.abschnitte || []).map(function (a) { return { l: a.laenge, A: alle || a.quer, werk: a.werk }; }));
+    }
+    function fall(e, A, alle) {
+      const N = NETZ[e.netz], U = N[3] === 'dc' ? e.udc : N[1];
+      const cos = N[3] === 'dc' ? 1 : e.cos, sin = Math.sqrt(1 - cos * cos), leiter = e.netz === 'ac3' ? 3 : 2;
+      const s = { Rl: 0, Xl: 0, dU: 0, Pv: 0, L: 0 };
+      const teile = teileVon(e, A, alle).map(function (t) {
+        const W = WERK[t.werk], rho = W[1] * (1 + W[2] * (e.temp - 20)), Rl = rho * t.l / t.A;   // Ω je Leiter
+        const Xl = N[3] === 'dc' ? 0 : XL * t.l, dU = N[2] * e.strom * (Rl * cos + Xl * sin);
+        const o = { l: t.l, A: t.A, werk: t.werk, rho: rho, Rl: Rl, Xl: Xl, dU: dU, Pv: leiter * e.strom * e.strom * Rl };
+        s.Rl += Rl; s.Xl += Xl; s.dU += dU; s.Pv += o.Pv; s.L += t.l;
+        return o;
+      });
+      return { U: U, rho: teile[0].rho, Rl: s.Rl, Xl: s.Xl, dU: s.dU, proz: s.dU / U * 100, Pv: s.Pv, L: s.L, teile: teile, cos: cos, sin: sin, k: N[2], P: (e.netz === 'ac3' ? Math.sqrt(3) : 1) * U * e.strom * cos };
+    }
+    // größte Länge des ersten Abschnitts, wenn die übrigen bleiben (0: die übrigen reißen die Grenze schon allein)
+    function laengeMax(e, f) {
+      const rest = f.dU - f.teile[0].dU, frei = f.U * e.grenze / 100 - rest;
+      return frei > 0 && f.teile[0].dU > 0 ? e.laenge * frei / f.teile[0].dU : 0;
     }
     R.seite({
       titel: 'Spannungsfall und Leitungsverluste',
-      einleitung: 'Wie viel Spannung bleibt am Ende der Leitung? Spannungsfall für Gleich-, Wechsel- und Drehstrom mit Kupfer oder Aluminium, Leitertemperatur und Leistungsfaktor, kleinster passender Querschnitt, größte Länge, Verlustleistung und was die Verluste im Jahr kosten – mit Simulation des Spannungsverlaufs.',
-      hilfe: 'Länge: einfache Leitungslänge vom Verteiler zum Verbraucher. Hin- und Rückleiter rechnet die Seite selbst.',
+      einleitung: 'Wie viel Spannung bleibt am Ende der Leitung? Spannungsfall für Gleich-, Wechsel- und Drehstrom mit Kupfer oder Aluminium, Leitertemperatur und Leistungsfaktor, auch mit Querschnittswechseln unterwegs, kleinster passender Querschnitt, größte Länge, Verlustleistung und was die Verluste im Jahr kosten – mit Simulation des Spannungsverlaufs.',
+      hilfe: 'Länge: einfache Leitungslänge vom Verteiler zum Verbraucher. Hin- und Rückleiter rechnet die Seite selbst. Wechselt der Querschnitt unterwegs, die weiteren Abschnitte unter „Querschnittswechsel“ eintragen.',
       gruppen: [
         { titel: 'Netz und Last', farbe: BLAU, felder: [
           { k: 'netz', name: 'Stromart', wahl: Object.keys(NETZ).map(function (k) { return [k, NETZ[k][0]]; }) },
@@ -72,50 +90,79 @@
         ] },
         { titel: 'Leitung', farbe: '#B9874B', felder: [
           { k: 'laenge', tex: 'l', name: 'einfache Länge', e: 'm', min: 0.1, max: 5000 },
-          { k: 'quer', name: 'Querschnitt', wahl: QUER.map(function (q) { return [q, z(q, q < 1 ? 2 : q < 10 && q % 1 ? 1 : 0) + ' mm²']; }) },
-          { k: 'werk', name: 'Leiterwerkstoff', wahl: Object.keys(WERK).map(function (k) { return [k, WERK[k][0]]; }) },
+          { k: 'quer', name: 'Querschnitt', wahl: QWAHL },
+          { k: 'werk', name: 'Leiterwerkstoff', wahl: WWAHL },
           { k: 'temp', tex: '\\vartheta', name: 'Leitertemperatur im Betrieb', e: '°C', min: -20, max: 90, hilfe: 'Unbelastet 20–30 °C, voll belastet bis 70 °C (PVC) oder 90 °C (VPE).' },
           { k: 'grenze', name: 'Zulässiger Spannungsfall', wahl: Object.keys(GRENZE).sort(function (a, b) { return a - b; }).map(function (k) { return [k, GRENZE[k]]; }) }
         ] },
+        { titel: 'Querschnittswechsel', farbe: '#8C6A3F', hilfe: 'Ändert sich der Querschnitt unterwegs (z. B. 10 m 2,5 mm², dann 1,5 mm²), hier die weiteren Abschnitte in ihrer Reihenfolge eintragen. Länge, Querschnitt und Werkstoff oben gelten dann für den ersten Abschnitt ab Verteiler.',
+          liste: { k: 'abschnitte', zeile: 'Abschnitt', min: 0, ab: 2, max: 12,
+            neu: function (i) { return { laenge: 10, quer: 1.5, werk: 'cu' }; },
+            spalten: [
+              { k: 'laenge', name: 'Länge', e: 'm', min: 0.1, max: 5000 },
+              { k: 'quer', name: 'Querschnitt', wahl: QWAHL },
+              { k: 'werk', name: 'Werkstoff', wahl: WWAHL, text: true }
+            ] } },
         { titel: 'Kosten der Verluste', farbe: '#C2410C', felder: [
           { k: 'stunden', name: 'Volllaststunden im Jahr', e: 'h', min: 0, max: 8760 }, { k: 'preis', name: 'Strompreis', e: 'ct/kWh', min: 0, max: 200 }
         ] }
       ],
-      beispiel: { netz: 'ac1', udc: 48, strom: 16, cos: 0.95, laenge: 25, quer: 2.5, werk: 'cu', temp: 50, grenze: 3, stunden: 1000, preis: 35 },
+      beispiel: { netz: 'ac1', udc: 48, strom: 16, cos: 0.95, laenge: 25, quer: 2.5, werk: 'cu', temp: 50, grenze: 3, abschnitte: [], stunden: 1000, preis: 35 },
       rechne: function (e) {
         const r = fall(e, e.quer);
         r.ok = r.proz <= e.grenze; r.Uende = r.U - r.dU;
+        r.mehr = r.teile.length > 1;
         r.qMin = QUER.filter(function (q) { return fall(e, q).proz <= e.grenze; })[0] || null;
-        r.lMax = e.laenge * e.grenze / r.proz;
+        r.lMax = laengeMax(e, r);
         r.iMax = e.strom * e.grenze / r.proz;
         r.kwh = r.Pv * e.stunden / 1000; r.euro = r.kwh * e.preis / 100; r.verlustProz = r.P > 0 ? r.Pv / r.P * 100 : 0;
-        r.dichte = e.strom / e.quer;
+        r.aKlein = Math.min.apply(null, r.teile.map(function (t) { return t.A; }));
+        r.dichte = e.strom / r.aKlein;
+        r.alKlein = r.teile.some(function (t) { return t.werk === 'al' && t.A < 16; });
+        r.wechsel = r.teile.some(function (t) { return t.A !== r.teile[0].A; });
+        if (r.mehr) r.durchgehend = fall(e, 0, r.aKlein);   // zum Vergleich: alles im kleinsten Querschnitt
         return r;
       },
       ergebnis: function (r, e, H) {
-        if (!r.ok) H.meldung('Der Spannungsfall ist mit ' + z(r.proz, 2) + ' % zu hoch (erlaubt ' + z(e.grenze, 1) + ' %). ' + (r.qMin ? 'Mindestens ' + z(r.qMin, 1) + ' mm² nehmen' : 'Kein üblicher Querschnitt reicht – Spannung erhöhen oder Leitung teilen') + ', oder die Leitung auf höchstens ' + z(r.lMax, 1) + ' m kürzen.', true);
+        const vorn = r.mehr ? ' im ersten Abschnitt' : '';
+        if (!r.ok) H.meldung('Der Spannungsfall ist mit ' + z(r.proz, 2) + ' % zu hoch (erlaubt ' + z(e.grenze, 1) + ' %). ' + (r.qMin ? 'Mindestens ' + z(r.qMin, 1) + ' mm²' + vorn + ' nehmen' : 'Kein üblicher Querschnitt' + vorn + ' reicht – Spannung erhöhen, die übrigen Abschnitte verstärken oder die Leitung teilen') + (r.lMax > 0 ? ', oder ' + (r.mehr ? 'den ersten Abschnitt' : 'die Leitung') + ' auf höchstens ' + z(r.lMax, 1) + ' m kürzen.' : '.'), true);
+        if (r.wechsel) H.meldung('Querschnittswechsel: Das Schutzorgan richtet sich nach dem kleinsten Querschnitt (' + qText(r.aKlein) + '), ebenso die Strombelastbarkeit. Die Abschaltbedingung am Leitungsende gesondert prüfen (Schleifenimpedanz).');
         if (r.dichte > 10) H.meldung('Stromdichte ' + z(r.dichte, 1) + ' A/mm²: Der Querschnitt muss auch die Strombelastbarkeit nach DIN VDE 0298-4 erfüllen – das ist eine eigene Prüfung (siehe Leitungsdimensionierung).', r.dichte > 16);
-        if (e.werk === 'al' && e.quer < 16) H.meldung('Aluminiumleiter sind in der Hausinstallation erst ab 16 mm² üblich und brauchen passende Klemmen.');
+        if (r.alKlein) H.meldung('Aluminiumleiter sind in der Hausinstallation erst ab 16 mm² üblich und brauchen passende Klemmen.');
         if (r.verlustProz > 3) H.meldung(z(r.verlustProz, 1) + ' % der Leistung bleiben in der Leitung. Bei langer Laufzeit rechnet sich oft der nächstgrößere Querschnitt.');
         H.urteil(r.ok, z(r.proz, 2) + ' %');
         H.kacheln([
           [z(r.dU, 2) + ' V', 'Spannungsfall = ' + z(r.proz, 2) + ' % (erlaubt ' + z(e.grenze, 1) + ' %)', ampel(r.ok)],
           [z(r.Uende, 1) + ' V', 'am Verbraucher von ' + z(r.U, 0) + ' V', BLAU],
-          [r.qMin ? z(r.qMin, 1) + ' mm²' : '–', 'kleinster Querschnitt für ' + z(e.grenze, 1) + ' %', '#B9874B'],
-          [z(r.lMax, 1) + ' m', 'größte Länge mit ' + z(e.quer, 1) + ' mm² (oder ' + z(r.iMax, 1) + ' A bei ' + z(e.laenge, 0) + ' m)', '#6E6FA6'],
+          [r.qMin ? z(r.qMin, 1) + ' mm²' : '–', 'kleinster Querschnitt' + vorn + ' für ' + z(e.grenze, 1) + ' %', '#B9874B'],
+          [r.lMax > 0 ? z(r.lMax, 1) + ' m' : '–', (r.mehr ? 'größte Länge des ersten Abschnitts mit ' : 'größte Länge mit ') + qText(e.quer) + ' (oder ' + z(r.iMax, 1) + ' A bei ' + z(r.L, 0) + ' m)', '#6E6FA6'],
           [z(r.Pv, r.Pv < 10 ? 1 : 0) + ' W', 'Verlust in der Leitung (' + z(r.verlustProz, 1) + ' % der Leistung)', '#E4572E'],
           [z(r.euro, 2) + ' €', z(r.kwh, 0) + ' kWh Verlust im Jahr', '#C2410C']
         ]);
-        H.nachweise([[r.ok, 'Spannungsfall', z(r.proz, 2) + ' % ' + (r.ok ? '≤' : '>') + ' ' + z(e.grenze, 1) + ' %'], [r.dichte <= 10 ? true : r.dichte <= 16 ? null : false, 'Stromdichte (Anhalt)', z(r.dichte, 1) + ' A/mm²']]);
-        H.tabelle('Alle Querschnitte im Vergleich', ['Querschnitt', 'Spannungsfall', 'in %', 'Verlust', 'Kosten je Jahr', 'größte Länge'], QUER.filter(function (q) { return q >= e.quer / 4 && q <= e.quer * 10; }).slice(0, 9).map(function (q) {
+        H.nachweise([[r.ok, 'Spannungsfall', z(r.proz, 2) + ' % ' + (r.ok ? '≤' : '>') + ' ' + z(e.grenze, 1) + ' %'], [r.dichte <= 10 ? true : r.dichte <= 16 ? null : false, 'Stromdichte (Anhalt)' + (r.wechsel ? ' im kleinsten Querschnitt' : ''), z(r.dichte, 1) + ' A/mm²']]);
+        if (r.mehr) {
+          const d = r.durchgehend, zeilen = r.teile.map(function (t, i) {
+            return [String(i + 1), z(t.l, 1) + ' m', qText(t.A), WERK[t.werk][0], z(t.dU, 2) + ' V', z(t.dU / r.U * 100, 2) + ' %', z(r.dU > 0 ? t.dU / r.dU * 100 : 0, 0) + ' %', z(t.Pv, 1) + ' W'];
+          });
+          zeilen.push(['Summe', z(r.L, 1) + ' m', '', '', z(r.dU, 2) + ' V', z(r.proz, 2) + ' %', '100 %', z(r.Pv, 1) + ' W']);
+          const unter = d.proz - r.proz;
+          H.tabelle('Leitungsabschnitte', ['Abschnitt', 'Länge', 'Querschnitt', 'Werkstoff', 'Spannungsfall', 'in %', 'Anteil', 'Verlust'], zeilen,
+            { zahl: [1, 4, 5, 6, 7], klasse: function (j) { return j === zeilen.length - 1 ? 'summe' : ''; },
+              fuss: r.wechsel ? 'Zum Vergleich durchgehend in ' + qText(r.aKlein) + ': ' + z(d.dU, 2) + ' V = ' + z(d.proz, 2) + ' %. Die Abschnitte mit größerem Querschnitt senken den Spannungsfall um ' + z(unter, 2) + ' Prozentpunkte.' : 'Alle Abschnitte haben denselben Querschnitt.' });
+        }
+        H.tabelle(r.mehr ? 'Querschnitt im ersten Abschnitt im Vergleich' : 'Alle Querschnitte im Vergleich', ['Querschnitt', 'Spannungsfall', 'in %', 'Verlust', 'Kosten je Jahr', 'größte Länge'], QUER.filter(function (q) { return q >= e.quer / 4 && q <= e.quer * 10; }).slice(0, 9).map(function (q) {
           const f = fall(e, q);
-          return [z(q, q % 1 ? 1 : 0) + ' mm²', z(f.dU, 2) + ' V', z(f.proz, 2) + (f.proz > e.grenze ? ' ✕' : ''), z(f.Pv, 0) + ' W', z(f.Pv * e.stunden / 1000 * e.preis / 100, 2) + ' €', z(e.laenge * e.grenze / f.proz, 0) + ' m'];
-        }), { zahl: [1, 2, 3, 4, 5], fuss: '✕ über dem zulässigen Spannungsfall.' });
+          const lm = laengeMax(e, f);
+          return [qText(q), z(f.dU, 2) + ' V', z(f.proz, 2) + (f.proz > e.grenze ? ' ✕' : ''), z(f.Pv, 0) + ' W', z(f.Pv * e.stunden / 1000 * e.preis / 100, 2) + ' €', lm > 0 ? z(lm, 0) + ' m' : '–'];
+        }), { zahl: [1, 2, 3, 4, 5], fuss: '✕ über dem zulässigen Spannungsfall.' + (r.mehr ? ' Die übrigen Abschnitte bleiben gleich; die größte Länge gilt für den ersten Abschnitt.' : '') });
       },
       weg: function (r, e) {
         const dc = e.netz === 'dc';
+        const widerstand = r.mehr
+          ? ['Widerstand eines Leiters über ' + r.teile.length + ' Abschnitte', 'R = \\sum \\rho_{' + tz(e.temp, 0) + '}\\,\\frac{l_i}{A_i} = ' + r.teile.map(function (t) { return tz(t.Rl, 4); }).join(' + ') + ' = ' + E(u(r.Rl, 4, 'Ω')), 'Jeder Abschnitt mit eigener Länge, eigenem Querschnitt und Werkstoff; die Widerstände liegen in Reihe und addieren sich.']
+          : ['Widerstand eines Leiters', 'R = \\rho_{' + tz(e.temp, 0) + '}\\,\\frac{l}{A} = ' + tz(r.rho, 4) + ' \\cdot \\frac{' + tz(e.laenge, 1) + '}{' + tz(e.quer, 2) + '} = ' + E(u(r.Rl, 4, 'Ω')) + ' \\quad (\\rho_{20} = ' + tz(WERK[e.werk][1], 4) + ')'];
         return [
-          ['Widerstand eines Leiters', 'R = \\rho_{' + tz(e.temp, 0) + '}\\,\\frac{l}{A} = ' + tz(r.rho, 4) + ' \\cdot \\frac{' + tz(e.laenge, 1) + '}{' + tz(e.quer, 2) + '} = ' + E(u(r.Rl, 4, 'Ω')) + ' \\quad (\\rho_{20} = ' + tz(WERK[e.werk][1], 4) + ')'],
+          widerstand,
           ['Spannungsfall', dc ? '\\Delta U = 2\\, I\\, R = 2 \\cdot ' + tz(e.strom, 1) + ' \\cdot ' + tz(r.Rl, 4) + ' = ' + E(u(r.dU, 2, 'V')) : '\\Delta U = ' + (e.netz === 'ac3' ? '\\sqrt{3}' : '2') + '\\, I\\,(R \\cos\\varphi + X \\sin\\varphi) = ' + tz(r.k, 3) + ' \\cdot ' + tz(e.strom, 1) + ' \\cdot (' + tz(r.Rl, 4) + ' \\cdot ' + tz(r.cos, 2) + ' + ' + tz(r.Xl, 4) + ' \\cdot ' + tz(r.sin, 2) + ') = ' + E(u(r.dU, 2, 'V'))],
           ['In Prozent', '\\Delta u = \\frac{' + tz(r.dU, 2) + '}{' + tz(r.U, 0) + '} = ' + E(u(r.proz, 2, '%'))],
           ['Verlustleistung', 'P_\\text{V} = ' + (e.netz === 'ac3' ? '3' : '2') + '\\, I^2 R = ' + (e.netz === 'ac3' ? '3' : '2') + ' \\cdot ' + tz(e.strom, 1) + '^2 \\cdot ' + tz(r.Rl, 4) + ' = ' + E(u(r.Pv, 1, 'W'))],
@@ -141,6 +188,7 @@
       sammlung: [
         ['Gleichstrom und Wechselstrom', '\\Delta U = \\frac{2\\, l\\, I \\cos\\varphi}{\\kappa\\, A}', 'Hin- und Rückleiter; κ = 1/ρ: Kupfer 56, Aluminium 35 m/(Ω·mm²) bei 20 °C'],
         ['Drehstrom', '\\Delta U = \\frac{\\sqrt{3}\\, l\\, I \\cos\\varphi}{\\kappa\\, A}', 'symmetrische Last, bezogen auf die Außenleiterspannung 400 V'],
+        ['Mehrere Abschnitte', '\\Delta U = k\\, I \\cos\\varphi \\sum_i \\frac{l_i}{\\kappa_i\\, A_i}', 'Querschnittswechsel: die Abschnitte addieren sich. Ein dickerer Anfang senkt den Spannungsfall immer; die Sicherung richtet sich nach dem kleinsten Querschnitt'],
         ['Mit Blindwiderstand', '\\Delta U = k\\, I\\,(R \\cos\\varphi + X \\sin\\varphi)', 'X ≈ 0,08 mΩ/m je Leiter; spürbar erst ab etwa 35 mm²'],
         ['Temperatur', '\\rho_\\vartheta = \\rho_{20}\\,(1 + \\alpha\\,(\\vartheta - 20\\,°\\text{C}))', 'α ≈ 0,004 je K: bei 70 °C ist der Widerstand 20 % höher'],
         ['Verlustleistung', 'P_\\text{V} = n\\, I^2 R', 'n = 2 Leiter (3 bei Drehstrom); doppelter Strom, vierfacher Verlust'],
@@ -148,25 +196,39 @@
       ],
       quellen: 'DIN VDE 0100-520 (Spannungsfall in Verbraucheranlagen, Anhang G: 3 % Beleuchtung, 5 % andere bzw. national 4 %), DIN 18015-1 (3 % ab Zähler), TAB / VDE-AR-N 4100 (0,5 % bis 1,5 % für Hauptleitungen je nach Leistung), DIN VDE 0298-4 (Strombelastbarkeit). Der Querschnitt muss außerdem Belastbarkeit, Abschaltbedingung und Kurzschlussfestigkeit erfüllen.',
       bild: { titel: 'Simulation', label: 'Leitung von der Quelle zum Verbraucher mit Spannungsverlauf, Erwärmung und Helligkeit der Lampe', animiert: !bewegungAus, hoehe: function (B) { return B < 520 ? 360 : 320; },
-        hinweis: function (r) { return 'Die Spannung sinkt gleichmäßig über die Länge; die Leitung leuchtet umso röter, je mehr Wärme entsteht.'; },
+        hinweis: function (r) { return r.mehr ? 'Die Leitung hat ' + r.teile.length + ' Abschnitte. In jedem sinkt die Spannung gleichmäßig, im dünneren Querschnitt steiler; die Leitung leuchtet umso röter, je mehr Wärme dort entsteht. Am Ende bleiben ' + z(r.Uende, 1) + ' von ' + z(r.U, 0) + ' V.' : 'Die Spannung sinkt gleichmäßig über die Länge; die Leitung leuchtet umso röter, je mehr Wärme entsteht.'; },
         zeichne: function (cx, B, H, t, r, e) {
           const x1 = 54, x2 = B - 60, yl = 60, hell = Math.max(0.15, Math.min(1, Math.pow(r.Uende / r.U, 3.4)));
           cx.fillStyle = BLAU; cx.fillRect(x1 - 40, yl - 26, 34, 62); T(cx, z(r.U, 0) + ' V', x1 - 23, yl + 52, 'center', 11, true, BLAU);
-          const warm = Math.min(1, r.Pv / e.laenge / 8);
+          const L = r.L, X = function (m) { return x1 + (x2 - x1) * m / L; };
+          // Abschnitte: Lage auf der Leitung und Spannung an ihren Grenzen
+          let m0 = 0, u0 = r.U;
+          const lage = r.teile.map(function (tl) { const o = { a: m0, b: m0 + tl.l, ua: u0, ub: u0 - tl.dU, t: tl }; m0 = o.b; u0 = o.ub; return o; });
           [yl - 12, yl + 22].forEach(function (y, k) {
-            cx.strokeStyle = e.werk === 'cu' ? '#B9874B' : '#9AA3AD'; cx.lineWidth = Math.max(3, Math.min(12, Math.sqrt(e.quer) * 2.2)); cx.beginPath(); cx.moveTo(x1, y); cx.lineTo(x2, y); cx.stroke();
-            cx.strokeStyle = 'rgba(228,87,46,' + (0.75 * warm * (0.7 + 0.3 * Math.sin(t / 400))) + ')'; cx.lineWidth += 4; cx.beginPath(); cx.moveTo(x1, y); cx.lineTo(x2, y); cx.stroke();
+            lage.forEach(function (g) {
+              const warm = Math.min(1, g.t.Pv / g.t.l / 8);
+              cx.strokeStyle = g.t.werk === 'cu' ? '#B9874B' : '#9AA3AD'; cx.lineWidth = Math.max(3, Math.min(12, Math.sqrt(g.t.A) * 2.2)); cx.beginPath(); cx.moveTo(X(g.a), y); cx.lineTo(X(g.b), y); cx.stroke();
+              cx.strokeStyle = 'rgba(228,87,46,' + (0.75 * warm * (0.7 + 0.3 * Math.sin(t / 400))) + ')'; cx.lineWidth += 4; cx.beginPath(); cx.moveTo(X(g.a), y); cx.lineTo(X(g.b), y); cx.stroke();
+            });
             const ab = Math.max(8, 30 - e.strom), v = t / 20 * (k ? -1 : 1) * (e.netz === 'dc' ? 1 : 0) + (e.netz === 'dc' ? 0 : Math.sin(t / 160) * 6 * (k ? -1 : 1));
             for (let x = x1 + (((v % ab) + ab) % ab); x < x2; x += ab) { cx.fillStyle = '#FFE08A'; cx.beginPath(); cx.arc(x, y, 2, 0, 2 * Math.PI); cx.fill(); }
           });
+          if (r.mehr) lage.forEach(function (g, i) {
+            if (i) { cx.strokeStyle = F('--leise'); cx.lineWidth = 1; cx.setLineDash([3, 3]); cx.beginPath(); cx.moveTo(X(g.a), yl - 24); cx.lineTo(X(g.a), yl + 34); cx.stroke(); cx.setLineDash([]); }
+            if (X(g.b) - X(g.a) > 46) T(cx, qText(g.t.A), (X(g.a) + X(g.b)) / 2, yl + 5, 'center', 10, true, F('--text'));
+          });
           cx.fillStyle = 'rgba(255,214,90,' + hell + ')'; cx.beginPath(); cx.arc(x2 + 26, yl + 5, 20, 0, 2 * Math.PI); cx.fill(); cx.strokeStyle = F('--leise'); cx.lineWidth = 2; cx.stroke();
           T(cx, z(r.Uende, 1) + ' V', x2 + 26, yl + 52, 'center', 11, true, ampel(r.ok));
-          T(cx, z(e.laenge, 0) + ' m · ' + z(e.quer, 1) + ' mm² ' + WERK[e.werk][0] + ' · ' + z(e.strom, 1) + ' A', (x1 + x2) / 2, yl - 34, 'center', 11, true, F('--leise'));
-          const gy = 140, gh = H - gy - 40, min = Math.min(r.Uende, r.U * (1 - e.grenze / 100)) - r.U * 0.01, ach = R.Z.achsen(cx, x1, gy, x2 - x1, gh, 0, e.laenge, Math.max(0, min), r.U * 1.005, { xSchritt: e.laenge / 5, xStellen: e.laenge < 10 ? 1 : 0, ySchritt: Math.max(0.5, Math.round((r.U * 1.005 - Math.max(0, min)) / 4 * 2) / 2), yStellen: 1, xName: 'Länge in m', yName: 'V' });
+          T(cx, r.mehr ? z(L, 0) + ' m in ' + r.teile.length + ' Abschnitten · ' + z(e.strom, 1) + ' A' : z(e.laenge, 0) + ' m · ' + z(e.quer, 1) + ' mm² ' + WERK[e.werk][0] + ' · ' + z(e.strom, 1) + ' A', (x1 + x2) / 2, yl - 34, 'center', 11, true, F('--leise'));
+          const gy = 140, gh = H - gy - 40, min = Math.min(r.Uende, r.U * (1 - e.grenze / 100)) - r.U * 0.01, ach = R.Z.achsen(cx, x1, gy, x2 - x1, gh, 0, L, Math.max(0, min), r.U * 1.005, { xSchritt: L / 5, xStellen: L < 10 ? 1 : 0, ySchritt: Math.max(0.5, Math.round((r.U * 1.005 - Math.max(0, min)) / 4 * 2) / 2), yStellen: 1, xName: 'Länge in m', yName: 'V' });
           const yg = ach.Y(r.U * (1 - e.grenze / 100)); cx.strokeStyle = SCHLECHT; cx.setLineDash([4, 3]); cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(x1, yg); cx.lineTo(x2, yg); cx.stroke(); cx.setLineDash([]); T(cx, 'Grenze ' + z(e.grenze, 1) + ' %', x2 - 2, yg - 7, 'right', 10, true, SCHLECHT);
-          cx.strokeStyle = ampel(r.ok); cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(ach.X(0), ach.Y(r.U)); cx.lineTo(ach.X(e.laenge), ach.Y(Math.max(min, r.Uende))); cx.stroke();
-          const p = (t % 4000) / 4000; cx.fillStyle = F('--text'); cx.beginPath(); cx.arc(ach.X(p * e.laenge), ach.Y(r.U - r.dU * p), 5, 0, 2 * Math.PI); cx.fill();
-          T(cx, z(r.U - r.dU * p, 1) + ' V', ach.X(p * e.laenge) + 8, ach.Y(r.U - r.dU * p) - 10, p > 0.8 ? 'right' : 'left', 11, true);
+          cx.strokeStyle = ampel(r.ok); cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(ach.X(0), ach.Y(r.U));
+          lage.forEach(function (g) { cx.lineTo(ach.X(g.b), ach.Y(Math.max(min, g.ub))); }); cx.stroke();
+          if (r.mehr) lage.slice(1).forEach(function (g) { cx.fillStyle = ampel(r.ok); cx.beginPath(); cx.arc(ach.X(g.a), ach.Y(Math.max(min, g.ua)), 3.5, 0, 2 * Math.PI); cx.fill(); });
+          const p = (t % 4000) / 4000, mp = p * L, gp = lage.filter(function (g) { return mp <= g.b; })[0] || lage[lage.length - 1];
+          const up = gp.ua - (gp.ua - gp.ub) * (gp.b > gp.a ? (mp - gp.a) / (gp.b - gp.a) : 0);
+          cx.fillStyle = F('--text'); cx.beginPath(); cx.arc(ach.X(mp), ach.Y(up), 5, 0, 2 * Math.PI); cx.fill();
+          T(cx, z(up, 1) + ' V', ach.X(mp) + 8, ach.Y(up) - 10, p > 0.8 ? 'right' : 'left', 11, true);
         } }
     });
   })();
