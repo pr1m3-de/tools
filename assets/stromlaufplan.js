@@ -1050,8 +1050,8 @@
     }
     return { ganz: ganz, dran: function (q) { return dran(q) || !!punkte[q[0] + ',' + q[1]]; } };
   }
-  function gruppeStart(g, geklickt) {
-    const liste = AW.liste(), gl = gruppenLeitungen(liste), ganz = gl.ganz, dran = gl.dran, punkte = {};
+  function gruppeStart(g, geklickt, nur) {
+    const liste = nur || AW.liste(), gl = gruppenLeitungen(liste), ganz = gl.ganz, dran = gl.dran, punkte = {};
     const ltg = [];
     P.ltg.forEach(function (w) {
       if (w.b !== P.aktiv) return;
@@ -1110,6 +1110,17 @@
       l.w.p = vereinfachen(p0);
     });
     zeichnen();
+  }
+  // Ausrichten und Verteilen (Editor-Kern): jedes Schaltzeichen einzeln aufs Raster schieben, angeschlossene Leitungen gehen mit
+  function ausrichtSchieben(e, dx, dy) {
+    const sx = Math.round(dx / G), sy = Math.round(dy / G);
+    if (!sx && !sy) return;
+    gruppeStart([0, 0], e, [e]); gruppeZiehen([sx, sy]); ED.ziehen = null;
+  }
+  function ausrichtFertig() {
+    P.ltg = P.ltg.filter(function (w) { return w.p.length >= 2; });
+    AW.liste().forEach(function (e) { auftrennen(e); });
+    neu();
   }
   // Ansicht (Zoom, Verschieben, zwei Finger) und Verlauf kommen aus dem Editor-Kern (assets/editor.js)
   let A = null, V = null, imVerlauf = false, flaecheAlt = '';
@@ -1486,7 +1497,8 @@
     if (SIM.an) { bedienungZeigen(); return; }
     const z = $('slp-eigen'); z.innerHTML = '';
     if (mehrfach()) {
-      z.append(el('h3', '', AW.anzahl() + ' Schaltzeichen gewählt'), el('p', 'klein', 'Ziehen verschiebt alle zusammen, angeschlossene Leitungen gehen mit. Umschalt + Klick nimmt eins dazu oder weg, Esc hebt die Auswahl auf. Strg + C, Strg + V und Strg + D kopieren, fügen ein und duplizieren.'));
+      z.append(el('h3', '', AW.anzahl() + ' Schaltzeichen gewählt'), el('p', 'klein', 'Ziehen verschiebt alle zusammen, angeschlossene Leitungen gehen mit. Umschalt + Klick nimmt eins dazu oder weg, Esc hebt die Auswahl auf. Strg + C, Strg + V und Strg + D kopieren, fügen ein und duplizieren. Ausrichten und Verteilen bleiben auf dem Raster.'));
+      Editor.ausrichtLeiste(z, AW, ausrichtSchieben, ausrichtFertig, 'knopf klein');
       const r = el('div', 'knopf-reihe'); r.append(knopf('Kopieren', kopieren, 'klein'), knopf('Duplizieren', function () { if (kopieren()) einfuegen(); }, 'klein'), knopf('Alle löschen', loeschen, 'gefahr klein')); z.append(r); return;
     }
     const e = elVon(ED.wahl), w = ltgVon(ED.wahlL);
