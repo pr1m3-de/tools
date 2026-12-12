@@ -1021,7 +1021,59 @@
   // ======================================================================
   //  Editor
   // ======================================================================
-  const ED = { werkzeug: 'wahl', typ: null, wahl: null, wahlL: null, passen: true, raster: true, linie: null, zeiger: null, ziehen: null, letzte: {} };
+  const ED = { werkzeug: 'wahl', typ: null, wahl: null, wahlL: null, passen: true, raster: true, linie: null, zeiger: null, ziehen: null, rahmen: null, letzte: {} };
+  // Mehrfachauswahl über den Editor-Kern: Umschalt-Klick, Umschalt-Ziehen (Rahmen), Strg+A
+  const AW = Editor.auswahl({ elemente: function () { return P.el.filter(function (e) { return e.b === P.aktiv; }); }, rahmen: boxVon, schluessel: function (e) { return e.id; } });
+  function mehrfach() { return AW.anzahl() > 1; }
+  function wahlUebernehmen() { ED.wahlL = null; ED.wahl = AW.anzahl() === 1 ? AW.liste()[0].id : null; eigenschaftenZeigen(); zeichnen(); }
+  function wahlRahmen(b) { return '<rect x="' + (b[0] - 1.5) + '" y="' + (b[1] - 1.5) + '" width="' + (b[2] - b[0] + 3) + '" height="' + (b[3] - b[1] + 3) + '" fill="rgba(217,84,44,.06)" stroke="#D9542C" stroke-width="0.4" stroke-dasharray="1.5 1" pointer-events="none"/>'; }
+  // Gruppe ziehen: Leitungen mit einem Ende an der Gruppe werden nachgeführt, Leitungen zwischen zwei Gruppenmitgliedern verschoben
+  function gruppeStart(g, geklickt) {
+    const liste = AW.liste(), pins = {};
+    liste.forEach(function (e) { pinsVon(e).forEach(function (q) { pins[q[0] + ',' + q[1]] = 1; }); });
+    // Leitungsenden an einem Anschluss oder auf einer gewählten Potentialschiene
+    const dran = function (q) { return !!pins[q[0] + ',' + q[1]] || liste.some(function (e) { return e.t === 'pot' && e.y === q[1] && q[0] >= e.x && q[0] <= e.x + e.len; }); };
+    // Leitungen, die ganz mitwandern, nehmen Abzweige mit, die auf ihnen enden (wiederholen, bis sich nichts mehr ändert)
+    const ganz = {}, punkte = {};
+    let mehr = true;
+    while (mehr) {
+      mehr = false;
+      P.ltg.forEach(function (w) {
+        if (w.b !== P.aktiv || ganz[w.id]) return;
+        const n = w.p.length - 1;
+        if ((dran(w.p[0]) || punkte[w.p[0][0] + ',' + w.p[0][1]]) && (dran(w.p[n]) || punkte[w.p[n][0] + ',' + w.p[n][1]])) {
+          ganz[w.id] = 1; mehr = true;
+          dicht(w.p).forEach(function (q) { punkte[q[0] + ',' + q[1]] = 1; });
+        }
+      });
+    }
+    const ltg = [];
+    P.ltg.forEach(function (w) {
+      if (w.b !== P.aktiv) return;
+      const n = w.p.length - 1, a = !!ganz[w.id] || dran(w.p[0]) || !!punkte[w.p[0][0] + ',' + w.p[0][1]], b = !!ganz[w.id] || dran(w.p[n]) || !!punkte[w.p[n][0] + ',' + w.p[n][1]];
+      if (a || b) ltg.push({ w: w, a: a, b: b, orig: w.p.map(function (q) { return q.slice(); }) });
+    });
+    ED.ziehen = { gruppe: liste.map(function (e) { return { e: e, x: e.x, y: e.y }; }), ltg: ltg, start: g, geklickt: geklickt, bewegt: false };
+  }
+  function gruppeZiehen(g) {
+    const z = ED.ziehen;
+    let dx = g[0] - z.start[0], dy = g[1] - z.start[1];
+    if (!dx && !dy && !z.bewegt) return;
+    z.gruppe.forEach(function (q) { dx = Math.min(XMAX - q.x, Math.max(-q.x, dx)); dy = Math.min(YMAX - q.y, Math.max(-q.y, dy)); });
+    z.bewegt = true;
+    z.gruppe.forEach(function (q) { q.e.x = q.x + dx; q.e.y = q.y + dy; });
+    z.ltg.forEach(function (l) {
+      let p0 = l.orig.map(function (q) { return q.slice(); });
+      if (l.a && l.b) p0 = p0.map(function (q) { return [q[0] + dx, q[1] + dy]; });
+      else {
+        const i = l.a ? 0 : p0.length - 1, nb = i === 0 ? 1 : p0.length - 2;
+        p0[i] = [p0[i][0] + dx, p0[i][1] + dy];
+        if (p0[nb] && p0[nb][0] !== p0[i][0] && p0[nb][1] !== p0[i][1]) { const c = [p0[nb][0], p0[i][1]]; if (i === 0) p0.splice(1, 0, c); else p0.splice(p0.length - 1, 0, c); }
+      }
+      l.w.p = vereinfachen(p0);
+    });
+    zeichnen();
+  }
   // Ansicht (Zoom, Verschieben, zwei Finger) und Verlauf kommen aus dem Editor-Kern (assets/editor.js)
   let A = null, V = null, imVerlauf = false, flaecheAlt = '';
   let uhr = 0, reiter = 'zeichnen';
@@ -1073,6 +1125,9 @@
     const ctx = { edit: !SIM.an, sim: SIM.an, raster: ED.raster && !SIM.an };
     let o = blattSvg(P.aktiv, ctx);
     // Auswahl
+    AW.aufraeumen();
+    if (mehrfach()) AW.liste().forEach(function (x) { o += wahlRahmen(boxVon(x)); });
+    if (ED.rahmen) { const r0 = ED.rahmen, x0 = Math.min(r0[0], r0[2]), y0 = Math.min(r0[1], r0[3]); o += '<rect x="' + x0 + '" y="' + y0 + '" width="' + Math.abs(r0[2] - r0[0]) + '" height="' + Math.abs(r0[3] - r0[1]) + '" fill="rgba(28,126,214,.08)" stroke="#1C7ED6" stroke-width="0.4" stroke-dasharray="1.5 1" pointer-events="none"/>'; }
     const e = elVon(ED.wahl);
     if (e && e.b === P.aktiv) { const b = boxVon(e); o += '<rect x="' + (b[0] - 1.5) + '" y="' + (b[1] - 1.5) + '" width="' + (b[2] - b[0] + 3) + '" height="' + (b[3] - b[1] + 3) + '" fill="rgba(217,84,44,.06)" stroke="#D9542C" stroke-width="0.4" stroke-dasharray="1.2 0.8" pointer-events="none"/>'; }
     const w = ltgVon(ED.wahlL);
@@ -1088,7 +1143,7 @@
     $('slp-hinweis').textContent = SIM.an ? 'Simulation: Taster gedrückt halten, Schalter und Schutzgeräte antippen. Leitungsfarben zeigen das Potential (braun L1, schwarz L2, grau L3, blau N, rot Kurzschluss).'
       : ED.werkzeug === 'leitung' ? 'Leitung: Punkte antippen, rechtwinklig wird automatisch geknickt. Auf einem Anschluss oder einer Leitung endet sie, sonst Doppeltipp oder „Fertig“.'
         : ED.werkzeug === 'setzen' ? SYM[ED.typ].n + ': Stelle im Plan antippen. Auf eine Leitung gesetzt, wird sie aufgetrennt.'
-          : 'Auswählen und Ziehen, Schaltzeichen auch direkt aus der Palette. Leere Fläche verschiebt die Ansicht, Strg + Mausrad zoomt. R dreht, Entf löscht.';
+          : 'Auswählen und Ziehen, Schaltzeichen auch direkt aus der Palette. Leere Fläche verschiebt die Ansicht, Strg + Mausrad zoomt. Umschalt + Klick oder Umschalt + Ziehen wählt mehrere, Strg + A alle. R dreht, Entf löscht.';
   }
   function ecke(a, b) { if (a[0] === b[0] || a[1] === b[1]) return [b]; return [[a[0], b[1]], b]; }
   function punkt(ev) {
@@ -1173,9 +1228,15 @@
         if (aufLeitung(P.aktiv, g) && ED.linie.length >= 2) { linieFertig(); return; }
         zeichnen(); return;
       }
+      if (ev.shiftKey || ev.ctrlKey || ev.metaKey) {
+        ev.preventDefault();
+        if (tEl) { AW.klick(elVon(tEl.getAttribute('data-id')), true); wahlUebernehmen(); return; }
+        AW.start(p.x, p.y, true); ED.rahmen = [p.x, p.y, p.x, p.y]; s.setPointerCapture(ev.pointerId); return;
+      }
+      if (tEl && mehrfach() && AW.ist(elVon(tEl.getAttribute('data-id')))) { gruppeStart(g, elVon(tEl.getAttribute('data-id'))); s.setPointerCapture(ev.pointerId); return; }
       if (tEl) {
         const e = elVon(tEl.getAttribute('data-id'));
-        ED.wahl = e.id; ED.wahlL = null;
+        AW.setze([e]); ED.wahl = e.id; ED.wahlL = null;
         if (SPULE[e.t] || DREIPOL[e.t] && e.t !== 'hk3') ED.letzte.spule = e.bmk;
         const pins = pinsVon(e);
         const enden = [];
@@ -1184,8 +1245,8 @@
         s.setPointerCapture(ev.pointerId);
         zeichnen(); eigenschaftenZeigen(); return;
       }
-      if (tW) { ED.wahlL = tW.getAttribute('data-w'); ED.wahl = null; zeichnen(); eigenschaftenZeigen(); return; }
-      if (ED.wahl || ED.wahlL) { ED.wahl = null; ED.wahlL = null; eigenschaftenZeigen(); zeichnen(); }
+      if (tW) { AW.leeren(); ED.wahlL = tW.getAttribute('data-w'); ED.wahl = null; zeichnen(); eigenschaftenZeigen(); return; }
+      if (ED.wahl || ED.wahlL || AW.anzahl()) { AW.leeren(); ED.wahl = null; ED.wahlL = null; eigenschaftenZeigen(); zeichnen(); }
       startePan(ev);
     });
     function startePan(ev) { pan = { x: ev.clientX, y: ev.clientY }; s.setPointerCapture(ev.pointerId); }
@@ -1193,6 +1254,8 @@
       if (A.gesten()) { pan = null; return; }
       const p = punkt(ev);
       if (pan) { A.verschiebe(ev.clientX - pan.x, ev.clientY - pan.y); pan.x = ev.clientX; pan.y = ev.clientY; return; }
+      if (ED.rahmen) { ED.rahmen[2] = p.x; ED.rahmen[3] = p.y; AW.ziehen(p.x, p.y); zeichnen(); return; }
+      if (ED.ziehen && ED.ziehen.gruppe) { gruppeZiehen(fang(p)); return; }
       if (ED.ziehen) {
         const g = fang(p), z = ED.ziehen, dx = g[0] - z.start[0], dy = g[1] - z.start[1];
         if (!dx && !dy && !z.bewegt) return;
@@ -1215,6 +1278,13 @@
     });
     const ende = function () {
       if (pan) { pan = null; return; }
+      if (ED.rahmen) { ED.rahmen = null; AW.ende(); wahlUebernehmen(); return; }
+      if (ED.ziehen && ED.ziehen.gruppe) {
+        const z = ED.ziehen; ED.ziehen = null;
+        if (z.bewegt) { P.ltg = P.ltg.filter(function (w) { return w.p.length >= 2; }); z.gruppe.forEach(function (q) { auftrennen(q.e); }); neu(); }
+        else { AW.setze([z.geklickt]); wahlUebernehmen(); }
+        return;
+      }
       if (ED.ziehen) {
         const z = ED.ziehen; ED.ziehen = null;
         if (z.bewegt) {
@@ -1243,6 +1313,7 @@
     zeichnen();
   }
   function loeschen() {
+    if (mehrfach()) { const weg = AW.liste().map(function (e) { return e.id; }); P.el = P.el.filter(function (e) { return weg.indexOf(e.id) < 0; }); AW.leeren(); ED.wahl = null; neu(); return; }
     if (ED.wahl) { P.el = P.el.filter(function (e) { return e.id !== ED.wahl; }); ED.wahl = null; neu(); }
     else if (ED.wahlL) { P.ltg = P.ltg.filter(function (w) { return w.id !== ED.wahlL; }); ED.wahlL = null; neu(); }
   }
@@ -1251,8 +1322,9 @@
   function tastenEinrichten() {
     Editor.tasten($('slp-ansicht-zeichnen'), {
       zurueck: V.zurueck, vor: V.vor,
-      loeschen: function () { if (SIM.an || (!ED.wahl && !ED.wahlL)) return false; loeschen(); return true; },
-      esc: function () { if (SIM.an) return; if (ED.linie) linieFertig(); else { werkzeug('wahl'); ED.wahl = null; ED.wahlL = null; eigenschaftenZeigen(); zeichnen(); } }
+      loeschen: function () { if (SIM.an || (!ED.wahl && !ED.wahlL && !mehrfach())) return false; loeschen(); return true; },
+      alle: function () { if (SIM.an) return false; werkzeug('wahl'); AW.alle(); wahlUebernehmen(); return true; },
+      esc: function () { if (SIM.an) return; if (ED.linie) linieFertig(); else { werkzeug('wahl'); AW.leeren(); ED.wahl = null; ED.wahlL = null; eigenschaftenZeigen(); zeichnen(); } }
     });
     document.addEventListener('keydown', function (ev) {
       if (reiter !== 'zeichnen' || SIM.an || ev.ctrlKey || ev.metaKey || ev.altKey) return;
@@ -1373,6 +1445,10 @@
   function eigenschaftenZeigen() {
     if (SIM.an) { bedienungZeigen(); return; }
     const z = $('slp-eigen'); z.innerHTML = '';
+    if (mehrfach()) {
+      z.append(el('h3', '', AW.anzahl() + ' Schaltzeichen gewählt'), el('p', 'klein', 'Ziehen verschiebt alle zusammen, angeschlossene Leitungen gehen mit. Umschalt + Klick nimmt eins dazu oder weg, Esc hebt die Auswahl auf.'));
+      const r = el('div', 'knopf-reihe'); r.append(knopf('Alle löschen', loeschen, 'gefahr klein')); z.append(r); return;
+    }
     const e = elVon(ED.wahl), w = ltgVon(ED.wahlL);
     if (w) {
       z.append(el('h3', '', 'Leitung'), el('p', 'klein', w.p.length - 1 + (w.p.length === 2 ? ' Abschnitt' : ' Abschnitte') + ', ' + zahl(dicht(w.p).length * G - G) + ' mm im Plan.'));
