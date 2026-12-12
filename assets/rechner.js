@@ -9,7 +9,7 @@
  *   <script>Rechner.seite({ titel, einleitung, gruppen, beispiel, rechne, ergebnis, weg, sammlung, bild })</script>
  *
  * Felder:  { k, tex, name, e, min, max, ganz, wahl: [[wert, text], …], wenn: function (e) {…}, hilfe }
- * Listen:  { k, name, zeile: 'Raum', max, spalten: [ wie Felder ], neu: function (i) { return {…}; } }
+ * Listen:  { k, name, zeile: 'Raum', min, max, spalten: [ wie Felder ], neu: function (i) { return {…}; } }   (min: 0 erlaubt eine leere Liste, ab: Nummer der ersten Zeile)
  * Eingaben werden über basis.js gemerkt und lassen sich teilen; Listen liegen dafür als JSON in einem versteckten Feld.
  *
  * Löser in jede Richtung (optional, auch mehrere als Liste):
@@ -204,9 +204,10 @@
         box.innerHTML = '';
         e[L.k].forEach(function (z, i) {
           const karte = knoten('fieldset', 'listen-zeile');
-          const lg = knoten('legend'); lg.append(knoten('span', '', (L.zeile || 'Zeile') + ' ' + (i + 1)));
-          const weg = knoten('button', 'entfernen', '×'); weg.type = 'button'; weg.setAttribute('aria-label', (L.zeile || 'Zeile') + ' ' + (i + 1) + ' entfernen');
-          weg.disabled = e[L.k].length <= (L.min || 1);
+          const lg = knoten('legend'); const nr = i + (L.ab || 1);
+          lg.append(knoten('span', '', (L.zeile || 'Zeile') + ' ' + nr));
+          const weg = knoten('button', 'entfernen', '×'); weg.type = 'button'; weg.setAttribute('aria-label', (L.zeile || 'Zeile') + ' ' + nr + ' entfernen');
+          weg.disabled = e[L.k].length <= (L.min !== undefined ? L.min : 1);
           weg.addEventListener('click', function () { e[L.k].splice(i, 1); speichern(); aufbauen(); rechnen(); });
           lg.append(weg); karte.append(lg);
           L.spalten.forEach(function (s) {
@@ -246,7 +247,7 @@
       // Wiederherstellen aus Merken oder Teilen-Link
       versteckt.addEventListener('input', function () {
         let a = null; try { a = JSON.parse(versteckt.value); } catch (x) { a = null; }
-        if (!Array.isArray(a) || !a.length) return;
+        if (!Array.isArray(a) || (!a.length && L.min !== 0)) return;
         e[L.k] = a.slice(0, L.max || 30).map(pruefeZeile);
         aufbauen(); rechnen();
       });
