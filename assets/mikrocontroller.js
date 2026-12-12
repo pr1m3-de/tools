@@ -475,6 +475,20 @@
   eb('isSpace', 'bool', 1, 1, function (hw, a) { return [32, 9, 10, 13, 11, 12].indexOf(a[0]) >= 0 ? 1 : 0; });
   eb('toupper', 'int', 1, 1, function (hw, a) { return String.fromCharCode(a[0]).toUpperCase().charCodeAt(0); });
   eb('tolower', 'int', 1, 1, function (hw, a) { return String.fromCharCode(a[0]).toLowerCase().charCodeAt(0); });
+  // Text-Funktionen aus string.h und stdlib.h: nehmen Text (const char *, String) oder ein char-Feld
+  const TEXT_ARG = { strlen: 1, strcmp: 1, strncmp: 1, atoi: 1, atol: 1, atof: 1 };
+  function cText(v) {
+    if (typeof v === 'string') return v;
+    if (v && v.length !== undefined) { let s = ''; for (let k = 0; k < v.length && v[k]; k++) s += String.fromCharCode(v[k] & 255); return s; }
+    return String(v);
+  }
+  function vergleich(x, y) { return x < y ? -1 : x > y ? 1 : 0; }
+  eb('strlen', 'unsigned int', 1, 1, function (hw, a) { return cText(a[0]).length; });
+  eb('strcmp', 'int', 2, 2, function (hw, a) { return vergleich(cText(a[0]), cText(a[1])); });
+  eb('strncmp', 'int', 3, 3, function (hw, a) { const n = Math.max(0, a[2]); return vergleich(cText(a[0]).slice(0, n), cText(a[1]).slice(0, n)); });
+  eb('atoi', 'int', 1, 1, function (hw, a) { const m = /^\s*[+-]?\d+/.exec(cText(a[0])); return m ? parseInt(m[0], 10) : 0; });
+  eb('atol', 'long', 1, 1, function (hw, a) { const m = /^\s*[+-]?\d+/.exec(cText(a[0])); return m ? parseInt(m[0], 10) : 0; });
+  eb('atof', 'double', 1, 1, function (hw, a) { const v = parseFloat(cText(a[0])); return isNaN(v) ? 0 : v; });
   eb('ESP.restart', 'void', 0, 0, function (hw) { throw new LaufFehler('Neustart durch das Programm', 0, 'neustart'); });
   eb('ESP.getFreeHeap', 'unsigned long', 0, 0, function (hw) { return 290000 - (hw.speicher || 0); });
   eb('ESP.getChipModel', 'String', 0, 0, function () { return 'Simulator (Doppelkern)'; });
@@ -664,7 +678,7 @@
           const e = EINGEBAUT[a.name];
           if (!e) throw new Fehler('Die Funktion „' + a.name + '“ gibt es nicht.' + vorschlag(a.name, umf, true), a.z, a.s);
           if (a.args.length < e.min || a.args.length > e.max) throw new Fehler(a.name + '() braucht ' + (e.min === e.max ? e.min : e.min + ' bis ' + e.max) + ' Argument' + (e.max === 1 ? '' : 'e') + ', bekommt ' + a.args.length + '.', a.z, a.s);
-          a.args.forEach(function (x, i) { if (x.typ === 'void') throw new Fehler('Argument ' + (i + 1) + ' von ' + a.name + '() liefert keinen Wert (void).', a.z, a.s); if (x.typ === 'String' || ganzesFeld(x)) { if (!(a.name === 'attachInterrupt' && i === 1)) throw new Fehler('Argument ' + (i + 1) + ' von ' + a.name + '() muss eine Zahl sein.', a.z, a.s); } });
+          a.args.forEach(function (x, i) { if (x.typ === 'void') throw new Fehler('Argument ' + (i + 1) + ' von ' + a.name + '() liefert keinen Wert (void).', a.z, a.s); if (x.typ === 'String' || ganzesFeld(x)) { if (!(a.name === 'attachInterrupt' && i === 1) && !TEXT_ARG[a.name]) throw new Fehler('Argument ' + (i + 1) + ' von ' + a.name + '() muss eine Zahl sein.', a.z, a.s); } });
           if (a.name === 'attachInterrupt') { if (a.args[1].k !== 'funkname' || !p.funk[a.args[1].name]) throw new Fehler('attachInterrupt braucht als zweites Argument den Namen einer eigenen Funktion.', a.z, a.s); a.isr = p.funk[a.args[1].name]; if (a.isr.par.length) throw new Fehler('Die Interrupt-Funktion darf keine Parameter haben.', a.z, a.s); }
           a.eb = e; a.typ = e.typ === 'auto' ? (a.args.some(function (x) { return !istGanz(x.typ); }) ? 'double' : a.args[0] ? a.args[0].typ : 'int') : e.typ;
           return;
