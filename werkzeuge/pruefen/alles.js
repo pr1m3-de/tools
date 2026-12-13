@@ -49,6 +49,8 @@ if (path.basename(WURZEL) !== '_site') {
   leer('index.html', '<!-- linkliste -->', '<!-- /linkliste -->', /^$/);
   leer('projektmappe.html', 'const SEITEN = [', '\n    ];', /^\/\/[^\n]*$/);
   leer('sw.js', 'const DATEIEN = [', '\n];', /^"\.\/"$/);
+  leer('wissensgraph.html', '<!-- graphliste -->', '<!-- /graphliste -->', /^$/);
+  if (!/const GRAPH = null;/.test(lies('wissensgraph.html'))) melde('Quellen', 'wissensgraph.html: „const GRAPH = null;“ muss so bleiben (werkzeuge/bauen.js füllt die Daten)');
   leer('sw.js', 'const AUF_WUNSCH = {', '};', /^$/);
   if (!/const VERSION = 'quelle';/.test(lies('assets/basis.js'))) melde('Quellen', "assets/basis.js: VERSION muss 'quelle' bleiben (werkzeuge/bauen.js setzt sie)");
   if (!/const STAND = 'quelle';/.test(lies('sw.js'))) melde('Quellen', "sw.js: STAND muss 'quelle' bleiben (werkzeuge/bauen.js setzt ihn)");

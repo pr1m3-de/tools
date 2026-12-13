@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wissensgraph: alle Inhalte als Netz – Formeln &amp; Rechner</title>
+  <meta name="description" content="Alle Rechner, Simulatoren, Werkzeuge und Aufgabenblätter der Sammlung als Wissensgraph: Themenfelder, Bereiche, Kapitel, gemeinsame Stichwörter und passende Seiten als Netz und als Stichwortwolke erkunden.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/symbol-apple.png">
+  <link rel="stylesheet" href="assets/stil.css">
+  <link rel="stylesheet" href="assets/vollbild.css">
+  <link rel="stylesheet" href="assets/editor.css">
+  <script src="assets/basis.js"></script>
+  <script src="assets/vollbild.js"></script>
+  <script src="assets/editor.js"></script>
+  <style>
+    .wg-zahlen { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 18px 0 0; font-size: .9rem; color: var(--leise); }
+    .wg-zahlen b { font: 600 1rem var(--zahl); color: var(--text); font-variant-numeric: tabular-nums; margin-right: 4px; }
+    .wg-zahlen:empty { display: none; }
+    .wg-arbeit { grid-template-columns: 220px minmax(0, 1fr) 310px; }
+    .wg-suche { position: relative; flex: 1 1 200px; min-width: 0; max-width: 340px; display: flex; }
+    .wg-suche input { width: 100%; margin: 0; min-height: 34px; padding: 5px 14px; border: 1px solid var(--linie); border-radius: 999px; background: var(--flaeche); color: var(--text); font: inherit; font-size: .9rem; }
+    .wg-treffer { position: absolute; z-index: 20; left: 0; top: calc(100% + 4px); width: min(520px, calc(100vw - 40px)); list-style: none; margin: 0; padding: 6px; display: grid; gap: 2px; border: 1px solid var(--linie); border-radius: var(--rund); background: var(--flaeche); box-shadow: var(--schatten); }
+    .wg-treffer[hidden], .ed-leiste [hidden], .wg-arbeit[hidden] { display: none !important; }
+    .wg-knoten { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 4px 8px; border: 0; border-radius: var(--rund-klein); background: none; color: var(--text); font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
+    .wg-knoten:hover, .wg-knoten:focus-visible, .wg-knoten.an { background: var(--flaeche2); }
+    .wg-knoten > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wg-knoten small { flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--leise); font: .76rem var(--zahl); }
+    .wg-knoten > span { flex-shrink: 2; }
+    .wg-punkt { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--farbe, var(--leise)); }
+    .wg-punkt.ring { background: none; box-shadow: inset 0 0 0 2px var(--farbe, var(--leise)); }
+    .wg-punkt.eckig { border-radius: 2px; width: 8px; height: 8px; }
+    .wg-faecher { display: grid; gap: 10px; }
+    .wg-faecher ul { list-style: none; margin: 0; padding: 0 0 0 10px; border-left: 2px solid var(--farbe); display: grid; gap: 0; }
+    .wg-faecher .wg-knoten { min-height: 30px; font-size: .86rem; }
+    .wg-faecher .wg-feld { font-weight: 600; font-size: .9rem; padding-left: 0; }
+    .wg-legende { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: .8rem; color: var(--leise); }
+    .wg-legende li { display: flex; align-items: center; gap: 8px; }
+    .wg-legende svg { flex: none; width: 26px; height: 14px; overflow: visible; }
+    .ed-eigen .wg-art { display: flex; align-items: center; gap: 7px; margin: 0 0 4px; font: .74rem var(--zahl); letter-spacing: .04em; text-transform: uppercase; color: var(--leise); }
+    .ed-eigen h3 { font-size: 1.12rem; overflow-wrap: anywhere; }
+    .ed-eigen p { font-size: .9rem; line-height: 1.5; color: var(--leise); margin: 6px 0 0; text-wrap: pretty; }
+    .wg-pfad { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin: 6px 0 0; font-size: .82rem; }
+    .wg-pfad button { border: 0; background: none; padding: 4px 2px; min-height: 28px; color: var(--leise); font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+    .wg-pfad button:hover { color: var(--text); }
+    .wg-pfad span { color: var(--gedimmt); }
+    .wg-aktion { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 2px; }
+    .wg-aktion a { width: auto; }
+    .wg-nachbarn, .wg-treffer { grid-template-columns: minmax(0, 1fr); }
+    .wg-nachbarn li, .wg-treffer li, .wg-faecher li { min-width: 0; }
+    .wg-nachbarn { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+    .wg-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+    .wg-chips button { border: 1px solid var(--linie); border-radius: 999px; background: var(--flaeche2); color: var(--text); font: inherit; font-size: .82rem; padding: 3px 10px; min-height: 30px; cursor: pointer; }
+    .wg-chips button:hover { border-color: var(--akzent); }
+    .wg-chips button small { color: var(--leise); font: .72rem var(--zahl); margin-left: 4px; }
+    .wg-mehr { font-size: .8rem; color: var(--leise); margin: 4px 0 0; }
+    .wg-wolke { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 2px 16px; padding: 20px 14px; border: 1px solid var(--linie); border-radius: var(--rund); background: var(--flaeche); min-height: 380px; align-content: flex-start; }
+    .wg-wolke[hidden] { display: none; }
+    .wg-wolke p { flex: 1 1 100%; text-align: center; margin: 0 0 10px; color: var(--leise); font-size: .88rem; }
+    .wg-wort { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 2px 3px; border: 0; background: none; color: var(--text); font-family: var(--technik); letter-spacing: -.015em; line-height: 1.1; cursor: pointer; }
+    .wg-wort::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--farbe, var(--leise)); }
+    .wg-wort small { font: .68rem var(--zahl); color: var(--leise); }
+    .wg-wort:hover { color: var(--akzent); }
+    .wg-wort.leise { color: var(--leise); }
+    .wg-wolke .leer { color: var(--leise); }
+    .wg-verzeichnis { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 14px; }
+    .wg-verzeichnis > li { border-left: 4px solid var(--farbe); padding: 2px 0 2px 12px; }
+    .wg-verzeichnis > li > a { font-family: var(--technik); }
+    .wg-verzeichnis ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: .92rem; }
+    .wg-verzeichnis ul li { display: flex; align-items: baseline; gap: 8px; }
+    .wg-verzeichnis ul li::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--farbe); transform: translateY(-1px); }
+    .wg-verzeichnis ul span { margin-left: auto; color: var(--leise); font: .8rem var(--zahl); }
+    .wg-arten { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 10px 22px; margin: 10px 0 0; }
+    .wg-arten h3 { font-size: 1rem; margin: 0 0 4px; }
+    .wg-arten p { margin: 0; font-size: .93rem; color: var(--leise); line-height: 1.5; }
+    .pl-app.pl-voll .wg-wolke { overflow: auto; }
+    @media (max-width: 1100px) {
+      .wg-arbeit { grid-template-columns: 200px minmax(0, 1fr); }
+    }
+    @media (max-width: 700px) {
+      .wg-arbeit { grid-template-columns: minmax(0, 1fr); }
+      .wg-arbeit .ed-palette { display: block; order: 3; max-height: none; padding: 10px; }
+      .wg-arbeit .ed-palette h3 { display: block; }
+      .wg-faecher { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+      .wg-suche { max-width: none; flex-basis: 100%; }
+    }
+    @media print {
+      .wg-treffer, .wg-legende, #wg-palette { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="seitenkopf" data-wurzel=""></div>
+
+  <main class="seite">
+    <section class="held">
+      <h1>Wissensgraph</h1>
+      <p>Alle Inhalte der Sammlung als Netz: Themenfelder, Bereiche und Kapitel, jede Seite, die Stichwörter, die Seiten miteinander teilen, und die Aufgabenblätter. Einen Punkt antippen zeigt, was damit zusammenhängt; von dort geht es direkt zur Seite.</p>
+      <p class="wg-zahlen" id="wg-zahlen"></p>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-netz">
+      <h2 id="h-netz">Netz erkunden</h2>
+      <div id="wg-app" class="ed-app">
+        <section id="wg-zeichnen" aria-label="Wissensgraph">
+          <div class="ed-leiste" id="wg-leiste">
+            <span class="gruppe-k" role="group" aria-label="Darstellung">
+              <button type="button" id="wg-zu-netz" aria-pressed="true" title="Alle Inhalte als Netz">Netz</button>
+              <button type="button" id="wg-zu-wolke" aria-pressed="false" title="Gemeinsame Stichwörter als Wolke">Wolke</button>
+            </span>
+            <div class="wg-suche"><input type="search" id="wg-suche" placeholder="Seite, Stichwort oder Bereich suchen" aria-label="Im Wissensgraphen suchen" aria-controls="wg-treffer" autocomplete="off" enterkeyhint="search" data-nicht-merken><ul id="wg-treffer" class="wg-treffer" aria-label="Treffer" hidden></ul></div>
+            <span class="gruppe-k nur-netz" role="group" aria-label="Ebenen">
+              <button type="button" id="wg-e-stich" aria-pressed="true" title="Stichwörter, die mindestens zwei Seiten teilen">Stichwörter</button>
+              <button type="button" id="wg-e-passt" aria-pressed="true" title="Verbindungen aus „Passt dazu“">Passt dazu</button>
+              <button type="button" id="wg-e-blatt" aria-pressed="false" title="Aufgabenblätter zu den Seiten">Blätter</button>
+            </span>
+            <span class="gruppe-k nur-netz" role="group" aria-label="Ansicht">
+              <button type="button" id="wg-minus" title="Verkleinern (−)" aria-label="Verkleinern">−</button>
+              <button type="button" id="wg-plus" title="Vergrößern (+)" aria-label="Vergrößern">+</button>
+              <button type="button" id="wg-passen" title="Alles zeigen (0)">Einpassen</button>
+            </span>
+          </div>
+          <div class="ed-arbeit wg-arbeit" id="wg-arbeit">
+            <nav class="ed-palette" id="wg-palette" aria-labelledby="h-faecher">
+              <h3 id="h-faecher">Fächer</h3>
+              <div class="wg-faecher" id="wg-faecher"></div>
+              <h4>Zeichen</h4>
+              <ul class="wg-legende" id="wg-legende"></ul>
+            </nav>
+            <div class="ed-flaeche" id="wg-flaeche"><canvas id="wg-bild" tabindex="0" role="img" aria-label="Wissensgraph aller Inhalte"></canvas></div>
+            <aside class="ed-eigen" id="wg-eigen" aria-live="polite"></aside>
+          </div>
+          <div class="wg-wolke" id="wg-wolke" hidden></div>
+          <p class="ed-meldung" id="wg-meldung" role="status"></p>
+        </section>
+      </div>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-inhalt">
+      <h2 id="h-inhalt">Inhaltsverzeichnis</h2>
+      <p class="hilfe">Alle Themenfelder und Bereiche mit der Zahl ihrer Seiten. Jeder Bereich führt zu seiner Übersicht mit allen Seiten.</p>
+      <ul class="wg-verzeichnis">
+        <!-- graphliste -->
+        <!-- /graphliste -->
+      </ul>
+    </section>
+
+    <section class="tafel abstand" aria-labelledby="h-arten">
+      <h2 id="h-arten">So entsteht das Netz</h2>
+      <div class="wg-arten">
+        <div><h3>Gliederung</h3><p>Jede Seite gehört zu einem Bereich und meist zu einem Kapitel darin, jeder Bereich zu einem Themenfeld. Diese Linien bilden das Gerüst.</p></div>
+        <div><h3>Auch in</h3><p>Seiten, die fachlich in mehrere Bereiche passen, sind zusätzlich gestrichelt mit dem anderen Bereich verbunden.</p></div>
+        <div><h3>Passt dazu</h3><p>Dieselben Verbindungen wie im Kasten „Passt dazu“ am Ende jeder Seite: feste Paare, gemeinsame Stichwörter und gleiche Kapitel.</p></div>
+        <div><h3>Stichwörter</h3><p>Ein Stichwort erscheint als eigener Punkt, sobald mindestens zwei Seiten es tragen. So treffen sich Themen über Fächergrenzen hinweg, etwa Wirkungsgrad in Elektro, Heizung und Physik.</p></div>
+        <div><h3>Aufgabenblätter</h3><p>Blätter zum Ausdrucken hängen an der Seite, zu der sie gehören. Die Ebene „Blätter“ blendet sie ein.</p></div>
+        <div><h3>Bedienung</h3><p>Ziehen verschiebt das Netz oder einen Punkt, zwei Finger oder Strg und Mausrad zoomen, ein Doppelklick öffnet die Seite. Mit der Tastatur: Pfeiltasten, Plus, Minus, 0 und Enter.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel=""></div>
+
+  <script>
+  (function () {
+    'use strict';
+    // Daten (werkzeuge/bauen.js): f Themenfelder [Name, Farbe, Info, Fachseite], b Bereiche [Name, Farbe, Themenfeld, Info],
+    // s Seiten [Titel, Pfad, Bereich, Kapitel, auchIn, Text, Stichwörter, beta?], t Stichwörter [Name, Seiten],
+    // v „Passt dazu“ [Seite, Seite], a Aufgabenblätter [Titel, Seite, Stufe, Aufgaben, Blatt]
+    const GRAPH = null;
+
+    const $ = function (id) { return document.getElementById(id); };
+    function el(tag, k, t) { const e = document.createElement(tag); if (k) e.className = k; if (t !== undefined) e.textContent = t; return e; }
+    if (!GRAPH || !Array.isArray(GRAPH.s)) {
+      $('wg-meldung').textContent = 'Die Daten des Graphen fehlen. Sie entstehen beim Bauen der Sammlung (werkzeuge/bauen.js).';
+      return;
+    }
+    const ART = { f: 'Themenfeld', b: 'Bereich', k: 'Kapitel', s: 'Seite', t: 'Stichwort', a: 'Aufgabenblatt' };
+    const farbeOk = function (c) { return /^#[0-9A-Fa-f]{6}$/.test(c) ? c : '#808080'; };
+
+    // ---------- Knoten und Kanten ----------
+    const N = [], K = [];
+    function knoten(o) { o.id = N.length; o.x = 0; o.y = 0; o.vx = 0; o.vy = 0; o.kanten = []; o.fest = false; N.push(o); return o; }
+    function kante(a, b, art, laenge, staerke) { const k = { a: a, b: b, art: art, laenge: laenge, staerke: staerke }; K.push(k); a.kanten.push(k); b.kanten.push(k); return k; }
+    const F = GRAPH.f.map(function (f) { return knoten({ art: 'f', name: f[0], farbe: farbeOk(f[1]), info: f[2], ziel: f[3], r: 20, q: -1500 }); });
+    const B = GRAPH.b.map(function (b) {
+      const n = knoten({ art: 'b', name: b[0], farbe: farbeOk(b[1]), feld: F[b[2]], info: b[3], r: 12, q: -700 });
+      n.ziel = n.feld.ziel + '#' + b[0].toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      kante(n.feld, n, 'h', 150, 0.6);
+      return n;
+    });
+    const kapitelVon = {};
+    const S = GRAPH.s.map(function (s) {
+      const b = B[s[2]];
+      const n = knoten({ art: 's', name: s[0], ziel: s[1], bereich: b, farbe: b.farbe, gruppe: s[3], text: s[5], stich: s[6], beta: !!s[7], r: 4.5, q: -110 });
+      if (s[3]) {
+        const key = s[2] + '|' + s[3];
+        let k = kapitelVon[key];
+        if (!k) { k = kapitelVon[key] = knoten({ art: 'k', name: s[3], bereich: b, farbe: b.farbe, r: 6, q: -220 }); kante(b, k, 'h', 75, 0.6); }
+        n.kapitel = k; kante(k, n, 'h', 36, 0.7);
+      } else kante(b, n, 'h', 55, 0.7);
+      n.auch = s[4].map(function (i) { return B[i]; }).filter(Boolean);
+      n.auch.forEach(function (x) { kante(n, x, 'auch', 200, 0.03); });
+      return n;
+    });
+    const T = GRAPH.t.map(function (t) {
+      const n = knoten({ art: 't', name: t[0], r: 2.6 + Math.min(4, t[1].length * 0.45), q: -55 });
+      t[1].forEach(function (i) { if (S[i]) kante(n, S[i], 't', 55, 0.07); });
+      // Farbe des Bereichs mit den meisten Seiten
+      const z = {}; let best = null;
+      t[1].forEach(function (i) { const b = S[i] && S[i].bereich; if (!b) return; z[b.id] = (z[b.id] || 0) + 1; if (!best || z[b.id] > z[best.id]) best = b; });
+      n.farbe = best ? best.farbe : '#808080';
+      return n;
+    });
+    GRAPH.v.forEach(function (v) { if (S[v[0]] && S[v[1]]) kante(S[v[0]], S[v[1]], 'v', 95, 0.035); });
+    const BL = GRAPH.a.map(function (a) {
+      const s = S[a[1]];
+      const n = knoten({ art: 'a', name: a[0], seite: s, farbe: s.farbe, stufe: a[2], aufgaben: a[3], ziel: 'lernen.html#blatt=' + a[4], r: 3, q: -30 });
+      kante(s, n, 'a', 22, 0.6);
+      return n;
+    });
+    S.forEach(function (s) { const g = s.kanten.length; s.r = 4 + Math.min(4, Math.sqrt(g) * 0.9); });
+    let zuletzt = {};
+    try { (window.Zuletzt ? window.Zuletzt.liste() : []).forEach(function (p) { zuletzt[p] = 1; }); } catch (x) { zuletzt = {}; }
+
+    // ---------- Ebenen ----------
+    const E = { stich: true, passt: true, blatt: false };
+    const sichtbar = function (n) { return n.art === 't' ? E.stich : n.art === 'a' ? E.blatt : true; };
+    const kanteSichtbar = function (k) { return sichtbar(k.a) && sichtbar(k.b) && (k.art !== 'v' || E.passt); };
+
+    // ---------- Anordnung (Kräfte) ----------
+    let saat = 20261213;
+    const zufall = function () { saat = (saat * 1664525 + 1013904223) >>> 0; return saat / 4294967296; };
+    const um = function (n, x, y, r) { const w = zufall() * Math.PI * 2, d = r * (0.4 + 0.6 * zufall()); n.x = x + Math.cos(w) * d; n.y = y + Math.sin(w) * d; };
+    F.forEach(function (f, i) { const w = -Math.PI / 2 + i * 2 * Math.PI / F.length; f.ax = Math.cos(w) * 760; f.ay = Math.sin(w) * 760; f.x = f.ax; f.y = f.ay; });
+    B.forEach(function (b) { um(b, b.feld.x, b.feld.y, 160); });
+    Object.keys(kapitelVon).forEach(function (k) { const n = kapitelVon[k]; um(n, n.bereich.x, n.bereich.y, 80); });
+    S.forEach(function (s) { const p = s.kapitel || s.bereich; um(s, p.x, p.y, 40); });
+    T.forEach(function (t) {
+      let x = 0, y = 0, n = 0;
+      t.kanten.forEach(function (k) { const o = k.a === t ? k.b : k.a; x += o.x; y += o.y; n++; });
+      um(t, x / Math.max(1, n), y / Math.max(1, n), 50);
+    });
+    BL.forEach(function (a) { um(a, a.seite.x, a.seite.y, 20); });
+
+    let alpha = 1;
+    const ALPHA_MIN = 0.005, ZERFALL = 1 - Math.pow(ALPHA_MIN, 1 / 320);
+    let liste = N.filter(sichtbar), kliste = K.filter(kanteSichtbar);
+    function ebenenNeu() { liste = N.filter(sichtbar); kliste = K.filter(kanteSichtbar); }
+    function schritt() {
+      const n = liste.length, a = alpha;
+      // Abstoßung (alle Paare in Reichweite)
+      for (let i = 0; i < n; i++) {
+        const p = liste[i];
+        for (let j = i + 1; j < n; j++) {
+          const o = liste[j];
+          let dx = o.x - p.x, dy = o.y - p.y, l2 = dx * dx + dy * dy;
+          if (l2 > 640000) continue;
+          if (l2 < 1) { dx = (zufall() - 0.5); dy = (zufall() - 0.5); l2 = 1; }
+          const w = a / l2;
+          p.vx += dx * o.q * w; p.vy += dy * o.q * w;
+          o.vx -= dx * p.q * w; o.vy -= dy * p.q * w;
+        }
+      }
+      // Federn
+      for (let i = 0; i < kliste.length; i++) {
+        const k = kliste[i], p = k.a, o = k.b;
+        let dx = o.x + o.vx - p.x - p.vx, dy = o.y + o.vy - p.y - p.vy;
+        const l = Math.sqrt(dx * dx + dy * dy) || 1, f = (l - k.laenge) / l * a * k.staerke;
+        dx *= f; dy *= f;
+        const gp = p.kanten.length, go = o.kanten.length, anteil = gp / (gp + go);
+        o.vx -= dx * anteil; o.vy -= dy * anteil;
+        p.vx += dx * (1 - anteil); p.vy += dy * (1 - anteil);
+      }
+      // Themenfelder an ihren Platz, alles leicht zur Mitte
+      for (let i = 0; i < n; i++) {
+        const p = liste[i];
+        if (p.art === 'f' && !p.fest) { p.x = p.ax; p.y = p.ay; p.vx = 0; p.vy = 0; continue; }
+        p.vx -= p.x * 0.003 * a; p.vy -= p.y * 0.003 * a;
+        if (p.fest) { p.vx = 0; p.vy = 0; continue; }
+        p.vx *= 0.6; p.vy *= 0.6;
+        const v = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+        if (v > 50) { p.vx *= 50 / v; p.vy *= 50 / v; }
+        p.x += p.vx; p.y += p.vy;
+      }
+      alpha += (0 - alpha) * ZERFALL;
+    }
+    for (let i = 0; i < 90; i++) schritt();
+
+    // ---------- Farben und Ansicht ----------
+    let C = {};
+    function farbenLesen() {
+      ['--text', '--leise', '--gedimmt', '--linie', '--linie-stark', '--flaeche', '--flaeche2', '--akzent', '--grund'].forEach(function (v) { C[v] = Thema.farbe(v) || '#888'; });
+      C.schrift = getComputedStyle(document.body).fontFamily || 'sans-serif';
+    }
+    farbenLesen();
+
+    const cv = $('wg-bild');
+    let sel = null, hover = null, fokus = null;
+    const A = Editor.ansicht({
+      cv: cv, zeichne: zeichne, min: 0.1, max: 6, rahmenMin: 200, passenMax: 1.1,
+      rahmen: function () {
+        let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+        liste.forEach(function (n) { x0 = Math.min(x0, n.x - n.r); y0 = Math.min(y0, n.y - n.r); x1 = Math.max(x1, n.x + n.r); y1 = Math.max(y1, n.y + n.r); });
+        return x0 < x1 ? [x0 - 40, y0 - 30, x1 + 170, y1 + 30] : [-100, -100, 100, 100];
+      }
+    });
+
+    const MIN_PX = { f: 9, b: 6, k: 3.5, s: 3, t: 2.2, a: 2.2 };
+    const radius = function (n, px) { return Math.max(n.r, MIN_PX[n.art] * px); };
+    function kurz(t, max) {
+      let k = String(t);
+      if (k.length > max) { const i = k.search(/[:–(]\s?/); if (i > 6) k = k.slice(0, i).trim(); }
+      if (k.length > max) k = k.slice(0, max - 1).replace(/\s\S*$/, '') + '…';
+      return k;
+    }
+    function zeichne(cx) {
+      const s = A.s(), px = 1 / s, v = A.sicht(), rand = 60 * px;
+      const drin = function (n) { return n.x > v[0] - rand && n.x < v[0] + v[2] + rand && n.y > v[1] - rand && n.y < v[1] + v[3] + rand; };
+      const f = fokus;
+      cx.lineCap = 'round';
+      // Kanten
+      for (let i = 0; i < kliste.length; i++) {
+        const k = kliste[i];
+        if (!drin(k.a) && !drin(k.b)) continue;
+        let deck, farbe = C['--linie-stark'], breite = 1;
+        if (k.art === 'h') deck = 0.75;
+        else if (k.art === 'auch') { deck = 0.5; farbe = k.b.farbe; }
+        else if (k.art === 't') { deck = 0.3; farbe = C['--leise']; }
+        else if (k.art === 'v') { deck = 0.45; farbe = k.a.farbe; breite = 1.2; }
+        else deck = 0.6;
+        if (f) {
+          const an = f[k.a.id] && f[k.b.id] && (f[k.a.id] === 2 || f[k.b.id] === 2 || k.art === 'h');
+          if (an) { deck = 0.95; breite *= 1.6; if (k.art === 'h' || k.art === 't') farbe = C['--text']; } else deck *= 0.15;
+        }
+        cx.globalAlpha = deck; cx.strokeStyle = farbe; cx.lineWidth = breite * px;
+        cx.setLineDash(k.art === 'auch' ? [5 * px, 4 * px] : k.art === 't' ? [1 * px, 3 * px] : []);
+        cx.beginPath(); cx.moveTo(k.a.x, k.a.y); cx.lineTo(k.b.x, k.b.y); cx.stroke();
+      }
+      cx.setLineDash([]);
+      // Knoten, die großen zuletzt
+      const reihe = ['a', 't', 's', 'k', 'b', 'f'];
+      for (let r = 0; r < reihe.length; r++) {
+        for (let i = 0; i < liste.length; i++) {
+          const n = liste[i];
+          if (n.art !== reihe[r] || !drin(n)) continue;
+          const rr = radius(n, px);
+          cx.globalAlpha = f && !f[n.id] ? 0.18 : 1;
+          cx.beginPath();
+          if (n.art === 'a') cx.rect(n.x - rr, n.y - rr, 2 * rr, 2 * rr); else cx.arc(n.x, n.y, rr, 0, Math.PI * 2);
+          if (n.art === 'k' || n.art === 'a') { cx.fillStyle = C['--flaeche']; cx.fill(); cx.strokeStyle = n.farbe; cx.lineWidth = 2 * px; cx.stroke(); }
+          else if (n.art === 't') { cx.fillStyle = C['--leise']; cx.fill(); }
+          else { cx.fillStyle = n.farbe; cx.fill(); if (n.art !== 's') { cx.strokeStyle = C['--flaeche']; cx.lineWidth = 2 * px; cx.stroke(); } }
+          if (n.art === 's' && zuletzt[n.ziel]) { cx.beginPath(); cx.arc(n.x, n.y, rr + 2.5 * px, 0, Math.PI * 2); cx.strokeStyle = C['--text']; cx.lineWidth = 1 * px; cx.stroke(); }
+          if (n === sel || n === hover) { cx.globalAlpha = 1; cx.beginPath(); cx.arc(n.x, n.y, rr + 4 * px, 0, Math.PI * 2); cx.strokeStyle = n === sel ? C['--akzent'] : C['--text']; cx.lineWidth = 2.2 * px; cx.stroke(); }
+        }
+      }
+      cx.globalAlpha = 1;
+      beschriften(cx, s, px, drin);
+    }
+    // Beschriftungen nach Vorrang, ohne Überlappung
+    function beschriften(cx, s, px, drin) {
+      const f = fokus, kand = [];
+      for (let i = 0; i < liste.length; i++) {
+        const n = liste[i];
+        if (!drin(n)) continue;
+        let p = -1;
+        if (n === sel || n === hover) p = 100;
+        else if (f && f[n.id] === 1 && (n.art !== 's' || s > 0.45) && (n.art !== 'a' || s > 0.8)) p = 60 + (n.art === 's' ? 2 : 0);
+        else if (f && !f[n.id]) p = n.art === 'f' ? 30 : n.art === 'b' && s > 0.35 ? 20 : -1;
+        else if (n.art === 'f') p = 50;
+        else if (n.art === 'b') p = 40;
+        else if (n.art === 'k' && s > 0.8) p = 30;
+        else if (n.art === 't' && (s > 2 || (n.r > 4.5 && s > 1))) p = 15 + n.r;
+        else if (n.art === 's' && s > 1.3) p = 20 + n.r;
+        else if (n.art === 'a' && s > 2.6) p = 5;
+        if (p >= 0) kand.push([p, n]);
+      }
+      kand.sort(function (x, y) { return y[0] - x[0]; });
+      const belegt = [];
+      cx.textBaseline = 'middle';
+      cx.lineJoin = 'round';
+      for (let i = 0; i < kand.length && belegt.length < 240; i++) {
+        const n = kand[i][1], gross = n.art === 'f' ? 14.5 : n.art === 'b' ? 12.5 : n.art === 'k' ? 11.5 : 11.5;
+        const fett = n.art === 'f' || n.art === 'b' || n === sel ? 600 : n.art === 'k' ? 500 : 400;
+        const t = kurz(n.name, n === sel || n === hover ? 60 : n.art === 's' ? 30 : 26);
+        cx.font = fett + ' ' + (gross * px) + 'px ' + C.schrift;
+        const b = cx.measureText(t).width, rr = radius(n, px);
+        const x = n.x + rr + 4 * px, y = n.y;
+        const box = [x - 2 * px, y - gross * 0.62 * px, x + b + 2 * px, y + gross * 0.62 * px];
+        let frei = true;
+        if (kand[i][0] < 100) for (let j = 0; j < belegt.length; j++) { const o = belegt[j]; if (box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1]) { frei = false; break; } }
+        if (!frei) continue;
+        belegt.push(box);
+        cx.globalAlpha = f && !f[n.id] && n !== hover ? 0.45 : 1;
+        cx.lineWidth = 3.5 * px; cx.strokeStyle = C['--flaeche']; cx.strokeText(t, x, y);
+        cx.fillStyle = n.art === 't' || n.art === 'a' ? C['--leise'] : C['--text']; cx.fillText(t, x, y);
+      }
+      cx.globalAlpha = 1;
+    }
+
+    // ---------- Bildschleife ----------
+    let bildUhr = 0, fahrt = null;
+    const ruhig = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let beruehrt = false;
+    function bild() {
+      bildUhr = 0;
+      if (alpha > ALPHA_MIN) { schritt(); schritt(); if (alpha <= ALPHA_MIN && !beruehrt && !sel) { A.passen(); } }
+      if (fahrt) {
+        const t = Math.min(1, (performance.now() - fahrt.t0) / fahrt.dauer), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        const s = fahrt.s0 + (fahrt.s1 - fahrt.s0) * e, wx = fahrt.x0 + (fahrt.x1 - fahrt.x0) * e, wy = fahrt.y0 + (fahrt.y1 - fahrt.y0) * e;
+        const r = cv.getBoundingClientRect();
+        A.setze(s, r.width / 2 - wx * s, r.height / 2 - wy * s);
+        if (t >= 1) fahrt = null;
+      } else A.neu();
+      if (alpha > ALPHA_MIN || fahrt) anstossen();
+    }
+    function anstossen() { if (!bildUhr) bildUhr = requestAnimationFrame(bild); }
+    function waermen(w) { alpha = Math.max(alpha, w); anstossen(); }
+    function fahreZu(x, y, s) {
+      const r = cv.getBoundingClientRect(), m = A.mitte();
+      s = Math.max(0.1, Math.min(6, s));
+      if (ruhig || r.width < 10) { A.setze(s, r.width / 2 - x * s, r.height / 2 - y * s); return; }
+      fahrt = { t0: performance.now(), dauer: 420, s0: A.s(), s1: s, x0: m[0], y0: m[1], x1: x, y1: y };
+      anstossen();
+    }
+
+    // ---------- Umfeld eines Knotens ----------
+    const nachbarn = function (n, art) {
+      const r = [];
+      n.kanten.forEach(function (k) { if (art && k.art !== art) return; const o = k.a === n ? k.b : k.a; if (r.indexOf(o) < 0) r.push(o); });
+      return r;
+    };
+    function umfeld(n) {
+      const m = new Uint8Array(N.length);
+      const dazu = function (o) { if (!m[o.id]) m[o.id] = 1; };
+      if (n.art === 'f') B.forEach(function (b) { if (b.feld === n) { dazu(b); umfeldBereich(b, dazu); } });
+      else if (n.art === 'b') umfeldBereich(n, dazu);
+      else if (n.art === 'k') { dazu(n.bereich); S.forEach(function (s) { if (s.kapitel === n) dazu(s); }); }
+      else n.kanten.forEach(function (k) { if (k.art === 'v' && !E.passt) return; dazu(k.a === n ? k.b : k.a); });
+      m[n.id] = 2;
+      return m;
+    }
+    function umfeldBereich(b, dazu) {
+      dazu(b.feld);
+      Object.keys(kapitelVon).forEach(function (k) { if (kapitelVon[k].bereich === b) dazu(kapitelVon[k]); });
+      S.forEach(function (s) { if (s.bereich === b || s.auch.indexOf(b) >= 0) dazu(s); });
+    }
+    function umfeldRahmen(m) {
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      liste.forEach(function (n) { if (!m[n.id]) return; x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y); });
+      return [x0, y0, x1, y1];
+    }
+
+    // ---------- Auswahl ----------
+    function waehle(n, hin) {
+      if (hin) beruehrt = true;
+      if (n && !sichtbar(n)) { if (n.art === 't') E.stich = true; if (n.art === 'a') E.blatt = true; ebenenKnoepfe(); ebenenNeu(); waermen(0.3); }
+      sel = n || null;
+      fokus = sel ? umfeld(sel) : null;
+      details();
+      if (sel && hin) {
+        const r = umfeldRahmen(fokus), w = cv.getBoundingClientRect();
+        let s = Math.min((w.width - 80) / Math.max(120, r[2] - r[0]), (w.height - 60) / Math.max(120, r[3] - r[1]));
+        s = Math.max(sel.art === 'f' ? 0.35 : 0.5, Math.min(sel.art === 's' || sel.art === 'a' || sel.art === 't' ? 1.8 : 1.3, s));
+        fahreZu(sel.art === 's' || sel.art === 'a' ? sel.x : (r[0] + r[2]) / 2, sel.art === 's' || sel.art === 'a' ? sel.y : (r[1] + r[3]) / 2, s);
+      }
+      cv.setAttribute('aria-label', sel ? 'Wissensgraph. Gewählt: ' + ART[sel.art] + ' ' + sel.name + ', ' + (fokus.reduce(function (z, x) { return z + (x === 1 ? 1 : 0); }, 0)) + ' verbundene Punkte hervorgehoben.' : 'Wissensgraph aller Inhalte: ' + S.length + ' Seiten in ' + B.length + ' Bereichen und ' + F.length + ' Themenfeldern.');
+      anstossen();
+    }
+    function knopfFuer(n, zusatz) {
+      const b = el('button', 'wg-knoten'); b.type = 'button';
+      const p = el('i', 'wg-punkt' + (n.art === 'k' ? ' ring' : n.art === 'a' ? ' eckig ring' : ''));
+      p.style.setProperty('--farbe', n.art === 't' ? 'var(--leise)' : n.farbe); p.setAttribute('aria-hidden', 'true');
+      b.append(p, el('span', '', n.name));
+      if (zusatz) b.append(el('small', '', zusatz));
+      b.title = ART[n.art] + ': ' + n.name;
+      b.addEventListener('click', function () { waehle(n, true); });
+      return b;
+    }
+    function abschnitt(ziel, titel, knoten, zusatz, max) {
+      if (!knoten.length) return;
+      ziel.append(el('h4', '', titel + ' (' + knoten.length + ')'));
+      const ul = el('ul', 'wg-nachbarn');
+      knoten.slice(0, max || 40).forEach(function (n) { const li = el('li'); li.append(knopfFuer(n, zusatz ? zusatz(n) : '')); ul.append(li); });
+      ziel.append(ul);
+      if (knoten.length > (max || 40)) ziel.append(el('p', 'wg-mehr', 'und ' + (knoten.length - (max || 40)) + ' weitere'));
+    }
+    function chips(ziel, titel, knoten) {
+      if (!knoten.length) return;
+      ziel.append(el('h4', '', titel + ' (' + knoten.length + ')'));
+      const d = el('div', 'wg-chips');
+      knoten.forEach(function (n) { const b = el('button', '', n.name); b.type = 'button'; b.append(el('small', '', String(nachbarn(n, 't').length))); b.title = n.name + ': ' + nachbarn(n, 't').length + ' Seiten'; b.addEventListener('click', function () { waehle(n, true); }); d.append(b); });
+      ziel.append(d);
+    }
+    const anzahlSeiten = function (b) { return S.filter(function (s) { return s.bereich === b || s.auch.indexOf(b) >= 0; }).length; };
+    const nachTitel = function (x, y) { return x.name.localeCompare(y.name, 'de'); };
+    function details() {
+      const z = $('wg-eigen');
+      z.textContent = '';
+      if (!sel) {
+        z.append(el('h3', '', 'Überblick'));
+        z.append(el('p', '', S.length + ' Seiten in ' + B.length + ' Bereichen, verbunden über ' + T.length + ' gemeinsame Stichwörter und ' + GRAPH.v.length + ' Empfehlungen „Passt dazu“.'));
+        const ul = el('ul', 'ed-tipps');
+        ['Punkt antippen: Zusammenhänge hervorheben', 'Doppelklick: Seite öffnen', 'Ziehen: Netz oder Punkt verschieben', 'Zwei Finger oder Strg + Mausrad: zoomen', 'Links ein Fach wählen oder oben suchen'].forEach(function (t) { ul.append(el('li', '', t)); });
+        z.append(ul);
+        const zl = S.filter(function (s) { return zuletzt[s.ziel]; });
+        abschnitt(z, 'Zuletzt geöffnet', zl, function (n) { return n.bereich.name; }, 8);
+        return;
+      }
+      const n = sel;
+      const kopf = el('p', 'wg-art');
+      const p = el('i', 'wg-punkt'); p.style.setProperty('--farbe', n.art === 't' ? 'var(--leise)' : n.farbe); p.setAttribute('aria-hidden', 'true');
+      kopf.append(p, document.createTextNode(ART[n.art] + (n.beta ? ' · Beta' : '')));
+      z.append(kopf, el('h3', '', n.name));
+      // Pfad
+      const pfad = [];
+      if (n.art === 'b') pfad.push(n.feld);
+      if (n.art === 'k') pfad.push(n.bereich.feld, n.bereich);
+      if (n.art === 's') { pfad.push(n.bereich.feld, n.bereich); if (n.kapitel) pfad.push(n.kapitel); }
+      if (n.art === 'a') pfad.push(n.seite.bereich, n.seite);
+      if (pfad.length) {
+        const d = el('nav', 'wg-pfad'); d.setAttribute('aria-label', 'Ort');
+        pfad.forEach(function (x, i) { if (i) d.append(el('span', '', '/')); const b = el('button', '', x.name); b.type = 'button'; b.addEventListener('click', function () { waehle(x, true); }); d.append(b); });
+        z.append(d);
+      }
+      const text = n.art === 's' ? n.text : n.art === 'f' || n.art === 'b' ? n.info : n.art === 'a' ? (n.aufgaben ? n.aufgaben + ' Aufgaben' : 'Aufgabenblatt') + (n.stufe ? ', Stufe ' + n.stufe : '') + ', mit Lösungen zum Ausdrucken.' : n.art === 't' ? 'Stichwort auf ' + nachbarn(n, 't').length + ' Seiten.' : '';
+      if (text) z.append(el('p', '', text));
+      if (n.ziel) {
+        const ak = el('div', 'wg-aktion');
+        const a = el('a', 'knopf-haupt', n.art === 's' ? 'Seite öffnen' : n.art === 'a' ? 'Blatt öffnen' : 'Übersicht öffnen');
+        a.href = n.ziel; ak.append(a); z.append(ak);
+      }
+      if (n.art === 'f') abschnitt(z, 'Bereiche', B.filter(function (b) { return b.feld === n; }), function (b) { return String(anzahlSeiten(b)); });
+      if (n.art === 'b') {
+        const kap = Object.keys(kapitelVon).map(function (k) { return kapitelVon[k]; }).filter(function (k) { return k.bereich === n; });
+        abschnitt(z, 'Kapitel', kap, function (k) { return String(nachbarn(k).length - 1); });
+        abschnitt(z, 'Ohne Kapitel', S.filter(function (s) { return s.bereich === n && !s.kapitel; }).sort(nachTitel));
+        abschnitt(z, 'Aus anderen Bereichen', S.filter(function (s) { return s.auch.indexOf(n) >= 0; }).sort(nachTitel), function (s) { return s.bereich.name; });
+      }
+      if (n.art === 'k') abschnitt(z, 'Seiten', S.filter(function (s) { return s.kapitel === n; }));
+      if (n.art === 's') {
+        abschnitt(z, 'Passt dazu', nachbarn(n, 'v'), function (s) { return s.bereich === n.bereich ? '' : s.bereich.name; });
+        chips(z, 'Gemeinsame Stichwörter', nachbarn(n, 't').sort(nachTitel));
+        abschnitt(z, 'Auch in', n.auch);
+        abschnitt(z, 'Aufgabenblätter', nachbarn(n, 'a'));
+        if (n.kapitel) abschnitt(z, 'Im selben Kapitel', S.filter(function (s) { return s.kapitel === n.kapitel && s !== n; }), null, 12);
+      }
+      if (n.art === 't') abschnitt(z, 'Seiten', nachbarn(n, 't').sort(nachTitel), function (s) { return s.bereich.name; });
+      if (n.art === 'a') abschnitt(z, 'Weitere Blätter zur Seite', nachbarn(n.seite, 'a').filter(function (x) { return x !== n; }));
+    }
+
+    // ---------- Zeiger ----------
+    function treffer(x, y) {
+      const px = 1 / A.s();
+      let best = null, bd = 1e9;
+      for (let i = liste.length - 1; i >= 0; i--) {
+        const n = liste[i], d = Math.hypot(n.x - x, n.y - y) - radius(n, px);
+        if (d < 7 * px && d < bd) { bd = d; best = n; }
+      }
+      return best;
+    }
+    let zug = null;
+    cv.addEventListener('pointerdown', function (ev) {
+      if (ev.button > 0) return;
+      if (A.gesten()) { if (zug && zug.n) zug.n.fest = false; zug = null; return; }
+      const w = A.welt(ev);
+      beruehrt = true;
+      zug = { n: treffer(w[0], w[1]), x: ev.clientX, y: ev.clientY, sx: ev.clientX, sy: ev.clientY, bewegt: false };
+      try { cv.setPointerCapture(ev.pointerId); } catch (x) { /* egal */ }
+      fahrt = null;
+    });
+    cv.addEventListener('pointermove', function (ev) {
+      if (A.gesten()) { if (zug && zug.n) zug.n.fest = false; zug = null; return; }
+      if (!zug) {
+        if (ev.pointerType === 'touch') return;
+        const w = A.welt(ev), n = treffer(w[0], w[1]);
+        if (n !== hover) { hover = n; cv.style.cursor = n ? 'pointer' : 'grab'; anstossen(); }
+        return;
+      }
+      if (!zug.bewegt && Math.hypot(ev.clientX - zug.sx, ev.clientY - zug.sy) < 5) return;
+      zug.bewegt = true;
+      if (zug.n) {
+        const w = A.welt(ev);
+        zug.n.fest = true; zug.n.x = w[0]; zug.n.y = w[1];
+        if (zug.n.art === 'f') { zug.n.ax = w[0]; zug.n.ay = w[1]; }
+        waermen(0.25);
+      } else { A.verschiebe(ev.clientX - zug.x, ev.clientY - zug.y); cv.style.cursor = 'grabbing'; }
+      zug.x = ev.clientX; zug.y = ev.clientY;
+    });
+    function loslassen() {
+      if (!zug) return;
+      if (zug.n) zug.n.fest = false;
+      if (!zug.bewegt) waehle(zug.n && zug.n === sel ? sel : zug.n, false);
+      zug = null; cv.style.cursor = hover ? 'pointer' : 'grab';
+    }
+    cv.addEventListener('pointerup', loslassen);
+    cv.addEventListener('pointercancel', function () { if (zug && zug.n) zug.n.fest = false; zug = null; });
+    cv.addEventListener('pointerleave', function () { if (hover) { hover = null; anstossen(); } });
+    cv.addEventListener('dblclick', function (ev) { const w = A.welt(ev), n = treffer(w[0], w[1]); if (n && n.ziel) location.href = n.ziel; });
+    cv.addEventListener('keydown', function (ev) {
+      const r = cv.getBoundingClientRect();
+      if (ev.key === 'ArrowLeft') A.verschiebe(50, 0);
+      else if (ev.key === 'ArrowRight') A.verschiebe(-50, 0);
+      else if (ev.key === 'ArrowUp') A.verschiebe(0, 50);
+      else if (ev.key === 'ArrowDown') A.verschiebe(0, -50);
+      else if (ev.key === '+' || ev.key === '=') A.zoom(1.25, r.width / 2, r.height / 2);
+      else if (ev.key === '-') A.zoom(0.8, r.width / 2, r.height / 2);
+      else if (ev.key === '0') { A.passen(); A.neu(); }
+      else if (ev.key === 'Escape') waehle(null);
+      else if (ev.key === 'Enter' && sel && sel.ziel) location.href = sel.ziel;
+      else return;
+      ev.preventDefault();
+    });
+    cv.style.cursor = 'grab';
+    cv.addEventListener('wheel', function () { beruehrt = true; }, { passive: true });
+    $('wg-plus').addEventListener('click', function () { fahrt = null; beruehrt = true; A.zoom(1.3); });
+    $('wg-minus').addEventListener('click', function () { fahrt = null; beruehrt = true; A.zoom(1 / 1.3); });
+    $('wg-passen').addEventListener('click', function () { fahrt = null; A.passen(); A.neu(); });
+
+    // ---------- Ebenen ----------
+    const EK = { stich: $('wg-e-stich'), passt: $('wg-e-passt'), blatt: $('wg-e-blatt') };
+    function ebenenKnoepfe() { Object.keys(EK).forEach(function (k) { EK[k].setAttribute('aria-pressed', String(E[k])); }); }
+    Object.keys(EK).forEach(function (k) {
+      EK[k].addEventListener('click', function () {
+        E[k] = !E[k]; ebenenKnoepfe(); ebenenNeu();
+        if (sel && !sichtbar(sel)) waehle(null); else if (sel) { fokus = umfeld(sel); details(); }
+        if (hover && !sichtbar(hover)) hover = null;
+        waermen(0.35);
+      });
+    });
+
+    // ---------- Fächer und Zeichen ----------
+    (function () {
+      const z = $('wg-faecher');
+      F.forEach(function (f) {
+        const d = el('div');
+        const k = knopfFuer(f, String(S.filter(function (s) { return s.bereich.feld === f || s.auch.some(function (b) { return b.feld === f; }); }).length)); k.classList.add('wg-feld');
+        const ul = el('ul'); ul.style.setProperty('--farbe', f.farbe);
+        B.filter(function (b) { return b.feld === f; }).forEach(function (b) { const li = el('li'); li.append(knopfFuer(b, String(anzahlSeiten(b)))); ul.append(li); });
+        d.append(k, ul); z.append(d);
+      });
+      const L = $('wg-legende');
+      const svg = function (inhalt) { return '<svg viewBox="0 0 26 14" aria-hidden="true">' + inhalt + '</svg>'; };
+      [
+        [svg('<circle cx="13" cy="7" r="6.5" style="fill:var(--leise)"/>'), 'Themenfeld'],
+        [svg('<circle cx="13" cy="7" r="4.5" style="fill:var(--leise)"/>'), 'Bereich'],
+        [svg('<circle cx="13" cy="7" r="3.5" style="fill:none;stroke:var(--leise);stroke-width:2"/>'), 'Kapitel'],
+        [svg('<circle cx="13" cy="7" r="3" style="fill:var(--leise)"/><circle cx="13" cy="7" r="5.5" style="fill:none;stroke:var(--text);stroke-width:1"/>'), 'Seite, Ring: zuletzt geöffnet'],
+        [svg('<circle cx="13" cy="7" r="2.5" style="fill:var(--leise)"/>'), 'Stichwort'],
+        [svg('<rect x="10" y="4" width="6" height="6" style="fill:none;stroke:var(--leise);stroke-width:2"/>'), 'Aufgabenblatt'],
+        [svg('<line x1="1" y1="7" x2="25" y2="7" style="stroke:var(--linie-stark);stroke-width:2"/>'), 'gehört zu'],
+        [svg('<line x1="1" y1="7" x2="25" y2="7" style="stroke:var(--akzent);stroke-width:2"/>'), 'Passt dazu (Bereichsfarbe)'],
+        [svg('<line x1="1" y1="7" x2="25" y2="7" style="stroke:var(--leise);stroke-width:2;stroke-dasharray:4 3"/>'), 'auch in einem anderen Bereich'],
+        [svg('<line x1="1" y1="7" x2="25" y2="7" style="stroke:var(--leise);stroke-width:2;stroke-dasharray:1 3;stroke-linecap:round"/>'), 'gemeinsames Stichwort']
+      ].forEach(function (x) { const li = el('li'); li.innerHTML = x[0]; li.append(el('span', '', x[1])); L.append(li); });
+    })();
+
+    // ---------- Suche ----------
+    const norm = function (t) { return String(t).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim(); };
+    N.forEach(function (n) { n.such = norm(n.name); n.mehr = n.art === 's' ? norm(n.stich.join(' ') + ' ' + n.text) : ''; });
+    const suche = $('wg-suche'), trefferListe = $('wg-treffer');
+    let gefunden = [], markiert = 0;
+    function suchen() {
+      const q = norm(suche.value.slice(0, 80));
+      if (ansicht === 'wolke') { wolkeFiltern(q); trefferListe.hidden = true; return; }
+      trefferListe.textContent = ''; gefunden = [];
+      if (q.length < 2) { trefferListe.hidden = true; return; }
+      const teile = q.split(' ');
+      N.forEach(function (n) {
+        let p = 0;
+        if (n.such === q) p = 100; else if (n.such.indexOf(q) === 0) p = 80; else if (n.such.indexOf(q) >= 0) p = 60;
+        else if (teile.every(function (t) { return n.such.indexOf(t) >= 0; })) p = 50;
+        else if (n.mehr && teile.every(function (t) { return n.mehr.indexOf(t) >= 0; })) p = 30;
+        if (p) gefunden.push([p + ({ f: 6, b: 5, k: 3, s: 4, t: 2, a: 0 })[n.art], n]);
+      });
+      gefunden.sort(function (x, y) { return y[0] - x[0] || x[1].name.length - y[1].name.length; });
+      gefunden = gefunden.slice(0, 8).map(function (x) { return x[1]; });
+      markiert = 0;
+      if (!gefunden.length) { const li = el('li', 'wg-mehr', 'Nichts gefunden.'); trefferListe.append(li); }
+      gefunden.forEach(function (n, i) {
+        const li = el('li'), k = knopfFuer(n, ART[n.art] + (n.art === 's' ? ' · ' + n.bereich.name : ''));
+        if (i === 0) k.classList.add('an');
+        k.addEventListener('click', function () { suche.value = ''; trefferListe.hidden = true; });
+        li.append(k); trefferListe.append(li);
+      });
+      trefferListe.hidden = false;
+    }
+    suche.addEventListener('input', suchen);
+    suche.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') { suche.value = ''; suchen(); return; }
+      if (ansicht !== 'netz' || !gefunden.length) return;
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        markiert = (markiert + (ev.key === 'ArrowDown' ? 1 : gefunden.length - 1)) % gefunden.length;
+        Array.prototype.forEach.call(trefferListe.querySelectorAll('.wg-knoten'), function (b, i) { b.classList.toggle('an', i === markiert); });
+      } else if (ev.key === 'Enter') { ev.preventDefault(); const n = gefunden[markiert]; suche.value = ''; trefferListe.hidden = true; waehle(n, true); }
+    });
+
+    // ---------- Wolke ----------
+    const wolke = $('wg-wolke');
+    let ansicht = 'netz';
+    (function () {
+      wolke.append(el('p', '', T.length + ' Stichwörter, die mindestens zwei Seiten verbinden. Je größer, desto mehr Seiten; der Punkt zeigt den Bereich mit den meisten davon.'));
+      T.slice().sort(nachTitel).forEach(function (t) {
+        const z = nachbarn(t, 't').length;
+        const b = el('button', 'wg-wort' + (z < 3 ? ' leise' : ''), t.name);
+        b.type = 'button';
+        b.style.setProperty('--farbe', t.farbe);
+        b.style.fontSize = (0.84 + 0.32 * Math.log(z) / Math.LN2).toFixed(2) + 'rem';
+        b.style.fontWeight = z >= 4 ? '600' : z >= 3 ? '500' : '400';
+        b.append(el('small', '', String(z)));
+        b.title = t.name + ': ' + z + ' Seiten';
+        b.setAttribute('data-such', t.such + ' ' + nachbarn(t, 't').map(function (s) { return s.such; }).join(' '));
+        b.addEventListener('click', function () { zeige('netz'); waehle(t, true); });
+        wolke.append(b);
+      });
+      wolke.append(el('span', 'leer', ''));
+    })();
+    function wolkeFiltern(q) {
+      let n = 0;
+      Array.prototype.forEach.call(wolke.querySelectorAll('.wg-wort'), function (b) { const an = !q || b.getAttribute('data-such').indexOf(q) >= 0; b.hidden = !an; if (an) n++; });
+      wolke.querySelector('.leer').textContent = q && !n ? 'Kein Stichwort passt zu „' + suche.value.trim().slice(0, 40) + '“.' : '';
+    }
+    let VB = null;
+    function zeige(a) {
+      ansicht = a;
+      $('wg-zu-netz').setAttribute('aria-pressed', String(a === 'netz'));
+      $('wg-zu-wolke').setAttribute('aria-pressed', String(a === 'wolke'));
+      $('wg-arbeit').hidden = a !== 'netz';
+      wolke.hidden = a !== 'wolke';
+      Array.prototype.forEach.call(document.querySelectorAll('.nur-netz'), function (x) { x.hidden = a !== 'netz'; });
+      if (a === 'wolke' && VB && VB.istVoll()) VB.vollbild(false);
+      const v = document.querySelector('.pl-voll-knopf'); if (v) v.hidden = a !== 'netz';
+      suchen();
+      if (a === 'netz') { A.neu(); anstossen(); }
+    }
+    $('wg-zu-netz').addEventListener('click', function () { zeige('netz'); });
+    $('wg-zu-wolke').addEventListener('click', function () { zeige('wolke'); });
+
+    // ---------- Start ----------
+    const z = $('wg-zahlen');
+    [[S.length, 'Seiten'], [B.length, 'Bereiche'], [Object.keys(kapitelVon).length, 'Kapitel'], [T.length, 'Stichwörter'], [GRAPH.v.length, 'Verbindungen'], [BL.length, 'Aufgabenblätter']].forEach(function (x) {
+      const sp = el('span'); sp.append(el('b', '', String(x[0])), document.createTextNode(x[1])); z.append(sp);
+    });
+    VB = Vollbild.einrichten({ app: $('wg-app'), zeichnen: $('wg-zeichnen'), leisten: [$('wg-leiste')], arbeit: $('wg-arbeit'), palette: $('wg-palette'), eigen: $('wg-eigen'), flaeche: $('wg-flaeche'), meldung: $('wg-meldung'), knopfIn: $('wg-leiste'), zoom: { minus: 'wg-minus', plus: 'wg-plus', passen: 'wg-passen' }, paletteName: 'Fächer', schluessel: 'wissensgraph-vollbild', passenNachWechsel: true });
+    document.addEventListener('themawechsel', function () { farbenLesen(); anstossen(); });
+    details();
+    waehle(null);
+    A.passen(); A.neu();
+    anstossen();
+    if (/^#wolke\b/.test(location.hash)) zeige('wolke');
+  })();
+  </script>
+</body>
+</html>

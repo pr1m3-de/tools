@@ -739,7 +739,7 @@
   function navAktiv(k, hier) {
     const p = location.pathname, h = location.hash, projekte = /projektmappe\.html$/.test(p), lernen = /lernen\.html$/.test(p);
     // Projektmappe und Lernbereich stehen auch als Seiten mit Bereich in der Sammlung: dort leuchtet nur ihr eigener Reiter
-    if (k === 'faecher') return !projekte && !lernen && (hier === 'start' || !!document.querySelector('#seitenkopf[data-bereich], #seitenkopf[data-feld]'));
+    if (k === 'faecher') return !projekte && !lernen && (hier === 'start' || /wissensgraph\.html$/.test(p) || !!document.querySelector('#seitenkopf[data-bereich], #seitenkopf[data-feld]'));
     if (k === 'projekte') return projekte;
     if (!lernen) return false;
     if (k === 'formeln') return /^#formeln/.test(h);
