@@ -7,6 +7,7 @@
  * Kopiert die Quellen nach _site/ und erzeugt dort alles, was mehrere Seiten gemeinsam betrifft:
  *   – Liste der Startseite (index.html), Projektmappe, fragen.json   aus daten/seiten/**\/*.json
  *   – SEO-Blöcke, „Passt dazu“, Suchindex, Aufgabenblätter-Liste      (die bisherigen Werkzeuge)
+ *   – Daten und Inhaltsverzeichnis des Wissensgraphen                  (wissensgraph.html)
  *   – Offline-Liste, STAND und große Seiten (nur auf Wunsch) in sw.js aus allen Dateien
  * Im Repository stehen diese gebauten Inhalte nie. Deshalb ändern Pull Requests für neue Seiten
  * keine gemeinsamen Dateien und können sich nicht gegenseitig in die Quere kommen.
@@ -222,6 +223,74 @@ const umgebung = Object.assign({}, process.env, { GIT_WURZEL: QUELLE });
   catch (x) { console.error(w + ' ist fehlgeschlagen:\n' + String(x.stderr || x.message)); process.exit(1); }
   if (aus) console.log(w + ': ' + aus.split('\n').pop());
 });
+
+// ---------- 6b. Wissensgraph ----------
+// Alle Inhalte als Netz für wissensgraph.html: Themenfelder, Bereiche, Kapitel, Seiten, gemeinsame Stichwörter,
+// „Passt dazu“ (aus den eben geschriebenen Blöcken) und Aufgabenblätter. Steht als Daten in der Seite (offline ohne
+// Nachladen); dazu ein Inhaltsverzeichnis als echte Links für Leser ohne JavaScript und für Suchmaschinen.
+(function () {
+  const datei = path.join(ZIEL, 'wissensgraph.html');
+  if (!fs.existsSync(datei)) return;
+  const h = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  const bNamen = [], f = [], b = [];
+  FELDER.forEach(function (fd, i) {
+    f.push([fd[0], fd[3], fd[1], 'fach/' + feldName(fd[0]) + '.html']);
+    fd[2].forEach(function (n) { if (bNamen.indexOf(n) < 0 && eintraege.some(function (e) { return e.bereich === n || (e.auchIn || []).indexOf(n) >= 0; })) { bNamen.push(n); b.push([n, FARBEN[n] || fd[3], i, INFO[n] || '']); } });
+  });
+  const liste = eintraege.filter(function (e) { return bNamen.indexOf(e.bereich) >= 0; });
+  const nr = {}; liste.forEach(function (e, i) { nr[e.pfad] = i; });
+  const s = liste.map(function (e) {
+    const z = [e.titel, e.pfad, bNamen.indexOf(e.bereich), e.gruppe || '', (e.auchIn || []).map(function (x) { return bNamen.indexOf(x); }).filter(function (x) { return x >= 0; }), e.text, e.themen];
+    if (e.status === 'beta') z.push(1);
+    return z;
+  });
+  // Stichwörter, die mindestens zwei Seiten teilen (gleich geschrieben bis auf Groß- und Kleinschreibung)
+  const stich = {}, folge = [];
+  liste.forEach(function (e, i) {
+    const schon = {};
+    e.themen.forEach(function (t) { const k = t.toLowerCase().replace(/[-\s]+/g, ' ').trim(); if (!k || schon[k]) return; schon[k] = 1; if (!stich[k]) { stich[k] = [t, []]; folge.push(k); } stich[k][1].push(i); });
+  });
+  const t = folge.filter(function (k) { return stich[k][1].length >= 2; }).map(function (k) { return stich[k]; });
+  // „Passt dazu“ aus den gebauten Seiten, als ungerichtete Paare
+  const v = [], paar = {};
+  liste.forEach(function (e, i) {
+    const html = fs.readFileSync(path.join(ZIEL, e.pfad), 'utf8'), a = html.indexOf('<!-- verwandt -->'), z = html.indexOf('<!-- /verwandt -->', a);
+    if (a < 0 || z < 0) return;
+    const re = /href="([^"#?]+)"/g; let m;
+    while ((m = re.exec(html.slice(a, z)))) {
+      const j = nr[path.posix.normalize(path.posix.join(path.posix.dirname(e.pfad), m[1]))];
+      if (j === undefined || j === i) continue;
+      const k = Math.min(i, j) + ',' + Math.max(i, j);
+      if (!paar[k]) { paar[k] = 1; v.push([Math.min(i, j), Math.max(i, j)]); }
+    }
+  });
+  // Aufgabenblätter (liste.json schreibt blaetter-bauen.js)
+  let a = [];
+  try {
+    a = JSON.parse(fs.readFileSync(path.join(ZIEL, 'aufgabenblaetter', 'liste.json'), 'utf8')).blaetter
+      .filter(function (x) { return nr[x.thema] !== undefined; })
+      .map(function (x) { return [x.titel, nr[x.thema], x.stufe || '', x.aufgaben || 0, x.datei.replace(/^aufgabenblaetter\//, '').replace(/\.md$/, '')]; });
+  } catch (x) { a = []; }
+  const daten = JSON.stringify({ f: f, b: b, s: s, t: t, v: v, a: a }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  let seite = fs.readFileSync(datei, 'utf8');
+  if (seite.indexOf('const GRAPH = null;') < 0) { console.error('wissensgraph.html: „const GRAPH = null;“ fehlt'); process.exit(1); }
+  seite = seite.replace('const GRAPH = null;', function () { return 'const GRAPH = ' + daten + ';'; });
+  // Inhaltsverzeichnis ohne JavaScript
+  let o = '\n';
+  f.forEach(function (fd, i) {
+    const bs = b.filter(function (x) { return x[2] === i; });
+    if (!bs.length) return;
+    o += '        <li style="--farbe:' + fd[1] + '"><a href="' + h(fd[3]) + '"><b>' + h(fd[0]) + '</b></a><ul>' + bs.map(function (x) {
+      const n = liste.filter(function (e) { return e.bereich === x[0] || (e.auchIn || []).indexOf(x[0]) >= 0; }).length;
+      return '<li style="--farbe:' + x[1] + '"><a href="' + h(fd[3]) + '#' + feldName(x[0]) + '">' + h(x[0]) + '</a> <span>' + n + '</span></li>';
+    }).join('') + '</ul></li>\n';
+  });
+  const ia = seite.indexOf('<!-- graphliste -->'), ib = seite.indexOf('<!-- /graphliste -->');
+  if (ia < 0 || ib < 0) { console.error('wissensgraph.html: „<!-- graphliste -->“ fehlt'); process.exit(1); }
+  seite = seite.slice(0, ia) + '<!-- graphliste -->' + o + '        ' + seite.slice(ib);
+  fs.writeFileSync(datei, seite);
+  console.log('Wissensgraph: ' + f.length + ' Themenfelder, ' + b.length + ' Bereiche, ' + s.length + ' Seiten, ' + t.length + ' gemeinsame Stichwörter, ' + v.length + ' Verbindungen „Passt dazu“, ' + a.length + ' Aufgabenblätter');
+})();
 
 // ---------- 7. Offline-Liste und STAND ----------
 // alles, was eine Seite zum Laufen braucht; nicht: Werkzeuge, Quelldaten, Texte für Mitwirkende, Vorschaubilder
