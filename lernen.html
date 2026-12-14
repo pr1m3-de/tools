@@ -1485,6 +1485,7 @@
     // ---------- Prüfungspakete nach Ausbildung (Zusammenstellung aus dieser Sammlung) ----------
     const PAKETE = [
       ['e-gebaeude', 'Elektroniker/-in Energie- und Gebäudetechnik', ['Elektrotechnik', 'Gebäudeautomation', 'Brandschutz', 'Arbeitsschutz'], ['steuerung/digitaltechnik.html', 'steuerung/kleinsteuerung.html']],
+      ['zp-elektro', 'Zwischenprüfung Elektro (AP Teil 1)', [], ['elektro/ohmsches-gesetz.html', 'elektro/kirchhoff.html', 'elektro/grundgroessen.html', 'elektro/wechselstrom.html', 'elektro/drehstrom.html', 'elektro/kondensator.html', 'elektro/elektromagnetismus.html', 'elektro/transformator.html', 'elektro/halbleiter.html', 'elektro/leitungsdimensionierung.html', 'elektro/spannungsfall.html', 'elektro/netzsysteme.html', 'elektro/schleifenimpedanz.html', 'elektro/koerperstrom.html', 'elektro/erdung.html', 'elektro/messung-anleitung.html', 'elektro/motor.html', 'elektro/beleuchtung.html', 'steuerung/digitaltechnik.html', 'steuerung/kleinsteuerung.html', 'steuerung/stromlaufplan.html', 'arbeitsschutz/leiter-geruest.html']],
       ['e-auto', 'Elektroniker/-in Automatisierungstechnik', ['Elektrotechnik', 'Steuerungstechnik', 'Arbeitsschutz'], ['mechanik/kraefte.html', 'it/subnetz.html', 'it/zahlensysteme.html']],
       ['it', 'Fachinformatiker/-in und IT-Berufe', ['IT und Netzwerk', 'Steuerungstechnik'], ['elektro/ohmsches-gesetz.html', 'elektro/grundgroessen.html', 'geld/mehrwertsteuer-skonto.html', 'geld/amortisation.html', 'geld/leasing-kauf.html']],
       ['shk', 'Anlagenmechaniker/-in SHK', ['Heizungstechnik', 'Sanitärtechnik', 'Arbeitsschutz'], ['physik/waermeuebertragung.html', 'physik/druck-auftrieb.html', 'elektro/ohmsches-gesetz.html', 'elektro/koerperstrom.html', 'brandschutz/feuerloescher.html']],
@@ -1715,7 +1716,7 @@
       k.append(reihe('Verständnisfragen', 'fragen', [[true, 'untermischen'], [false, 'nur Rechenaufgaben']]));
       k.append(reihe('Themen', 'paket', [['', 'meine Auswahl']].concat(PAKETE.map(function (x) { return [x[0], x[1]]; }))));
       const quelle = pruefQuelle(), pk = PAKETE.filter(function (x) { return x[0] === pruefEinst.paket; })[0];
-      k.append(el('p', 'hinweis-klein', !quelle.length ? 'Bitte zuerst Themen wählen – oben „Themen ändern“.' : pk ? 'Paket „' + pk[1] + '“: ' + quelle.length + ' Themen aus ' + pk[2].join(', ') + '. Eine Zusammenstellung aus dieser Sammlung, kein offizieller Prüfungskatalog.' : 'Die Aufgaben kommen aus ' + quelle.length + (quelle.length === 1 ? ' gewähltem Thema' : ' gewählten Themen') + '. Mit „Themen ändern“ grenzt du sie ein, oder du wählst oben ein Paket.'));
+      k.append(el('p', 'hinweis-klein', !quelle.length ? 'Bitte zuerst Themen wählen – oben „Themen ändern“.' : pk ? 'Paket „' + pk[1] + '“: ' + quelle.length + ' Themen' + (pk[2].length ? ' aus ' + pk[2].join(', ') : '') + '. Eine Zusammenstellung aus dieser Sammlung, kein offizieller Prüfungskatalog.' : 'Die Aufgaben kommen aus ' + quelle.length + (quelle.length === 1 ? ' gewähltem Thema' : ' gewählten Themen') + '. Mit „Themen ändern“ grenzt du sie ein, oder du wählst oben ein Paket.'));
       const los = el('button', 'knopf-haupt', 'Prüfung starten'); los.type = 'button'; los.disabled = !quelle.length;
       los.addEventListener('click', function () { pruefungBauen(quelle); });
       k.append(los);
