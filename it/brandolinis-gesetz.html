@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brandolinis Gesetz: Aufwand zum Widerlegen – Formeln &amp; Rechner</title>
+  <meta name="description" content="Brandolinis Gesetz (Bullshit-Asymmetrie-Prinzip) durchrechnen: Widerlegen kostet etwa zehnmal so viel Zeit wie Behaupten. Aufwand, Prüfkapazität, Rückstau unwiderlegter Behauptungen und nötige Prüfer – mit Löser, Rechenweg und Animation.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <script src="../assets/basis.js"></script>
+</head>
+
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite" data-rechner data-merken>
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div class="faq">
+        <details><summary>Was besagt Brandolinis Gesetz?</summary><p>Eine falsche oder unsinnige Behauptung zu widerlegen kostet etwa eine Größenordnung mehr Aufwand, also rund zehnmal so viel, wie sie aufzustellen. Der italienische Programmierer Alberto Brandolini hat die Faustregel im Januar 2013 formuliert; sie heißt auch Bullshit-Asymmetrie-Prinzip.</p></details>
+        <details><summary>Ist der Faktor 10 gemessen?</summary><p>Nein. Es ist eine Lebensweisheit, keine empirisch bestimmte Zahl. „Eine Größenordnung“ meint grob das Zehnfache. Je nach Thema kann es weniger sein (ein Zahlendreher, der sich mit einer Quelle klären lässt) oder viel mehr (eine Behauptung, die Studien, Statistik und Fachwissen braucht). Deshalb lässt sich der Faktor im Rechner einstellen.</p></details>
+        <details><summary>Warum ist Widerlegen so viel aufwendiger?</summary><p>Behaupten braucht nur einen Satz. Widerlegen heißt: Quellen suchen, lesen, prüfen, den Fehler verständlich erklären und dabei selbst sauber bleiben. Dazu kommt, dass eine Widerlegung oft weniger Menschen erreicht als die ursprüngliche Behauptung.</p></details>
+        <details><summary>Was hilft gegen die Asymmetrie?</summary><p>Nicht jede Behauptung widerlegen, sondern nach Reichweite und Schaden auswählen. Vorab aufklären, wie typische Täuschungen funktionieren (Prebunking). Fertige Faktenchecks verlinken statt alles neu zu prüfen. Und dort, wo Aussagen entstehen, Belege verlangen: Wer behauptet, muss belegen.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+
+  <script src="../assets/katex/katex.min.js"></script>
+  <script src="../assets/rechner.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const bewegungAus = false;
+    const R = Rechner, z = R.zahl, tz = R.tz, E = R.E, F = R.farbe;
+    const ROT = '#C0392B', GRUEN = '#2E8B57', BLAU = '#3B5BDB', ORANGE = '#C2410C', GELB = '#F2A541';
+    const T = function (cx, s, x, y, a, g, f, c) { R.Z.text(cx, s, x, y, a || 'left', g || 11, !!f, c); };
+    const u = function (w, n, e) { return tz(w, n) + '\\,\\text{' + e + '}'; };
+    const TAG = 10000;   // ein Tag dauert in der Animation 10 s
+    // Minuten lesbar machen
+    function dauer(min) {
+      if (min >= 60 * 24 * 2) return z(min / 60 / 24, 1) + ' Tage';
+      if (min >= 60) return z(min / 60, 1) + ' h';
+      if (min >= 1) return z(min, 1) + ' min';
+      return z(min * 60, 0) + ' s';
+    }
+    function anzahl(w) { return w >= 100 ? z(w, 0) : z(w, 1); }
+
+    R.seite({
+      titel: 'Brandolinis Gesetz: Aufwand zum Widerlegen',
+      einleitung: 'Brandolinis Gesetz, auch Bullshit-Asymmetrie-Prinzip: Eine Falschbehauptung zu widerlegen kostet etwa zehnmal so viel Zeit wie sie aufzustellen. Der Rechner zeigt, was das für ein Team bedeutet, das Behauptungen prüft: Aufwand je Tag, wie viel davon die Prüfer schaffen, wie viel unwiderlegt liegen bleibt und wie viele Leute nötig wären.',
+      hilfe: 'Der Asymmetrie-Faktor sagt, wie viel länger Widerlegen dauert als Behaupten. Brandolini nennt eine Größenordnung, also etwa 10. Der Anteil legt fest, wie viele der Behauptungen überhaupt widerlegt werden sollen – meist nur die mit großer Reichweite.',
+      gruppen: [
+        { titel: 'Behauptungen', farbe: ORANGE, felder: [
+          { k: 'n', tex: 'n', name: 'neue Behauptungen je Tag', e: '', min: 0, max: 1000000 },
+          { k: 'tB', tex: 't_\\text{B}', name: 'Zeit zum Aufstellen je Behauptung', e: 'min', min: 0.01, max: 600, hilfe: 'Ein kurzer Beitrag in einem sozialen Netzwerk ist in ein bis zwei Minuten geschrieben.' },
+          { k: 'p', tex: 'p', name: 'Anteil, der widerlegt werden soll', e: '%', min: 0, max: 100 }
+        ] },
+        { titel: 'Widerlegen', farbe: BLAU, felder: [
+          { k: 'k', tex: 'k', name: 'Asymmetrie-Faktor', e: '', min: 1, max: 1000, hilfe: 'Wie viel länger Widerlegen dauert als Behaupten. Brandolini: etwa eine Größenordnung, also 10.' },
+          { k: 'm', tex: 'm', name: 'Personen, die prüfen', e: '', min: 0, max: 100000, ganz: true },
+          { k: 'h', tex: 'h', name: 'Prüfzeit je Person und Tag', e: 'h', min: 0.1, max: 24 },
+          { k: 'T', tex: 'T', name: 'betrachteter Zeitraum', e: 'Tage', min: 1, max: 3650, ganz: true }
+        ] }
+      ],
+      beispiel: { n: 40, tB: 2, p: 50, k: 10, m: 2, h: 3, T: 30 },
+
+      rechne: function (e) {
+        const r = {};
+        r.tW = e.k * e.tB;                              // Zeit für eine Widerlegung
+        r.AB = e.n * e.tB;                              // Aufwand Behaupten je Tag
+        r.ziel = e.n * e.p / 100;                       // so viele sollen widerlegt werden
+        r.AW = r.ziel * r.tW;                           // Aufwand Widerlegen je Tag
+        r.K = e.m * e.h * 60;                           // Prüfkapazität je Tag in Minuten
+        r.moeglich = r.tW > 0 ? r.K / r.tW : 0;         // so viele Widerlegungen schafft das Team
+        r.nW = Math.min(r.ziel, r.moeglich);
+        r.quote = r.ziel > 0 ? r.nW / r.ziel : 1;
+        r.offen = r.ziel - r.nW;                        // bleiben je Tag liegen
+        r.stau = r.offen * e.T;
+        r.mNoetig = r.AW > 0 ? Math.ceil(r.AW / (e.h * 60) - 1e-9) : 0;
+        r.ok = r.K >= r.AW - 1e-9;
+        r.kGrenze = r.ziel > 0 ? r.K / (r.ziel * e.tB) : Infinity;   // größter Faktor, den das Team noch schafft
+        r.g = Math.log(e.k) / Math.LN10;
+        r.verhaeltnis = r.AB > 0 ? r.AW / r.AB : 0;
+        return r;
+      },
+
+      ergebnis: function (r, e, H) {
+        if (!r.ok) H.meldung('Das Team schafft nur ' + anzahl(r.nW) + ' von ' + anzahl(r.ziel) + ' Widerlegungen je Tag. Nach ' + z(e.T, 0) + ' Tagen sind ' + z(r.stau, 0) + ' Behauptungen unwiderlegt, die eigentlich widerlegt werden sollten. Nötig wären ' + z(r.mNoetig, 0) + ' Personen.', true);
+        if (e.m === 0 && r.ziel > 0) H.meldung('Ohne prüfende Personen wird nichts widerlegt.', true);
+        if (e.k < 3) H.meldung('Ein Faktor unter 3 ist eher die Ausnahme: etwa ein Zahlendreher, den eine einzige verlinkte Quelle klärt.');
+        if (e.k > 100) H.meldung('Ein Faktor über 100 passt zu Behauptungen, die Studien, Statistik und Fachwissen brauchen – oder zu einer Flut von Varianten derselben Behauptung.');
+        if (r.ok && r.ziel > 0) H.meldung('Das Team schafft alle ' + anzahl(r.ziel) + ' Widerlegungen je Tag. Es reicht bis zu einem Asymmetrie-Faktor von ' + z(r.kGrenze, 1) + '.');
+        H.urteil(r.ziel > 0 ? r.ok : null, z(r.quote * 100, 0) + ' % widerlegt');
+        H.kacheln([
+          [dauer(r.AB), 'Aufwand zum Behaupten je Tag', ORANGE],
+          [dauer(r.AW), 'Aufwand zum Widerlegen (' + z(e.p, 0) + ' %) je Tag', BLAU],
+          [dauer(r.K), 'Prüfzeit des Teams je Tag', GRUEN],
+          [z(r.quote * 100, 0) + ' %', anzahl(r.nW) + ' von ' + anzahl(r.ziel) + ' Widerlegungen je Tag', r.ok ? GRUEN : ROT],
+          [z(r.stau, 0), 'unwiderlegt nach ' + z(e.T, 0) + ' Tagen', r.stau > 0 ? ROT : GRUEN],
+          [z(r.mNoetig, 0) + ' Personen', 'nötig für alle gewünschten Widerlegungen', GELB]
+        ]);
+        H.nachweise([
+          [r.ok, 'Prüfzeit reicht', dauer(r.K) + (r.ok ? ' ≥ ' : ' < ') + dauer(r.AW)],
+          [null, 'eine Widerlegung', dauer(r.tW) + ' statt ' + dauer(e.tB) + ' zum Behaupten'],
+          [null, 'Größenordnungen', 'k = ' + z(e.k, 1) + ' entspricht ' + z(r.g, 2) + ' Größenordnung' + (Math.abs(r.g - 1) < 0.005 ? '' : 'en')]
+        ]);
+        H.tabelle('Was der Faktor ausmacht', ['Faktor k', 'eine Widerlegung', 'Aufwand je Tag', 'widerlegt', 'Personen nötig'],
+          [1, 3, 10, 30, 100].map(function (k) {
+            const tW = k * e.tB, aw = r.ziel * tW, nw = Math.min(r.ziel, tW > 0 ? r.K / tW : 0);
+            return [z(k, 0) + (k === e.k ? ' ◄' : ''), dauer(tW), dauer(aw), z(r.ziel > 0 ? nw / r.ziel * 100 : 100, 0) + ' %', z(aw > 0 ? Math.ceil(aw / (e.h * 60) - 1e-9) : 0, 0)];
+          }), { zahl: [0, 1, 2, 3, 4], klasse: function (i) { return [1, 3, 10, 30, 100][i] === e.k ? 'gewaehlt' : ''; },
+            fuss: 'Gleiche Zahl an Behauptungen und gleiches Team, nur der Asymmetrie-Faktor ändert sich.' });
+      },
+
+      weg: function (r, e) {
+        return [
+          ['Zeit für eine Widerlegung', 't_\\text{W} = k \\cdot t_\\text{B} = ' + tz(e.k, 1) + ' \\cdot ' + u(e.tB, 2, 'min') + ' = ' + E(u(r.tW, 2, 'min'))],
+          ['Aufwand zum Behaupten', 'A_\\text{B} = n \\cdot t_\\text{B} = ' + tz(e.n, 0) + ' \\cdot ' + u(e.tB, 2, 'min') + ' = ' + E(u(r.AB, 1, 'min'))],
+          ['Aufwand zum Widerlegen', 'A_\\text{W} = n \\cdot \\frac{p}{100} \\cdot t_\\text{W} = ' + tz(e.n, 0) + ' \\cdot ' + tz(e.p / 100, 2) + ' \\cdot ' + tz(r.tW, 2) + ' = ' + E(u(r.AW, 1, 'min'))],
+          ['Prüfzeit des Teams', 'K = m \\cdot h \\cdot 60 = ' + tz(e.m, 0) + ' \\cdot ' + tz(e.h, 1) + ' \\cdot 60 = ' + E(u(r.K, 0, 'min'))],
+          ['Widerlegungen je Tag', 'n_\\text{W} = \\min\\left(n \\cdot \\frac{p}{100},\\ \\frac{K}{t_\\text{W}}\\right) = \\min\\left(' + tz(r.ziel, 1) + ',\\ ' + tz(r.moeglich, 1) + '\\right) = ' + E(tz(r.nW, 1))],
+          ['Rückstau', 'S = \\left(n \\cdot \\frac{p}{100} - n_\\text{W}\\right) \\cdot T = ' + tz(r.offen, 1) + ' \\cdot ' + tz(e.T, 0) + ' = ' + E(tz(r.stau, 0))],
+          ['Nötige Personen', 'm_\\text{nötig} = \\left\\lceil \\frac{A_\\text{W}}{60 \\cdot h} \\right\\rceil = \\left\\lceil \\frac{' + tz(r.AW, 1) + '}{' + tz(60 * e.h, 0) + '} \\right\\rceil = ' + E(String(r.mNoetig))]
+        ];
+      },
+
+      loeser: {
+        titel: 'Behaupten, Widerlegen, Prüfzeit – in jede Richtung',
+        hilfe: 'Zum Beispiel: Wie lange dauert eine Widerlegung bei 2 min zum Behaupten und Faktor 10? Wie viele Widerlegungen schafft man mit 6 Stunden am Tag? Welcher Faktor entspricht zwei Größenordnungen?',
+        felder: [
+          { k: 'k', tex: 'k', name: 'Asymmetrie-Faktor', e: '', min: 1, max: 1000, n: 2 },
+          { k: 'tB', tex: 't_\\text{B}', name: 'Zeit zum Behaupten', e: 'min', min: 0.01, max: 600, n: 2 },
+          { k: 'tW', tex: 't_\\text{W}', name: 'Zeit zum Widerlegen', e: 'min', min: 0.01, max: 600000, n: 2 },
+          { k: 'K', tex: 'K', name: 'Prüfzeit je Tag', e: 'min', min: 1, max: 1e7, n: 0 },
+          { k: 'nW', tex: 'n_\\text{W}', name: 'Widerlegungen je Tag', e: '', min: 0.001, max: 1e7, n: 2 },
+          { k: 'g', tex: 'g', name: 'Größenordnungen', e: '', min: 0, max: 3, n: 3 }
+        ],
+        beispiel: { tB: 2, k: 10, K: 360 },
+        gleichungen: [
+          { name: 'Brandolinis Gesetz', v: ['tW', 'k', 'tB'], f: function (x) { return [x.tW, x.k * x.tB]; },
+            loese: { tW: function (x) { return x.k * x.tB; }, k: function (x) { return x.tW / x.tB; }, tB: function (x) { return x.tW / x.k; } },
+            weg: function (k, x) {
+              if (k === 'tW') return 't_\\text{W} = k \\cdot t_\\text{B} = ' + tz(x.k, 2) + ' \\cdot ' + tz(x.tB, 2) + ' = ' + E(u(x.tW, 2, 'min'));
+              if (k === 'k') return 'k = \\frac{t_\\text{W}}{t_\\text{B}} = \\frac{' + tz(x.tW, 2) + '}{' + tz(x.tB, 2) + '} = ' + E(tz(x.k, 2));
+              return 't_\\text{B} = \\frac{t_\\text{W}}{k} = \\frac{' + tz(x.tW, 2) + '}{' + tz(x.k, 2) + '} = ' + E(u(x.tB, 2, 'min'));
+            } },
+          { name: 'Prüfkapazität', v: ['K', 'nW', 'tW'], f: function (x) { return [x.K, x.nW * x.tW]; },
+            loese: { K: function (x) { return x.nW * x.tW; }, nW: function (x) { return x.K / x.tW; }, tW: function (x) { return x.K / x.nW; } },
+            weg: function (k, x) {
+              if (k === 'nW') return 'n_\\text{W} = \\frac{K}{t_\\text{W}} = \\frac{' + tz(x.K, 0) + '}{' + tz(x.tW, 2) + '} = ' + E(tz(x.nW, 2));
+              if (k === 'K') return 'K = n_\\text{W} \\cdot t_\\text{W} = ' + tz(x.nW, 2) + ' \\cdot ' + tz(x.tW, 2) + ' = ' + E(u(x.K, 0, 'min'));
+              return 't_\\text{W} = \\frac{K}{n_\\text{W}} = \\frac{' + tz(x.K, 0) + '}{' + tz(x.nW, 2) + '} = ' + E(u(x.tW, 2, 'min'));
+            } },
+          { name: 'Größenordnung', v: ['g', 'k'], f: function (x) { return [Math.pow(10, x.g), x.k]; },
+            loese: { g: function (x) { return Math.log(x.k) / Math.LN10; }, k: function (x) { return Math.pow(10, x.g); } },
+            weg: function (k, x) { return k === 'g' ? 'g = \\log_{10} k = \\log_{10} ' + tz(x.k, 2) + ' = ' + E(tz(x.g, 3)) : 'k = 10^{g} = 10^{' + tz(x.g, 3) + '} = ' + E(tz(x.k, 2)); } }
+        ]
+      },
+
+      sammlung: [
+        ['Brandolinis Gesetz', 't_\\text{W} = k \\cdot t_\\text{B}, \\quad k \\approx 10', 'Widerlegen dauert etwa eine Größenordnung länger als Behaupten'],
+        ['Größenordnung', 'g = \\log_{10} k', 'eine Größenordnung entspricht dem Faktor 10, zwei dem Faktor 100'],
+        ['Aufwand je Tag', 'A_\\text{W} = n \\cdot \\frac{p}{100} \\cdot k \\cdot t_\\text{B}', 'n Behauptungen, davon der Anteil p widerlegt'],
+        ['Prüfkapazität', 'K = m \\cdot h \\cdot 60 = n_\\text{W} \\cdot t_\\text{W}', 'm Personen mit je h Stunden am Tag'],
+        ['Rückstau', 'S = \\left(n \\cdot \\frac{p}{100} - n_\\text{W}\\right) \\cdot T', 'was nach T Tagen unwiderlegt liegen bleibt'],
+        ['Nötige Personen', 'm_\\text{nötig} = \\left\\lceil \\frac{A_\\text{W}}{60 \\cdot h} \\right\\rceil', 'immer aufrunden']
+      ],
+      quellen: 'Alberto Brandolini, Beitrag auf Twitter im Januar 2013; C. T. Bergstrom und J. D. West: „Calling Bullshit“ (2020). Der Faktor 10 ist eine Faustregel und keine Messung. Der Rechner nimmt an, dass jede Widerlegung gleich lange dauert und die Prüfzeit voll fürs Widerlegen genutzt wird; Absprachen, Recherche-Sackgassen und die oft geringere Reichweite einer Widerlegung sind nicht enthalten.',
+
+      bild: {
+        titel: 'Ein Tag im Zeitraffer', animiert: !bewegungAus,
+        label: 'Oben zwei Balken für den Aufwand zum Behaupten und zum Widerlegen, darunter Punkte für Behauptungen: orange entstehen sie, grün werden sie, sobald sie widerlegt sind.',
+        hinweis: function (r, e) {
+          return 'Ein Tag in 10 Sekunden: ' + anzahl(r.ziel) + ' Behauptungen sollen widerlegt werden, geschafft werden ' + anzahl(r.nW) + '. ' + (r.offen > 0 ? anzahl(r.offen) + ' bleiben jeden Tag orange liegen.' : 'Keine bleibt liegen.');
+        },
+        zeichne: function (cx, B, H, t, r, e) {
+          const f = (t % TAG) / TAG, rand = 14, breite = B - 2 * rand;
+          // Balken: Aufwand je Tag, gemeinsamer Maßstab
+          const max = Math.max(r.AB, r.AW, r.K, 1e-9);
+          const balken = [['Behaupten', r.AB, ORANGE], ['Widerlegen', r.AW, BLAU], ['Prüfzeit', r.K, GRUEN]];
+          const lw = Math.min(92, breite * 0.3);
+          balken.forEach(function (b, i) {
+            const y = 14 + i * 24, w = (breite - lw - 70) * b[1] / max;
+            T(cx, b[0], rand, y + 7, 'left', 11, true);
+            cx.fillStyle = F('--linie'); cx.fillRect(rand + lw, y, Math.max(1, w), 14);
+            cx.fillStyle = b[2]; cx.fillRect(rand + lw, y, Math.max(1, w * (i === 2 ? 1 : f)), 14);
+            T(cx, dauer(b[1]), rand + lw + Math.max(1, w) + 6, y + 7, 'left', 11, false);
+          });
+          // Punkte: jede Behauptung, die widerlegt werden soll
+          const oben = 92, hoehe = H - oben - 30;
+          if (r.ziel <= 0) { T(cx, 'Keine Behauptung soll widerlegt werden.', B / 2, oben + hoehe / 2, 'center', 13, true); return; }
+          const groesse = Math.max(8, Math.min(34, Math.floor(Math.sqrt(breite * hoehe / Math.max(1, r.ziel))))), spalten = Math.max(1, Math.floor(breite / groesse)), zeilen = Math.max(1, Math.floor(hoehe / groesse));
+          const platz = spalten * zeilen, je = Math.max(1, Math.ceil(r.ziel / platz)), punkte = Math.min(platz, Math.ceil(r.ziel / je));
+          const da = r.ziel * f, weg = r.nW * f;
+          for (let i = 0; i < punkte; i++) {
+            const wert = i * je;
+            if (wert >= da) break;
+            const x = rand + (i % spalten) * groesse + groesse / 2, y = oben + Math.floor(i / spalten) * groesse + groesse / 2;
+            cx.beginPath(); cx.arc(x, y, groesse * 0.36, 0, 2 * Math.PI);
+            cx.fillStyle = wert < weg ? GRUEN : ORANGE; cx.fill();
+          }
+          T(cx, Math.floor(f * 24) + ' Uhr  ·  ' + anzahl(da) + ' behauptet  ·  ' + anzahl(weg) + ' widerlegt' + (je > 1 ? '  ·  1 Punkt = ' + z(je, 0) : ''), rand, H - 12, 'left', 11, false);
+        }
+      }
+    });
+  })();
+  </script>
+</body>
+</html>
