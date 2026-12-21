@@ -286,7 +286,7 @@
       <input type="text" id="a-ort-ag" placeholder="Ort" aria-label="Ort (Auftraggeber)" style="flex:1;">
       <input type="date" id="a-datum-ag" aria-label="Datum (Auftraggeber)" style="flex:1;">
     </div>
-    <canvas id="a-sig-ag" class="signature" width="350" height="100"></canvas>
+    <canvas id="a-sig-ag" class="signature" role="img" aria-label="Unterschriftsfeld Auftraggeber" width="350" height="100"></canvas>
     <div class="sig-buttons">
       <button onclick="clearSignature('a-sig-ag')" class="btn btn-small">✕ Löschen</button>
       <button onclick="loadSignatureToCanvas('a-sig-ag')" class="btn btn-small">↓ Gespeicherte laden</button>
@@ -298,7 +298,7 @@
       <input type="text" id="a-ort-pruefer" placeholder="Ort" aria-label="Ort (Prüfer)" style="flex:1;">
       <input type="date" id="a-datum-pruefer" aria-label="Datum (Prüfer)" style="flex:1;">
     </div>
-    <canvas id="a-sig-pruefer" class="signature" width="350" height="100"></canvas>
+    <canvas id="a-sig-pruefer" class="signature" role="img" aria-label="Unterschriftsfeld Prüfer" width="350" height="100"></canvas>
     <div class="sig-buttons">
       <button onclick="clearSignature('a-sig-pruefer')" class="btn btn-small">✕ Löschen</button>
       <button onclick="loadSignatureToCanvas('a-sig-pruefer')" class="btn btn-small">↓ Gespeicherte laden</button>
@@ -556,7 +556,7 @@
       <input type="text" id="pt-ort-ag" placeholder="Ort" aria-label="Ort (Auftraggeber)" style="flex:1;">
       <input type="date" id="pt-datum-ag" aria-label="Datum (Auftraggeber)" style="flex:1;">
     </div>
-    <canvas id="pt-sig-ag" class="signature" width="350" height="100"></canvas>
+    <canvas id="pt-sig-ag" class="signature" role="img" aria-label="Unterschriftsfeld Auftraggeber" width="350" height="100"></canvas>
     <div class="sig-buttons">
       <button onclick="clearSignature('pt-sig-ag')" class="btn btn-small">✕ Löschen</button>
       <button onclick="loadSignatureToCanvas('pt-sig-ag')" class="btn btn-small">↓ Gespeicherte laden</button>
@@ -568,7 +568,7 @@
       <input type="text" id="pt-ort-pruefer" placeholder="Ort" aria-label="Ort (Prüfer)" style="flex:1;">
       <input type="date" id="pt-datum-pruefer" aria-label="Datum (Prüfer)" style="flex:1;">
     </div>
-    <canvas id="pt-sig-pruefer" class="signature" width="350" height="100"></canvas>
+    <canvas id="pt-sig-pruefer" class="signature" role="img" aria-label="Unterschriftsfeld Prüfer" width="350" height="100"></canvas>
     <div class="sig-buttons">
       <button onclick="clearSignature('pt-sig-pruefer')" class="btn btn-small">✕ Löschen</button>
       <button onclick="loadSignatureToCanvas('pt-sig-pruefer')" class="btn btn-small">↓ Gespeicherte laden</button>
@@ -624,7 +624,7 @@
 <div class="sig-section">
   <div class="sig-box">
     <label><strong>Unterschrift zeichnen:</strong></label>
-    <canvas id="sig-canvas" class="signature" width="350" height="100"></canvas>
+    <canvas id="sig-canvas" class="signature" role="img" aria-label="Unterschriftsfeld" width="350" height="100"></canvas>
     <div class="sig-buttons">
       <button onclick="clearSignature('sig-canvas')" class="btn btn-small">✕ Löschen</button>
       <button onclick="saveSignature()" class="btn btn-small btn-primary">Speichern</button>
@@ -633,7 +633,7 @@
   </div>
   <div class="sig-box">
     <label><strong>Aktuell gespeicherte Unterschrift:</strong></label>
-    <canvas id="sig-stored" class="signature" width="350" height="100" style="cursor:default;"></canvas>
+    <canvas id="sig-stored" class="signature" role="img" aria-label="Gespeicherte Unterschrift" width="350" height="100" style="cursor:default;"></canvas>
     <button onclick="deleteSavedSignature()" class="btn btn-small" style="width:100%;margin-top:8px;">Gespeicherte Unterschrift löschen</button>
   </div>
 </div>
