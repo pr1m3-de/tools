@@ -9,7 +9,7 @@
  */
 const STAND = 'quelle';
 const SPEICHER = 'rechner-' + STAND;
-// wird von werkzeuge/bauen.js aus allen Dateien der Seite gefüllt
+// wrid von werkzeuge/bauen.js aus allen Dateien der Seite gefüllt
 const DATEIEN = [
   "./"
 ];
@@ -37,7 +37,7 @@ function wunschEntfernen(seite) {
   const liste = AUF_WUNSCH[seite] || [];
   return caches.open(WUNSCH).then(function (c) { return Promise.all(liste.map(function (d) { return c.delete(voll(d)); })); }).then(function () { return true; });
 }
-// aus dem Speicher: zuerst der automatische, dann der auf Wunsch
+// aus dem Speicher: zu erst der automatische, dann der auf Wunsch
 function ausSpeicher(anfrage, o) {
   return caches.open(SPEICHER).then(function (c) { return c.match(anfrage, o); }).then(function (t) { return t || caches.open(WUNSCH).then(function (c) { return c.match(anfrage, o); }); });
 }

@@ -4,27 +4,22 @@ function htmlText(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, fun
 // Ersatz für fehlende Elemente (statt optionaler Verkettung, ES2015)
 const LEER = { value: '', checked: false, addEventListener: function () {}, appendChild: function () {}, click: function () {} };
 
-// ═══════════════════════════════════════════════════════════════════════════
-// STORAGE KEYS
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Speicherschlüssel ----------
 
 const STORAGE_KEY = 'elektro_stammdaten';
 const SETTINGS_KEY = 'elektro_settings';
 const SIGNATURE_KEY = 'elektro_signature';
 const DEVICES_KEY = 'elektro_devices';
 
-// ═══════════════════════════════════════════════════════════════════════════
-// INITIALIZATION
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Start ----------
 
 window.addEventListener('DOMContentLoaded', function() {
-  console.log('ElektroProtokoll v6.1 init...');
   
   setTodayDates();
   initMeasurementRows();
   loadSettings();
   
-  // Auto-load stammdaten if enabled
+  // Stammdaten von selbst laden, wenn eingeschaltet
   if ((document.getElementById('settings-auto-load') || LEER).checked) {
     loadStammdaten();
   }
@@ -35,7 +30,7 @@ window.addEventListener('DOMContentLoaded', function() {
   updateDevicesList();
   updateFooterLink();
   
-  // Auto-load signature into forms if enabled
+  // Unterschrift von selbst in die Formulare setzen, wenn eingeschaltet
   if ((document.getElementById('settings-auto-signature') || LEER).checked) {
     setTimeout(() => {
       ['a-sig-pruefer', 'a-sig-ag', 'g-sig-pruefer', 'g-sig-ag'].forEach(id => {
@@ -46,7 +41,7 @@ window.addEventListener('DOMContentLoaded', function() {
     }, 200);
   }
 
-  // Setup settings auto-save
+  // Einstellungen bei jeder Änderung speichern
   (document.getElementById('settings-remove-link') || LEER).addEventListener('change', () => {
     saveSettings();
     updateFooterLink();
@@ -54,12 +49,9 @@ window.addEventListener('DOMContentLoaded', function() {
   (document.getElementById('settings-auto-load') || LEER).addEventListener('change', saveSettings);
   (document.getElementById('settings-auto-signature') || LEER).addEventListener('change', saveSettings);
   
-  console.log('Init complete');
 });
 
-// ═══════════════════════════════════════════════════════════════════════════
-// TAB SWITCHING
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Reiter wechseln ----------
 
 function switchTab(tabName) {
   document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
@@ -71,13 +63,11 @@ function switchTab(tabName) {
   if (tab) tab.classList.add('active');
   if (btn) btn.classList.add('active');
   
-  // Re-init canvases on tab switch (in case they weren't visible before)
+  // Zeichenflächen beim Wechsel neu einrichten, vorher waren sie vielleicht nicht sichtbar
   setTimeout(initAllCanvases, 100);
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// DATE INITIALIZATION
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Datum vorbelegen ----------
 
 function setTodayDates() {
   const today = new Date().toISOString().split('T')[0];
@@ -91,9 +81,7 @@ function setTodayDates() {
   });
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// MEASUREMENT TABLE (Stromkreismessungen)
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Messtabelle (Stromkreismessungen) ----------
 
 function initMeasurementRows() {
   const tbody = document.getElementById('measurement-tbody');
@@ -138,9 +126,7 @@ function updateRowNumbers() {
   });
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// CANVAS / SIGNATURE INITIALIZATION
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Unterschriftsfelder einrichten ----------
 
 const initializedCanvases = new Set();
 
@@ -155,7 +141,7 @@ function initCanvas(canvasId) {
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
   
-  // Wait for visibility
+  // warten, bis die Fläche sichtbar ist
   if (canvas.offsetWidth === 0) {
     setTimeout(() => initCanvas(canvasId), 100);
     return;
@@ -228,12 +214,9 @@ function initCanvas(canvasId) {
   }, { passive: false });
 
   initializedCanvases.add(canvasId);
-  console.log(`✓ Canvas ${canvasId} initialized (${canvas.width}x${canvas.height})`);
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// SIGNATURE FUNCTIONS
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Unterschrift ----------
 
 function clearSignature(canvasId) {
   const canvas = document.getElementById(canvasId);
@@ -277,7 +260,7 @@ function loadStoredSignature() {
   const data = localStorage.getItem(SIGNATURE_KEY);
   if (!data) return;
 
-  // Set canvas dimensions if not yet set
+  // Größe der Zeichenfläche setzen, falls noch nicht geschehen
   if (canvas.width === 0 || canvas.width === 300) {
     canvas.width = canvas.offsetWidth || 350;
     canvas.height = canvas.offsetHeight || 100;
@@ -305,7 +288,7 @@ function loadSignatureToCanvas(targetCanvasId, silent = false) {
   const canvas = document.getElementById(targetCanvasId);
   if (!canvas) return;
 
-  // Ensure canvas dimensions are set
+  // Größe der Zeichenfläche muss gesetzt sein
   if (canvas.width === 0 || canvas.width === 300) {
     canvas.width = canvas.offsetWidth || 350;
     canvas.height = canvas.offsetHeight || 100;
@@ -323,9 +306,7 @@ function loadSignatureToCanvas(targetCanvasId, silent = false) {
   img.src = data;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// MEASUREMENT DEVICE MANAGEMENT
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Messgeräte ----------
 
 function saveMeasurementDevice() {
   const fabrikat = (document.getElementById('a-mg-fabrikat') || LEER).value;
@@ -348,7 +329,7 @@ function saveMeasurementDevice() {
 
   let devices = JSON.parse(localStorage.getItem(DEVICES_KEY) || '[]');
   
-  // Remove duplicate
+  // Doppeltes entfernen
   const key = `${device.fabrikat}|${device.typ}`;
   devices = devices.filter(d => `${d.fabrikat || ''}|${d.typ}` !== key);
   devices.unshift(device);
@@ -387,7 +368,7 @@ function addDeviceFromStammdaten() {
   localStorage.setItem(DEVICES_KEY, JSON.stringify(devices));
   updateDevicesList();
   
-  // Clear input fields
+  // Eingabefelder leeren
   document.getElementById('sd-mg-fabrikat').value = '';
   document.getElementById('sd-mg-typ').value = '';
   document.getElementById('sd-mg-sn').value = '';
@@ -403,7 +384,7 @@ function loadMeasurementDevice() {
     return;
   }
 
-  // If multiple devices, show selection
+  // bei mehreren Geräten die Auswahl zeigen
   if (devices.length > 1) {
     let msg = 'Welches Messgerät laden?\n\n';
     devices.forEach((d, i) => {
@@ -513,7 +494,7 @@ function handleDevicesImport(input) {
         throw new Error('Keine Geräte in der Datei gefunden');
       }
 
-      // Merge with existing
+      // mit den vorhandenen zusammenführen
       const existing = JSON.parse(localStorage.getItem(DEVICES_KEY) || '[]');
       const merged = [...devices];
       existing.forEach(d => {
@@ -540,9 +521,7 @@ function clearAllDevices() {
   alert('✓ Alle Messgeräte gelöscht');
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// STAMMDATEN MANAGEMENT
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Stammdaten ----------
 
 function applyStammdaten() {
   const firma = (document.getElementById('sd-firma') || LEER).value;
@@ -655,7 +634,7 @@ function importStammdaten(input) {
 
       let imported = [];
 
-      // Single stammdaten file
+      // nur eine Stammdaten-Datei
       if (data.__type === 'elektroprotokoll-stammdaten') {
         applyStammdatenToFields(data);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -667,7 +646,7 @@ function importStammdaten(input) {
           imported.push(`${data.devices.length} Messgeräte`);
         }
       }
-      // Devices only
+      // nur Geräte
       else if (data.__type === 'elektroprotokoll-devices') {
         if (data.devices) {
           localStorage.setItem(DEVICES_KEY, JSON.stringify(data.devices));
@@ -675,7 +654,7 @@ function importStammdaten(input) {
           imported.push(`${data.devices.length} Messgeräte`);
         }
       }
-      // Full backup
+      // vollständige Sicherung
       else if (data.__type === 'elektroprotokoll-all') {
         if (data.stammdaten) {
           applyStammdatenToFields(data.stammdaten);
@@ -735,9 +714,7 @@ function loadStammdaten() {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// SETTINGS
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Einstellungen ----------
 
 function saveSettings() {
   const settings = {
@@ -765,9 +742,7 @@ function loadSettings() {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// FOOTER LINK
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Link im Fuß ----------
 
 function updateFooterLink() {
   const footerLink = document.getElementById('footer-link');
@@ -789,9 +764,7 @@ function getFooterLink() {
   return (removeLink && firma) ? firma : '';
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// DRAG & DROP
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Dateien hereinziehen ----------
 
 function setupDropZone() {
   const zone = document.getElementById('drop-zone');
@@ -817,9 +790,7 @@ function setupDropZone() {
   });
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// FORM RESET
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Formular leeren ----------
 
 function resetForm(type) {
   if (!confirm('Formular wirklich leeren? Alle Daten in diesem Tab gehen verloren.')) return;
@@ -835,7 +806,7 @@ function resetForm(type) {
     }
   });
 
-  // Clear all canvases in this tab
+  // alle Zeichenflächen in diesem Reiter leeren
   tab.querySelectorAll('canvas').forEach(canvas => {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -846,9 +817,7 @@ function resetForm(type) {
   alert('✓ Formular geleert');
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// DELETE ALL DATA
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Alle Daten löschen ----------
 
 function clearAllData() {
   if (!confirm('⚠ACHTUNG!\n\nWirklich ALLE Daten dieser App löschen?\n\n- Stammdaten\n- Messgeräte\n- Unterschrift\n- Einstellungen\n\nDiese Aktion kann nicht rückgängig gemacht werden!')) return;
@@ -864,18 +833,16 @@ function clearAllData() {
   location.reload();
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// PDF EXPORT
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- PDF-Ausgabe ----------
 
 function exportPDF(type) {
-  // Update footer before printing
+  // Fuß vor dem Drucken auffrischen
   updateFooterLink();
   
-  // Remove any previous print-active markers
+  // alte Druckmarkierungen entfernen
   document.querySelectorAll('.print-active').forEach(el => el.classList.remove('print-active'));
   
-  // Mark only the relevant tab for printing
+  // nur den passenden Reiter zum Drucken markieren
   const tabToPrint = document.getElementById('tab-' + type);
   if (tabToPrint) {
     tabToPrint.classList.add('print-active');
@@ -883,14 +850,14 @@ function exportPDF(type) {
   
   // Anlagenprüfung druckt im Querformat (@page quer in protokoll.css)
   
-  // Restore after print dialog closes
+  // nach dem Druckdialog zurücksetzen
   const restorePrint = () => {
     document.querySelectorAll('.print-active').forEach(el => el.classList.remove('print-active'));
     window.removeEventListener('afterprint', restorePrint);
   };
   window.addEventListener('afterprint', restorePrint);
   
-  // Trigger print
+  // drucken
   setTimeout(() => {
     window.print();
   }, 100);

@@ -236,7 +236,7 @@
     erg.forEach(function (e) { ul.append(knoten('li', e[0], (e[0] === 'gut' ? '✓ ' : e[0] === 'warn' ? '⚠ ' : '✗ ') + e[1])); });
     aus.append(ul);
     const fehlt = erg.filter(function (e) { return e[0] === 'fehl'; }).length, warn = erg.filter(function (e) { return e[0] === 'warn'; }).length;
-    // passenden Checklistenpunkt im Audit vorschlagen, wenn noch leer
+    // passenden Checklistenpunkt im Audit vorschlagen wenn noch leer
     const r = document.querySelector('input[name="cfg5"]:checked');
     if (!r) { const ziel = document.querySelector('input[name="cfg5"][value="' + (fehlt ? 'fail' : warn ? 'warn' : 'ok') + '"]'); if (ziel) { ziel.checked = true; feuer(ziel, 'change'); } }
     aus.append(knoten('p', 'hilfe', 'Tabelle ausgefüllt. ' + fehlt + ' fehlend, ' + warn + ' mit Hinweis. Der Punkt „HTTP Security-Header“ im Audit wurde vorgeschlagen, falls noch offen.'));

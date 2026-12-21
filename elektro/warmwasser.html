@@ -577,7 +577,7 @@
       return w < 0 ? '(' + text + ')' : text;
     }
 
-    // Größe als eingesetzter Wert mit Einheit
+    // Grösse als eingesetzter Wert mit Einheit
     function texWert(gl, k, werte) {
       if (k === 't') return gl.tInMinuten ? texZahl(werte.t / 60) + '\\,\\text{min}' : texZahl(werte.t) + '\\,\\text{s}';
       if (k === 'eta') return texZahl(werte.eta, 4);

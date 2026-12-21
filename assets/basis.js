@@ -1144,7 +1144,7 @@
   // ---------- Rückfrage im Seitenfenster ----------
   // Ersatz für window.confirm: blockiert nichts und funktioniert auch in eingebetteten Browsern
   // (Apps, die Dialoge unterdrücken – dort lieferte confirm stillschweigend „Abbrechen“).
-  // Oberste sichtbare Ebene: im echten Vollbild nur das Vollbild-Element, sonst die Seite
+  // Oberste sichtbare Ebene: im echten Vollbild nur das Vollbild-Element sonst die Seite
   window.Ebene = function () { return document.fullscreenElement || document.webkitFullscreenElement || document.body; };
 
   // Nachfrage(text, weiter, ohneFrage, jaText, abbruch): ruft weiter() nach „Ja“ auf, sonst abbruch(); mit ohneFrage === true sofort weiter().
@@ -1313,7 +1313,7 @@
     let leiste = null;
     const melden = function (t) { if (!leiste) return; const m = leiste.querySelector('.teilen-meldung'); m.textContent = t; setTimeout(function () { if (m.textContent === t) m.textContent = ''; }, 5000); };
     const setzen = function (z) { try { zustandSetzen(haupt, z); } catch (e) { /* Seite hat sich geändert, dann eben Beispielwerte */ } };
-    // Wiederherstellen, nachdem die Seite sich selbst aufgebaut hat: zuerst Link, sonst Speicher
+    // Wiederherstellen, nachdem die Seite sich selbst aufgebaut hat: zuerst Link sonst Speicher
     setTimeout(function () {
       Teilen.lesen('werte').then(function (z) {
         z = zustandPruefen(z);

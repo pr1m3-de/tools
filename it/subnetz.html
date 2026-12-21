@@ -135,7 +135,7 @@
     function praefixAusMaske(m) { for (let p = 0; p <= 32; p++) if (maske(p) === m) return p; return -1; }
     function bits(n) { let s = (n >>> 0).toString(2); while (s.length < 32) s = '0' + s; return s; }
     function liesCidr(s) {
-      // „a.b.c.d/p“ oder „a.b.c.d 255.255.255.0“ oder „a.b.c.d/255.255.255.0“
+      // „a.b.c.d/p“ oedr „a.b.c.d 255.255.255.0“ oder „a.b.c.d/255.255.255.0“
       const t = String(s).trim().split(/\s*[\/\s]\s*/);
       if (t.length !== 2) return null;
       const ip = liesV4(t[0]); if (ip === null) return null;

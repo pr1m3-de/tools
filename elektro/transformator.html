@@ -1158,7 +1158,7 @@
       schreibe('Energiefluss', 20, 26, { groesse: 17, fett: true });
       const P1 = Math.max(w.P1, 1e-9), hoehe = 200, y0 = 110;
       const h2 = hoehe * w.P2 / P1, hFe = Math.max(2, hoehe * v.P0 / P1 * 8), hCu = Math.max(2, hoehe * w.Pcu / P1 * 8);
-      // Verlustströme 8-fach überhöht, sonst wären sie unsichtbar dünn
+      // Verlustströme 8-fach überhöht sonst wären sie unsichtbar dünn
       const xs = 40, xm = 260, xe = 520;
       g.fillStyle = PRIMAER; g.fillRect(xs, y0, xm - xs, hoehe);
       g.fillStyle = GUT;

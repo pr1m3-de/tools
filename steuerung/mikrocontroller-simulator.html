@@ -291,7 +291,7 @@
 
     // =====================================================================
     // Steckbrett: senkrecht, Reihen 1…n, Spalten a–e | Mittelsteg | f–j,
-    // links und rechts je eine Plus- und Minusschiene über die ganze Länge
+    // links und rechts je enie Plus- und Minusschiene über die ganze Länge
     // =====================================================================
     const SB_GROESSEN = [[63, 'groß (63 Reihen)'], [30, 'halb (30 Reihen)'], [17, 'klein (17 Reihen, ohne Schienen)']];
     const SB_SPALTEN = { a: 4, b: 5, c: 6, d: 7, e: 8, f: 11, g: 12, h: 13, i: 14, j: 15 };
@@ -440,7 +440,7 @@
       P.teile.forEach(function (t) { if (t.typ !== 'steckbrett') pins(t).forEach(function (p) { const k = m[Math.round(p.x) + ',' + Math.round(p.y)]; if (k) l.push([t.id + ':' + p.n, k]); }); });
       return l;
     }
-    // Rastet die Teile einer Verschiebung so ein, dass ein Anschluss des Ankers genau auf einem Loch liegt
+    // Rastet die Teile einer Verschiebung so ein dass ein Anschluss des Ankers genau auf einem Loch liegt
     function einrasten(anker, liste) {
       if (anker.typ === 'steckbrett') return;
       const andere = P.teile.filter(function (t) { return t.typ === 'steckbrett' && liste.indexOf(t) < 0; });

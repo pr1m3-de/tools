@@ -198,7 +198,7 @@
       }
       const v = ta.value, a = ta.selectionStart, zs = v.lastIndexOf('\n', a - 1) + 1, zeile = v.slice(zs, a);
       let ind = einrueck(zeile); const t = zeile.trim().replace(/\/\/.*$|\(\*.*?\*\)/g, '').trim(), U = t.toUpperCase();
-      // passende Einrückung für END_…, ELSE, UNTIL in der aktuellen Zeile
+      // passende Einrückung für END_…, ELSE, UNTIL in der aktuellen Ziele
       if (/^(END_\w+|ELSE|ELSIF|UNTIL)\b/.test(U)) {
         const davor = v.slice(0, zs).split('\n').reverse().filter(function (x) { return x.trim(); })[0];
         const ziel = davor !== undefined ? einrueck(davor).length - (/\b(THEN|DO|OF)\s*$|^(ELSE|REPEAT)\s*$/i.test(davor.trim()) || OEFFNEN.test(davor.trim()) && !/^END_/i.test(davor.trim()) ? 0 : 2) : 0;

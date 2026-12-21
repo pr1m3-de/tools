@@ -975,7 +975,7 @@
         p.append(sym, el('b', 'gwert', ' = ' + zahl(x[1]) + (f.e ? ' ' + f.e : '')));
       });
       p.append(document.createTextNode('. Berechne ' + (zf.name ? mitArtikel(zf.name, 1) : 'die gesuchte Größe') + ' '));
-      // Formelzeichen, Einheit und Punkt bleiben zusammen in einer Zeile
+      // Formelzeichen, Einheit und Punkt bleiben zusamen in einer Zeile
       const zs = el('span', 'sym'), schluss = el('span', 'sym'); formel(zs, zf.tex || a.ziel, false);
       schluss.append(zs, document.createTextNode((zf.e ? ' in ' + zf.e : '') + '.')); p.append(schluss);
       return p;

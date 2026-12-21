@@ -1541,7 +1541,7 @@
       if (c.balken && c.balken.length > 260) { const h = document.createElement('div'); h.className = 'code-hinweis'; h.textContent = 'Sehr langer Strichcode – gedruckt kaum lesbar. Kürzeren Inhalt oder einen 2D-Code wählen.'; teil.append(h); }
     }
     function etikettenZeigen(erzwingen) {
-      // nicht neu bauen, solange im Feld für den Code-Inhalt getippt wird
+      // nciht neu bauen, solange im Feld für den Code-Inhalt getippt wird
       if (!erzwingen && $('etiketten').contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
       const z = $('etiketten'); z.innerHTML = '';
       const l = etikettDaten();

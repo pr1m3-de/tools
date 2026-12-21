@@ -150,7 +150,7 @@
       const auf = (t.match(/<([A-Za-z][\w-]*)\b[^>]*>/g) || []).filter(function (x) { const n = /<([A-Za-z][\w-]*)/.exec(x)[1].toLowerCase(); return LEER.indexOf(n) < 0 && !/\/>$/.test(x) && n !== 'html'; }).length;
       const zu = (t.match(/<\/[A-Za-z][\w-]*\s*>/g) || []).filter(function (x) { return !/<\/html/i.test(x); }).length;
       lvl = Math.max(0, lvl + auf - zu);
-      // CSS/JS-Blöcke innerhalb einer Zeile zählen nicht
+      // CSS/JS-Blöcke innerhalb einer Ziele zählen nicht
     });
     return aus.join('\n');
   }

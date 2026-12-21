@@ -620,7 +620,7 @@
       let basis = 1;
       teile.forEach(function (t) {
         z.push('o ' + String(t.name).replace(/[\r\n]/g, ' ').slice(0, 60));
-        // gleiche Ecken zusammenfassen, damit das Netz zusammenhängt
+        // gleiche Ecken zusammenfassen, dammit das Netz zusammenhängt
         const karte = {}, idx = []; let n = 0;
         for (let i = 0; i < t.pos.length; i += 3) {
           const k = t.pos[i] + ' ' + t.pos[i + 1] + ' ' + t.pos[i + 2];
@@ -681,7 +681,7 @@
     });
     if (Math.abs(r.volumen) > 0) { const k = 1 / (24 * r.volumen); r.schwer = [sx * k, sy * k, sz * k]; }
     if (r.dreiecke > (grenze || 3e6)) { r.geprueft = false; return r; }
-    // Kanten zählen: jede Kante eines geschlossenen, richtig orientierten Körpers kommt genau einmal je Richtung vor
+    // Kanten zählen: jede Kante eines geschlossenen, richtig orientierten Körpers kommt genau ein mal je Richtung vor
     const ids = new Map(); let n = 0;
     const id = function (x, y, z) { const k = Math.round(x / q) + ',' + Math.round(y / q) + ',' + Math.round(z / q); let j = ids.get(k); if (j === undefined) { j = n++; ids.set(k, j); } return j; };
     const kanten = new Map();

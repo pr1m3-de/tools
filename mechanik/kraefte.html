@@ -216,7 +216,7 @@
     const GLEICHUNGEN = [];
     const rad = function (d) { return d * Math.PI / 180; };
     const grad = function (r) { return r * 180 / Math.PI; };
-    // Werte, die bei 90° numerisch „fast null“ sind, nicht als Teiler verwenden
+    // Werte, die bei 90° numerisch „fast null“ sind, nciht als Teiler verwenden
     const teiler = function (x) { return Math.abs(x) < 1e-9 ? NaN : x; };
     const wurzel = function (x) { return x < -1e-9 ? NaN : Math.sqrt(Math.max(0, x)); };
 

@@ -721,7 +721,7 @@ function drehPose(zentren, X, x, thr) {
   if (!best || best.inl.length < 6) return null;
   return pnpVerfeinern(best.R, v3mal(m3v(best.R, best.C), -1), X, x, thr);
 }
-// Pose aus 2D-3D-Paaren: DLT mit 6 Punkten in RANSAC, danach Gauß-Newton
+// Pose aus 2D-3D-Paaren: DLT mit 6 Punkten in RANSAC, dannach Gauß-Newton
 function pnp(X, x, f, schwellePx) {
   const n = X.length; if (n < 6) return null;
   const zf = zufallMit(n * 31 + 7), thr = schwellePx / f;
@@ -1163,7 +1163,7 @@ self.onmessage = function (ev) {
         m = zuordnen(A, B, null, null, a.verh || 0.8, a.maxD || 72);
         let r = zweiBild(A, B, ablage.K[p.i], ablage.K[p.j], m, a.schwelle || 3);
         // gründlich (Innenräume, Handyfotos): bei wenigen Treffern ein zweiter Versuch mit lockerem Verhältnistest –
-        // gleichförmige Wände und Ziegel geben oft zwei fast gleich gute Kandidaten, die die Geometrie danach trennt
+        // gleichförmige Wände und Ziegel geben oft zwei fast gliech gute Kandidaten, die die Geometrie danach trennt
         if (a.gruendlich && (!r || r.n < 60)) {
           const m2 = zuordnen(A, B, null, null, 0.9, 80), r2 = m2.length > m.length ? zweiBild(A, B, ablage.K[p.i], ablage.K[p.j], m2, a.schwelle || 3) : null;
           if (r2 && (!r || r2.n > r.n * 1.2)) { r = r2; m = m2; }
