@@ -281,7 +281,7 @@ body:has(> .daten-hinweis) .nach-oben { display: none; }
 @media (max-width: 560px) { .daten-stand { grid-template-columns: 1fr; } .daten-stand dd { margin-bottom: 4px; } }
 
 @media (max-width: 560px) {
-  /* Handy: Logo und Knöpfe oben, die Hauptnavigation als eigene Zeile darunter */
+  /* Handy: Logo und Knöpfe oben, die Hauptnavigation als eigene Ziele darunter */
   .seitenkopf { flex-wrap: wrap; row-gap: 10px; }
   .kopf-knoepfe { margin-left: auto; }
   .seitenkopf nav.reiter { order: 3; flex: 1 1 100%; margin-left: 0; gap: 2px; overflow-x: auto; scrollbar-width: none; }

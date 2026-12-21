@@ -4,17 +4,12 @@ function htmlText(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, fun
 // Ersatz für fehlende Elemente (statt optionaler Verkettung, ES2015)
 const LEER = { value: '', checked: false, addEventListener: function () {}, appendChild: function () {}, click: function () {} };
 
-// ═══════════════════════════════════════════════════════════════════════════
-// ═══════════════════════════════════════════════════════════════════════════
-
 const STORAGE_KEY   = 'itsec_stammdaten';
 const SETTINGS_KEY  = 'itsec_settings';
 const SIGNATURE_KEY = 'itsec_signature';
 const TOOLS_KEY     = 'itsec_tools';
 
-// ═══════════════════════════════════════════════════════════════════════════
-// PORT-KATEGORIEN – alle Dienste & Protokolle
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Port-Kategorien: alle Dienste und Protokolle ----------
 
 const PORT_CATEGORIES = {
   web: {
@@ -220,9 +215,7 @@ const PORT_CATEGORIES = {
 // Transport-Protokolle
 const TRANSPORT_PROTOS = ['TCP','UDP','TCP/UDP','SCTP','GRE','ESP','AH','ICMP','ICMPv6','IGMP','OSPF','PIM','VRRP','L2TP','MPLS'];
 
-// ═══════════════════════════════════════════════════════════════════════════
-// INIT
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Start ----------
 
 window.addEventListener('DOMContentLoaded', function () {
   setTodayDates();
@@ -258,9 +251,7 @@ window.addEventListener('DOMContentLoaded', function () {
   }
 });
 
-// ═══════════════════════════════════════════════════════════════════════════
-// FOOTER / BRANDING (identisch zu ElektroProtokoll)
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Fuß (wie im Elektroprotokoll) ----------
 
 function updateFooterLink() {
   const footerLink = document.getElementById('footer-link');
@@ -280,9 +271,7 @@ function getFooterLink() {
   return (removeLink && firma) ? firma : '';
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// TABS
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Reiter ----------
 
 function switchTab(tabName) {
   document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
@@ -294,9 +283,7 @@ function switchTab(tabName) {
   setTimeout(initAllCanvases, 100);
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// DATES
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Datum ----------
 
 function setTodayDates() {
   const today = new Date().toISOString().split('T')[0];
@@ -306,9 +293,7 @@ function setTodayDates() {
   });
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// PORT-SCAN TABLE
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Port-Scan-Tabelle ----------
 
 function buildTransportSelect(selected) {
   return TRANSPORT_PROTOS.map(p =>
@@ -389,9 +374,7 @@ function colorRow(sel) {
   if (colorMap[val]) tr.classList.add(colorMap[val]);
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// FINDINGS & CVE TABLES
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Befunde und CVE-Tabellen ----------
 
 function initFindingRows() {
   const tbody = document.getElementById('findings-tbody');
@@ -442,9 +425,7 @@ function addCveRow() {
   tbody.appendChild(tr);
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// CANVAS / SIGNATURES (identisch zum Original)
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Unterschriftsfelder ----------
 
 const initializedCanvases = new Set();
 
@@ -523,9 +504,7 @@ function deleteSavedSignature() {
   alert('Unterschrift gelöscht.');
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// STAMMDATEN
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Stammdaten ----------
 
 function getSettings() {
   try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch (e) { return {}; }
@@ -615,9 +594,7 @@ function importStammdaten(input) {
   reader.readAsText(file);
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// TOOLS MANAGEMENT
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Werkzeuge ----------
 
 function getTools() { try { return JSON.parse(localStorage.getItem(TOOLS_KEY))||[]; } catch (e) { return []; } }
 function saveToolsData(t) { localStorage.setItem(TOOLS_KEY, JSON.stringify(t)); }
@@ -686,9 +663,7 @@ function loadTools() {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// PDF EXPORT (identisch zum Original)
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- PDF-Ausgabe ----------
 
 function exportPDF(type) {
   updateFooterLink();
@@ -699,9 +674,7 @@ function exportPDF(type) {
   setTimeout(() => document.querySelectorAll('.print-active').forEach(el => el.classList.remove('print-active')), 1000);
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// FORM RESET
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Formular leeren ----------
 
 function resetForm(tabName) {
   const names = {audit:'Sicherheitsaudit',portscan:'Port-Scan',findings:'Findings/Pentest'};
@@ -724,9 +697,7 @@ function resetForm(tabName) {
   tab.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// DROP ZONE
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Ablagefläche ----------
 
 function setupDropZone() {
   const zone = document.getElementById('drop-zone'); if (!zone) return;
@@ -739,9 +710,7 @@ function setupDropZone() {
   });
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// HELPERS
-// ═══════════════════════════════════════════════════════════════════════════
+// ---------- Helfer ----------
 
 function downloadJSON(content, filename) {
   const a = Object.assign(document.createElement('a'), {

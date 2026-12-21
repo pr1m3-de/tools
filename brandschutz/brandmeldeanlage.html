@@ -20,7 +20,7 @@
     .spalte-rechts > .tafel.abstand { margin-top: 0; }
     /* Einstellungen bleiben beim Lesen rechts sichtbar und scrollen für sich */
     @media (min-width: 1001px) { .spalte-links { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; overscroll-behavior: contain; border-radius: var(--rund); } }
-    /* Handy: Simulation zuerst, dann Einstellungen, dann Wissen und Leitung */
+    /* Handy: Simulation zu erst, dann Einstellungen, dann Wissen und Leitung */
     @media (max-width: 1000px) {
       .planer { display: flex; flex-direction: column; }
       .spalte-links, .spalte-rechts { display: contents; }
@@ -803,7 +803,7 @@
         const tFeuer = ausloeseZeit(st, 'alle', [], tHfm, hfmRaum, Infinity);
         let tUe = tFeuer;
         if (isFinite(tFeuer) && P.betrieb.tm === 'an' && !(tHfm <= tFeuer)) tUe = tFeuer + (P.betrieb.personal === 'ja' ? 25 + 180 : 30);
-        // Akku leer im Alarm: danach schaltet nichts mehr
+        // Akku leer im Alarm: dannach schaltet nichts mehr
         const tLeer = isFinite(tFeuer) && isFinite(ex.alarmH) ? tFeuer + ex.alarmH * 3600 : Infinity;
         schritte = { tFeuer: tFeuer, tUe: tUe, tLeer: tLeer, aus: P.ausgaenge.filter(function (a) { return a.an; }).map(function (a) { const t0 = ausloeseZeit(st, a.ausloeser, a.raeume, tHfm, hfmRaum, tUe), t1 = isFinite(t0) ? t0 + a.verz : Infinity; return { a: a, t: t1 <= tLeer ? t1 : Infinity }; }) };
         const lo = schritte.aus.filter(function (x) { return x.a.typ === 'loesch' && isFinite(x.t) && (!x.a.raeume.length || x.a.raeume.indexOf(raum.id) >= 0); })[0];

@@ -256,7 +256,7 @@
         r.Q = r.C * e.U; r.W = 0.5 * r.C * e.U * e.U;
         // Spannung und Ladung je Kondensator
         r.teile = ks.map(function (k) { const u = r.reihe ? r.Q / k.c : e.U; return { c: k.c, u: u, q: k.c * u, w: 0.5 * k.c * u * u, un: k.un, ok: u <= k.un * (1 + 1e-9) }; });
-        // höchste zulässige Gesamtspannung: in Reihe begrenzt der Kondensator, der zuerst seine Nennspannung erreicht
+        // höchste zulässige Gesamtspannung: in Reihe begrenzt der Kondensator, der zu erst seine Nennspannung erreicht
         if (r.reihe) r.uMax = Math.min.apply(null, ks.map(function (k) { return k.un * k.c / r.C; }));
         else r.uMax = Math.min.apply(null, ks.map(function (k) { return k.un; }));
         r.ueber = r.teile.some(function (k) { return !k.ok; });

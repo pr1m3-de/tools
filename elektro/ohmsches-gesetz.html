@@ -822,7 +822,7 @@
                   terme: [{ pos: [80, 220], wert: w.U, name: 'U', farbe: QUELLE }, { pos: [200, 80], wert: -w.U1, name: 'U₁', farbe: FARBE_R.R1 },
                           { pos: [360, 80], wert: -w.U2, name: 'U₂', farbe: FARBE_R.R2 }, { pos: [480, 220], wert: -w.U3, name: 'U₃', farbe: FARBE_R.R3 }] }];
       }
-      // Spannung am Zweig aus I·R, damit der Umlauf wirklich etwas nachprüft
+      // Spannung am Zweig aus I·R, dammit der Umlauf wirklich etwas nachprüft
       return ZWEIGE.map(function (x, i) {
         const R = 'R' + (i + 1), I = 'I' + (i + 1), Uk = bekannt(I) && bekannt(R) ? w[I] * w[R] : w.U;
         return { pfad: ROHR_LINKS.concat([[80, 80], [x, 80], [x, 360], [80, 360], [80, 250]]),

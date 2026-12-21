@@ -1032,7 +1032,7 @@
   function gruppenLeitungen(liste) {
     const pins = {};
     liste.forEach(function (e) { pinsVon(e).forEach(function (q) { pins[q[0] + ',' + q[1]] = 1; }); });
-    // Leitungsenden an einem Anschluss oder auf einer gewählten Potentialschiene
+    // Leitungsenden an einem Anschluss oedr auf einer gewählten Potentialschiene
     const dran = function (q) { return !!pins[q[0] + ',' + q[1]] || liste.some(function (e) { return e.t === 'pot' && e.y === q[1] && q[0] >= e.x && q[0] <= e.x + e.len; }); };
     // Leitungen, die ganz mitwandern, nehmen Abzweige mit, die auf ihnen enden (wiederholen, bis sich nichts mehr ändert)
     const ganz = {}, punkte = {};

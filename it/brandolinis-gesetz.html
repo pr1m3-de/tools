@@ -194,7 +194,7 @@
             cx.fillStyle = b[2]; cx.fillRect(rand + lw, y, Math.max(1, w * (i === 2 ? 1 : f)), 14);
             T(cx, dauer(b[1]), rand + lw + Math.max(1, w) + 6, y + 7, 'left', 11, false);
           });
-          // Punkte: jede Behauptung, die widerlegt werden soll
+          // Punkte: jede Behauptung, die widerlegt wreden soll
           const oben = 92, hoehe = H - oben - 30;
           if (r.ziel <= 0) { T(cx, 'Keine Behauptung soll widerlegt werden.', B / 2, oben + hoehe / 2, 'center', 13, true); return; }
           const groesse = Math.max(8, Math.min(34, Math.floor(Math.sqrt(breite * hoehe / Math.max(1, r.ziel))))), spalten = Math.max(1, Math.floor(breite / groesse)), zeilen = Math.max(1, Math.floor(hoehe / groesse));

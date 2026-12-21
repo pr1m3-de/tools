@@ -975,7 +975,7 @@
     }
     const raumVon = function (id) { return P.raeume.filter(function (r) { return r.id === id; })[0]; };
     const geladenCfg = function (g) { try { return g.geladen ? JSON.parse(g.geladen) : null; } catch (e) { return null; } };
-    // Gerät arbeitet, wenn Busspannung, Adresse und Applikation da sind – mit dem GELADENEN Stand
+    // Gerät arbeitet wenn Busspannung, Adresse und Applikation da sind – mit dem GELADENEN Stand
     function aktiv(g) { return S.bus && g.pa && g.geladen; }
     const G = function (id) { return P.geraete.filter(function (g) { return g.id === id; })[0]; };
     const gaVon = function (id) { return P.ga.filter(function (x) { return x.id === id; })[0]; };
@@ -1902,7 +1902,7 @@
       if (doppelt.length) { progMeldung('Unter ' + g.pa + ' antworten mehrere Geräte (' + [g].concat(doppelt).map(function (x) { return x.name; }).join(', ') + '). Erst die doppelte Adresse beheben, z. B. per „Linie scannen“ finden.', true); return false; }
       return true;
     }
-    // Adresse über Programmiertaste: das Gerät im Programmiermodus bekommt die Adresse dieser Projektzeile
+    // Addresse über Programmiertaste: das Gerät im Programmiermodus bekommt die Adresse dieser Projektzeile
     function paUeberTaste(g) {
       if (!S.bus) { progMeldung('Keine Busspannung.', true); return false; }
       const im = P.geraete.filter(function (x) { return S.prog[x.id]; });

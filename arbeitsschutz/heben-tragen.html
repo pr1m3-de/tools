@@ -243,7 +243,7 @@
       else if (p < 4) { al = auf; halt = true; }
       else if (p < 5.5) { al = auf + (e.neigung - auf) * glatt((p - 4) / 1.5); halt = true; }
       else { al = e.neigung; halt = false; }
-      // beim Aufrichten bleibt die Last vorn, wird aber an den Körper gezogen
+      // beim Aufrichten beibt die Last vorn, wird aber an den Körper gezogen
       const anteil = (al - auf) / Math.max(1, e.neigung - auf);
       aEff = e.abstand / 100 * (0.5 + 0.5 * anteil);
       const m = modell(e, al, halt ? e.last : 0, aEff);

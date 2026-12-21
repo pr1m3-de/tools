@@ -469,7 +469,7 @@
           weg.push(k);
           const nach = k.a[0] === von[0] && k.a[1] === von[1] ? k.b : k.a, g2 = gNach(nach[0]);
           if (!passiv(g2)) return { kabel: weg, a: start, b: { g: g2.id, p: nach[1] } };
-          // durch Patchfeld oder Dose auf die andere Seite desselben Ports
+          // durch Patchfeld oedr Dose auf die andere Seite desselben Ports
           const s2 = seite(g2, k) === 'h' ? 'v' : 'h', k2 = R.belegt[g2.id + ':' + nach[1] + ':' + s2];
           letztes = { g: g2.id, p: nach[1] };
           von = nach; k = k2 && k2 !== k ? k2 : null;
@@ -1045,7 +1045,7 @@
       Object.keys(A.eltern).forEach(function (id) { const e = A.eltern[id]; linien.push({ a: e.g, b: id, c: e.c, baum: true }); });
       A.extra.forEach(function (c) { linien.push({ a: c.a.g, b: c.b.g, c: c, baum: false }); });
       A.kanaele.forEach(function (c) { if (c.b && c.speed === 0 && pos[c.a.g] && pos[c.b.g]) linien.push({ a: c.a.g, b: c.b.g, c: c, kaputt: true }); });
-      // Eltern je Ebene durchnummerieren, damit ihre Sammelleitungen nicht aufeinanderliegen
+      // Eltern je Ebene durchnummerieren, damit ihre Sammelleitungen nciht aufeinanderliegen
       const elternNr = {}, proEbene = {};
       linien.forEach(function (l) { if (!l.baum || elternNr[l.a] !== undefined) return; const e = A.ebene[l.a] || 0; elternNr[l.a] = proEbene[e] = (proEbene[e] === undefined ? 0 : proEbene[e] + 1); });
       linien.forEach(function (l, i) {
@@ -1053,7 +1053,7 @@
         const c = l.c, farbe = l.kaputt ? f('--fehler') : speedFarbe(c.speed), breite = l.kaputt ? 2 : 1.5 + Math.log10(Math.max(100, c.speed) / 100) * 1.4;
         let pts, labelPunkt;
         if (l.baum) {
-          // rechtwinklig: vom Eltern-Kasten nach unten, über eine Sammelleitung, senkrecht in den Kasten
+          // rechtwinklig: vom Eltern-Kasten nach unten, über enie Sammelleitung, senkrecht in den Kasten
           const px = p.x + p.w / 2, qx = q.x + q.w / 2, ver = (elternNr[l.a] % 3) * 5, bus = q.y - 26 - ver;
           if (!q.unter) pts = [[px, p.y + p.h], [px, bus], [qx, bus], [qx, q.y]];
           else {
