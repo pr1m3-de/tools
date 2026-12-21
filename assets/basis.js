@@ -1012,6 +1012,7 @@
         '<p class="haftung"><strong>Ohne Gewähr.</strong> Formeln, Tabellenwerte und Ergebnisse sind sorgfältig erstellt, können aber Fehler enthalten. ' +
         'Ergebnisse vor der Ausführung prüfen; maßgeblich sind die gültigen Normen, Herstellerangaben und die Fachplanung. ' +
         'Etwas passt nicht? Bitte melden an <a href="mailto:support@pr1m3.de?subject=' + encodeURIComponent('Hinweis zu: ' + document.title) + '">support@pr1m3.de</a>.</p>' +
+        '<p class="fuss-recht"><a href="https://pr1m3.de/impressum.html" rel="noopener">Impressum</a><a href="https://pr1m3.de/datenschutz.html" rel="noopener">Datenschutz</a></p>' +
         '<p class="fuss-technik">Gemerkte Eingaben, Favoriten und Planer liegen nur auf diesem Gerät. Läuft ohne externe Dateien' + (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator ? ', einmal geladen auch ohne Netz' : '') + '. Code MIT, Aufgabenblätter CC BY 4.0, Formelsatz mit KaTeX (MIT).' + (/^1\.\d{4}\.\d+$/.test(VERSION) ? ' <span class="fuss-version">Version ' + VERSION + '</span>' : '') + '</p>' +
       '</footer>';
     netzZeigen();
