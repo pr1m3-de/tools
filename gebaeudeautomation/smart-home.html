@@ -948,7 +948,7 @@
       if (!SEL) {
         z.append(knoten('h3', '', 'So geht’s'));
         const ul = knoten('ul', 'ed-tipps');
-        ['Gerät oder Raum links antippen oder ins Haus ziehen.', 'Geräte in einen anderen Raum ziehen; außerhalb ablegen = Haus allgemein.', 'Raum ziehen: in ein anderes Geschoss oder umsortieren; über das Dach = neues Geschoss.', '„Bearbeiten“ an: Antippen wählt statt zu schalten, Wände lassen sich ziehen.', 'Entf löscht das Gewählte, Strg+Z macht rückgängig.'].forEach(function (t) { ul.append(knoten('li', '', t)); });
+        ['Gerät oder Raum links antippen oder ins Haus ziehen.', 'Geräte in einen anderen Raum ziehen; außerhalb ablegen = Haus allgemein.', 'Raum ziehen: in ein anderes Geschoss oder umsortieren; über das Dach = neues Geschoss.', '„Bearbeiten“ an: Antippen wählt statt zu schalten, Wände lassen sich ziehen.', 'Entf löscht das Gewählte, Strg+D verdoppelt ein Gerät, Strg+Z macht rückgängig.'].forEach(function (t) { ul.append(knoten('li', '', t)); });
         z.append(ul); return;
       }
       const rk = knoten('div', 'knopfreihe');
@@ -961,6 +961,7 @@
         feld('Raum', sel(RAUM_OPT(), g.raum, 'Raum', function (v) { g.raum = v; struktur(); }));
         z.append(knoten('p', 'hilfe', 'Zustand: ' + wertText(g.id, Z[g.id]) + (E[g.id] ? ' · ' + E[g.id].topic : '')));
         knopf('Bedienen', function () { bedienen(g.id); eigenAufbauen(); });
+        knopf('Duplizieren', function () { geraetDuplizieren(g.id); });
         knopf('Löschen', function () { geraetLoeschen(g.id); });
       } else {
         const r = raumVon(SEL.id);
@@ -974,11 +975,19 @@
       }
       z.append(rk);
     }
+    function geraetDuplizieren(id) {   // gleiche Art, gleicher Raum, nächster freier Name; Regeln gelten nur für das Original
+      const g = geraetVon(id); if (!g) return;
+      if (P.geraete.length >= LIMIT.geraete) return meld('Höchstens ' + LIMIT.geraete + ' Geräte.', true);
+      const stamm = g.name.replace(/ \d{1,3}$/, '').slice(0, 26);
+      let n = 2; while (P.geraete.some(function (x) { return x.name === stamm + ' ' + n; })) n++;
+      const neu = { id: naechsteId(P.geraete, 'g'), art: g.art, name: stamm + ' ' + n, raum: g.raum };
+      P.geraete.splice(P.geraete.indexOf(g) + 1, 0, neu); SEL = { art: 'geraet', id: neu.id }; struktur(); meld('„' + neu.name + '“ angelegt.');
+    }
     function geraetLoeschen(id) { const i = P.geraete.indexOf(geraetVon(id)); if (i < 0) return; const n = P.geraete[i].name; P.geraete.splice(i, 1); P = pruefen(P) || P; SEL = null; struktur(); meld('„' + n + '“ gelöscht – Regeln damit wurden angepasst.'); }
     function raumLoeschen(id) { if (P.raeume.length <= 1) return meld('Mindestens ein Raum bleibt.', true); const r = raumVon(id); P.geraete.forEach(function (g) { if (g.raum === id) g.raum = ''; }); P.raeume.splice(P.raeume.indexOf(r), 1); SEL = null; struktur(); meld('Raum gelöscht, seine Geräte gehören jetzt zum Haus allgemein.'); }
     $('sh-modus').addEventListener('click', function () { BEARB = !BEARB; this.setAttribute('aria-pressed', BEARB ? 'true' : 'false'); meld(BEARB ? 'Bearbeiten: Antippen wählt Geräte, Wände lassen sich ziehen.' : 'Bedienen: Antippen schaltet Geräte.'); });
     V = Editor.verlauf({ holen: function () { return JSON.stringify(P); }, setzen: function (t) { const p = pruefen(JSON.parse(t)); if (!p) return; P = p; SEL = null; entsBauen(); zustandAbgleichen(); struktur(true); }, zurueck: $('sh-zurueck'), vor: $('sh-vor') });
-    Editor.tasten($('sh-app'), { zurueck: V.zurueck, vor: V.vor, esc: function () { waehlen(null); }, loeschen: function () { if ((document.activeElement !== cv && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('.ed-palette'))) || !SEL) return false; if (SEL.art === 'geraet') geraetLoeschen(SEL.id); else raumLoeschen(SEL.id); return true; } });
+    Editor.tasten($('sh-app'), { zurueck: V.zurueck, vor: V.vor, esc: function () { waehlen(null); }, duplizieren: function () { if (!SEL || SEL.art !== 'geraet') return false; geraetDuplizieren(SEL.id); }, loeschen: function () { if ((document.activeElement !== cv && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('.ed-palette'))) || !SEL) return false; if (SEL.art === 'geraet') geraetLoeschen(SEL.id); else raumLoeschen(SEL.id); return true; } });
     $('sh-zoom-minus').addEventListener('click', function () { A.zoom(1 / 1.25); });
     $('sh-zoom-plus').addEventListener('click', function () { A.zoom(1.25); });
     $('sh-einpassen').addEventListener('click', function () { A.passen(); A.neu(); });
