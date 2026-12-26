@@ -1,0 +1,17 @@
+{
+  "nr": 885,
+  "titel": "3D-Druck-Kosten: Gewicht, Zeit und Preis",
+  "gruppe": "Betrieb und Angebot",
+  "bereich": "Geld und Kalkulation",
+  "auchIn": ["Werkzeuge"],
+  "themen": ["3D-Druck", "3D-Drucker", "Druckkosten", "Filament", "Filamentpreis", "Filamentlänge", "Gewicht", "Druckzeit", "Füllung", "Stützen", "PLA", "PETG", "ABS", "TPU", "Harz", "Resin", "SLA", "STL", "3MF", "G-Code", "Slicer", "Verkaufspreis", "Stückkosten", "Staffelpreis"],
+  "text": "3D-Druck-Kosten aus dem Modell berechnen: STL, 3MF, OBJ oder G-Code öffnen und Gewicht, Filamentlänge, Druckzeit, Stützen, Strom, Verschleiß, Arbeit und Verkaufspreis schätzen – mit eigenem Filamentpreis, Staffelpreisen und Übergabe an den 3D-Betrachter.",
+  "tex": "K_\\text{M} = \\frac{m}{1 - q} \\cdot \\frac{p}{m_\\text{Rolle}}",
+  "verwandt": ["3d-betrachter.html", "geld/maschinenstundensatz.html"],
+  "projektmappe": {"nr": 995, "name": "3D-Druck-Kosten", "farbe": "#A16207"},
+  "fragen": [
+    ["Ein Modell wird im Slicer auf 200 % vergrößert und massiv gedruckt. Wie ändert sich das Gewicht?", "Es wird achtmal so groß.", ["Es verdoppelt sich.", "Es vervierfacht sich.", "Es wird sechsmal so groß."], "Das Volumen wächst mit der dritten Potenz des Maßstabs: 2³ = 8."],
+    ["Warum bringt ein doppelt so hohes Drucktempo oft kaum kürzere Druckzeiten?", "Auf kurzen Bahnen beschleunigt und bremst der Kopf nur, und die Düse schafft nur einen begrenzten Volumenstrom.", ["Weil der Slicer das Tempo aus der Dateigröße berechnet.", "Weil das Filament bei höherem Tempo schwerer wird.", "Weil die Schichthöhe mit dem Tempo automatisch halb so groß wird."], "Unterhalb der Strecke v²/a wird das eingestellte Tempo nie erreicht; außerdem gilt v ≤ Q / (b · h)."],
+    ["Beim Harzdruck mit Belichtung durch ein Display liegen vier statt einem Teil auf der Platte. Wie ändert sich die Druckzeit?", "Sie bleibt gleich, denn jede Schicht wird als Ganzes belichtet.", ["Sie vervierfacht sich, denn jedes Teil wird einzeln belichtet.", "Sie verdoppelt sich, denn die Schichten werden doppelt so dick.", "Sie halbiert sich, denn das Harz wird schneller warm."], "Die Zeit hängt nur von der Zahl der Schichten ab, also von Höhe und Schichthöhe."]
+  ]
+}
