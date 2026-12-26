@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>3D-Betrachter: STL, OBJ, GLB, 3MF und G-Code ansehen – Formeln &amp; Rechner</title>
-  <meta name="description" content="3D-Modelle direkt im Browser ansehen, ohne Upload: STL, OBJ mit MTL und Texturen, PLY, OFF, GLB, glTF, 3MF, Punktwolken und G-Code öffnen, drehen, schneiden, Strecken messen, Maße und Volumen prüfen, Druckwege Schicht für Schicht zeigen und Netze als STL, OBJ oder PLY speichern.">
+  <meta name="description" content="3D-Modelle direkt im Browser ansehen, ohne Upload: STL, OBJ mit MTL und Texturen, PLY, OFF, GLB, glTF, 3MF, Punktwolken und G-Code öffnen, drehen, schneiden, Strecken messen, Maße und Volumen prüfen, Druckwege Schicht für Schicht zeigen und Netze als STL, 3MF, OBJ oder PLY speichern.">
   <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
@@ -221,8 +221,8 @@
               </details>
               <details class="db-abschnitt">
                 <summary>Speichern als</summary>
-                <p class="db-knoepfe"><button type="button" class="knopf" data-export="stl">STL</button><button type="button" class="knopf" data-export="obj">OBJ</button><button type="button" class="knopf" data-export="ply">PLY</button></p>
-                <p class="db-klein">Alle sichtbaren Modelle und Teile, in ihren eigenen Koordinaten. G-Code besteht aus Druckwegen und lässt sich nicht als Netz speichern.</p>
+                <p class="db-knoepfe"><button type="button" class="knopf" data-export="stl">STL</button><button type="button" class="knopf" data-export="3mf">3MF</button><button type="button" class="knopf" data-export="obj">OBJ</button><button type="button" class="knopf" data-export="ply">PLY</button></p>
+                <p class="db-klein">Alle sichtbaren Modelle und Teile, in ihren eigenen Koordinaten. 3MF rechnet in Millimeter mit Z nach oben um und behält Namen und Farbe je Teil – am besten für den Slicer. G-Code besteht aus Druckwegen und lässt sich nicht als Netz speichern.</p>
               </details>
             </div>
           </div>
@@ -1209,9 +1209,9 @@
       const v = sichtbare(); if (!v.length) { status('Kein sichtbares Modell zum Speichern.', 'fehler', 5000); return; }
       if (v.every(function (m) { return m.gcode; })) { status('G-Code besteht aus Druckwegen und lässt sich nicht als Netz speichern.', 'fehler', 7000); return; }
       const teile = []; v.forEach(function (m) { m.teile.forEach(function (t) { if (!t.aus) teile.push(t); }); });
-      if (art === 'stl' && !teile.some(function (t) { return !t.punkte; })) { status('STL kann keine Punktwolken speichern – PLY oder OBJ wählen.', 'fehler', 7000); return; }
+      if ((art === 'stl' || art === '3mf') && !teile.some(function (t) { return !t.punkte; })) { status(art.toUpperCase() + ' kann keine Punktwolken speichern – PLY oder OBJ wählen.', 'fehler', 7000); return; }
       const name = (v.length === 1 ? v[0].name.replace(/\.[^.]+$/, '') : 'modelle').replace(/[^A-Za-z0-9äöüÄÖÜß _.-]/g, '_').slice(0, 60) || 'modell';
-      try { herunterladen(Formate3D.schreiben(art, teile), name + '.' + art, art === 'obj' ? 'text/plain' : 'application/octet-stream'); status('Als ' + art.toUpperCase() + ' gespeichert.', '', 3000); }
+      try { herunterladen(art === '3mf' ? Formate3D.schreiben3mf(v.map(function (m) { return { name: m.name, einheit: m.einheit, oben: m.oben, teile: m.teile.filter(function (t) { return !t.aus; }) }; })) : Formate3D.schreiben(art, teile), name + '.' + art, art === 'obj' ? 'text/plain' : 'application/octet-stream'); status('Als ' + art.toUpperCase() + ' gespeichert.', '', 3000); }
       catch (e) { status('Speichern ging nicht: ' + (e && e.message || ''), 'fehler', 8000); }
     }
     function bildSpeichern() {
