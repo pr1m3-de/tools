@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D-Druck-Kosten: Gewicht, Zeit und Preis – Formeln &amp; Rechner</title>
+  <meta name="description" content="3D-Druck-Kosten aus dem Modell berechnen: STL, 3MF, OBJ oder G-Code öffnen und Gewicht, Filamentlänge, Druckzeit, Stützen, Strom, Verschleiß, Arbeit und Verkaufspreis schätzen – mit eigenem Filamentpreis, Staffelpreisen und Übergabe an den 3D-Betrachter.">
+  <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/symbol-apple.png">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../assets/stil.css">
+  <link rel="stylesheet" href="../assets/rechner.css">
+  <script src="../assets/basis.js"></script>
+  <script src="../assets/3d-gcode.js"></script>
+  <script src="../assets/3d-formate.js"></script>
+  <script src="../assets/3d-druck.js"></script>
+  <script src="../assets/3d-vorschau.js"></script>
+  <script src="../assets/3d-uebergabe.js"></script>
+  <style>
+    .dk-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    .dk-knoepfe label { display: inline-flex; align-items: center; gap: 8px; color: var(--leise); font-size: .9rem; min-height: 36px; }
+    .dk-knoepfe input[type=color] { width: 40px; height: 32px; padding: 2px; border: 1px solid var(--linie-stark); border-radius: var(--rund-klein); background: var(--flaeche2); cursor: pointer; }
+    .dk-status { margin: 8px 0 0; color: var(--leise); font-size: .9rem; overflow-wrap: anywhere; }
+    .dk-status.fehler { color: var(--fehler); }
+    .bild-tafel .rechner-bild { touch-action: pan-y; cursor: grab; }
+    .bild-tafel.ablegen .rechner-bild { outline: 2px dashed var(--akzent); outline-offset: -6px; }
+    @media (max-width: 960px) { .rechnen > .bild-tafel { order: -1; } }
+    @media print { .dk-knoepfe { display: none; } }
+  </style>
+</head>
+
+<body>
+  <div id="seitenkopf" data-wurzel="../"></div>
+
+  <main class="seite" data-rechner data-merken>
+    <section class="tafel abstand seo-info" aria-labelledby="h-faq">
+      <h2 id="h-faq">Häufige Fragen</h2>
+      <div class="faq">
+        <details><summary>Was kostet ein 3D-Druck?</summary><p>Beim Filamentdruck ist das Material oft der kleinste Teil: 30 g PLA kosten bei 20 € je Kilogramm nur 60 Cent. Dazu kommen Strom, Verschleiß des Druckers, Fehldrucke und vor allem die Arbeit für Vorbereiten, Ablösen und Nacharbeiten.</p></details>
+        <details><summary>Wie genau ist das geschätzte Gewicht?</summary><p>Der Rechner misst Querschnitt, Umfang, Deckflächen und Überhänge des Netzes und legt daraus Wände, volle Schichten, Füllung und Stützen an. Bei Probekörpern lag er meist innerhalb von 10 % neben einem Slicer, bei der Zeit innerhalb von etwa 20 %, bei stark geneigten Teilen und sehr schnellen Druckern auch bis 30 %. Verbindlich ist der Slicer: seine Werte lassen sich direkt eintragen oder als G-Code öffnen.</p></details>
+        <details><summary>Wie kommt mein Modell vom 3D-Betrachter hierher?</summary><p>Im 3D-Betrachter unter „Druckkosten“ auf „Im Druckkosten-Rechner öffnen“ tippen. Das Modell kommt mit Einheit und Ausrichtung mit. Zurück geht es hier mit „Im 3D-Betrachter öffnen“, dann in der eingestellten Größe und Lage.</p></details>
+        <details><summary>Werden meine Dateien hochgeladen?</summary><p>Nein. Der Browser liest sie auf diesem Gerät. Für die Übergabe zwischen den beiden Seiten liegt das Modell kurz im Speicher des Browsers und wird beim Abholen gelöscht. Im geteilten Link stehen nur Maße und Kennwerte, nicht das Modell.</p></details>
+        <details><summary>Wie viel Strom braucht ein 3D-Drucker?</summary><p>Im Mittel etwa 80 bis 200 W, mit beheizter Kammer oder heißem Bett für ABS auch deutlich mehr. Genau zeigt es ein Zwischenstecker mit Messfunktion: Verbrauch eines Drucks in Wattstunden geteilt durch die Druckzeit in Stunden.</p></details>
+        <details><summary>Welche Füllung reicht?</summary><p>Für Deko und Gehäuse 10 bis 15 %, für beanspruchte Teile 25 bis 40 %. Mehr Wände bringen meist mehr Festigkeit als mehr Füllung. Die Tabelle „Füllung im Vergleich“ zeigt, was es an Gewicht, Zeit und Geld kostet.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <div id="seitenfuss" data-wurzel="../"></div>
+
+  <script src="../assets/katex/katex.min.js"></script>
+  <script src="../assets/rechner.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const R = Rechner, D = Druck3D, z = R.zahl, tz = R.tz, E = R.E, rund = R.rund, F = R.farbe;
+    const GOLD = '#A16207', BLAU = '#3B5BDB', TUERKIS = '#0E6B6A', ORANGE = '#C2410C', GRUEN = '#2E8B57', LILA = '#6E6FA6';
+    const T = function (cx, s, x, y, a, g, f, c) { R.Z.text(cx, s, x, y, a || 'left', g || 11, !!f, c); };
+    const eu = function (w, n) { return tz(w, n === undefined ? 2 : n) + '\\,\\text{Euro}'; };
+    const u = function (w, n, e) { return tz(w, n) + '\\,\\text{' + e + '}'; };
+    const euro = function (w) { return z(w, 2) + ' €'; };
+    const gramm = function (g) { return g >= 10000 ? z(g / 1000, 2) + ' kg' : z(g, g < 100 ? 1 : 0) + ' g'; };
+    function dauer(s) { const m = Math.round(s / 60); if (m < 1) return '< 1 min'; const t = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), r = m % 60; return t ? t + ' d ' + h + ' h' : h ? h + ' h ' + (r < 10 ? '0' : '') + r + ' min' : r + ' min'; }
+    function knoten(tag, klasse, text) { const k = document.createElement(tag); if (klasse) k.className = klasse; if (text !== undefined) k.textContent = text; return k; }
+
+    // ---------- Modell und Profil ----------
+    // NETZ: das geöffnete Modell { name, teile (mm, Z oben), profil } oder { name, wege };  PROFIL: seine Kennwerte
+    const BSP_POS = D.beispiel(), BSP = D.analysiere([{ pos: BSP_POS }], 1);
+    let PROFIL = null, NETZ = null, seite = null, versteckt = null;
+    const BEISPIEL = { name: 'Beispiel Stiftebecher', profil: BSP, teile: [{ name: 'Stiftebecher', pos: BSP_POS, nor: null, farbe: null, uv: null, grund: [0.23, 0.51, 0.77, 1], textur: null, punkte: false }] };
+    // Ansicht: Zeichner, gezeigtes Netz, Blick
+    let V, $f = null, gezeigt = null, drehung = -0.6, neigung = 0.42, zeitAlt = 0, haelt = false;
+    const zu = function (w) { return Number(w.toPrecision(4)); };
+    const felderAus = function (p) { return { v: zu(p.v / 1000), o: zu(p.o / 100), x: p.x, y: p.y, z: p.z }; };
+    function passt(p, e) { if (!p) return false; const f = felderAus(p); return ['v', 'o', 'x', 'y', 'z'].every(function (k) { return Math.abs(f[k] - e[k]) <= 1e-3 * f[k]; }); }
+    function profil(e) { return passt(PROFIL, e) ? PROFIL : passt(BSP, e) ? BSP : D.ausMassen({ x: e.x, y: e.y, z: e.z, v: e.v * 1000, o: e.o * 100 }); }
+    function rechneTeil(e, p) { return e.quelle === 'bekannt' ? D.bekannt(e, p) : D.druck(e, p); }
+
+    const fdm = function (e) { return e.verfahren === 'fdm'; }, harz = function (e) { return e.verfahren === 'harz'; }, alle = function (e) { return e.umfang === 'alle'; };
+    const modell = function (e) { return e.quelle === 'modell'; }, gestuetzt = function (e) { return e.stuetz === 'an'; }, mitWechsel = function (e) { return e.farben > 0; };
+    const und = function () { const l = arguments; return function (e) { for (let i = 0; i < l.length; i++) if (!l[i](e)) return false; return true; }; };
+    // Feld mit den Grenzen aus assets/3d-druck.js
+    function f(k, name, e, o) { const g = D.GRENZEN[k], r = { k: k, name: name, e: e, min: g[0], max: g[1] }; Object.keys(o || {}).forEach(function (q) { r[q] = o[q]; }); return r; }
+    const eigenesTempo = { bei: function (e, w, setze) { if (e.drucker !== 'eigen') setze({ drucker: 'eigen' }); } };
+    function tempo(k, name, e, o) { return f(k, name, e, Object.assign({ wenn: und(fdm, modell, alle) }, eigenesTempo, o || {})); }
+
+    const beispiel = Object.assign({ umfang: 'kurz' }, D.pruefe(null), felderAus(BSP));
+    seite = R.seite({
+      titel: '3D-Druck-Kosten',
+      einleitung: 'Was wiegt der Druck, wie lange dauert er und was kostet er? Modell öffnen oder aus dem 3D-Betrachter übernehmen: Der Rechner legt Wände, volle Schichten, Füllung und Stützen an und rechnet daraus Gewicht, Filament, Zeit, Kosten und Verkaufspreis – für Filament und Harz.',
+      hilfe: 'Beim Bild ein Modell öffnen, dann füllen sich Maße und Volumen von selbst. Ohne Datei die Werte von Hand eintragen oder „Gewicht und Zeit bekannt“ wählen.',
+      gruppen: [
+        { titel: 'Was wird gerechnet?', farbe: GOLD, felder: [
+          { k: 'quelle', name: 'Grundlage', wahl: [['modell', 'aus dem Modell schätzen'], ['bekannt', 'Gewicht und Zeit bekannt']] },
+          { k: 'verfahren', name: 'Verfahren', wahl: [['fdm', 'Filament (FDM)'], ['harz', 'Harz (SLA, MSLA, DLP)']], bei: function (e, w, setze) { if (w === 'harz') setze({ stoff: 'harz', dichte: 1.12, schicht: Math.min(e.schicht, 0.05), watt: 60 }); else { const d = D.DRUCKER[e.drucker]; setze({ stoff: 'pla', dichte: 1.24, schicht: Math.max(e.schicht, 0.2), watt: d ? d.watt : 130 }); } } },
+          { k: 'umfang', name: 'Eingaben', wahl: [['kurz', 'das Wichtigste'], ['alle', 'alle Werte']], hilfe: 'Ausgeblendete Werte rechnen mit ihren Einstellungen weiter.' }
+        ] },
+        { titel: 'Modell', farbe: BLAU, wenn: modell, felder: [
+          f('v', 'Volumen', 'cm³', { tex: 'V' }), f('o', 'Oberfläche', 'cm²', { tex: 'O', wenn: alle }), f('x', 'Breite', 'mm', { tex: 'x', wenn: alle }), f('y', 'Tiefe', 'mm', { tex: 'y', wenn: alle }), f('z', 'Höhe', 'mm', { tex: 'z' }),
+          f('skal', 'Größe', '%', { hilfe: '100 % = Größe der Datei. Doppelte Größe bedeutet achtfaches Volumen.' })
+        ] },
+        { titel: 'Aus dem Slicer', farbe: BLAU, wenn: function (e) { return !modell(e); }, felder: [
+          f('gBek', 'Gewicht je Teil', 'g', { tex: 'm', hilfe: 'Mit Stützen und Rand, wie im Slicer angezeigt. Bei mehreren Teilen auf der Platte durch die Anzahl teilen.' }), f('hBek', 'Druckzeit je Teil', 'h', { tex: 't', hilfe: '2 h 30 min = 2,5 h. Beim Harzdruck die Zeit der ganzen Platte.' })
+        ] },
+        { titel: 'Material', farbe: ORANGE, felder: [
+          { k: 'stoff', name: 'Material', wahl: Object.keys(D.STOFFE).map(function (k) { return [k, D.STOFFE[k][0]]; }), bei: function (e, w, setze) { const s = D.STOFFE[w]; if (s && s[1]) setze({ dichte: s[1] }); } },
+          f('dichte', 'Dichte', 'g/cm³', { tex: '\\rho', bei: function (e, w, setze) { if (D.STOFFE[e.stoff][1] !== w) setze({ stoff: 'eigen' }); }, hilfe: 'Üblicher Mittelwert. Genau steht sie im Datenblatt des Filaments oder Harzes.' }),
+          f('rolle', 'Preis der Rolle', '€', { tex: 'p', wenn: fdm }), f('rolleG', 'Filament auf der Rolle', 'g', { wenn: fdm }), f('durchm', 'Filamentdurchmesser', 'mm', { tex: 'd', wenn: und(fdm, alle) }),
+          f('flasche', 'Preis der Flasche', '€', { tex: 'p', wenn: harz }), f('flascheMl', 'Inhalt der Flasche', 'ml', { wenn: harz })
+        ] },
+        { titel: 'Druckeinstellungen', farbe: TUERKIS, wenn: modell, felder: [
+          f('schicht', 'Schichthöhe', 'mm', { tex: 'h' }), f('bahn', 'Bahnbreite', 'mm', { tex: 'b', wenn: und(fdm, alle), hilfe: 'Etwas breiter als die Düse: 0,42 bis 0,45 mm bei einer 0,4-mm-Düse.' }),
+          f('waende', 'Wandlinien', '', { tex: 'n', ganz: true, wenn: fdm }), f('fuell', 'Füllung', '%', { tex: 'f', wenn: fdm }), f('decke', 'volle Schichten oben', '', { ganz: true, wenn: und(fdm, alle) }), f('boden', 'volle Schichten unten', '', { ganz: true, wenn: und(fdm, alle) }),
+          { k: 'stuetz', name: 'Stützen', wenn: fdm, wahl: [['aus', 'ohne'], ['an', 'mit Stützen']] },
+          f('winkel', 'Stützen unter', '°', { wenn: und(fdm, alle, gestuetzt), hilfe: 'Gestützt werden Flächen, die flacher als dieser Winkel gegen die Waagerechte geneigt sind.' }), f('stDichte', 'Dichte der Stützen', '%', { wenn: und(fdm, alle, gestuetzt) }),
+          f('rand', 'Rand am Bett (Brim)', 'mm', { wenn: und(fdm, alle) }), f('farben', 'Farbwechsel je Druck', '', { ganz: true, wenn: und(fdm, alle) }), f('spuel', 'Spülmenge je Wechsel', 'cm³', { wenn: und(fdm, alle, mitWechsel) }), f('wechselZeit', 'Zeit je Wechsel', 's', { wenn: und(fdm, alle, mitWechsel) }),
+          f('harzWand', 'Wandstärke, wenn hohl', 'mm', { wenn: harz, hilfe: '0 = massiv' }), f('harzStuetz', 'Stützen und Reste', '%', { wenn: harz, hilfe: 'Zuschlag auf das Harz im Teil' }),
+          f('belicht', 'Belichtung je Schicht', 's', { wenn: harz }), f('hub', 'Heben und Senken je Schicht', 's', { wenn: harz }), f('bodenN', 'Bodenschichten', '', { ganz: true, wenn: und(harz, alle) }), f('bodenS', 'Belichtung Bodenschicht', 's', { wenn: und(harz, alle) })
+        ] },
+        { titel: 'Drucker', farbe: LILA, felder: [
+          { k: 'drucker', name: 'Tempo', wenn: und(fdm, modell), wahl: [['ruhig', 'langsam und leise'], ['normal', 'normal'], ['schnell', 'schnell (CoreXY)'], ['eigen', 'eigene Werte']], bei: function (e, w, setze) { const d = D.DRUCKER[w]; if (d) setze({ vWand: d.vWand, vHaut: d.vHaut, vFuell: d.vFuell, vErst: d.vErst, beschl: d.beschl, fluss: d.fluss, watt: d.watt }); } },
+          tempo('vWand', 'Tempo Wände', 'mm/s', { tex: 'v' }), tempo('vHaut', 'Tempo volle Schichten', 'mm/s'), tempo('vFuell', 'Tempo Füllung', 'mm/s'), tempo('vErst', 'Tempo erste Schicht', 'mm/s'), tempo('beschl', 'Beschleunigung', 'mm/s²', { tex: 'a' }), tempo('fluss', 'größter Volumenstrom', 'mm³/s', { tex: 'Q', hilfe: 'Was Düse und Material schaffen: Standarddüse 10 bis 15, Hochfluss 20 bis 35 mm³/s, TPU nur 2 bis 5.' }),
+          f('schichtMin', 'Mindestzeit je Schicht', 's', { wenn: und(fdm, modell, alle), hilfe: 'Kleine Schichten druckt der Slicer langsamer, damit sie abkühlen.' }),
+          f('heiz', 'Aufheizen und Vorbereiten je Druck', 'min', { wenn: alle }),
+          f('bx', 'Druckraum Breite', 'mm', { wenn: alle }), f('by', 'Druckraum Tiefe', 'mm', { wenn: alle }), f('bz', 'Druckraum Höhe', 'mm', { wenn: alle }), f('luft', 'Abstand zwischen Teilen', 'mm', { wenn: alle }),
+          f('watt', 'Leistung im Mittel', 'W', { tex: 'P', hilfe: 'Mit einem Zwischenstecker mit Messfunktion messen: Wattstunden geteilt durch Druckzeit.' }), f('strom', 'Strompreis', 'ct/kWh', { tex: 'k', hilfe: 'Haushalte 2026 im Mittel rund 37 ct/kWh (BDEW). Den eigenen Arbeitspreis eintragen.' }),
+          f('preisD', 'Kaufpreis Drucker', '€', { tex: 'A' }), f('lebenH', 'Lebensdauer', 'h', { tex: 'L', hilfe: 'Druckstunden, auf die der Kaufpreis verteilt wird.' }), f('wartung', 'Verschleißteile', '€/h', { wenn: alle, hilfe: 'Düsen, Riemen, Druckplatte; beim Harzdruck Folie und Display.' })
+        ] },
+        { titel: 'Auftrag und Preis', farbe: GRUEN, felder: [
+          f('menge', 'Stückzahl', '', { tex: 'N', ganz: true }), f('jePlatte', 'Teile je Druck', '', { ganz: true }),
+          f('ruest', 'Rüsten je Druck', 'min', { hilfe: 'Slicen, Material einlegen, Druck starten, Platte abräumen.' }), f('nach', 'Nacharbeit je Teil', 'min', { hilfe: 'Stützen entfernen, entgraten, waschen und aushärten.' }), f('einmal', 'einmalige Arbeit', 'min', { wenn: alle, hilfe: 'Konstruktion oder Dateiprüfung für den ganzen Auftrag.' }), f('lohn', 'Stundensatz Arbeit', '€/h', { hilfe: '0 für das eigene Hobby.' }),
+          f('fehl', 'Fehldrucke', '%', { tex: 'q' }), f('hilfs', 'Hilfsstoffe je Druck', '€', { wenn: alle, hilfe: 'Haftmittel, Reinigungsalkohol, Handschuhe.' }), f('gemein', 'Gemeinkosten', '%', { wenn: alle, hilfe: 'Raum, Software, Verwaltung.' }), f('gewinn', 'Gewinn', '%'),
+          f('versand', 'Verpackung und Versand', '€', { wenn: alle }), f('mindest', 'Mindestauftragswert netto', '€', { wenn: alle }), f('ust', 'Umsatzsteuer', '%', { hilfe: '19 % im Regelfall, 0 % für Kleinunternehmer (§ 19 UStG) und den eigenen Bedarf.' })
+        ] },
+        { titel: 'Weitere Teile und Materialien je Stück', farbe: '#A0785A', wenn: alle, hilfe: 'Zum Beispiel Gewindeeinsätze, Schrauben, Magnete oder ein zweites Filament (Menge in g, Preis je g).', liste: { k: 'extra', name: 'Weitere Teile', zeile: 'Posten', min: 0, max: 30, spalten: [
+          { k: 'name', name: 'Bezeichnung', text: true, breit: true }, { k: 'menge', name: 'Menge', min: 0, max: 1e6 }, { k: 'preis', name: 'Preis je Einheit', e: '€', min: 0, max: 1e6 }
+        ], neu: function () { return { name: 'Gewindeeinsatz M3', menge: 4, preis: 0.08 }; } } }
+      ],
+      beispiel: Object.assign({}, beispiel),
+      rechne: function (e) {
+        const r = {}; r.p = profil(e); r.d = rechneTeil(e, r.p); r.k = D.kosten(e, r.d); r.platz = D.anzahlPasst(e, r.d);
+        r.stueck = r.k.selbst / r.k.menge; r.preis = r.k.brutto / r.k.menge; r.ein = r.k.gramm / r.k.menge; r.jeKg = r.k.jeGramm * 1000;
+        r.teilSek = r.k.sekDruck / r.k.je;
+        // Überhänge, für die es ohne Stützen eng wird
+        let kon = 0; if (e.quelle === 'modell' && fdm(e)) for (let i = 0; i < 9; i++) kon += r.p.kon[i] * Math.pow(e.skal / 100, 2) * Math.max(0, Math.min(1, (e.winkel - i * 10) / 10)); r.frei = kon;
+        return r;
+      },
+      ergebnis: function (r, e, H) {
+        const d = r.d, k = r.k, n = k.menge, was = harz(e) ? 'Harz' : 'Filament';
+        if (!r.platz) H.meldung('Das Teil mit ' + z(d.x, 0) + ' × ' + z(d.y, 0) + ' × ' + z(d.z, 0) + ' mm passt nicht in den Druckraum von ' + z(e.bx, 0) + ' × ' + z(e.by, 0) + ' × ' + z(e.bz, 0) + ' mm. Kippen, verkleinern oder teilen.', true);
+        else if (e.jePlatte > r.platz) H.meldung('Nebeneinander passen nur ' + r.platz + ' Teile auf das Bett, eingetragen sind ' + e.jePlatte + '.', true);
+        if (modell(e) && r.p.ersatz && !d.harz) H.meldung('Ohne Modell zu diesen Werten rechnet die Seite mit einem gleichmäßigen Körper gleichen Volumens. Mit geöffneter Datei wird es genauer, und Stützen lassen sich berechnen.');
+        if (e.stuetz !== 'an' && r.frei > 60) H.meldung('Rund ' + z(r.frei / 100, 1) + ' cm² Unterseite hängen flacher als ' + z(e.winkel, 0) + '° über (im Bild orange). Falls das keine kurzen Brücken sind: Stützen einschalten oder die Lage ändern.');
+        if (modell(e) && !d.harz && e.schicht > 0.8 * e.bahn) H.meldung('Eine Schichthöhe über 80 % der Bahnbreite haftet schlecht. Üblich sind 25 bis 75 % des Düsendurchmessers.', true);
+        if (modell(e) && !d.harz && e.vFuell * e.bahn * e.schicht > e.fluss * 1.001) H.meldung('Der Volumenstrom begrenzt das Tempo: Mit ' + z(e.bahn, 2) + ' × ' + z(e.schicht, 2) + ' mm sind höchstens ' + z(e.fluss / e.bahn / e.schicht, 0) + ' mm/s möglich.');
+        if (fdm(e) && k.gramm > e.rolleG) H.meldung('Der Auftrag braucht ' + z(k.gramm / e.rolleG, 1) + ' Rollen.');
+        if (k.mindest) H.meldung('Es gilt der Mindestauftragswert von ' + euro(e.mindest) + ' netto.');
+        H.urteil(r.platz && e.jePlatte <= r.platz ? true : false, r.platz ? (e.jePlatte <= r.platz ? 'passt, bis ' + z(r.platz, 0) + ' je Druck' : 'zu viele je Druck') : 'passt nicht');
+        H.kacheln([
+          [gramm(d.gramm), 'wiegt ein Teil' + (d.bekannt ? '' : d.stuetz > 0 ? ' mit Stützen' : ''), ORANGE],
+          harz(e) ? [z(d.material / 1000, 1) + ' ml', 'Harz je Teil', BLAU] : [z(d.gramm / e.dichte * 1000 / (Math.PI * e.durchm * e.durchm / 4) / 1000, 2) + ' m', 'Filament je Teil', BLAU],
+          [dauer(k.sekDruck), k.je > 1 ? 'je Druck mit ' + k.je + ' Teilen' : 'Druckzeit', TUERKIS],
+          [euro(k.material / n), 'Material je Teil (' + z(r.jeKg, 2) + ' €/kg)', '#A0785A'],
+          [euro(r.stueck), 'Selbstkosten je Teil', LILA],
+          [euro(r.preis), 'Verkaufspreis je Teil' + (e.ust > 0 ? ' mit ' + z(e.ust, 0) + ' % USt.' : ''), GRUEN]
+        ]);
+        const anteil = function (w) { return z(k.selbst > 0 ? w / k.selbst * 100 : 0, 0) + ' %'; }, zeile = function (t, w) { return [t, euro(w), euro(w / n), anteil(w)]; };
+        H.tabelle('Kosten' + (n > 1 ? ' für ' + z(n, 0) + ' Stück in ' + z(k.drucke, 0) + (k.drucke > 1 ? ' Drucken' : ' Druck') : ''), ['Posten', 'Auftrag', 'je Teil', 'Anteil'], [
+          zeile(was + ' (' + gramm(k.gramm) + ')', k.material), zeile('Strom (' + z(k.kwh, 2) + ' kWh)', k.energie), zeile('Drucker (' + z(k.stunden, 1) + ' h zu ' + z(k.jeStunde, 2) + ' €)', k.maschine), zeile('Arbeit (' + dauer(k.lohnStd * 3600) + ')', k.lohn),
+          k.extra ? zeile('Weitere Teile', k.extra) : null, k.hilfs ? zeile('Hilfsstoffe', k.hilfs) : null, k.gemein ? zeile('Gemeinkosten', k.gemein) : null,
+          ['Selbstkosten', euro(k.selbst), euro(r.stueck), '100 %'], ['Gewinn, Versand' + (k.mindest ? ', Mindestwert' : ''), euro(k.netto - k.selbst), euro((k.netto - k.selbst) / n), ''], ['Preis netto', euro(k.netto), euro(k.netto / n), ''], ['Preis mit Umsatzsteuer', euro(k.brutto), euro(r.preis), '']
+        ].filter(Boolean), { zahl: [1, 2, 3], fuss: (e.fehl > 0 ? 'Material, Strom, Drucker und Rüsten enthalten ' + z(e.fehl, 0) + ' % Fehldrucke. ' : '') + 'Gerechnet mit deinen Preisen; das Ergebnis ist eine Schätzung und kein Angebot.' });
+        if (!d.bekannt) {
+          const cm = function (t, w) { return w > 0 ? [t, z(w / 1000, 2) + ' cm³', gramm(w / 1000 * e.dichte), z(w / d.material * 100, 0) + ' %'] : null; };
+          H.tabelle('Wohin geht das Material?', ['Bereich', 'Volumen', 'Gewicht', 'Anteil'], (harz(e) ? [cm('Teil', d.wand + d.haut), cm('Stützen und Reste', d.stuetz)] : [cm('Wände', d.wand), cm('volle Schichten', d.haut), cm('Füllung', d.innen), cm('Stützen', d.stuetz), cm('Rand am Bett', d.rand)]).filter(Boolean),
+            { zahl: [1, 2, 3], fuss: z(d.schichten, 0) + ' Schichten. Massiv würde das Teil ' + gramm(d.v / 1000 * e.dichte) + ' wiegen.' + (k.spuelG ? ' Dazu ' + gramm(k.spuelG) + ' Spülmaterial je Druck.' : '') });
+          if (!harz(e)) {
+            const reihe = function (o) { const q = Object.assign({}, e, o), w = D.druck(q, r.p), c = D.kosten(q, w); return [gramm(w.gramm), dauer(w.sek), euro(c.material / n), euro(c.selbst / n)]; };
+            const werte = function (l, w) { return l.indexOf(w) < 0 ? l.concat([w]).sort(function (a, b) { return a - b; }) : l; };
+            const f1 = werte([0, 10, 15, 25, 40, 100], e.fuell); H.tabelle('Füllung im Vergleich', ['Füllung', 'Gewicht', 'Zeit je Teil', 'Material', 'Selbstkosten'], f1.map(function (w) { return [z(w, w % 1 ? 1 : 0) + ' %' + (w === e.fuell ? ' ◄' : '')].concat(reihe({ fuell: w })); }), { zahl: [1, 2, 3, 4], klasse: function (i) { return f1[i] === e.fuell ? 'gewaehlt' : ''; } });
+            const f2 = werte([0.12, 0.16, 0.2, 0.28].filter(function (w) { return w <= 0.8 * e.bahn; }), e.schicht); H.tabelle('Schichthöhe im Vergleich', ['Schichthöhe', 'Gewicht', 'Zeit je Teil', 'Material', 'Selbstkosten'], f2.map(function (w) { return [z(w, 2) + ' mm' + (w === e.schicht ? ' ◄' : '')].concat(reihe({ schicht: w })); }), { zahl: [1, 2, 3, 4], klasse: function (i) { return f2[i] === e.schicht ? 'gewaehlt' : ''; } });
+          }
+        }
+        const st = [1, 5, 10, 25, 50, 100, 250]; if (st.indexOf(n) < 0) { st.push(n); st.sort(function (a, b) { return a - b; }); }
+        H.tabelle('Staffelpreise', ['Stück', 'Drucke', 'Druckzeit', 'Selbstkosten je Teil', 'Preis je Teil', 'Auftrag'], st.map(function (m) { const c = D.kosten(e, d, m); return [z(m, 0) + (m === n ? ' ◄' : ''), z(c.drucke, 0), dauer(c.sekDruck * c.drucke), euro(c.selbst / m), euro(c.brutto / m), euro(c.brutto)]; }), { zahl: [1, 2, 3, 4, 5], klasse: function (i) { return st[i] === n ? 'gewaehlt' : ''; }, fuss: 'Mit ' + z(e.jePlatte, 0) + (e.jePlatte > 1 ? ' Teilen' : ' Teil') + ' je Druck. Mehr Teile auf einer Platte sparen Rüstzeit.' });
+      },
+      weg: function (r, e) {
+        const d = r.d, k = r.k, l = [], n = k.menge;
+        if (d.bekannt) l.push(['Gewicht je Teil (vorgegeben)', 'm = ' + E(u(d.gramm, 2, 'g'))]);
+        else if (harz(e)) l.push(['Harz je Teil', 'V_\\text{D} = (V_\\text{Wand}' + (e.harzWand ? '' : '\\text{, massiv}') + ') \\cdot \\left(1 + \\frac{' + tz(e.harzStuetz, 0) + '}{100}\\right) = ' + E(u(d.material / 1000, 2, 'cm³').replace('³', '}^3\\text{'))]);
+        else l.push(['Gedrucktes Volumen in cm³', 'V_\\text{D} = V_\\text{Wand} + V_\\text{voll} + V_\\text{Füll} + V_\\text{Stütz} = ' + [d.wand, d.haut, d.innen, d.stuetz + d.rand].map(function (w) { return tz(w / 1000, 2); }).join(' + ') + ' = ' + E(tz(d.material / 1000, 2))]);
+        if (!d.bekannt) l.push(['Gewicht je Teil', 'm = V_\\text{D} \\cdot \\rho = ' + tz(d.material / 1000, 2) + ' \\cdot ' + tz(e.dichte, 2) + ' = ' + E(u(d.gramm, 2, 'g'))]);
+        if (fdm(e)) l.push(['Filamentlänge je Teil', 'L = \\frac{4 \\cdot m}{\\pi \\cdot d^2 \\cdot \\rho} = \\frac{4 \\cdot ' + tz(d.gramm, 2) + '}{\\pi \\cdot ' + tz(e.durchm, 2) + '^2 \\cdot ' + tz(e.dichte, 2) + '} = ' + E(u(d.gramm * 4 / (Math.PI * e.durchm * e.durchm * e.dichte), 2, 'm'))]);
+        l.push(['Material für den Auftrag, mit Fehldrucken', 'K_\\text{M} = \\frac{m_\\text{ges}}{1 - q} \\cdot p_\\text{g} = \\frac{' + tz(k.gGut, 1) + '}{1 - ' + tz(e.fehl / 100, 2) + '} \\cdot ' + tz(k.jeGramm, 4) + ' = ' + E(eu(k.material))],
+          ['Druckerstunden', 't = ' + tz(k.drucke, 0) + ' \\cdot \\frac{' + tz(k.sekDruck / 3600, 2) + ' + ' + tz(e.heiz / 60, 2) + '}{1 - ' + tz(e.fehl / 100, 2) + '} = ' + E(u(k.stunden, 2, 'h'))],
+          ['Strom', 'K_\\text{E} = t \\cdot P \\cdot k = ' + tz(k.stunden, 2) + ' \\cdot ' + tz(e.watt / 1000, 3) + ' \\cdot ' + tz(e.strom / 100, 2) + ' = ' + E(eu(k.energie))],
+          ['Drucker', 'K_\\text{D} = t \\cdot \\left(\\frac{A}{L} + w\\right) = ' + tz(k.stunden, 2) + ' \\cdot \\left(\\frac{' + tz(e.preisD, 0) + '}{' + tz(e.lebenH, 0) + '} + ' + tz(e.wartung, 2) + '\\right) = ' + E(eu(k.maschine))],
+          ['Arbeit', 'K_\\text{A} = ' + tz(k.lohnStd, 2) + ' \\cdot ' + tz(e.lohn, 2) + ' = ' + E(eu(k.lohn))],
+          ['Selbstkosten', 'K = ' + [k.material, k.energie, k.maschine, k.lohn, k.extra + k.hilfs + k.gemein].map(function (w) { return tz(w, 2); }).join(' + ') + ' = ' + E(eu(k.selbst))],
+          ['Preis je Teil', 'p_\\text{Teil} = \\frac{' + tz(k.netto, 2) + ' \\cdot (1 + ' + tz(e.ust / 100, 2) + ')}{' + tz(n, 0) + '} = ' + E(eu(r.preis))]);
+        return l;
+      },
+      weiter: [{ pfad: 'maschinenstundensatz.html', titel: 'Maschinenstundensatz und Abschreibung', text: function (r, e) { return 'Druckerpreis ' + z(e.preisD, 0) + ' € und ' + z(e.watt, 0) + ' W übernehmen'; }, werte: function (r, e) { return e.preisD >= 1 ? { preis: e.preisD, rest: 0, kw: e.watt / 1000, last: 100, strom: e.strom, miete: 0 } : null; } }],
+      loeser: {
+        titel: 'Filament und Strom – in jede Richtung', hilfe: 'Zum Beispiel: Wie viel Meter Filament sind noch 200 g? Oder: Was darf das Kilogramm kosten, damit das Material unter 1 € bleibt?',
+        felder: [
+          { k: 'L', tex: 'L', name: 'Filamentlänge', e: 'm', min: 0.1, max: 2000, n: 2 }, { k: 'd', tex: 'd', name: 'Filamentdurchmesser', e: 'mm', min: 1.75, max: 2.85, n: 2, fest: true }, { k: 'rho', tex: '\\rho', name: 'Dichte', e: 'g/cm³', min: 0.9, max: 1.4, n: 2 },
+          { k: 'm', tex: 'm', name: 'Gewicht', e: 'g', min: 0.5, max: 10000, n: 1 }, { k: 'p', tex: 'p_\\text{kg}', name: 'Preis je Kilogramm', e: '€', min: 5, max: 200, n: 2 }, { k: 'KM', tex: 'K_\\text{M}', name: 'Materialkosten', e: '€', min: 0.01, max: 2000, n: 2 },
+          { k: 't', tex: 't', name: 'Druckzeit', e: 'h', min: 0.1, max: 500, n: 1 }, { k: 'P', tex: 'P', name: 'Leistung', e: 'W', min: 20, max: 1000, n: 0 }, { k: 'k', tex: 'k', name: 'Strompreis', e: '€/kWh', min: 0.1, max: 1, n: 2 }, { k: 'KE', tex: 'K_\\text{E}', name: 'Stromkosten', e: '€', min: 0.001, max: 500, n: 2 }
+        ],
+        beispiel: { d: 1.75, rho: 1.24, m: 200, p: 20, t: 6, P: 130, k: 0.37 },
+        gleichungen: [
+          { name: 'Filamentgewicht', v: ['m', 'rho', 'd', 'L'], f: function (q) { return [q.m, q.rho * Math.PI / 4 * q.d * q.d * q.L]; }, loese: { m: function (q) { return q.rho * Math.PI / 4 * q.d * q.d * q.L; }, L: function (q) { return 4 * q.m / (Math.PI * q.d * q.d * q.rho); }, rho: function (q) { return 4 * q.m / (Math.PI * q.d * q.d * q.L); }, d: function (q) { return Math.sqrt(4 * q.m / (Math.PI * q.rho * q.L)); } },
+            weg: function (k, q) { return k === 'm' ? 'm = \\rho \\cdot \\frac{\\pi}{4} \\cdot d^2 \\cdot L = ' + tz(q.rho, 2) + ' \\cdot \\frac{\\pi}{4} \\cdot ' + tz(q.d, 2) + '^2 \\cdot ' + tz(q.L, 2) + ' = ' + E(u(q.m, 1, 'g')) : k === 'L' ? 'L = \\frac{4 \\cdot m}{\\pi \\cdot d^2 \\cdot \\rho} = \\frac{4 \\cdot ' + tz(q.m, 1) + '}{\\pi \\cdot ' + tz(q.d, 2) + '^2 \\cdot ' + tz(q.rho, 2) + '} = ' + E(u(q.L, 2, 'm')) : k === 'rho' ? '\\rho = \\frac{4 \\cdot m}{\\pi \\cdot d^2 \\cdot L} = ' + E(tz(q.rho, 2)) : 'd = \\sqrt{\\frac{4 \\cdot m}{\\pi \\cdot \\rho \\cdot L}} = ' + E(u(q.d, 2, 'mm')); } },
+          { name: 'Materialkosten', v: ['KM', 'm', 'p'], f: function (q) { return [q.KM, q.m * q.p / 1000]; }, loese: { KM: function (q) { return q.m * q.p / 1000; }, m: function (q) { return q.KM / q.p * 1000; }, p: function (q) { return q.KM / q.m * 1000; } },
+            weg: function (k, q) { return k === 'KM' ? 'K_\\text{M} = \\frac{m}{1000} \\cdot p_\\text{kg} = \\frac{' + tz(q.m, 1) + '}{1000} \\cdot ' + tz(q.p, 2) + ' = ' + E(eu(q.KM)) : k === 'm' ? 'm = \\frac{K_\\text{M} \\cdot 1000}{p_\\text{kg}} = ' + E(u(q.m, 1, 'g')) : 'p_\\text{kg} = \\frac{K_\\text{M} \\cdot 1000}{m} = ' + E(eu(q.p)); } },
+          { name: 'Stromkosten', v: ['KE', 't', 'P', 'k'], f: function (q) { return [q.KE, q.t * q.P / 1000 * q.k]; }, loese: { KE: function (q) { return q.t * q.P / 1000 * q.k; }, t: function (q) { return q.KE * 1000 / (q.P * q.k); }, P: function (q) { return q.KE * 1000 / (q.t * q.k); }, k: function (q) { return q.KE * 1000 / (q.t * q.P); } },
+            weg: function (k, q) { return k === 'KE' ? 'K_\\text{E} = t \\cdot \\frac{P}{1000} \\cdot k = ' + tz(q.t, 1) + ' \\cdot \\frac{' + tz(q.P, 0) + '}{1000} \\cdot ' + tz(q.k, 2) + ' = ' + E(eu(q.KE)) : k === 't' ? 't = \\frac{1000 \\cdot K_\\text{E}}{P \\cdot k} = ' + E(u(q.t, 1, 'h')) : k === 'P' ? 'P = \\frac{1000 \\cdot K_\\text{E}}{t \\cdot k} = ' + E(u(q.P, 0, 'W')) : 'k = \\frac{1000 \\cdot K_\\text{E}}{t \\cdot P} = ' + E(eu(q.k)); } }
+        ]
+      },
+      sammlung: [
+        ['Gewicht des Drucks', 'm = V_\\text{D} \\cdot \\rho', 'gedrucktes Volumen in cm³ mal Dichte in g/cm³'],
+        ['Gedrucktes Volumen', 'V_\\text{D} = V_\\text{Wand} + V_\\text{voll} + f \\cdot V_\\text{innen} + V_\\text{Stütz}', 'f Füllgrad; Wände und volle Schichten sind massiv'],
+        ['Wandfläche einer Schicht', 'A_\\text{Wand} \\approx U \\cdot W - \\pi W^2 \\qquad W = b + (n-1)\\left(b - h\\left(1 - \\tfrac{\\pi}{4}\\right)\\right)', 'U Umfang der Schicht, W Wandstärke aus n Bahnen der Breite b, h Schichthöhe'],
+        ['Filamentlänge', 'L = \\frac{4 \\cdot m}{\\pi \\cdot d^2 \\cdot \\rho}', 'in m, mit m in g, d in mm und ρ in g/cm³'],
+        ['Zeit für eine gerade Bahn', 't = \\frac{s}{v} + \\frac{v}{a} \\quad (s \\geq v^2/a) \\qquad t = 2\\sqrt{\\frac{s}{a}} \\quad (s < v^2/a)', 'anfahren, fahren, bremsen: Auf kurzen Bahnen wird das eingestellte Tempo nie erreicht'],
+        ['Tempo durch die Düse begrenzt', 'v_\\text{max} = \\frac{Q}{b \\cdot h}', 'Q größter Volumenstrom in mm³/s'],
+        ['Druckzeit beim Harzdruck', 't = \\frac{z}{h} \\cdot (t_\\text{B} + t_\\text{H})', 'Belichtung und Hub je Schicht; unabhängig von der Zahl der Teile'],
+        ['Materialkosten mit Fehldrucken', 'K_\\text{M} = \\frac{m}{1 - q} \\cdot \\frac{p}{m_\\text{Rolle}}', 'q Anteil der Fehldrucke'],
+        ['Kosten der Druckerstunde', 'k_\\text{h} = \\frac{A}{L} + w + P \\cdot k', 'Kaufpreis durch Lebensdauer, Verschleißteile und Strom'],
+        ['Größe ändern', 'V_2 = V_1 \\cdot s^3', 'Maßstab s: 150 % Größe bedeuten das 3,4-Fache an Volumen']
+      ],
+      quellen: 'Eigenes Schätzmodell aus Querschnitt, Umfang, Deckflächen und Überhängen des Netzes, mit einem quelloffenen Slicer an zwölf Probekörpern abgeglichen (0,2 mm Schicht, 5 bis 40 % Füllung). Dichten sind übliche Mittelwerte, maßgebend ist das Datenblatt des Materials. Strompreis: BDEW-Strompreisanalyse 2026, Haushalte im Mittel rund 37 ct/kWh. Umsatzsteuer: § 12 Abs. 1 und § 19 UStG. Druckerpreis, Lebensdauer, Leistung und Zeiten sind Beispielwerte zum Anpassen.',
+      bild: { titel: 'Modell und Druck', label: 'Das Modell auf dem Druckbett, es wächst Schicht für Schicht', animiert: true, hoehe: function (B) { return B < 520 ? 360 : 440; },
+        hinweis: function (r, e) { return modellName(r, e) + ': ' + z(r.d.x, 1) + ' × ' + z(r.d.y, 1) + ' × ' + z(r.d.z, 1) + ' mm. Ziehen dreht die Ansicht.' + (r.frei > 60 ? ' Orange: Überhang.' : ''); },
+        zeichne: zeichne },
+      nachher: function (r, e) { try { const o = {}; Object.keys(D.VORGABEN).forEach(function (k) { o[k] = e[k]; }); o.extra = e.extra; localStorage.setItem(D.SPEICHER, JSON.stringify(o)); } catch (x) { /* ohne Speicher */ } if (seite) knoepfePruefen(); }
+    });
+
+    // ---------- Ansicht ----------
+    function modellName(r, e) { const n = netzZu(r, e); return n ? n.name : e.quelle === 'bekannt' ? 'Werte aus dem Slicer' : 'Ersatzkörper'; }
+    // geöffnetes Modell nur zeigen, solange die Maße dazu passen
+    function netzZu(r, e) { return NETZ && (NETZ.wege ? !modell(e) && passt(NETZ.profil, e) : passt(NETZ.profil, e)) ? NETZ : r.p === BSP ? BEISPIEL : null; }
+    function zusammen(teile) { if (teile.length === 1) return teile[0].pos; let n = 0; teile.forEach(function (t) { n += t.pos.length; }); const a = new Float32Array(n); n = 0; teile.forEach(function (t) { a.set(t.pos, n); n += t.pos.length; }); return a; }
+    // Körper aus gestapelten Quadern mit den Querschnitten des Profils
+    function ersatzkoerper(p) {
+      const a = [], N = p.a.length, dz = p.z / N, Q = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]];
+      for (let i = 0; i < N; i++) {
+        if (!(p.a[i] > 0)) continue;
+        const x = Math.min(p.x, Math.sqrt(p.a[i] * p.x / p.y)) / 2, y = Math.min(p.y, p.a[i] / (2 * x)) / 2, u0 = i * dz, o = u0 + dz, P = [[-x, -y, u0], [x, -y, u0], [x, y, u0], [-x, y, u0], [-x, -y, o], [x, -y, o], [x, y, o], [-x, y, o]];
+        Q.forEach(function (t, j) { if ((j < 2 && i) || (j > 1 && j < 4 && i < N - 1 && p.a[i + 1] === p.a[i])) return; t.forEach(function (k) { a.push(P[k][0], P[k][1], P[k][2]); }); });
+      }
+      return new Float32Array(a);
+    }
+    function hex(h) { const n = parseInt(String(h).slice(1), 16) || 0; return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
+    function plaetze(r, e) {
+      const n = Math.min(e.jePlatte, e.menge, 100), l = []; if (n < 2 || !V || V.dreiecke() * n > 1.2e6) return null;
+      const a = r.d.x + e.luft, b = r.d.y + e.luft, sp = Math.max(1, Math.min(n, Math.floor((e.bx + e.luft) / a) || 1, Math.ceil(Math.sqrt(n * b / a)))), ze = Math.ceil(n / sp);
+      for (let i = 0; i < n; i++) l.push([(i % sp - (sp - 1) / 2) * a, (Math.floor(i / sp) - (ze - 1) / 2) * b]);
+      return l;
+    }
+    function zeichne(cx, B, H, t, r, e) {
+      if (V === undefined) V = Vorschau3D.bauen();
+      const hb = H - 58, d = r.d, k = r.k; if (!haelt) drehung += Math.max(0, Math.min(100, t - zeitAlt)) / 6000; zeitAlt = t;
+      // Druckverlauf: Zeit läuft gleichmäßig, die Höhe folgt den Schichten
+      const lauf = t % 14000, zt = t < 50 ? 1 : Math.min(1, lauf / 9500); let hoch = zt, g = zt;
+      if (d.scheiben.length) { let s = 0, m = 0, ziel = zt * d.scheiben.reduce(function (a, q) { return a + q.sek; }, 0), voll = d.scheiben.reduce(function (a, q) { return a + q.wand + q.haut + q.innen + q.stuetz; }, 0) || 1, i = 0;
+        for (; i < d.scheiben.length && s + d.scheiben[i].sek <= ziel; i++) { s += d.scheiben[i].sek; const q = d.scheiben[i]; m += q.wand + q.haut + q.innen + q.stuetz; }
+        const q = d.scheiben[i], an = q ? (ziel - s) / Math.max(1e-9, q.sek) : 0; hoch = (i + an) / d.scheiben.length; g = (m + (q ? an * (q.wand + q.haut + q.innen + q.stuetz) : 0)) / voll; if (zt >= 1) hoch = g = 1; }
+      if (V) {
+        const n = netzZu(r, e), wer = n || r.p.v + '/' + r.p.o + '/' + r.p.x + '/' + r.p.y + '/' + r.p.z;
+        if (wer !== gezeigt) { gezeigt = wer; if (n && n.wege) V.wege(n.wege); else V.netz(n ? zusammen(n.teile) : ersatzkoerper(r.p)); }
+        const dpr = Math.min(2, window.devicePixelRatio || 1), fl = $f ? $f.value : '#3B82C4';
+        const c = V.bild(B * dpr, hb * dpr, { gier: drehung, nick: neigung, bis: hoch, farbe: hex(fl), skal: e.skal / 100, bett: [e.bx, e.by], plaetze: plaetze(r, e), ueberhang: fdm(e) && modell(e) ? e.winkel : 0, linie: hex(/^#[0-9a-f]{6}$/i.test(F('--linie-stark')) ? F('--linie-stark') : '#808890') });
+        if (c) cx.drawImage(c, 0, 0, B, hb);
+      } else T(cx, 'Dieser Browser kann kein WebGL – gerechnet wird trotzdem.', B / 2, hb / 2, 'center', 13, false, F('--leise'));
+      const x = 14, b = B - 28, y = H - 46;
+      cx.fillStyle = F('--linie'); cx.fillRect(x, y, b, 6); cx.fillStyle = F('--akzent'); cx.fillRect(x, y, b * zt, 6);
+      T(cx, dauer(zt * k.sekDruck), x, y + 20, 'left', 12, true, F('--text'));
+      T(cx, d.schichten ? 'Schicht ' + z(Math.max(1, Math.round(hoch * d.schichten)), 0) + ' / ' + z(d.schichten, 0) : '', B / 2, y + 20, 'center', 12, false, F('--leise'));
+      T(cx, gramm(g * (d.gramm * k.je + k.spuelG)) + ' · ' + euro(g * (d.gramm * k.je + k.spuelG) * k.jeGramm), x + b, y + 20, 'right', 12, true, F('--text'));
+    }
+
+    // ---------- Bedienung am Bild ----------
+    const ziel = seite.bildZusatz, tafel = ziel.closest('.bild-tafel'), cv = tafel.querySelector('canvas');
+    const reihe = knoten('div', 'dk-knoepfe'), stat = knoten('p', 'dk-status'); stat.setAttribute('role', 'status');
+    function melde(t, fehler) { stat.textContent = t; stat.classList.toggle('fehler', !!fehler); }
+    function knopf(text, klasse, tut, titel) { const b = knoten('button', klasse, text); b.type = 'button'; if (titel) b.title = titel; b.setAttribute('data-nicht-merken', ''); b.addEventListener('click', tut); reihe.append(b); return b; }
+    const datei = knoten('input'); datei.type = 'file'; datei.multiple = true; datei.hidden = true; datei.setAttribute('aria-label', 'Modell öffnen'); datei.setAttribute('data-nicht-merken', '');
+    if (!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') && !(navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent || ''))) datei.accept = '.stl,.obj,.ply,.off,.glb,.gltf,.bin,.3mf,.zip,.gcode,.gco,.g';
+    knopf('Modell öffnen …', 'knopf knopf-haupt', function () { datei.value = ''; datei.click(); }, 'STL, 3MF, OBJ, PLY, OFF, GLB, glTF, G-Code oder ZIP');
+    const kZurueck = knopf('Im 3D-Betrachter öffnen', 'knopf', zumBetrachter, 'Modell in dieser Größe und Lage ansehen, messen und speichern');
+    const kBeste = knopf('Günstigste Lage', 'knopf', besteLage, 'Sechs Lagen vergleichen und die günstigste nehmen'), kX = knopf('Kippen ↷ X', 'knopf', function () { kippe('x'); }, 'Um 90° um die x-Achse kippen'), kY = knopf('Kippen ↷ Y', 'knopf', function () { kippe('y'); }, 'Um 90° um die y-Achse kippen');
+    const lf = knoten('label', '', 'Farbe '); $f = knoten('input'); $f.type = 'color'; $f.id = 'dk-farbe'; $f.value = '#3B82C4'; lf.append($f); reihe.append(lf);
+    versteckt = knoten('input'); versteckt.type = 'hidden'; versteckt.id = 'dk-profil';
+    versteckt.addEventListener('input', function () { PROFIL = D.lesen(versteckt.value); seite.neu(); });
+    ziel.append(reihe, stat, datei, versteckt);
+
+    function aktuell() { const e = seite.werte(); return netzZu({ p: profil(e) }, e); }
+    function knoepfePruefen() { const n = aktuell(), m = !!(n && n.teile && n.teile.length); kBeste.disabled = kX.disabled = kY.disabled = !m; kZurueck.disabled = !n; }
+    function setzen(o) {
+      seite.setze(o);
+      versteckt.dispatchEvent(new Event('change', { bubbles: true }));   // merken anstoßen
+    }
+    function profilSetzen(p) { PROFIL = p; versteckt.value = p ? D.schreiben(p) : ''; }
+
+    // Modelle übernehmen: alle Netze gemeinsam als ein Druck, sonst Gewicht und Zeit aus dem G-Code
+    function uebernehmen(modelle, von) {
+      let teile = [], gross = 0;
+      const mit = modelle.filter(function (m) { return m.teile.some(function (t) { return !t.punkte && t.pos.length > 8; }); }), g = modelle.filter(function (m) { return m.gcode; })[0], name = (mit[0] || g || modelle[0]).name + (mit.length > 1 ? ' und ' + (mit.length - 1) + ' weitere' : '');
+      if (!mit.length && !g) { melde('Darin sind nur Punkte. Für Gewicht und Kosten braucht es ein Netz aus Dreiecken.', true); return false; }
+      if (!mit.length) { gcodeUebernehmen(g, von); return true; }
+      mit.forEach(function (m) { m.teile.forEach(function (t) { if (t.punkte || t.pos.length < 9) return; const c = Object.assign({}, t); c.pos = D.inMm(t.pos, m.einheit, m.oben, 1); c.nor = null; teile.push(c); }); });
+      const a = [1e30, 1e30, 1e30], b = [-1e30, -1e30, -1e30]; teile.forEach(function (t) { for (let i = 0; i < t.pos.length; i++) { const k = i % 3, w = t.pos[i]; if (w < a[k]) a[k] = w; if (w > b[k]) b[k] = w; } });
+      gross = Math.max(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const ms = D.massstab(gross);
+      if (ms > 1) teile.forEach(function (t) { for (let i = 0; i < t.pos.length; i++) t.pos[i] /= ms; });
+      const p = D.analysiere(teile, 1);
+      if (!p || Math.min(p.x, p.y) < 0.1 || p.z < 0.05 || p.v < 1 || p.o < 1) { melde(name + (p ? ' ist nur ' + z(Math.max(p.x, p.y, p.z), 3) + ' mm groß. Einheit im 3D-Betrachter prüfen.' : ' hat kein Volumen und lässt sich nicht drucken.'), true); return false; }
+      NETZ = { name: name, teile: teile, profil: p }; profilSetzen(p);
+      setzen(Object.assign({ quelle: 'modell', skal: 100 }, felderAus(p)));
+      let n = 0; teile.forEach(function (t) { n += t.pos.length / 9; });
+      const w = n <= 3e5 ? Formate3D.auswerten(teile) : null, offen = w && w.geprueft && w.offeneKanten + w.falscheKanten > 0;
+      melde(name + (von ? ' aus „' + von + '“' : '') + ' übernommen, ' + z(n, 0) + ' Dreiecke.' + (ms > 1 ? ' Das Modell ist ' + z(gross / 1000, 1) + ' m groß und wurde im Maßstab 1:' + z(ms, 0) + ' eingesetzt.' : '') + (offen ? ' Das Netz ist nicht dicht, Volumen und Gewicht sind Näherungen.' : ''));
+      return true;
+    }
+    function gcodeUebernehmen(m, von) {
+      const i = m.gcode.info, t = m.gcode.teil, e = seite.werte(), in01 = function (k, w) { const g = D.GRENZEN[k]; return Math.max(g[0], Math.min(g[1], w)); };
+      if (i.fraesen || !(i.gramm || i.cm3)) { melde(m.name + ' nennt keinen Filamentverbrauch.', true); return; }
+      const dichte = i.dichte && i.dichte >= 0.3 && i.dichte <= 12 ? i.dichte : e.verfahren === 'fdm' ? e.dichte : 1.24, g = i.gramm || i.cm3 * dichte, s = i.zeit || i.zeitRoh || 60, X = zu(t.max[0] - t.min[0]), Y = zu(t.max[1] - t.min[1]), Z = zu(t.max[2] - t.min[2]);
+      const o = { quelle: 'bekannt', verfahren: 'fdm', skal: 100, gBek: in01('gBek', Math.round(g * 100) / 100), hBek: in01('hBek', Math.round(s / 0.36) / 10000), x: in01('x', X), y: in01('y', Y), z: in01('z', Z), dichte: dichte, v: in01('v', zu(g / dichte)), o: in01('o', zu(2 * (X * Y + Y * Z + X * Z) / 100)) };
+      const st = Object.keys(D.STOFFE).filter(function (k) { return k !== 'harz' && D.STOFFE[k][1] === dichte; })[0]; o.stoff = e.stoff !== 'harz' && D.STOFFE[e.stoff][1] === dichte ? e.stoff : st || 'eigen';
+      if (i.durchmesser >= 1 && i.durchmesser <= 4) o.durchm = i.durchmesser;
+      const p = D.ausMassen({ x: o.x, y: o.y, z: o.z, v: o.v * 1000, o: o.o * 100 });
+      NETZ = { name: m.name, wege: m.gcode.strecke, profil: p, modell: m }; profilSetzen(null); setzen(o);
+      melde(m.name + (von ? ' aus „' + von + '“' : '') + ': ' + gramm(o.gBek) + ' und ' + dauer(s) + ' übernommen.' + (i.zeit ? '' : ' Die Datei nennt keine Druckzeit; eingetragen ist die reine Fahrzeit, sie ist zu kurz.') + ' Liegen mehrere Teile auf der Platte, Gewicht und Zeit durch ihre Zahl teilen.');
+    }
+
+    // Dateien lesen, möglichst im Hintergrund
+    let lesen = 0;
+    function imHauptfaden(d) { return Formate3D.lesen(d); }
+    function einlesen(d) {
+      if (typeof Worker === 'undefined' || !/^https?:$/.test(location.protocol)) return imHauptfaden(d);
+      return new Promise(function (ok) {
+        let w; try { w = new Worker('../assets/3d-werker.js'); } catch (e) { ok(imHauptfaden(d)); return; }
+        w.onmessage = function (ev) { w.terminate(); ok({ modelle: ev.data.modelle || [], fehler: ev.data.fehler || [] }); };
+        w.onerror = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); w.terminate(); ok(imHauptfaden(d)); };
+        w.postMessage({ nr: 1, dateien: d });
+      });
+    }
+    function dateien(l) {
+      const fs = Array.prototype.slice.call(l || []), nr = ++lesen; if (!fs.length) return;
+      if (fs.reduce(function (s, x) { return s + x.size; }, 0) > 800 * 1048576) { melde('Zusammen über 800 MB – das ist zu viel für den Browser.', true); return; }
+      melde((fs.length === 1 ? fs[0].name : fs.length + ' Dateien') + ' wird gelesen …');
+      Promise.all(fs.map(function (x) { return new Promise(function (ok, nein) { const r = new FileReader(); r.onload = function () { ok({ name: x.name, daten: r.result }); }; r.onerror = function () { nein(new Error(x.name + ' ließ sich nicht lesen.')); }; r.readAsArrayBuffer(x); }); }))
+        .then(einlesen).then(function (r) { if (nr !== lesen) return; if (!r.modelle.length) { melde(r.fehler.join(' ') || 'In der Datei wurde kein Modell gefunden.', true); return; } uebernehmen(r.modelle, ''); if (r.fehler.length) melde(stat.textContent + ' ' + r.fehler.join(' '), true); })
+        .catch(function (x) { if (nr === lesen) melde(x && x.message || 'Die Datei ließ sich nicht lesen.', true); });
+    }
+    datei.addEventListener('change', function () { dateien(datei.files); });
+    ['dragenter', 'dragover'].forEach(function (t) { tafel.addEventListener(t, function (ev) { if (!ev.dataTransfer || Array.prototype.indexOf.call(ev.dataTransfer.types || [], 'Files') < 0) return; ev.preventDefault(); tafel.classList.add('ablegen'); }); });
+    tafel.addEventListener('dragleave', function (ev) { if (!tafel.contains(ev.relatedTarget)) tafel.classList.remove('ablegen'); });
+    tafel.addEventListener('drop', function (ev) { if (!ev.dataTransfer || !ev.dataTransfer.files.length) return; ev.preventDefault(); tafel.classList.remove('ablegen'); dateien(ev.dataTransfer.files); });
+
+    // Lage: kippen oder die günstigste von sechs suchen
+    function lageSetzen(n, teile, p) { NETZ = { name: n.name, teile: teile, profil: p }; profilSetzen(p); setzen(felderAus(p)); }
+    function gekippt(teile, folge) { return teile.map(function (t) { const c = Object.assign({}, t); folge.forEach(function (a) { c.pos = D.kippen(c.pos, a); }); c.nor = null; return c; }); }
+    function kippe(achse) { const n = aktuell(); if (!n || !n.teile) return; const t = gekippt(n.teile, [achse]), p = D.analysiere(t, 1); if (!p) return; lageSetzen(n, t, p); melde('Um 90° gekippt: ' + z(p.x, 1) + ' × ' + z(p.y, 1) + ' × ' + z(p.z, 1) + ' mm.'); }
+    function besteLage() {
+      const n = aktuell(); if (!n || !n.teile) return; melde('Sechs Lagen werden verglichen …'); kBeste.disabled = true;
+      setTimeout(function () {
+        const e = Object.assign({}, seite.werte(), { quelle: 'modell', stuetz: 'an', menge: 1, jePlatte: 1 }), s2 = Math.pow(e.skal / 100, 2); let best = null, jetzt = null;
+        [[], ['x'], ['x', 'x'], ['x', 'x', 'x'], ['y'], ['y', 'y', 'y']].forEach(function (folge, i) {
+          const t = folge.length ? gekippt(n.teile, folge) : n.teile, p = i ? D.analysiere(t, 1) : n.profil; if (!p) return;
+          const d = D.druck(e, p), k = D.kosten(e, d), steht = (p.ab[0][0]) * s2;
+          // Passt nicht oder steht kaum auf dem Bett: nur nehmen, wenn nichts Besseres da ist
+          const wert = k.selbst * (D.anzahlPasst(e, d) ? 1 : 100) * (steht < 0.02 * d.x * d.y ? 1.3 : 1), q = { teile: t, p: p, wert: wert, k: k, d: d, i: i };
+          if (!i) jetzt = q; if (!best || wert < best.wert * 0.995) best = q;
+        });
+        if (best && best.i) { lageSetzen(n, best.teile, best.p); melde('Günstigste Lage übernommen: mit Stützen gerechnet ' + gramm(best.d.gramm) + ' und ' + dauer(best.d.sek) + ' statt ' + gramm(jetzt.d.gramm) + ' und ' + dauer(jetzt.d.sek) + '. Festigkeit und Sichtflächen selbst prüfen.'); }
+        else melde('Die jetzige Lage ist schon die günstigste.');
+        knoepfePruefen();
+      }, 30);
+    }
+
+    // ---------- Übergabe ----------
+    function zumBetrachter() {
+      const n = aktuell(); if (!n) return; const s = seite.werte().skal / 100; let m;
+      if (n.modell) m = n.modell;
+      else m = { name: n.name, format: 'Druckmodell', einheit: 'mm', oben: 'z', hinweise: ['Aus dem Druckkosten-Rechner, Lage wie auf dem Druckbett.' + (s !== 1 ? ' Größe ' + z(s * 100, 0) + ' %.' : '')], teile: n.teile.map(function (t) { const c = Object.assign({}, t); if (s !== 1) c.pos = t.pos.map(function (w) { return w * s; }); if (n === BEISPIEL || !t.farbe && !t.textur) { const f = hex($f.value); c.grund = [f[0], f[1], f[2], 1]; } return c; }) };
+      melde('Modell wird übergeben …');
+      Uebergabe3D.senden('betrachter', { modelle: [m], von: '3D-Druck-Kosten' }).then(function () { location.href = Uebergabe3D.adresse('../3d-betrachter.html'); })
+        .catch(function (x) { melde('Die Übergabe ging nicht: ' + (x && x.message || 'Zwischenspeicher gesperrt') + '. Die Datei im 3D-Betrachter direkt öffnen.', true); });
+    }
+    if (Uebergabe3D.erwartet()) {
+      melde('Modell wird übernommen …');
+      // nach dem Wiederherstellen der gemerkten Eingaben
+      setTimeout(function () {
+        Uebergabe3D.holen('druckkosten').then(function (p) { if (p) uebernehmen(p.modelle, p.von); else melde('Es kam kein Modell an. Bitte im 3D-Betrachter noch einmal übergeben oder die Datei hier öffnen.', true); })
+          .catch(function () { melde('Das Modell ließ sich nicht übernehmen. Bitte die Datei hier öffnen.', true); });
+      }, 150);
+    }
+
+    // ---------- Ansicht drehen ----------
+    let zug = null;
+    cv.addEventListener('pointerdown', function (ev) { zug = [ev.clientX, ev.clientY]; haelt = true; try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* alt */ } });
+    cv.addEventListener('pointermove', function (ev) { if (!zug) return; drehung -= (ev.clientX - zug[0]) * 0.01; if (ev.pointerType === 'mouse') neigung = Math.max(-0.5, Math.min(1.5, neigung + (ev.clientY - zug[1]) * 0.008)); zug = [ev.clientX, ev.clientY]; });
+    ['pointerup', 'pointercancel'].forEach(function (t) { cv.addEventListener(t, function () { zug = null; haelt = false; }); });
+    knoepfePruefen();
+    window.DruckKosten = { seite: seite, uebernehmen: uebernehmen, netz: aktuell };
+  })();
+  </script>
+</body>
+</html>

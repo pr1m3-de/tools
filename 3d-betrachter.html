@@ -20,6 +20,8 @@
   <script src="assets/editor.js"></script>
   <script src="assets/3d-gcode.js"></script>
   <script src="assets/3d-formate.js"></script>
+  <script src="assets/3d-druck.js"></script>
+  <script src="assets/3d-uebergabe.js"></script>
   <style>
     main.seite { max-width: 1780px; }
     main.seite > :not(.db-breit) { max-width: 1164px; margin-left: auto; margin-right: auto; }
@@ -194,6 +196,12 @@
                 <table class="db-masse"><tbody id="db-masse"></tbody></table>
                 <p id="db-pruef" class="db-klein"></p>
               </details>
+              <details class="db-abschnitt" id="db-abschnitt-kosten" open>
+                <summary>Druckkosten</summary>
+                <table class="db-masse"><tbody id="db-kosten"></tbody></table>
+                <p class="db-klein" id="db-kosten-hinweis"></p>
+                <p class="db-knoepfe"><button type="button" class="knopf" id="db-kosten-weiter" title="Modell mitnehmen und mit Filamentpreis, Füllung und Stützen rechnen">Im Druckkosten-Rechner öffnen</button></p>
+              </details>
               <details class="db-abschnitt" open>
                 <summary>Darstellung</summary>
                 <label>Zeigen <select id="db-art"><option value="flaechen">Flächen</option><option value="kanten">Flächen und Kanten</option><option value="draht">Drahtgitter</option><option value="punkte">Punkte</option></select></label>
@@ -238,7 +246,7 @@
         <article class="wissen-karte" style="--farbe:#2F9E44"><h3>Geschlossen und richtig herum</h3><p>Für 3D-Druck und Volumen muss ein Netz dicht sein: Jede Kante gehört zu genau zwei Dreiecken, die sie in entgegengesetzter Richtung durchlaufen. Offene Kanten sind Löcher, doppelt belegte oder gleich gerichtete Kanten zeigen verdrehte oder überlappende Flächen.</p></article>
         <article class="wissen-karte" style="--farbe:#E8A33D"><h3>Oben ist Y oder Z</h3><p>CAD- und Druckprogramme legen Z nach oben, viele 3D- und Spielprogramme Y. Der Betrachter rät nach dem Format; liegt ein Modell auf der Seite, beim Modell „oben“ umstellen.</p></article>
         <article class="wissen-karte" style="--farbe:#C2410C"><h3>G-Code vor dem Druck prüfen</h3><p>Mit dem Schichtregler von unten nach oben gehen: Haftet die erste Schicht überall, liegen Überhänge auf Stützen, gibt es Wege, die in der Luft beginnen? „Geschwindigkeit“ und „Volumenstrom“ zeigen, wo der Drucker an seine Grenzen kommt.</p></article>
-        <article class="wissen-karte" style="--farbe:#8E44AD"><h3>Datenschutz</h3><p>Die Dateien werden nur im Browser gelesen und nicht gespeichert. Nach dem Neuladen der Seite sind sie wieder weg. Es geht nichts über das Netz.</p></article>
+        <article class="wissen-karte" style="--farbe:#8E44AD"><h3>Datenschutz</h3><p>Die Dateien werden nur im Browser gelesen und nicht dauerhaft gespeichert. Nach dem Neuladen der Seite sind sie wieder weg. Nur beim Wechsel in den Druckkosten-Rechner liegt das Modell kurz im Speicher des Browsers und wird beim Abholen gelöscht. Es geht nichts über das Netz.</p></article>
       </div>
       <table class="tabelle db-formate">
         <thead><tr><th>Format</th><th>Was gelesen wird</th></tr></thead>
@@ -264,7 +272,8 @@
 
     <section class="tafel abstand seo-info" aria-labelledby="h-faq">
       <h2 id="h-faq">Häufige Fragen</h2>
-      <details><summary>Werden meine Modelle hochgeladen?</summary><p>Nein. Die Dateien liest der Browser auf diesem Gerät; die Seite schickt nichts weg und speichert die Modelle auch nicht.</p></details>
+      <details><summary>Werden meine Modelle hochgeladen?</summary><p>Nein. Die Dateien liest der Browser auf diesem Gerät; die Seite schickt nichts weg und speichert die Modelle nicht dauerhaft.</p></details>
+      <details><summary>Was kostet es, das Modell zu drucken?</summary><p>Unter „Druckkosten“ stehen Gewicht, Filament, Druckzeit und Kosten als Schätzung. „Im Druckkosten-Rechner öffnen“ nimmt das Modell mit; dort lassen sich Filamentpreis, Füllung, Stützen, Drucker, Arbeit und Stückzahl einstellen. Diese Einstellungen gelten danach auch hier.</p></details>
       <details><summary>Warum stimmt das Volumen nicht?</summary><p>Das Volumen ist nur bei geschlossenen, richtig orientierten Netzen sinnvoll. Unter „Maße“ steht, ob das Modell offene oder falsche Kanten hat. Außerdem muss die Einheit der Datei stimmen: Ein in Millimetern gezeichnetes Teil, das als Meter gelesen wird, hat ein milliardenfach zu großes Volumen.</p></details>
       <details><summary>Kann ich STEP-Dateien öffnen?</summary><p>Nein, STEP beschreibt Flächen mathematisch und braucht einen CAD-Kern. Aus dem CAD-Programm als STL oder 3MF exportieren, für Farben und Texturen als GLB oder OBJ.</p></details>
       <details><summary>Kann ich 3D-Dateien per Doppelklick hier öffnen?</summary><p>Ja, wenn die Seite als App installiert ist (im Browser „Installieren“ oder „Zum Startbildschirm hinzufügen“). Am Rechner erscheint sie dann bei STL, OBJ, PLY, OFF, GLB, glTF, 3MF, G-Code, XYZ und ZIP unter „Öffnen mit“ und lässt sich dort als Standard festlegen. Am Android-Handy steht sie beim Teilen einer Datei zur Auswahl. Auf iPhone und iPad erlauben Browser das nicht; dort „Öffnen“ nutzen.</p></details>
@@ -905,6 +914,7 @@
       const tb = $('db-masse'); tb.textContent = '';
       const zeile = function (a, b) { const tr = knoten('tr'); tr.append(knoten('td', '', a), knoten('td', '', b)); tb.append(tr); };
       const v = masseModelle(), sz = rahmenVon(v);
+      kostenZeigen();
       $('db-masse-fuer').textContent = !v.length ? '' : v.length === 1 ? v[0].name : 'Alle ' + v.length + ' sichtbaren Modelle';
       if (!v.length || !sz) { zeile('Modell', 'keins'); $('db-pruef').textContent = ''; return; }
       zeile('Breite (x)', laenge(sz.max[0] - sz.min[0])); zeile('Tiefe (y)', laenge(sz.max[1] - sz.min[1])); zeile('Höhe (z)', laenge(sz.max[2] - sz.min[2]));
@@ -920,6 +930,59 @@
       if (v.length === 1 && v[0].gcode) t = gcodeAngaben(v[0], null);
       $('db-pruef').textContent = t;
     }
+
+    // =====================================================================
+    // Druckkosten: Schätzung mit den Einstellungen aus geld/3d-druck-kosten.html, Übergabe dorthin
+    // =====================================================================
+    let kostenUhr = 0, KOSTEN = { schluessel: '', profil: null };
+    function druckEinstellungen() { let o = null; try { o = JSON.parse(localStorage.getItem(Druck3D.SPEICHER) || 'null'); } catch (e) { o = null; } const e = Druck3D.pruefe(o); e.quelle = 'modell'; e.skal = 100; e.menge = e.jePlatte = 1; return e; }
+    function kostenZeigen() {
+      clearTimeout(kostenUhr);
+      const v = masseModelle(), tb = $('db-kosten'), hw = $('db-kosten-hinweis'), leer = function (t) { tb.textContent = ''; hw.textContent = t; };
+      const netze = v.filter(function (m) { return m.auswertung && m.auswertung.dreiecke; }), g = v.filter(function (m) { return m.gcode && !m.gcode.info.fraesen; })[0];
+      $('db-kosten-weiter').disabled = !netze.length && !g;
+      if (!$('db-abschnitt-kosten').open) return;
+      if (!netze.length && !g) { leer(v.length ? 'Gewicht und Kosten gibt es für Netze und G-Code vom Filamentdruck.' : ''); return; }
+      const zeigen = function (e, d, text) {
+        const k = Druck3D.kosten(e, d), zeile = function (a, b) { const tr = knoten('tr'); tr.append(knoten('td', '', a), knoten('td', '', b)); tb.append(tr); }, euro = function (w) { return w.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; };
+        tb.textContent = '';
+        zeile('Gewicht', '≈ ' + (d.gramm >= 10000 ? zahl(d.gramm / 1000, 2) + ' kg' : zahl(d.gramm, 1) + ' g'));
+        if (e.verfahren === 'fdm') zeile('Filament', zahl(d.gramm / e.dichte * 1000 / (Math.PI * e.durchm * e.durchm / 4) / 1000, 1) + ' m');
+        zeile('Druckzeit', '≈ ' + zeitText(d.sek)); zeile('Material', euro(k.material)); zeile('Selbstkosten', euro(k.selbst));
+        hw.textContent = text;
+      };
+      const e = druckEinstellungen(), art = Druck3D.STOFFE[e.stoff][0], preis = e.verfahren === 'harz' ? zahl(e.flasche / e.flascheMl * 1000, 2) + ' €/l' : zahl(e.rolle / e.rolleG * 1000, 2) + ' €/kg';
+      if (!netze.length) {
+        const i = g.gcode.info, gr = i.gramm || (i.cm3 || 0) * e.dichte; if (!gr) { leer('Diese Datei nennt keinen Filamentverbrauch.'); return; }
+        e.verfahren = 'fdm'; e.quelle = 'bekannt'; e.gBek = gr; e.hBek = (i.zeit || i.zeitRoh || 0) / 3600; zeigen(e, Druck3D.bekannt(e, { x: 1, y: 1, z: 1, v: 1, o: 1 }), 'Gewicht und Zeit aus dem G-Code, ' + preis + '.'); return;
+      }
+      const dr = netze.reduce(function (s, m) { return s + m.auswertung.dreiecke; }, 0);
+      if (dr > 3e6) { leer('Sehr großes Modell: Die Schätzung läuft im Druckkosten-Rechner.'); return; }
+      const s = netze.map(function (m) { return [m.id, m.einheit, m.oben, m.teile.map(function (t) { return t.aus ? 0 : 1; }).join('')].join(':'); }).join('|');
+      const fertig = function () {
+        const P = KOSTEN.profil; if (!P) { leer('Dieses Netz hat kein Volumen.'); return; }
+        const d = Druck3D.druck(e, P);
+        zeigen(e, d, (KOSTEN.ms > 1 ? 'Im Maßstab 1:' + KOSTEN.ms.toLocaleString('de-DE') + ', in echter Größe passt es auf keinen Drucker. ' : '') + 'Schätzung: ' + art + ', ' + preis + (d.harz ? '' : ', ' + zahl(e.fuell, 0) + ' % Füllung, ' + zahl(e.schicht, 2) + ' mm Schicht, ' + (e.stuetz === 'an' ? 'mit' : 'ohne') + ' Stützen') + '. Ändern im Druckkosten-Rechner.');
+      };
+      if (KOSTEN.schluessel === s) { fertig(); return; }
+      leer('Wird geschätzt …');
+      kostenUhr = setTimeout(function () {
+        const r = rahmenVon(netze), ms = Druck3D.massstab(Math.max(r.max[0] - r.min[0], r.max[1] - r.min[1], r.max[2] - r.min[2]) * 1000), t = [];
+        netze.forEach(function (m) { m.teile.forEach(function (x) { if (!x.aus && !x.punkte) t.push({ pos: Druck3D.inMm(x.pos, m.einheit, m.oben, ms) }); }); });
+        KOSTEN = { schluessel: s, profil: Druck3D.analysiere(t, 1), ms: ms }; fertig();
+      }, 60);
+    }
+    function zumRechner() {
+      const v = masseModelle(); if (!v.length) { status('Kein sichtbares Modell zum Mitnehmen.', 'fehler', 5000); return; }
+      status('Modell wird übergeben …', 'laeuft');
+      Uebergabe3D.senden('druckkosten', { modelle: v, von: '3D-Betrachter' }).then(function () { location.href = Uebergabe3D.adresse('geld/3d-druck-kosten.html'); })
+        .catch(function (e) { status('Die Übergabe ging nicht: ' + (e && e.message || 'Zwischenspeicher gesperrt') + ' Die Datei im Druckkosten-Rechner direkt öffnen.', 'fehler', 12000); });
+    }
+    $('db-kosten-weiter').addEventListener('click', zumRechner);
+    $('db-abschnitt-kosten').addEventListener('toggle', kostenZeigen);
+    // Einstellungen können sich in einem anderen Tab oder beim Zurückblättern geändert haben
+    window.addEventListener('storage', function (ev) { if (ev.key === Druck3D.SPEICHER) kostenZeigen(); });
+    window.addEventListener('pageshow', function (ev) { if (ev.persisted) { $('db-status').classList.remove('an'); kostenZeigen(); } });
 
     // =====================================================================
     // Modellliste mit Auswahl und Teilen
@@ -1491,6 +1554,13 @@
         caches.delete('geteilt-3d');
         if (fs.length) dateienLesen(fs, false); else status('Es kam keine Datei an.', 'fehler', 9000);
       }).catch(function () { status('Die geteilte Datei ließ sich nicht öffnen.', 'fehler', 9000); });
+    }
+    // aus dem Druckkosten-Rechner übergebenes Modell
+    if (Uebergabe3D.erwartet()) {
+      Uebergabe3D.holen('betrachter').then(function (p) {
+        if (!p) { status('Es kam kein Modell an. Bitte noch einmal übergeben oder die Datei öffnen.', 'fehler', 9000); return; }
+        const neue = modelleUebernehmen(p.modelle, true); status(neue[0].name + (p.von ? ' aus „' + p.von + '“' : '') + ' übernommen', '', 6000);
+      }).catch(function () { status('Das übergebene Modell ließ sich nicht öffnen.', 'fehler', 9000); });
     }
     window.Betrachter3D = { modelle: function () { return MODELLE; }, messungen: function () { return MESSUNGEN; }, kamera: K, lesen: function (d) { return Formate3D.lesen(d).then(function (r) { modelleUebernehmen(r.modelle, true); return r; }); }, treffer: treffer, aufBild: function (p) { zeichnen(); return aufBild(p); } };
   })();
