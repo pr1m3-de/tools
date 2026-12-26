@@ -6,5 +6,10 @@
   "themen": ["Verfügbarkeit", "MTBF", "MTTR", "Ausfallzeit", "Redundanz", "SLA", "Hochverfügbarkeit", "Neunen", "Reihenschaltung", "Ausfallkosten"],
   "text": "Verfügbarkeit einer Kette berechnen: MTBF und MTTR je Komponente, Reihen- und Parallelschaltung, Ausfallzeit je Jahr und Monat, Vergleich mit der zugesagten Verfügbarkeit, Kosten des Stillstands und schwächstes Glied – mit Zufallssimulation über zehn Jahre.",
   "tex": "A = \\frac{MTBF}{MTBF + MTTR}",
-  "projektmappe": {"nr": 920, "name": "Verfügbarkeit und Ausfallzeit", "farbe": "#3B5BDB"}
+  "projektmappe": {"nr": 920, "name": "Verfügbarkeit und Ausfallzeit", "farbe": "#3B5BDB"},
+  "fragen": [
+    ["Ein Dienst ist zu 99,9 % verfügbar. Wie lange darf er im Jahr ungefähr ausfallen?", "etwa 8,8 Stunden", ["etwa 53 Minuten", "etwa 3,7 Tage", "etwa 5 Minuten"], "Ein Jahr hat 8760 Stunden; 0,1 % davon sind 8,76 Stunden."],
+    ["Zwei Geräte mit je 99 % Verfügbarkeit liegen hintereinander, beide werden gebraucht. Wie verfügbar ist die Kette?", "etwa 98 %", ["99 %", "99,99 %", "49,5 %"], "In Reihe werden die Verfügbarkeiten multipliziert: 0,99 · 0,99 = 0,9801. Jedes weitere Glied macht die Kette schlechter."],
+    ["Zwei Geräte mit je 99 % Verfügbarkeit laufen redundant, eines genügt. Wie verfügbar ist das Paar bei unabhängigen Ausfällen?", "99,99 %", ["98,01 %", "99,5 %", "198 %"], "Es fällt nur aus, wenn beide zugleich ausfallen: 1 − 0,01 · 0,01 = 0,9999. Gemeinsame Ursachen wie ein Stromausfall verschlechtern den Wert."]
+  ]
 }
