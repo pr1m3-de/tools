@@ -11,6 +11,7 @@
  *   dateien: [{ name, daten: ArrayBuffer }] – Modelldateien und Hilfsdateien (MTL, BIN, Bilder, ZIP) gemischt.
  * G-Code liest assets/3d-gcode.js (vorher einbinden); das Modell hat dann keine Teile, sondern „gcode“.
  * Formate.schreiben(art, teile) -> ArrayBuffer | String   (art: 'stl', 'obj', 'ply')
+ * Formate.schreiben3mf(modelle) -> ArrayBuffer   (Einheit, Achsen, Namen und Farbe je Teil bleiben erhalten; Punkte und G-Code entfallen)
  */
 (function (wurzel) {
   'use strict';
@@ -487,7 +488,7 @@
   }
 
   // ---------------------------------------------------------------- 3MF (ZIP mit XML)
-  function attr(tag, n) { const m = new RegExp('\\s' + n + '\\s*=\\s*"([^"]*)"').exec(tag); return m ? m[1] : null; }
+  function attr(tag, n) { const m = new RegExp('\\s' + n + '\\s*=\\s*"([^"]*)"').exec(tag); return m ? m[1].replace(/&(lt|gt|quot|apos|amp);/g, function (_, z) { return { lt: '<', gt: '>', quot: '"', apos: '\'', amp: '&' }[z]; }) : null; }
   function dreiMf(dateien, name) {
     const model = dateien.filter(function (d) { return /\.model$/i.test(d.name); });
     if (!model.length) throw fehler('Im 3MF-Archiv fehlt die Datei 3D/3dmodel.model.');
@@ -673,6 +674,64 @@
     throw fehler('Unbekanntes Ausgabeformat.');
   }
 
+  // 3MF: ZIP ohne Kompression mit einer XML-Modelldatei; Millimeter, Z oben
+  function crc32(u) {
+    let t = crc32.t; if (!t) { t = crc32.t = new Uint32Array(256); for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[i] = c; } }
+    let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = t[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function zipSchreiben(dateien) {
+    let n = 22; dateien.forEach(function (d) { n += 76 + 2 * d.name.length + d.daten.length; });
+    const u = new Uint8Array(n), dv = new DataView(u.buffer), verz = []; let o = 0;
+    const kopf = function (d, lage) {
+      dv.setUint32(o, lage === undefined ? 0x04034b50 : 0x02014b50, true); o += 4; if (lage !== undefined) { dv.setUint16(o, 20, true); o += 2; }
+      // Version, Merker, Verfahren (0 = gespeichert), Zeit, Datum (1.1.1980), Prüfsumme, Größen, Namenslänge
+      dv.setUint16(o, 20, true); dv.setUint16(o + 8, 33, true); dv.setUint32(o + 10, d.crc, true); dv.setUint32(o + 14, d.daten.length, true); dv.setUint32(o + 18, d.daten.length, true); dv.setUint16(o + 22, d.name.length, true); o += 26;
+      if (lage !== undefined) { dv.setUint32(o + 10, lage, true); o += 14; }
+      for (let i = 0; i < d.name.length; i++) u[o++] = d.name.charCodeAt(i);
+    };
+    dateien.forEach(function (d) { d.crc = crc32(d.daten); verz.push(o); kopf(d); u.set(d.daten, o); o += d.daten.length; });
+    const v0 = o; dateien.forEach(function (d, i) { kopf(d, verz[i]); });
+    dv.setUint32(o, 0x06054b50, true); dv.setUint16(o + 8, dateien.length, true); dv.setUint16(o + 10, dateien.length, true); dv.setUint32(o + 12, o - v0, true); dv.setUint32(o + 16, v0, true);
+    return u.buffer;
+  }
+  function schreiben3mf(modelle) {
+    const xml = function (t) { return String(t).replace(/[\u0000-\u001f\ufffe\uffff]/g, ' ').slice(0, 100).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+    const farben = [], nr = {}, objekte = [], gruppen = [], bau = [], IN_MM = { mm: 1, cm: 10, m: 1000, 'in': 25.4 }; let id = 2, dreiecke = 0;
+    modelle.forEach(function (m) { m.teile.forEach(function (t) { if (!t.punkte) dreiecke += t.pos.length / 9; }); });
+    if (!dreiecke) throw fehler('3MF kann nur Netze speichern.');
+    if (dreiecke > 2e6) throw fehler('Über 2 Millionen Dreiecke sind für 3MF zu viel. Bitte STL nehmen.');
+    modelle.forEach(function (m) {
+      const f = IN_MM[m.einheit] || 1, y = m.oben === 'y', glieder = [];
+      m.teile.forEach(function (t) {
+        if (t.punkte || t.pos.length < 9) return;
+        const p = t.pos, ecken = new Map(), v = [], d = [], idx = [0, 0, 0], z = function (w) { return String(Math.round(w * f * 1e5) / 1e5); };
+        for (let i = 0; i + 8 < p.length; i += 9) {
+          for (let k = 0; k < 3; k++) {
+            const j = i + k * 3, s = '<vertex x="' + z(p[j]) + '" y="' + z(y ? -p[j + 2] : p[j + 1]) + '" z="' + z(y ? p[j + 1] : p[j + 2]) + '"/>'; let e = ecken.get(s);
+            if (e === undefined) { e = v.length; ecken.set(s, e); v.push(s); }
+            idx[k] = e;
+          }
+          if (idx[0] !== idx[1] && idx[1] !== idx[2] && idx[0] !== idx[2]) d.push('<triangle v1="' + idx[0] + '" v2="' + idx[1] + '" v3="' + idx[2] + '"/>');
+        }
+        if (!d.length) return;
+        const hex = '#' + [0, 1, 2].map(function (k) { const w = Math.round(255 * Math.max(0, Math.min(1, t.grund[k]))); return (w < 16 ? '0' : '') + w.toString(16).toUpperCase(); }).join('');
+        if (nr[hex] === undefined) { nr[hex] = farben.length; farben.push('<base name="' + hex + '" displaycolor="' + hex + '"/>'); }
+        objekte.push('<object id="' + id + '" type="model" name="' + xml(t.name || 'Teil') + '" pid="1" pindex="' + nr[hex] + '"><mesh><vertices>' + v.join('') + '</vertices><triangles>' + d.join('') + '</triangles></mesh></object>');
+        glieder.push('<component objectid="' + id++ + '"/>');
+      });
+      if (!glieder.length) return;
+      // Teile eines Modells bleiben als eine Baugruppe zusammen
+      gruppen.push('<object id="' + id + '" type="model" name="' + xml(m.name || 'Modell') + '"><components>' + glieder.join('') + '</components></object>'); bau.push('<item objectid="' + id++ + '"/>');
+    });
+    if (!bau.length) throw fehler('Das Modell hat keine Flächen zum Speichern.');
+    const K = '<?xml version="1.0" encoding="UTF-8"?>\n', b = function (t) { return new TextEncoder().encode(t); };
+    return zipSchreiben([
+      { name: '[Content_Types].xml', daten: b(K + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>') },
+      { name: '_rels/.rels', daten: b(K + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>') },
+      { name: '3D/3dmodel.model', daten: b(K + '<model unit="millimeter" xml:lang="de" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources><basematerials id="1">' + farben.join('') + '</basematerials>' + objekte.join('') + gruppen.join('') + '</resources><build>' + bau.join('') + '</build></model>') }
+    ]);
+  }
+
   // ---------------------------------------------------------------- Auswertung: Fläche, Volumen, geschlossen
   // Ecken werden über ihre Lage zusammengefasst (Raster aus 1e-6 der Modellgröße).
   function auswerten(teile, grenze) {
@@ -715,7 +774,7 @@
     return r;
   }
 
-  const Formate = { lesen: lesen, schreiben: schreiben, auswerten: auswerten, endung: endung, einzeln: { stl: stl, obj: obj, ply: ply, off: off, glb: glb, gltf: gltfJson, zip: zip, dreiMf: dreiMf, punktwolke: punktwolke } };
+  const Formate = { lesen: lesen, schreiben: schreiben, schreiben3mf: schreiben3mf, auswerten: auswerten, endung: endung, einzeln: { stl: stl, obj: obj, ply: ply, off: off, glb: glb, gltf: gltfJson, zip: zip, dreiMf: dreiMf, punktwolke: punktwolke } };
   wurzel.Formate3D = Formate;
   if (typeof module !== 'undefined' && module.exports) module.exports = Formate;
 })(typeof self !== 'undefined' ? self : this);
