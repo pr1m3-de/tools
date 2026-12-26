@@ -9,16 +9,17 @@
  *           punkte: true bei Punktwolken (pos sind dann einzelne Punkte) }
  * Formate.lesen(dateien) -> Promise<{ modelle: [Modell], fehler: [Text] }>
  *   dateien: [{ name, daten: ArrayBuffer }] – Modelldateien und Hilfsdateien (MTL, BIN, Bilder, ZIP) gemischt.
+ * G-Code liest assets/3d-gcode.js (vorher einbinden); das Modell hat dann keine Teile, sondern „gcode“.
  * Formate.schreiben(art, teile) -> ArrayBuffer | String   (art: 'stl', 'obj', 'ply')
  */
 (function (wurzel) {
   'use strict';
 
-  const MODELL = ['stl', 'obj', 'ply', 'off', 'glb', 'gltf', '3mf', 'xyz', 'pts', 'csv', 'txt'];
+  const MODELL = ['stl', 'obj', 'ply', 'off', 'glb', 'gltf', '3mf', 'xyz', 'pts', 'csv', 'txt', 'gcode', 'gco', 'g'];
   const BILD = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp' };
   const FREMD = {
     step: 'STEP', stp: 'STEP', iges: 'IGES', igs: 'IGES', fbx: 'FBX', dae: 'Collada', blend: 'Blender', skp: 'SketchUp',
-    dwg: 'DWG', dxf: 'DXF', '3ds': '3DS', max: '3ds Max', c4d: 'Cinema 4D', ifc: 'IFC', usdz: 'USDZ', x3d: 'X3D', wrl: 'VRML', amf: 'AMF'
+    dwg: 'DWG', dxf: 'DXF', '3ds': '3DS', max: '3ds Max', c4d: 'Cinema 4D', ifc: 'IFC', usdz: 'USDZ', x3d: 'X3D', wrl: 'VRML', amf: 'AMF', bgcode: 'Binärer G-Code'
   };
   const MAX_DREIECKE = 20000000;
 
@@ -539,6 +540,18 @@
     if (!teile.length) throw fehler('Im 3MF-Modell ist kein Netz.');
     return { format: '3MF', einheit: einheit, oben: 'z', teile: teile, hinweise: [] };
   }
+  // Vom Slicer gespeicherte 3MF enthalten statt des Netzes (oder zusätzlich) fertigen G-Code je Druckplatte
+  function dreiMfOderGcode(dateien, name) {
+    const g = dateien.filter(function (d) { return /\.gcode$/i.test(d.name); });
+    if (!g.length) return dreiMf(dateien, name);
+    if (!/\.gcode$/i.test(name)) {
+      try { const m = dreiMf(dateien, name); m.hinweise.push('Die Datei enthält auch G-Code. Als „.gcode.3mf“ gespeichert zeigt der Betrachter die Druckwege.'); return m; } catch (e) { /* kein Netz: G-Code zeigen */ }
+    }
+    return g.sort(function (a, b) { return a.name < b.name ? -1 : 1; }).map(function (d, i) {
+      const m = wurzel.GCode3D.lesen(d.daten), nr = /(\d+)\.gcode$/i.exec(d.name);
+      m.platte = 'Platte ' + (nr ? nr[1] : i + 1); return m;
+    });
+  }
   function hexFarbe(h) { const m = /^#?([0-9a-f]{6})/i.exec(h || ''); if (!m) return [0.75, 0.75, 0.75]; const n = parseInt(m[1], 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
   function matrix3mf(s) { if (!s) return [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]; const z = s.trim().split(/\s+/).map(Number); return z.length === 12 && z.every(isFinite) ? z : [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]; }
   // 3MF: Zeilenvektor · Matrix, a nach b anwenden
@@ -563,14 +576,15 @@
       const modelle = [], arbeit = [];
       rest.forEach(function (d) {
         const e = endung(d.name), n = basisName(d.name);
-        if (FREMD[e]) { fehlerListe.push(n + ': ' + FREMD[e] + ' wird nicht unterstützt. Bitte im Programm als STL, OBJ, 3MF oder GLB exportieren.'); return; }
+        if (FREMD[e]) { fehlerListe.push(n + ': ' + FREMD[e] + ' wird nicht unterstützt. Bitte im ' + (e === 'bgcode' ? 'Slicer als normalen G-Code (Text) speichern.' : 'Programm als STL, OBJ, 3MF oder GLB exportieren.')); return; }
         if (MODELL.indexOf(e) < 0) return;
         if (e === 'txt' && !/^[\s\-+0-9.eE,;]+$/.test(text(d.daten.slice(0, 400)).split(/\r?\n/).slice(1, 4).join('\n') || 'x')) return;
         const fehlt = {};
         const hilfe = { finde: function (x) { const k = String(x || '').replace(/\\/g, '/'); return nachName[basisName(k).toLowerCase()] || nachName[k.toLowerCase()] || null; }, fehlt: function (x) { fehlt[basisName(x)] = 1; } };
         arbeit.push(Promise.resolve().then(function () {
           const name = n.replace(/\.[^.]+$/, '');
-          if (e === '3mf') return zip(d.daten).then(function (inhalt) { return dreiMf(inhalt, name); });
+          if (e === '3mf') return zip(d.daten).then(function (inhalt) { return dreiMfOderGcode(inhalt, name); });
+          if (e === 'gcode' || e === 'gco' || e === 'g') return wurzel.GCode3D.lesen(d.daten);
           if (e === 'stl') return stl(d.daten, name);
           if (e === 'obj') return obj(text(d.daten), name, hilfe);
           if (e === 'ply') return ply(d.daten, name, hilfe);
@@ -579,6 +593,8 @@
           if (e === 'gltf') return gltfJson(JSON.parse(text(d.daten)), name, hilfe, null, 'glTF');
           return punktwolke(text(d.daten), name, e === 'pts' ? 'pts' : e === 'csv' ? 'csv' : 'xyz');
         }).then(function (m) {
+          // 3MF mit mehreren Druckplatten: jede Platte ist ein eigenes Modell
+          if (Array.isArray(m)) { m.forEach(function (p) { p.name = m.length > 1 ? n + ' · ' + p.platte : n; modelle.push(p); }); return; }
           m.name = n;
           const f = Object.keys(fehlt);
           if (f.length) m.hinweise.push('Nicht gefunden: ' + f.slice(0, 5).join(', ') + (f.length > 5 ? ' …' : '') + '. Zusammen mit dem Modell auswählen oder als ZIP öffnen.');
@@ -588,7 +604,7 @@
         }));
       });
       return Promise.all(arbeit).then(function () {
-        if (!modelle.length && !fehlerListe.length) fehlerListe.push('Keine Modelldatei dabei. Unterstützt: STL, OBJ (mit MTL und Texturen), PLY, OFF, GLB, glTF, 3MF, XYZ/PTS/CSV-Punktwolken und ZIP-Archive damit.');
+        if (!modelle.length && !fehlerListe.length) fehlerListe.push('Keine Modelldatei dabei. Unterstützt: STL, OBJ (mit MTL und Texturen), PLY, OFF, GLB, glTF, 3MF, G-Code, XYZ/PTS/CSV-Punktwolken und ZIP-Archive damit.');
         return { modelle: modelle, fehler: fehlerListe };
       });
     });

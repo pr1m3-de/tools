@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>3D-Betrachter: STL, OBJ, PLY, GLB, 3MF ansehen und messen – Formeln &amp; Rechner</title>
-  <meta name="description" content="3D-Modelle direkt im Browser ansehen, ohne Upload: STL, OBJ mit MTL und Texturen, PLY, OFF, GLB, glTF, 3MF und Punktwolken öffnen, drehen, schneiden, Strecken messen, Abmessungen, Oberfläche und Volumen prüfen und als STL, OBJ oder PLY speichern.">
+  <title>3D-Betrachter: STL, OBJ, GLB, 3MF und G-Code ansehen – Formeln &amp; Rechner</title>
+  <meta name="description" content="3D-Modelle direkt im Browser ansehen, ohne Upload: STL, OBJ mit MTL und Texturen, PLY, OFF, GLB, glTF, 3MF, Punktwolken und G-Code öffnen, drehen, schneiden, Strecken messen, Maße und Volumen prüfen, Druckwege Schicht für Schicht zeigen und Netze als STL, OBJ oder PLY speichern.">
   <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
@@ -18,6 +18,7 @@
   <script src="assets/basis.js"></script>
   <script src="assets/vollbild.js"></script>
   <script src="assets/editor.js"></script>
+  <script src="assets/3d-gcode.js"></script>
   <script src="assets/3d-formate.js"></script>
   <style>
     main.seite { max-width: 1780px; }
@@ -84,9 +85,29 @@
     .wissen-karte h3 { margin: 0 0 4px; font-size: 1.02rem; }
     .wissen-karte p { font-size: .93rem; line-height: 1.45; margin: 0; }
     .db-formate td:first-child { font-family: var(--zahl); white-space: nowrap; }
+    .db-schichten { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; padding: 6px 12px 6px 6px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--rund); box-shadow: var(--schatten); font-size: .82rem; }
+    .db-schichten[hidden] { display: none; }
+    .db-schichten label { flex: 1 1 220px; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 34px; }
+    .db-schichten label:first-of-type { flex-grow: 2; }
+    .db-schichten label span { flex: none; min-width: 11.5em; font-variant-numeric: tabular-nums; }
+    .db-schichten label:last-of-type span { min-width: 6.5em; }
+    .db-schichten input { flex: 1; min-width: 0; accent-color: var(--akzent); touch-action: pan-y; }
+    .db-schichten button { flex: none; width: 36px; height: 36px; padding: 0; border: 1px solid var(--linie-stark); border-radius: 999px; background: var(--flaeche2); color: var(--text); cursor: pointer; }
+    #db-app.pl-voll .db-status { bottom: calc(40px + var(--db-leiste-hoch, 0px)); }
+    .db-gc-typen { list-style: none; margin: 6px 0; padding: 0; }
+    .db-gc-typen label { margin: 0; min-height: 28px; }
+    .db-gc-typen i { flex: none; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--linie-stark); }
+    .db-gc-typen span { flex: 1; min-width: 0; }
+    .db-gc-typen small { color: var(--leise); font-family: var(--zahl); font-variant-numeric: tabular-nums; }
+    .db-gc-skala { display: grid; grid-template-columns: 1fr 1fr; font: 500 .78rem var(--zahl); color: var(--leise); margin: 6px 0; }
+    .db-gc-skala[hidden] { display: none; }
+    .db-gc-skala i { grid-column: 1 / -1; height: 10px; border-radius: 5px; margin-bottom: 3px; }
+    .db-gc-skala span:last-child { text-align: right; }
     @media (max-width: 1100px) { #db-arbeit { grid-template-columns: 190px minmax(0, 1fr); } }
     @media (max-width: 700px) { #db-arbeit { grid-template-columns: minmax(0, 1fr); } #db-app:not(.pl-voll) #db-palette { display: block; order: 2; padding: 10px; } #db-app:not(.pl-voll) #db-palette h3 { display: block; } #db-app:not(.pl-voll) #db-palette .ed-tipps, #db-app:not(.pl-voll) #db-palette > p { display: none; } #db-app:not(.pl-voll) #db-flaeche { order: 1; } #db-app:not(.pl-voll) #db-eigen { order: 3; } #db-flaeche > canvas { height: 62vh; min-height: 320px; } }
-    @media print { .db-abwurf, .db-status, .db-leer, #db-abschnitt-messen .db-knoepfe, .db-modelle .wahl, .db-knoepfe, .db-messungen button { display: none !important; } #db-flaeche > canvas { height: auto !important; min-height: 0; } }
+    @media (max-width: 700px) { .db-schichten { gap: 0 8px; } .db-schichten label { flex-basis: 160px; } .db-schichten label:last-of-type { flex-basis: 100%; padding-left: 44px; } .db-schichten label span { min-width: 9.5em; font-size: .78rem; } }
+    @media (max-width: 420px) { .db-schichten label:first-of-type { flex-direction: column; align-items: stretch; gap: 0; } .db-schichten label:first-of-type input { min-height: 24px; } }
+    @media print { .db-schichten, .db-gc-typen input, .db-abwurf, .db-status, .db-leer, #db-abschnitt-messen .db-knoepfe, .db-modelle .wahl, .db-knoepfe, .db-messungen button { display: none !important; } #db-flaeche > canvas { height: auto !important; min-height: 0; } }
   </style>
 </head>
 <body>
@@ -94,7 +115,7 @@
   <main class="seite">
     <section class="tafel">
       <h1><span class="unterstrichen">3D-Betrachter</span></h1>
-      <p>3D-Modelle ansehen, prüfen und messen – direkt im Browser. Die Dateien werden nur auf diesem Gerät gelesen und nirgendwohin hochgeladen. Unterstützt werden STL, OBJ mit MTL und Texturen, PLY, OFF, GLB, glTF, 3MF, Punktwolken als XYZ, PTS oder CSV und ZIP-Archive mit diesen Dateien.</p>
+      <p>3D-Modelle ansehen, prüfen und messen – direkt im Browser. Die Dateien werden nur auf diesem Gerät gelesen und nirgendwohin hochgeladen. Unterstützt werden STL, OBJ mit MTL und Texturen, PLY, OFF, GLB, glTF, 3MF, G-Code für 3D-Drucker, Punktwolken als XYZ, PTS oder CSV und ZIP-Archive mit diesen Dateien.</p>
     </section>
 
     <section class="tafel abstand db-breit" aria-labelledby="h-ansicht">
@@ -106,7 +127,7 @@
               <button type="button" id="db-oeffnen" class="haupt" title="Datei öffnen; ersetzt das angezeigte Modell (O)">Öffnen …</button>
               <button type="button" id="db-dazu" title="Weitere Dateien zur Ansicht hinzufügen">Hinzufügen …</button>
             </span>
-            <input type="file" id="db-datei" multiple hidden accept=".stl,.obj,.mtl,.ply,.off,.glb,.gltf,.bin,.3mf,.zip,.xyz,.pts,.csv,.txt,.png,.jpg,.jpeg,.webp,.gif,.bmp">
+            <input type="file" id="db-datei" multiple hidden accept=".stl,.obj,.mtl,.ply,.off,.glb,.gltf,.bin,.3mf,.zip,.gcode,.gco,.g,.xyz,.pts,.csv,.txt,.png,.jpg,.jpeg,.webp,.gif,.bmp">
             <span class="gruppe-k" role="group" aria-label="Blickrichtung">
               <button type="button" data-blick="iso" title="Schräg von vorne oben (1)">Schräg</button>
               <button type="button" data-blick="vorne" title="Von vorne (2)">Vorne</button>
@@ -130,12 +151,13 @@
               <h3>Modelle</h3>
               <ul class="db-modelle" id="db-modelle"></ul>
               <p class="db-klein" id="db-modelle-hinweis">Antippen wählt ein Modell, dann zeigen „Maße“ nur dieses. OBJ mit MTL und Texturen oder glTF mit BIN zusammen auswählen.</p>
+              <button type="button" class="knopf-leise" id="db-gcode-beispiel">G-Code-Beispiel ansehen</button>
               <ul class="ed-tipps">
                 <li>Ziehen dreht, mit Umschalt, rechter Maustaste oder zwei Fingern verschiebt es.</li>
                 <li>Mausrad zoomt, sobald ins Bild geklickt wurde; sonst Strg + Mausrad. Zwei Finger zoomen.</li>
                 <li>Doppelklick aufs Modell setzt den Drehpunkt, daneben passt es ein.</li>
                 <li>Achsenkreuz antippen: Blick entlang der Achse.</li>
-                <li>Tasten: F einpassen, 1–4 Blickrichtung, M messen, S Schnitt, T drehen, Pfeile drehen, Entf entfernt das gewählte Modell, Strg+Z nimmt eine Strecke zurück.</li>
+                <li>Tasten: F einpassen, 1–4 Blickrichtung, M messen, S Schnitt, T drehen, Pfeile drehen, Bild auf/ab wechselt die Schicht (G-Code), Entf entfernt das gewählte Modell, Strg+Z nimmt eine Strecke zurück.</li>
               </ul>
             </div>
             <div class="ed-flaeche" id="db-flaeche">
@@ -143,13 +165,28 @@
               <canvas id="db-overlay" aria-hidden="true"></canvas>
               <div class="db-leer" id="db-leer" hidden>
                 <p class="db-leer-titel">3D-Modell hierher ziehen</p>
-                <p>STL, OBJ, PLY, GLB, glTF, 3MF, OFF, Punktwolken oder ZIP – die Datei bleibt auf diesem Gerät.</p>
-                <p class="db-knoepfe"><button type="button" class="knopf" id="db-leer-oeffnen">Datei öffnen</button><button type="button" class="knopf-leise" id="db-leer-beispiel">Beispiel ansehen</button></p>
+                <p>STL, OBJ, PLY, GLB, glTF, 3MF, G-Code, OFF, Punktwolken oder ZIP – die Datei bleibt auf diesem Gerät.</p>
+                <p class="db-knoepfe"><button type="button" class="knopf" id="db-leer-oeffnen">Datei öffnen</button><button type="button" class="knopf-leise" id="db-leer-beispiel">Beispiel ansehen</button><button type="button" class="knopf-leise" id="db-leer-gcode">G-Code-Beispiel</button></p>
+              </div>
+              <div class="db-schichten" id="db-schichten" role="group" aria-label="Schichten des G-Codes" hidden>
+                <button type="button" id="db-gc-lauf" aria-label="Druck abspielen" title="Druck Schicht für Schicht abspielen">▶</button>
+                <label><span id="db-gc-schichttext">Schicht</span><input type="range" id="db-gc-schicht" min="1" max="1" value="1" aria-label="Oberste gezeigte Schicht"></label>
+                <label><span id="db-gc-wegtext">Weg</span><input type="range" id="db-gc-weg" min="0" max="1000" value="1000" aria-label="Fortschritt in dieser Schicht"></label>
               </div>
               <div class="db-abwurf" id="db-abwurf">Loslassen zum Öffnen</div>
               <div class="db-status" id="db-status" role="status" aria-live="polite"></div>
             </div>
             <div class="ed-eigen" id="db-eigen">
+              <details class="db-abschnitt" id="db-abschnitt-gcode" open hidden>
+                <summary>Druckwege</summary>
+                <label>Farbe nach <select id="db-gc-farbe"><option value="typ">Linientyp</option><option value="tempo">Geschwindigkeit</option><option value="fluss">Volumenstrom</option><option value="hoehe">Schichthöhe</option><option value="breite">Bahnbreite</option><option value="werkzeug">Filament</option></select></label>
+                <div id="db-gc-skala" class="db-gc-skala" hidden><i aria-hidden="true"></i><span></span><span></span></div>
+                <ul class="db-gc-typen" id="db-gc-typen" aria-label="Linientypen"></ul>
+                <label><input type="checkbox" id="db-gc-nur"> nur diese Schicht</label>
+                <label><input type="checkbox" id="db-gc-dunkel" checked> untere Schichten abdunkeln</label>
+                <label><input type="checkbox" id="db-gc-fahrten"> Leerfahrten zeigen</label>
+                <label id="db-gc-bettfeld"><input type="checkbox" id="db-gc-bett" checked> Druckbett zeigen</label>
+              </details>
               <details class="db-abschnitt" open>
                 <summary>Maße</summary>
                 <p class="db-klein" id="db-masse-fuer"></p>
@@ -185,14 +222,12 @@
               <details class="db-abschnitt">
                 <summary>Speichern als</summary>
                 <p class="db-knoepfe"><button type="button" class="knopf" data-export="stl">STL</button><button type="button" class="knopf" data-export="obj">OBJ</button><button type="button" class="knopf" data-export="ply">PLY</button></p>
-                <p class="db-klein">Alle sichtbaren Modelle und Teile, in ihren eigenen Koordinaten.</p>
+                <p class="db-klein">Alle sichtbaren Modelle und Teile, in ihren eigenen Koordinaten. G-Code besteht aus Druckwegen und lässt sich nicht als Netz speichern.</p>
               </details>
             </div>
           </div>
           <p class="ed-meldung" id="db-meldung" role="status"></p>
         </section>
-      </div>
-    </section>
       </div>
     </section>
 
@@ -202,6 +237,7 @@
         <article class="wissen-karte" style="--farbe:#2B7BB9"><h3>Einheiten</h3><p>STL, OBJ, PLY und OFF speichern keine Einheit, meist sind es Millimeter. glTF und GLB sind immer in Metern, 3MF nennt die Einheit selbst. Je Modell lässt sich die Einheit der Datei umstellen, die Maße erscheinen in der gewählten Anzeigeeinheit.</p></article>
         <article class="wissen-karte" style="--farbe:#2F9E44"><h3>Geschlossen und richtig herum</h3><p>Für 3D-Druck und Volumen muss ein Netz dicht sein: Jede Kante gehört zu genau zwei Dreiecken, die sie in entgegengesetzter Richtung durchlaufen. Offene Kanten sind Löcher, doppelt belegte oder gleich gerichtete Kanten zeigen verdrehte oder überlappende Flächen.</p></article>
         <article class="wissen-karte" style="--farbe:#E8A33D"><h3>Oben ist Y oder Z</h3><p>CAD- und Druckprogramme legen Z nach oben, viele 3D- und Spielprogramme Y. Der Betrachter rät nach dem Format; liegt ein Modell auf der Seite, beim Modell „oben“ umstellen.</p></article>
+        <article class="wissen-karte" style="--farbe:#C2410C"><h3>G-Code vor dem Druck prüfen</h3><p>Mit dem Schichtregler von unten nach oben gehen: Haftet die erste Schicht überall, liegen Überhänge auf Stützen, gibt es Wege, die in der Luft beginnen? „Geschwindigkeit“ und „Volumenstrom“ zeigen, wo der Drucker an seine Grenzen kommt.</p></article>
         <article class="wissen-karte" style="--farbe:#8E44AD"><h3>Datenschutz</h3><p>Die Dateien werden nur im Browser gelesen und nicht gespeichert. Nach dem Neuladen der Seite sind sie wieder weg. Es geht nichts über das Netz.</p></article>
       </div>
       <table class="tabelle db-formate">
@@ -212,6 +248,7 @@
           <tr><td>PLY</td><td>Text, binär (beide Byte-Reihenfolgen), Farben, Normalen, Texturen, Punktwolken</td></tr>
           <tr><td>GLB, glTF 2.0</td><td>Knoten mit Verschiebung, Drehung, Skalierung, Materialien, Grundfarbtexturen, Eckfarben, Punkte; ohne Draco- und meshopt-Kompression</td></tr>
           <tr><td>3MF</td><td>Objekte, Bauteile, Positionen, Grundmaterialien und Farbgruppen, Einheit</td></tr>
+          <tr><td>GCODE, GCO, G</td><td>Druckwege mit Bahnbreite und Schichthöhe, Bögen (G2, G3), Linientypen, Filamentwechsel, Druckzeit und Filamentmenge aus den Kommentaren; ohne Filamentvorschub alle Arbeitswege. Auch in 3MF (.gcode.3mf), nicht binär (BGCODE)</td></tr>
           <tr><td>OFF</td><td>OFF, COFF, NOFF mit Ecken- und Flächenfarben</td></tr>
           <tr><td>XYZ, PTS, CSV</td><td>Punktwolken mit x y z und optional Farbe</td></tr>
           <tr><td>ZIP</td><td>Archive mit den oben genannten Dateien, z. B. OBJ mit MTL und Bildern</td></tr>
@@ -230,8 +267,9 @@
       <details><summary>Werden meine Modelle hochgeladen?</summary><p>Nein. Die Dateien liest der Browser auf diesem Gerät; die Seite schickt nichts weg und speichert die Modelle auch nicht.</p></details>
       <details><summary>Warum stimmt das Volumen nicht?</summary><p>Das Volumen ist nur bei geschlossenen, richtig orientierten Netzen sinnvoll. Unter „Maße“ steht, ob das Modell offene oder falsche Kanten hat. Außerdem muss die Einheit der Datei stimmen: Ein in Millimetern gezeichnetes Teil, das als Meter gelesen wird, hat ein milliardenfach zu großes Volumen.</p></details>
       <details><summary>Kann ich STEP-Dateien öffnen?</summary><p>Nein, STEP beschreibt Flächen mathematisch und braucht einen CAD-Kern. Aus dem CAD-Programm als STL oder 3MF exportieren, für Farben und Texturen als GLB oder OBJ.</p></details>
-      <details><summary>Kann ich 3D-Dateien per Doppelklick hier öffnen?</summary><p>Ja, wenn die Seite als App installiert ist (im Browser „Installieren“ oder „Zum Startbildschirm hinzufügen“). Am Rechner erscheint sie dann bei STL, OBJ, PLY, OFF, GLB, glTF, 3MF, XYZ und ZIP unter „Öffnen mit“ und lässt sich dort als Standard festlegen. Am Android-Handy steht sie beim Teilen einer Datei zur Auswahl. Auf iPhone und iPad erlauben Browser das nicht; dort „Öffnen“ nutzen.</p></details>
-      <details><summary>Wie groß dürfen die Dateien sein?</summary><p>Einige Millionen Dreiecke laufen auf aktuellen Rechnern flüssig, auf dem Handy etwas weniger. Über 20 Millionen Dreiecke bricht der Betrachter ab.</p></details>
+      <details><summary>Kann ich 3D-Dateien per Doppelklick hier öffnen?</summary><p>Ja, wenn die Seite als App installiert ist (im Browser „Installieren“ oder „Zum Startbildschirm hinzufügen“). Am Rechner erscheint sie dann bei STL, OBJ, PLY, OFF, GLB, glTF, 3MF, G-Code, XYZ und ZIP unter „Öffnen mit“ und lässt sich dort als Standard festlegen. Am Android-Handy steht sie beim Teilen einer Datei zur Auswahl. Auf iPhone und iPad erlauben Browser das nicht; dort „Öffnen“ nutzen.</p></details>
+      <details><summary>Woher kommt die Druckzeit beim G-Code?</summary><p>Die meisten Slicer schreiben sie als Kommentar in die Datei, dann wird genau dieser Wert gezeigt. Fehlt er, steht dort die reine Fahrzeit aus Weg und Geschwindigkeit. Sie ist zu kurz, weil Beschleunigen, Bremsen und Aufheizen nicht enthalten sind.</p></details>
+      <details><summary>Wie groß dürfen die Dateien sein?</summary><p>Einige Millionen Dreiecke laufen auf aktuellen Rechnern flüssig, auf dem Handy etwas weniger. Über 20 Millionen Dreiecke oder 8 Millionen Druckwege bricht der Betrachter ab.</p></details>
     </section>
   </main>
   <div id="seitenfuss" data-wurzel=""></div>
@@ -409,7 +447,7 @@
       t.gpu.nor = puffer(n);
     }
     function kantenBraucht(t) { if (!t.gpu.kanten && !t.punkte) { const k = kantenAus(t.pos); t.gpu.kanten = puffer(k); t.gpu.nk = k.length / 3; } }
-    function gpuFrei(m) { if (!gl) return; m.teile.forEach(function (t) { if (!t.gpu) return; ['pos', 'nor', 'farbe', 'uv', 'kanten'].forEach(function (k) { if (t.gpu[k]) gl.deleteBuffer(t.gpu[k]); }); if (t.gpu.tex) gl.deleteTexture(t.gpu.tex); }); }
+    function gpuFrei(m) { if (!gl) return; if (m.gcode && m.gcode.gpu) { const p = m.gcode.gpu; m.gcode.gpu = null; Object.keys(p).forEach(function (k) { gl.deleteBuffer(p[k]); }); } m.teile.forEach(function (t) { if (!t.gpu) return; ['pos', 'nor', 'farbe', 'uv', 'kanten'].forEach(function (k) { if (t.gpu[k]) gl.deleteBuffer(t.gpu[k]); }); if (t.gpu.tex) gl.deleteTexture(t.gpu.tex); }); }
 
     // ---------- Matrizen (Spalten zuerst) ----------
     function mat4Mal(a, b) { const r = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; r[i * 4 + j] = s; } return r; }
@@ -436,7 +474,9 @@
     }
     let PV = null, BASIS = null, GROESSE = [300, 200];
     function projektion() {
-      const sz = szenenRahmen(), r = sz ? sz.radius : 1;
+      const sz = szenenRahmen(); let r = sz ? sz.radius : 1;
+      // Spüllinie, Rand und Bett liegen beim G-Code oft weit neben dem Druckteil
+      if (sz) sichtbare().forEach(function (m) { if (m.gcode) { const a = m.gcode.weit, f = faktor(m); r = Math.max(r, Math.hypot(Math.max(Math.abs(a.min[0] * f - sz.mitte[0]), Math.abs(a.max[0] * f - sz.mitte[0])), Math.max(Math.abs(a.min[1] * f - sz.mitte[1]), Math.abs(a.max[1] * f - sz.mitte[1])))); } });
       const asp = GROESSE[0] / GROESSE[1];
       const near = Math.max(K.abstand - r * 3, K.abstand * 0.002, r * 1e-4), far = K.abstand + r * 4 + 1e-3;
       return $('db-proj').value === 'parallel' ? parallel(parallelHoehe(), asp, -r * 4 + Math.min(0, K.abstand - r * 4), K.abstand + r * 4) : perspektive(K.fov, asp, near, far);
@@ -480,6 +520,108 @@
       gl.drawArrays(gl.LINES, 0, daten.length / 3);
       gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
     }
+    // ---------- Druckwege (G-Code): ein Sechskantstab je Weg, als Instanzen gezeichnet ----------
+    const INST = gl ? gl.getExtension('ANGLE_instanced_arrays') : null;
+    const WEGE = { prog: null, u: {}, a: {} };
+    const WEG_VS = [
+      'attribute vec4 aEck; attribute vec2 aRand; attribute vec3 aVon; attribute vec3 aBis; attribute vec2 aMass; attribute vec4 aFarbe;',
+      'uniform mat4 uMvp; uniform mat4 uModel; uniform float uDicke;',
+      'varying vec3 vNor; varying vec3 vFarbe; varying vec3 vWelt;',
+      'void main() {',
+      '  if (aFarbe.a < 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }',
+      '  vec3 d = aBis - aVon; float l = length(d); d = l > 1e-6 ? d / l : vec3(1.0, 0.0, 0.0);',
+      '  vec3 s = abs(d.z) > 0.999 ? vec3(1.0, 0.0, 0.0) : normalize(cross(d, vec3(0.0, 0.0, 1.0)));',
+      '  vec3 h = cross(s, d);',
+      '  vec3 p = mix(aVon, aBis, aEck.x) - vec3(0.0, 0.0, aMass.y * 0.5);',
+      '  p += (s * aEck.y * aMass.x + h * aEck.z * aMass.y + d * aEck.w * aMass.x) * 0.5 * uDicke;',
+      '  vNor = s * aRand.x + h * aRand.y + d * aEck.w; vFarbe = aFarbe.rgb;',
+      '  vec4 w = uModel * vec4(p, 1.0); vWelt = w.xyz; gl_Position = uMvp * w;',
+      '}'
+    ].join('\n');
+    const WEG_FS = [
+      'precision mediump float;',
+      'varying vec3 vNor; varying vec3 vFarbe; varying vec3 vWelt;',
+      'uniform vec4 uSchnitt; uniform int uSchnittAn; uniform vec3 uBlick; uniform vec3 uGrund; uniform float uDunkel; uniform float uDeck;',
+      'void main() {',
+      '  if (uSchnittAn == 1 && dot(vWelt, uSchnitt.xyz) > uSchnitt.w) discard;',
+      '  vec3 n = normalize(vNor); if (dot(n, uBlick) < 0.0) n = -n;',
+      '  float d1 = max(dot(n, normalize(uBlick + vec3(0.0, 0.0, 0.35))), 0.0), d2 = max(dot(n, normalize(vec3(-0.4, -0.5, 0.75))), 0.0);',
+      '  vec3 c = vFarbe * (0.34 + 0.45 * d1 + 0.32 * d2);',
+      '  gl_FragColor = vec4(mix(c, uGrund, uDunkel), uDeck);',
+      '}'
+    ].join('\n');
+    if (INST) {
+      try {
+        const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, WEG_VS)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, WEG_FS));
+        gl.bindAttribLocation(p, 0, 'aEck'); gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+        ['uMvp', 'uModel', 'uDicke', 'uSchnitt', 'uSchnittAn', 'uBlick', 'uGrund', 'uDunkel', 'uDeck'].forEach(function (n) { WEGE.u[n] = gl.getUniformLocation(p, n); });
+        ['aEck', 'aRand', 'aVon', 'aBis', 'aMass', 'aFarbe'].forEach(function (n) { WEGE.a[n] = gl.getAttribLocation(p, n); });
+        // Querschnitt: oben und unten flach, Seiten angeschrägt; je Ende sechs Ecken und eine Spitze
+        const Q = [[1, 0, 1, 0], [0.62, 1, 0.35, 0.94], [-0.62, 1, -0.35, 0.94], [-1, 0, -1, 0], [-0.62, -1, -0.35, -0.94], [0.62, -1, 0.35, -0.94]], e = [], ix = [];
+        [0, 1].forEach(function (s) { Q.forEach(function (q) { e.push(s, q[0], q[1], 0, q[2], q[3]); }); });
+        e.push(0, 0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0);
+        for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; ix.push(i, j, i + 6, j, j + 6, i + 6); }
+        for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; ix.push(12, j, i, 13, i + 6, j + 6); }
+        WEGE.eck = puffer(new Float32Array(e)); WEGE.ix = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, WEGE.ix); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(ix), gl.STATIC_DRAW);
+        WEGE.prog = p;
+      } catch (e) { WEGE.prog = null; }
+    }
+    // Gezeigter Bereich: Wege von … bis (ohne bis), ab „hell“ beginnt die oberste Schicht
+    function wegBereich(g) {
+      const s = g.schichtStart, k = g.bis - 1, bis = s[k] + Math.round((s[k + 1] - s[k]) * g.anteil);
+      return { von: $('db-gc-nur').checked ? s[k] : 0, hell: s[k], bis: bis };
+    }
+    function wegeZeichnen(m, schnitt, grund, duenn, deck) {
+      const g = m.gcode; if (!WEGE.prog || !g.gpu) return;
+      const b = wegBereich(g), u = WEGE.u, a = WEGE.a;
+      gl.useProgram(WEGE.prog);
+      gl.uniformMatrix4fv(u.uMvp, false, PV); gl.uniformMatrix4fv(u.uModel, false, new Float32Array(modellMatrix(m)));
+      gl.uniform1f(u.uDicke, duenn ? 0.25 : 1); gl.uniform1f(u.uDeck, deck); gl.uniform3fv(u.uGrund, grund);
+      gl.uniform3f(u.uBlick, -BASIS.vor[0], -BASIS.vor[1], -BASIS.vor[2]);
+      gl.uniform1i(u.uSchnittAn, schnitt ? 1 : 0); if (schnitt) gl.uniform4fv(u.uSchnitt, schnitt);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, WEGE.ix);
+      gl.bindBuffer(gl.ARRAY_BUFFER, WEGE.eck);
+      gl.enableVertexAttribArray(a.aEck); gl.vertexAttribPointer(a.aEck, 4, gl.FLOAT, false, 24, 0);
+      gl.enableVertexAttribArray(a.aRand); gl.vertexAttribPointer(a.aRand, 2, gl.FLOAT, false, 24, 16);
+      if (deck < 1) { gl.enable(gl.BLEND); gl.depthMask(false); }
+      const stueck = function (von, bis, dunkel) {
+        if (bis <= von) return;
+        const feld = function (ort, buf, n, typ, norm, schritt, o) { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(ort); gl.vertexAttribPointer(ort, n, typ, norm, schritt, von * schritt + o); INST.vertexAttribDivisorANGLE(ort, 1); };
+        feld(a.aVon, g.gpu.strecke, 3, gl.FLOAT, false, 24, 0); feld(a.aBis, g.gpu.strecke, 3, gl.FLOAT, false, 24, 12);
+        feld(a.aMass, g.gpu.mass, 2, gl.FLOAT, false, 8, 0); feld(a.aFarbe, g.gpu.farbe, 4, gl.UNSIGNED_BYTE, true, 4, 0);
+        gl.uniform1f(u.uDunkel, dunkel);
+        // bei sehr vielen Wegen ohne Spitzen an den Enden
+        INST.drawElementsInstancedANGLE(gl.TRIANGLES, bis - von > 1500000 ? 36 : 72, gl.UNSIGNED_BYTE, 0, bis - von);
+      };
+      const ganz = g.bis === g.schichtZ.length && g.anteil === 1;
+      if (ganz || !$('db-gc-dunkel').checked) stueck(b.von, b.bis, 0);
+      else { stueck(b.von, b.hell, 0.62); stueck(b.hell, b.bis, 0); }
+      gl.disable(gl.BLEND); gl.depthMask(true);
+      [a.aVon, a.aBis, a.aMass, a.aFarbe].forEach(function (o) { INST.vertexAttribDivisorANGLE(o, 0); });
+      Object.keys(a).forEach(function (k) { gl.disableVertexAttribArray(a[k]); });
+      gl.useProgram(prog);
+      // Leerfahrten bis zum gezeigten Weg
+      if ($('db-gc-fahrten').checked && g.fahrtNach.length) {
+        const suche = function (x) { let l = 0, r = g.fahrtNach.length; while (l < r) { const q = (l + r) >> 1; if (g.fahrtNach[q] < x) l = q + 1; else r = q; } return l; };
+        const l = suche(b.von), r = ganz ? g.fahrtNach.length : suche(b.bis + 1);
+        if (r > l) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, g.gpu.fahrten); gl.enableVertexAttribArray(ATT.aPos); gl.vertexAttribPointer(ATT.aPos, 3, gl.FLOAT, false, 0, 0);
+          aus(ATT.aNor, [0, 0, 1]); aus(ATT.aFarbe, [0, 0, 0]); aus(ATT.aUv, [0, 0]);
+          gl.uniformMatrix4fv(U.uModel, false, new Float32Array(modellMatrix(m)));
+          gl.uniform1i(U.uLicht, 0); gl.uniform1i(U.uModus, 0); gl.uniform1i(U.uSchnittAn, schnitt ? 1 : 0); if (schnitt) gl.uniform4fv(U.uSchnitt, schnitt);
+          gl.uniform4fv(U.uGrund, [0.36, 0.62, 0.95, 0.7]); gl.enable(gl.BLEND);
+          gl.drawArrays(gl.LINES, l * 2, (r - l) * 2); gl.disable(gl.BLEND);
+        }
+      }
+    }
+    function wegeAufbauen(g) {
+      if (!gl || !WEGE.prog) return;
+      g.gpu = { strecke: puffer(g.strecke), mass: puffer(g.mass), farbe: gl.createBuffer(), fahrten: puffer(g.fahrten) };
+      wegeFaerben(g);
+    }
+
     function aus(a, wert) { if (a < 0) return; gl.disableVertexAttribArray(a); if (wert.length === 3) gl.vertexAttrib3fv(a, wert); else gl.vertexAttrib2fv(a, wert); }
     function attr(a, b, n) { if (a < 0) return; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, n, gl.FLOAT, false, 0, 0); }
     function schoeneSchritt(x) { const p = Math.pow(10, Math.floor(Math.log10(x))), q = x / p; return (q < 1.5 ? 1 : q < 3.5 ? 2 : q < 7.5 ? 5 : 10) * p; }
@@ -556,6 +698,16 @@
           gl.disable(gl.BLEND);
         }
       });
+      // Druckwege (G-Code) und Umriss des Druckbetts
+      sichtbare().forEach(function (m) {
+        if (!m.gcode) return;
+        const bett = m.gcode.info.bett;
+        if (bett && $('db-gc-bett').checked) {
+          const l = [], f = faktor(m), z0 = m.auswertung.min[2] * f; bett.forEach(function (p, i) { const q = bett[(i + 1) % bett.length]; l.push(p[0] * f, p[1] * f, z0, q[0] * f, q[1] * f, z0); });
+          linien(l, dunkel ? [1, 1, 1, 0.45] : [0, 0, 0, 0.45]);
+        }
+        wegeZeichnen(m, schnitt, grund, art === 'draht' || art === 'punkte', roentgen ? 0.32 : 1);
+      });
       // Hüllquader
       if ($('db-huelle').checked && sz) {
         const a = sz.min, b = sz.max, l = [];
@@ -594,7 +746,7 @@
       const c = ov.getContext('2d'), d = DPR();
       c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, GROESSE[0], GROESSE[1]);
       // Achsenkreuz unten links
-      const B = BASIS, o = [46, GROESSE[1] - 46];
+      const unten = $('db-schichten').hidden ? 0 : $('db-schichten').offsetHeight + 8, B = BASIS, o = [46, GROESSE[1] - 46 - unten];
       GIZMO = [];
       [[1, 0, 0, '#E5484D', 'X'], [0, 1, 0, '#30A46C', 'Y'], [0, 0, 1, '#3E8EF7', 'Z']].forEach(function (a) {
         const x = a[0] * B.rechts[0] + a[1] * B.rechts[1] + a[2] * B.rechts[2], y = a[0] * B.hoch[0] + a[1] * B.hoch[1] + a[2] * B.hoch[2];
@@ -602,7 +754,7 @@
         c.fillStyle = a[3]; c.font = '700 11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(a[4], o[0] + x * 38, o[1] - y * 38);
         GIZMO.push({ achse: a[4], x: o[0] + x * 38, y: o[1] - y * 38 });
       });
-      if (zeichnen.raster) { c.fillStyle = Thema.farbe('--leise'); c.font = '500 11px sans-serif'; c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillText('Raster ' + laenge(zeichnen.raster), GROESSE[0] - 10, GROESSE[1] - 8); }
+      if (zeichnen.raster) { c.fillStyle = Thema.farbe('--leise'); c.font = '500 11px sans-serif'; c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillText('Raster ' + laenge(zeichnen.raster), GROESSE[0] - 10, GROESSE[1] - 8 - unten); }
       // Maße am Hüllquader
       if ($('db-huelle').checked && sz) {
         const a = sz.min, b = sz.max;
@@ -645,6 +797,23 @@
         // Strahl ins Modell umrechnen
         const o = nachModell(m, s.o[0], s.o[1], s.o[2]), e = nachModell(m, s.o[0] + s.d[0], s.o[1] + s.d[1], s.o[2] + s.d[2]);
         const d = [e[0] - o[0], e[1] - o[1], e[2] - o[2]];
+        if (m.gcode) {
+          // nächster Punkt zwischen Strahl und Mittellinie des Wegs
+          const g = m.gcode, w = g.strecke, ms = g.mass, b = wegBereich(g), dd = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+          for (let i = b.von; i < b.bis; i++) {
+            if (g.aus[g.typ[i]]) continue;
+            const j = i * 6, hz = ms[i * 2 + 1] / 2, ux = w[j + 3] - w[j], uy = w[j + 4] - w[j + 1], uz = w[j + 5] - w[j + 2];
+            const rx = o[0] - w[j], ry = o[1] - w[j + 1], rz = o[2] - w[j + 2] + hz;
+            const uu = ux * ux + uy * uy + uz * uz, ud = ux * d[0] + uy * d[1] + uz * d[2], ur = ux * rx + uy * ry + uz * rz, dr = d[0] * rx + d[1] * ry + d[2] * rz, n = uu * dd - ud * ud;
+            const q = n > 1e-12 ? Math.max(0, Math.min(1, (dd * ur - ud * dr) / n)) : 0, tt = (q * ud - dr) / dd;
+            if (tt <= 0 || tt >= tmin) continue;
+            const ax = rx + d[0] * tt - ux * q, ay = ry + d[1] * tt - uy * q, az = rz + d[2] * tt - uz * q, br = ms[i * 2] / 2;
+            if (ax * ax + ay * ay > br * br || Math.abs(az) > hz * 1.05) continue;
+            const p = [s.o[0] + s.d[0] * tt, s.o[1] + s.d[1] * tt, s.o[2] + s.d[2] * tt];
+            if (schnitt && p[schnitt[0]] * schnitt[2] > schnitt[1] * schnitt[2]) continue;
+            tmin = tt; best = { m: m, p: p, weg: i, ecken: [nachWelt(m, w[j], w[j + 1], w[j + 2]), nachWelt(m, w[j + 3], w[j + 4], w[j + 5])] };
+          }
+        }
         m.teile.forEach(function (t) {
           if (t.punkte || t.aus) return;
           const p = t.pos;
@@ -742,11 +911,13 @@
       let dr = 0, pk = 0, fl = 0, vol = 0, offen = 0, falsch = 0, geprueft = true;
       v.forEach(function (m) { const r = m.auswertung, f = faktor(m); dr += r.dreiecke; pk += r.punkte; fl += r.flaeche * f * f; vol += Math.abs(r.volumen) * f * f * f; offen += r.offeneKanten; falsch += r.falscheKanten; geprueft = geprueft && r.geprueft; });
       if (dr) { zeile('Oberfläche', flaeche(fl)); zeile('Volumen', (offen || falsch ? '≈ ' : '') + volumen(vol)); }
-      zeile('Dreiecke', dr.toLocaleString('de-DE')); if (pk) zeile('Punkte', pk.toLocaleString('de-DE'));
+      v.forEach(function (m) { if (m.gcode) gcodeAngaben(m, v.length > 1 ? null : zeile); });
+      if (dr || !v.some(function (m) { return m.gcode; })) zeile('Dreiecke', dr.toLocaleString('de-DE')); if (pk) zeile('Punkte', pk.toLocaleString('de-DE'));
       let t = '';
       if (dr && geprueft) t = offen || falsch ? 'Nicht dicht: ' + (offen ? offen.toLocaleString('de-DE') + ' offene Kanten' : '') + (offen && falsch ? ', ' : '') + (falsch ? falsch.toLocaleString('de-DE') + ' Kanten mit falscher Richtung oder mehr als zwei Flächen' : '') + '. Das Volumen ist nur ein Näherungswert.' : 'Geschlossen und einheitlich orientiert – das Volumen ist verlässlich.';
       else if (dr) t = 'Sehr großes Modell: Dichtheit nicht geprüft.';
       if (v.length > 1 && dr) t += ' Volumen und Fläche sind über alle sichtbaren Modelle summiert; ein Modell antippen zeigt nur dessen Werte.';
+      if (v.length === 1 && v[0].gcode) t = gcodeAngaben(v[0], null);
       $('db-pruef').textContent = t;
     }
 
@@ -756,14 +927,15 @@
     function waehle(m) {
       GEWAEHLT = m || null;
       Array.prototype.forEach.call($('db-modelle').children, function (li) { li.classList.toggle('gewaehlt', !!GEWAEHLT && li.dataset.id === String(GEWAEHLT.id)); li.setAttribute('aria-current', GEWAEHLT && li.dataset.id === String(GEWAEHLT.id) ? 'true' : 'false'); });
-      masseZeigen(); neu();
+      masseZeigen(); gcodeZeigen(); neu();
     }
     function modellEntfernen(m) {
       gpuFrei(m); MODELLE = MODELLE.filter(function (x) { return x !== m; });
       if (GEWAEHLT === m) GEWAEHLT = null;
-      messungenVerwerfen(); listeZeigen(); masseZeigen(); einpassen(true);
+      messungenVerwerfen(); listeZeigen(); masseZeigen(); gcodeZeigen(); einpassen(true);
       status(m.name + ' geschlossen.', '', 2500);
     }
+    function menge(m) { const r = m.auswertung; return m.gcode ? m.gcode.n.toLocaleString('de-DE') + ' Wege in ' + m.gcode.schichtZ.length.toLocaleString('de-DE') + ' Schichten' : r.dreiecke ? r.dreiecke.toLocaleString('de-DE') + ' Dreiecke' : r.punkte.toLocaleString('de-DE') + ' Punkte'; }
     function auswertungNeu(m) { m.auswertung = Formate3D.auswerten(m.teile.filter(function (t) { return !t.aus; })); }
     function listeZeigen() {
       const ul = $('db-modelle'); ul.textContent = '';
@@ -774,12 +946,12 @@
         li.addEventListener('click', function (ev) { if (ev.target.closest('input, select, button, summary, label')) return; waehle(GEWAEHLT === m ? null : m); });
         li.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === li) { ev.preventDefault(); waehle(GEWAEHLT === m ? null : m); } });
         const cb = knoten('input'); cb.type = 'checkbox'; cb.checked = m.sichtbar; cb.setAttribute('aria-label', m.name + ' zeigen');
-        cb.addEventListener('change', function () { m.sichtbar = cb.checked; masseZeigen(); neu(); });
+        cb.addEventListener('change', function () { m.sichtbar = cb.checked; masseZeigen(); gcodeZeigen(); neu(); });
         const n = knoten('b', '', m.name); n.title = m.name;
         const weg = knoten('button', 'weg', '✕'); weg.type = 'button'; weg.title = 'Schließen'; weg.setAttribute('aria-label', m.name + ' schließen');
         weg.addEventListener('click', function () { modellEntfernen(m); });
         kopf.append(cb, n, weg);
-        li.append(kopf, knoten('div', 'klein', m.format + ' · ' + (m.auswertung.dreiecke ? m.auswertung.dreiecke.toLocaleString('de-DE') + ' Dreiecke' : m.auswertung.punkte.toLocaleString('de-DE') + ' Punkte') + (m.teile.length > 1 ? ' · ' + m.teile.length + ' Teile' : '')));
+        li.append(kopf, knoten('div', 'klein', m.format + ' · ' + menge(m) + (m.teile.length > 1 ? ' · ' + m.teile.length + ' Teile' : '')));
         const wahl = knoten('div', 'wahl');
         const eh = knoten('select'); eh.setAttribute('aria-label', 'Einheit der Datei ' + m.name);
         ['mm', 'cm', 'm', 'in'].forEach(function (e) { const o = knoten('option', '', 'Datei in ' + EINHEIT_TEXT[e]); o.value = e; eh.append(o); });
@@ -787,7 +959,7 @@
         const ob = knoten('select'); ob.setAttribute('aria-label', 'Achse nach oben ' + m.name);
         [['z', 'Z oben'], ['y', 'Y oben']].forEach(function (q) { const o = knoten('option', '', q[1]); o.value = q[0]; ob.append(o); });
         ob.value = m.oben; ob.addEventListener('change', function () { m.oben = ob.value; messungenVerwerfen(); masseZeigen(); einpassen(); });
-        wahl.append(eh, ob); li.append(wahl);
+        wahl.append(eh, ob); if (!m.gcode) li.append(wahl);
         // Teile einzeln ein- und ausblenden
         if (m.teile.length > 1) {
           const d = knoten('details'), s = knoten('summary', '', 'Teile (' + m.teile.length + ')'); d.append(s);
@@ -855,7 +1027,7 @@
           status(t, 'fehler', 12000); meldung(t, true); return;
         }
         const sz = rahmenVon(neue), m = neue[0];
-        const kurz = (neue.length === 1 ? m.name : neue.length + ' Modelle') + ' · ' + (m.auswertung.dreiecke ? neue.reduce(function (s, x) { return s + x.auswertung.dreiecke; }, 0).toLocaleString('de-DE') + ' Dreiecke' : neue.reduce(function (s, x) { return s + x.auswertung.punkte; }, 0).toLocaleString('de-DE') + ' Punkte') + (sz ? ' · ' + laenge(sz.max[0] - sz.min[0]) + ' × ' + laenge(sz.max[1] - sz.min[1]) + ' × ' + laenge(sz.max[2] - sz.min[2]) : '');
+        const kurz = (neue.length === 1 ? m.name : neue.length + ' Modelle') + ' · ' + (m.gcode ? menge(m) : m.auswertung.dreiecke ? neue.reduce(function (s, x) { return s + x.auswertung.dreiecke; }, 0).toLocaleString('de-DE') + ' Dreiecke' : neue.reduce(function (s, x) { return s + x.auswertung.punkte; }, 0).toLocaleString('de-DE') + ' Punkte') + (sz ? ' · ' + laenge(sz.max[0] - sz.min[0]) + ' × ' + laenge(sz.max[1] - sz.min[1]) + ' × ' + laenge(sz.max[2] - sz.min[2]) : '');
         if (r.fehler.length) { status(kurz + ' – ' + r.fehler.join(' '), 'fehler', 12000); meldung(r.fehler.join(' '), true); }
         else { status(kurz, '', 6000); meldung((neue.length === 1 ? m.name + ' geöffnet' : neue.length + ' Modelle geöffnet') + (dazu ? ' und hinzugefügt.' : '.')); }
       }).catch(function (e) { if (nr !== ladeNr) return; const t = e && e.message || 'Die Dateien ließen sich nicht lesen.'; status(t, 'fehler', 12000); meldung(t, true); });
@@ -873,6 +1045,7 @@
         const m = { id: naechsteId++, name: String(roh.name || 'Modell').slice(0, 120), format: String(roh.format || ''), einheit: IN_M[roh.einheit] ? roh.einheit : 'mm', oben: roh.oben === 'y' ? 'y' : 'z', sichtbar: true, beispiel: !!roh.beispiel, teile: roh.teile || [], hinweise: (roh.hinweise || []).slice(0, 6).map(String) };
         if (!roh.einheit) m.hinweise.unshift('Die Datei nennt keine Einheit – angenommen: Millimeter.');
         m.auswertung = Formate3D.auswerten(m.teile);
+        if (roh.gcode) gcodeUebernehmen(m, roh.gcode);
         m.teile.forEach(gpuAufbauen);
         MODELLE.push(m);
         return m;
@@ -880,10 +1053,138 @@
       // Anzeige in der Einheit des zuletzt geöffneten Modells
       if (IN_M[neue[neue.length - 1].einheit]) $('db-einheit').value = neue[neue.length - 1].einheit;
       if (!gl) meldung('Dieser Browser kann kein WebGL – das Modell wurde gelesen, lässt sich aber nicht zeigen. Maße und Speichern gehen trotzdem.', true);
-      listeZeigen(); masseZeigen();
+      listeZeigen(); masseZeigen(); gcodeZeigen();
       groesse(); einpassen(true);
       return neue;
     }
+    // =====================================================================
+    // G-Code: Schichten, Farben, Angaben
+    // =====================================================================
+    const VERLAUF = ['#2C5BD9', '#23A6D5', '#35B86B', '#E5D13B', '#F08A24', '#D7263D'].map(farbeHex);
+    const FILAMENT = ['#F28C28', '#2B8AC6', '#3DB46D', '#C2497F', '#E5D13B', '#8E6BD8', '#5CC8C0', '#B5443A'];
+    let spielt = 0;
+    function gcodeUebernehmen(m, g) {
+      const r = m.auswertung; r.min = g.teil.min; r.max = g.teil.max;
+      g.weit = { min: g.alles.min.slice(0, 2), max: g.alles.max.slice(0, 2) };
+      (g.info.bett || []).forEach(function (p) { for (let k = 0; k < 2; k++) { g.weit.min[k] = Math.min(g.weit.min[k], p[k]); g.weit.max[k] = Math.max(g.weit.max[k], p[k]); } });
+      g.aus = {}; g.bis = g.schichtZ.length; g.anteil = 1; g.laengen = [];
+      const s = g.strecke;
+      for (let i = 0; i < g.n; i++) { const j = i * 6; g.laengen[g.typ[i]] = (g.laengen[g.typ[i]] || 0) + Math.hypot(s[j + 3] - s[j], s[j + 4] - s[j + 1], s[j + 5] - s[j + 2]); }
+      m.gcode = g; wegeAufbauen(g);
+      if (gl && !WEGE.prog) m.hinweise.push('Dieser Browser kann die Druckwege nicht zeichnen (WebGL ohne Instanzen).');
+    }
+    // der G-Code, für den Regler und Liste gelten: der gewählte, sonst der erste sichtbare
+    function gcodeAktiv() { if (GEWAEHLT && GEWAEHLT.gcode && GEWAEHLT.sichtbar) return GEWAEHLT; return sichtbare().filter(function (m) { return m.gcode; })[0] || null; }
+    function wegWert(g, art, i) {
+      const b = g.mass[i * 2], h = g.mass[i * 2 + 1];
+      return art === 'tempo' ? g.tempo[i] : art === 'hoehe' ? h : art === 'breite' ? b : g.tempo[i] * (Math.max(0, b - h) * h + Math.PI * h * h / 4);
+    }
+    function filamentFarbe(g, w) { return g.info.farben[w] || FILAMENT[w % FILAMENT.length]; }
+    function wegeFaerben(g) {
+      if (!g.gpu) return;
+      const art = $('db-gc-farbe').value, f = new Uint8Array(g.n * 4), einheitlich = $('db-farbart').value === 'einheitlich' ? farbeHex($('db-farbe').value) : null;
+      g.spanne = null;
+      if (!einheitlich && art !== 'typ' && art !== 'werkzeug') {
+        let a = Infinity, b = -Infinity;
+        for (let i = 0; i < g.n; i++) { if (g.aus[g.typ[i]] || (g.typ[i] === 14 && g.mitTyp)) continue; const w = wegWert(g, art, i); if (w < a) a = w; if (w > b) b = w; }
+        g.spanne = isFinite(a) ? [a, b] : [0, 0];
+      }
+      const typen = GCode3D.TYPEN.map(function (t) { return farbeHex(t.farbe); }), fil = {};
+      for (let i = 0, o = 0; i < g.n; i++, o += 4) {
+        let r, gr, bl;
+        if (g.spanne) {
+          const t = Math.max(0, Math.min(1, (wegWert(g, art, i) - g.spanne[0]) / (g.spanne[1] - g.spanne[0] || 1))) * (VERLAUF.length - 1), k = Math.min(VERLAUF.length - 2, Math.floor(t)), q = t - k, u = VERLAUF[k], v = VERLAUF[k + 1];
+          r = u[0] + (v[0] - u[0]) * q; gr = u[1] + (v[1] - u[1]) * q; bl = u[2] + (v[2] - u[2]) * q;
+        } else {
+          const w = g.werkzeug[i], c = einheitlich || (art === 'werkzeug' ? fil[w] || (fil[w] = farbeHex(filamentFarbe(g, w))) : typen[g.typ[i]]);
+          r = c[0]; gr = c[1]; bl = c[2];
+        }
+        f[o] = r * 255; f[o + 1] = gr * 255; f[o + 2] = bl * 255; f[o + 3] = g.aus[g.typ[i]] ? 0 : 255;
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, g.gpu.farbe); gl.bufferData(gl.ARRAY_BUFFER, f, gl.STATIC_DRAW);
+    }
+    function alleFaerben() { MODELLE.forEach(function (m) { if (m.gcode) wegeFaerben(m.gcode); }); }
+    function gcodeZeigen() {
+      const m = gcodeAktiv(), leiste = $('db-schichten');
+      $('db-abschnitt-gcode').hidden = !m; leiste.hidden = !m;
+      if (!m) { spielen(false); $('db-flaeche').style.removeProperty('--db-leiste-hoch'); return; }
+      const g = m.gcode, art = $('db-gc-farbe').value;
+      $('db-gc-schicht').max = g.schichtZ.length; $('db-gc-bettfeld').hidden = !g.info.bett;
+      reglerZeigen();
+      $('db-flaeche').style.setProperty('--db-leiste-hoch', leiste.offsetHeight + 'px');
+      // Linientypen: Farbe, Name, Anteil der Länge; Häkchen blendet aus
+      const ul = $('db-gc-typen'), summe = g.laengen.reduce(function (a, b) { return a + (b || 0); }, 0) || 1; ul.textContent = '';
+      GCode3D.TYPEN.forEach(function (t, i) {
+        if (!g.laengen[i]) return;
+        const li = knoten('li'), l = knoten('label'), c = knoten('input'), f = knoten('i'), p = g.laengen[i] / summe * 100; c.type = 'checkbox'; c.checked = !g.aus[i];
+        f.setAttribute('aria-hidden', 'true'); if (art === 'typ') f.style.background = t.farbe; else f.hidden = true;
+        c.addEventListener('change', function () { g.aus[i] = !c.checked; wegeFaerben(g); skalaZeigen(g); neu(); });
+        l.append(c, f, knoten('span', '', g.mitTyp ? t.name : 'Alle Wege'), knoten('small', '', (p < 1 ? '< 1' : zahl(p, 0)) + ' %')); li.append(l); ul.append(li);
+      });
+      skalaZeigen(g);
+    }
+    function skalaZeigen(g) {
+      const k = $('db-gc-skala'), art = $('db-gc-farbe').value, e = { tempo: ' mm/s', fluss: ' mm³/s', hoehe: ' mm', breite: ' mm' }[art], sp = k.querySelectorAll('span');
+      k.hidden = !(g.spanne || (art === 'werkzeug' && g.gpu)); if (k.hidden) return;
+      if (g.spanne) {
+        k.firstElementChild.style.background = 'linear-gradient(90deg, ' + VERLAUF.map(function (c) { return 'rgb(' + c.map(function (x) { return Math.round(x * 255); }).join(',') + ')'; }).join(', ') + ')';
+        const n = art === 'hoehe' || art === 'breite' ? 2 : 1; sp[0].textContent = zahl(g.spanne[0], n) + e; sp[1].textContent = zahl(g.spanne[1], n) + e;
+      } else {
+        const da = {}; for (let i = 0; i < g.n; i++) da[g.werkzeug[i]] = 1;
+        const w = Object.keys(da).map(Number), b = 100 / w.length;
+        k.firstElementChild.style.background = 'linear-gradient(90deg, ' + w.map(function (x, i) { return filamentFarbe(g, x) + ' ' + i * b + '% ' + (i + 1) * b + '%'; }).join(', ') + ')';
+        sp[0].textContent = 'Filament ' + (w[0] + 1); sp[1].textContent = w.length > 1 ? 'Filament ' + (w[w.length - 1] + 1) : '';
+      }
+    }
+    function reglerZeigen() {
+      const m = gcodeAktiv(); if (!m) return; const g = m.gcode, n = g.schichtZ.length;
+      $('db-gc-schicht').value = g.bis; $('db-gc-weg').value = Math.round(g.anteil * 1000);
+      const t = 'Schicht ' + g.bis + '/' + n + ' · ' + laenge(g.schichtZ[g.bis - 1] * 0.001);
+      $('db-gc-schichttext').textContent = t; $('db-gc-schicht').setAttribute('aria-valuetext', t);
+      const w = 'Weg ' + Math.round(g.anteil * 100) + ' %'; $('db-gc-wegtext').textContent = w; $('db-gc-weg').setAttribute('aria-valuetext', w);
+    }
+    function schichtSetzen(k, anteil) {
+      const m = gcodeAktiv(); if (!m) return;
+      m.gcode.bis = Math.max(1, Math.min(m.gcode.schichtZ.length, Math.round(k))); m.gcode.anteil = anteil === undefined ? 1 : Math.max(0, Math.min(1, anteil));
+      reglerZeigen(); neu();
+    }
+    function spielen(an) {
+      clearInterval(spielt); spielt = 0;
+      const m = an && gcodeAktiv();
+      if (m) {
+        const g = m.gcode, n = g.schichtZ.length, schritt = Math.max(1, Math.round(n / 250));
+        if (g.bis >= n && g.anteil >= 1) schichtSetzen(1, n === 1 ? 0 : 1);
+        // eine einzige Schicht (Fräsen, Laser): den Weg abspielen
+        spielt = setInterval(function () {
+          if (gcodeAktiv() !== m) { spielen(false); return; }
+          if (n === 1) schichtSetzen(1, g.anteil + 0.01); else schichtSetzen(g.bis + schritt);
+          if (g.bis >= n && g.anteil >= 1) spielen(false);
+        }, Math.max(40, Math.min(200, 12000 / n)));
+      }
+      $('db-gc-lauf').textContent = spielt ? '❚❚' : '▶'; $('db-gc-lauf').setAttribute('aria-label', spielt ? 'Anhalten' : 'Druck abspielen');
+    }
+    function zeitText(s) { const m = Math.round(s / 60), h = Math.floor(m / 60), t = Math.floor(h / 24); return s < 60 ? Math.round(s) + ' s' : (t ? t + ' d ' : '') + (h ? h % 24 + ' h ' : '') + m % 60 + ' min'; }
+    // Zeilen für „Maße“; gibt den Hinweis darunter zurück
+    function gcodeAngaben(m, zeile) {
+      const i = m.gcode.info, z = m.gcode.schichtZ;
+      if (zeile) {
+        zeile(i.zeit ? 'Druckzeit' : 'Fahrzeit', (i.zeit ? '' : '> ') + zeitText(i.zeit || i.zeitRoh));
+        zeile('Schichten', z.length.toLocaleString('de-DE'));
+        if (i.filamentMm) zeile('Filament', zahl(i.filamentMm / 1000, 2) + ' m');
+        if (i.cm3) zeile('Filamentvolumen', zahl(i.cm3, 1) + ' cm³');
+        if (i.gramm) zeile('Gewicht', zahl(i.gramm, 1) + ' g'); else if (i.cm3) zeile('Gewicht (1,24 g/cm³)', '≈ ' + zahl(i.cm3 * 1.24, 1) + ' g');
+        if (i.duese) zeile('Düse höchstens', zahl(i.duese, 0) + ' °C'); if (i.bettTemp) zeile('Bett höchstens', zahl(i.bettTemp, 0) + ' °C');
+        zeile('Druckwege', m.gcode.n.toLocaleString('de-DE'));
+        if (i.programm) zeile('Erzeugt mit', i.programm);
+      }
+      return (m.gcode.teil !== m.gcode.alles ? 'Maße des Druckteils ohne Rand, Reinigungsturm und Startcode. ' : 'Maße über alle Wege. ') + (i.zeit ? 'Druckzeit laut Datei.' : 'Die Datei nennt keine Druckzeit – gezeigt ist die Fahrzeit ohne Beschleunigen und Aufheizen.');
+    }
+    function gcodeBeispiel() {
+      const r = GCode3D.lesen(GCode3D.beispiel()); r.name = 'Beispiel: Vase als G-Code'; r.beispiel = true;
+      modelleUebernehmen([r], true); schichtSetzen(Math.round(r.gcode.schichtZ.length * 0.6)); sichtbarMachen();
+      status('Schichtregler unten im Bild ziehen oder ▶ drücken', '', 6000);
+    }
+
     // Beispiel: Haus mit Satteldach, 10 m × 8 m, Traufe 3 m, First 5,5 m
     function beispiel() {
       const P = [[0, 0, 0], [10, 0, 0], [10, 8, 0], [0, 8, 0], [0, 0, 3], [10, 0, 3], [10, 8, 3], [0, 8, 3], [0, 4, 5.5], [10, 4, 5.5]];
@@ -906,6 +1207,7 @@
     }
     function exportieren(art) {
       const v = sichtbare(); if (!v.length) { status('Kein sichtbares Modell zum Speichern.', 'fehler', 5000); return; }
+      if (v.every(function (m) { return m.gcode; })) { status('G-Code besteht aus Druckwegen und lässt sich nicht als Netz speichern.', 'fehler', 7000); return; }
       const teile = []; v.forEach(function (m) { m.teile.forEach(function (t) { if (!t.aus) teile.push(t); }); });
       if (art === 'stl' && !teile.some(function (t) { return !t.punkte; })) { status('STL kann keine Punktwolken speichern – PLY oder OBJ wählen.', 'fehler', 7000); return; }
       const name = (v.length === 1 ? v[0].name.replace(/\.[^.]+$/, '') : 'modelle').replace(/[^A-Za-z0-9äöüÄÖÜß _.-]/g, '_').slice(0, 60) || 'modell';
@@ -1060,6 +1362,7 @@
       zoom(Math.pow(1.0015, -ev.deltaY * (ev.deltaMode === 1 ? 30 : 1)), p[0], p[1]);
     }, { passive: false });
     cv.addEventListener('keydown', function (ev) {
+      if ((ev.key === 'PageUp' || ev.key === 'PageDown') && gcodeAktiv()) { ev.preventDefault(); spielen(false); schichtSetzen(gcodeAktiv().gcode.bis + (ev.key === 'PageUp' ? 1 : -1)); return; }
       const k = ev.key;
       if (k === '+' || k === '=') zoom(1.25); if (k === '-') zoom(0.8);
     });
@@ -1097,6 +1400,10 @@
     $('db-dazu').addEventListener('click', function () { waehlen(true); });
     $('db-leer-oeffnen').addEventListener('click', function () { waehlen(false); });
     $('db-leer-beispiel').addEventListener('click', beispiel);
+    $('db-leer-gcode').addEventListener('click', gcodeBeispiel); $('db-gcode-beispiel').addEventListener('click', gcodeBeispiel);
+    $('db-gc-schicht').addEventListener('input', function () { spielen(false); schichtSetzen(+$('db-gc-schicht').value); });
+    $('db-gc-weg').addEventListener('input', function () { const m = gcodeAktiv(); spielen(false); if (m) schichtSetzen(m.gcode.bis, +$('db-gc-weg').value / 1000); });
+    $('db-gc-lauf').addEventListener('click', function () { spielen(!spielt); });
     $('db-datei').addEventListener('change', function () { const f = $('db-datei').files; if (f && f.length) dateienLesen(f, dateiDazu); });
     $('db-status').addEventListener('click', function () { $('db-status').classList.remove('an'); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-blick]'), function (b) { b.addEventListener('click', function () { blick(b.getAttribute('data-blick')); }); });
@@ -1110,7 +1417,7 @@
     $('db-schnitt-knopf').addEventListener('click', schnittUmschalten);
     $('db-bild').addEventListener('click', bildSpeichern);
     Array.prototype.forEach.call(document.querySelectorAll('[data-export]'), function (b) { b.addEventListener('click', function () { exportieren(b.getAttribute('data-export')); }); });
-    const EINST = '3d-betrachter-einstellungen', FELDER = ['db-art', 'db-farbart', 'db-farbe', 'db-glatt', 'db-roentgen', 'db-rueck', 'db-raster', 'db-huelle', 'db-proj', 'db-einheit', 'db-fangen'];
+    const EINST = '3d-betrachter-einstellungen', FELDER = ['db-art', 'db-farbart', 'db-farbe', 'db-glatt', 'db-roentgen', 'db-rueck', 'db-raster', 'db-huelle', 'db-proj', 'db-einheit', 'db-fangen', 'db-gc-farbe', 'db-gc-nur', 'db-gc-dunkel', 'db-gc-fahrten', 'db-gc-bett'];
     function einstellungenSpeichern() { const o = {}; FELDER.forEach(function (id) { const e = $(id); o[id] = e.type === 'checkbox' ? e.checked : e.value; }); try { localStorage.setItem(EINST, JSON.stringify(o)); } catch (e) { /* ohne Speicher */ } }
     (function () {
       let o = null; try { o = JSON.parse(localStorage.getItem(EINST) || 'null'); } catch (e) { o = null; }
@@ -1125,7 +1432,8 @@
     FELDER.concat(['db-schnitt', 'db-schnittachse', 'db-schnittlage', 'db-schnittdreh']).forEach(function (id) {
       $(id).addEventListener(id === 'db-schnittlage' || id === 'db-farbe' ? 'input' : 'change', function () {
         if (id === 'db-glatt') MODELLE.forEach(function (m) { m.teile.forEach(normalenSetzen); });
-        if (id === 'db-einheit') { masseZeigen(); messListe(); }
+        if (id === 'db-einheit') { masseZeigen(); messListe(); reglerZeigen(); }
+        if (id === 'db-gc-farbe' || id === 'db-farbart' || (id === 'db-farbe' && $('db-farbart').value === 'einheitlich')) { alleFaerben(); gcodeZeigen(); }
         if (id === 'db-schnitt') schnittKnopf();
         einstellungenSpeichern(); neu();
       });
@@ -1141,7 +1449,10 @@
       ['Flächennormale', '\\vec n = \\frac{(\\vec b - \\vec a) \\times (\\vec c - \\vec a)}{\\left|(\\vec b - \\vec a) \\times (\\vec c - \\vec a)\\right|}', 'zeigt nach außen, wenn die Ecken von außen gesehen gegen den Uhrzeigersinn laufen'],
       ['Strecke zwischen zwei Punkten', 'd = \\sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2 + (z_2 - z_1)^2}', 'gemessen in der Ansicht, umgerechnet in die gewählte Einheit'],
       ['Eulersche Polyederformel', 'E - K + F = 2', 'für geschlossene Netze ohne Löcher (E Ecken, K Kanten, F Flächen); jedes Loch verringert die linke Seite um 2'],
-      ['Maßstab beim Umrechnen', 'V_2 = V_1 \\cdot k^3, \\quad A_2 = A_1 \\cdot k^2', 'z. B. mm nach cm: k = 0{,}1; Volumen wird 1000-mal kleiner']
+      ['Maßstab beim Umrechnen', 'V_2 = V_1 \\cdot k^3, \\quad A_2 = A_1 \\cdot k^2', 'z. B. mm nach cm: k = 0{,}1; Volumen wird 1000-mal kleiner'],
+      ['Querschnitt einer Druckbahn', 'A = (b - h) \\cdot h + \\frac{\\pi \\, h^2}{4}', 'b Bahnbreite, h Schichthöhe; Rechteck mit halbrunden Seiten'],
+      ['Volumenstrom der Düse', 'Q = A \\cdot v', 'v Druckgeschwindigkeit; A in mm² und v in mm/s ergeben mm³/s'],
+      ['Filamentvorschub', '\\Delta E = \\frac{4 \\, A \\, l}{\\pi \\, d^2}', 'Länge des Filaments mit Durchmesser d für eine Bahn der Länge l']
     ].forEach(function (q) {
       const s = knoten('section'), f = knoten('div', 'formelblock');
       Formel.setze(f, q[1], true);
