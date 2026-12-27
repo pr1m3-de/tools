@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hydraulischer Widder: Rammpumpe berechnen – Formeln &amp; Rechner</title>
-  <meta name="description" content="Hydraulischen Widder (Rammpumpe, Stoßheber) auslegen: Fördermenge aus Fallhöhe und Förderhöhe, Wirkungsgrad, Triebleitung, Takt, Druckstoß nach Joukowsky, Steigleitung und Windkessel – Wasser ohne Strom auf Höhe bringen, mit Animation.">
+  <meta name="description" content="Hydraulischen Widder (Rammpumpe, Stoßheber) auslegen: Fördermenge aus Fallhöhe und Förderhöhe, Wirkungsgrad, Triebleitung, Takt, Druckstoß nach Joukowsky, Steigleitung und Windkessel – Wasser ohne Strom auf Höhe bringen, mit Animation und Simulation.">
   <meta name="theme-color" content="#F1F3F2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="../manifest.webmanifest">
@@ -15,6 +15,15 @@
   <link rel="stylesheet" href="../assets/rechner.css">
   <link rel="stylesheet" href="../assets/baukasten.css">
   <script src="../assets/basis.js"></script>
+  <style>
+    .widder-regler { display: grid; gap: 12px 20px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 12px; }
+    .widder-regler[hidden] { display: none; }
+    .widder-regler label { display: grid; gap: 4px; font-size: 14px; }
+    .widder-regler input { width: 100%; min-height: 34px; margin: 0; accent-color: var(--akzent); }
+    .widder-regler b { font-family: var(--zahl); font-variant-numeric: tabular-nums; }
+    .widder-knoepfe { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+    @media print { .widder-regler { display: none; } }
+  </style>
 </head>
 
 <body>
@@ -144,6 +153,100 @@
       });
       return r;
     }
+    // ---------- Simulation: Wassersäule, Stoßventil, Windkessel und Steigleitung in kleinen Zeitschritten ----------
+    // p: h, H, L, D, a, LS, dS, Q, lam (Längen in m, Q in m³/s), vs (Schließgeschwindigkeit der Auslegung), schlag (m³)
+    // g: gewicht, hub, luft (Regler: 1 = 100 % Gewicht, Hub als Anteil von D, Luft als Vielfaches der Menge je Schlag)
+    function modell(p, g) {
+      const A = Math.PI * p.D * p.D / 4, As = Math.PI * p.dS * p.dS / 4, DT = 2e-4, P0H = 10.33, CD = 0.7;
+      const M = { p: p, A: A };
+      const spalt = function (x) { return CD * Math.PI * p.D * x; };
+      M.stelle = function (n) {
+        g = n; M.hub = g.hub * p.D;
+        // Stau unter dem Teller bei 20 % Hub; höchstens 85 % der Geschwindigkeit, die das Rohr überhaupt erreicht
+        const zv = Math.pow(A / spalt(0.2 * p.D), 2), ende = Math.sqrt(2 * G * p.h / (1.5 + p.lam * p.L / p.D + zv));
+        const bezug = zv * Math.pow(Math.min(0.95 * p.vs, 0.85 * ende), 2) / (2 * G);
+        M.masse = RHO * bezug * A * g.gewicht;
+        const neu = Math.max(1e-7, g.luft * p.schlag) * (P0H + p.H) / P0H;
+        if (M.luft0) M.luft *= neu / M.luft0;
+        M.luft0 = neu; M.x = Math.min(M.x === undefined ? M.hub : M.x, M.hub);
+      };
+      M.anstossen = function () { M.x = M.hub; M.vx = 0; M.ruhe = 0; M.fest = 0; };
+      M.neu = function () {
+        M.t = 0; M.v = 0; M.vx = 0; M.u = 0; M.x = undefined; M.luft0 = 0; M.stelle(g); M.luft = M.luft0 * P0H / (P0H + p.H); M.anstossen();
+        M.vorrat = M.becken = Math.max(p.Q * 10, 2 * A * p.vs); M.leer = false; M.hb = 0; M.Hk = p.H;
+        M.oben = 0; M.verbraucht = 0; M.gefoerdert = 0; M.schlaege = []; M.zu = false; M.spur = []; M.spurT = 0; M.spitze = 0; M.qd = 0;
+      };
+      M.schritt = function () {
+        M.Hk = (P0H * M.luft0 / M.luft) - P0H;
+        const vorher = M.v, vmin = Math.max(0, G * (M.Hk - p.h) / p.a), S = spalt(M.x), Qr = A * M.v;
+        // Druckhöhe im Widder: Stau am Stoßventil, begrenzt durch Druckventil und Druckstoß
+        let hb = S > 1e-12 ? Math.pow(Qr / S, 2) / (2 * G) * (Qr < 0 ? -1 : 1) : (Qr < 0 ? -8 : 1e9), qd = 0;
+        const offenH = M.Hk + 2 * M.v * M.v / (2 * G);
+        if (M.v > 0) {
+          const stoss = p.h + p.a * M.v / G;
+          if (hb > Math.min(offenH, stoss)) { hb = Math.min(offenH, stoss); if (offenH <= stoss) qd = Math.max(0, Qr - S * Math.sqrt(2 * G * hb)); }
+        } else if (M.v === 0) hb = M.x <= 0 ? p.h : 0;
+        hb = Math.max(-8, hb);
+        // Wassersäule in der Triebleitung
+        const treib = M.leer ? 0 : p.h;
+        let v = M.v + DT * G / p.L * (treib - hb - (1.5 + p.lam * p.L / p.D) * M.v * Math.abs(M.v) / (2 * G));
+        // Rückprall: reicht der Schwung nicht mehr zum Öffnen des Druckventils, federt die Säule zurück
+        if (M.x <= 0 && v > 0 && v < vmin && hb > treib) v = -0.8 * Math.max(v, Math.min(vorher, vmin));
+        else if (M.x <= 0 && vorher > 0 && v <= 0) v = vmin > 0 ? -0.8 * Math.min(vorher, vmin) : 0;
+        if (M.x <= 0 && Math.abs(v) < 2e-3) { v = 0; hb = treib; }
+        if (M.leer && v < 0 && M.x > 0) v = 0;
+        M.v = v; M.hb = hb; M.qd = qd;
+        // Stoßventil: Gewicht öffnet, Stau schließt
+        M.vx = Math.max(-5, Math.min(5, M.vx + DT * (G - RHO * G * hb * A / M.masse)));
+        M.x += M.vx * DT;
+        if (M.x >= M.hub) { M.x = M.hub; M.vx = Math.min(0, M.vx); if (M.zu) M.zu = false; }
+        if (M.x <= 0) {
+          M.x = 0; M.vx = Math.max(0, M.vx);
+          if (!M.zu) { M.zu = true; M.schlaege.push({ t: M.t, g: M.gefoerdert, w: M.verbraucht, v: vorher }); if (M.schlaege.length > 9) M.schlaege.shift(); }
+        }
+        // Windkessel und Steigleitung
+        const k = p.LS / p.dS * M.reib / (2 * G);
+        M.u = Math.max(0, M.u + DT * G / p.LS * (M.Hk - p.H - k * M.u * M.u));
+        const ab = As * M.u;
+        M.luft = Math.max(M.luft0 * 0.002, M.luft - DT * (qd - ab));
+        if (M.Hk < 0) M.luft = M.luft0;
+        // Quelle: läuft über oder wird leer gesaugt
+        const nimmt = Math.max(0, A * M.v); M.vorrat = Math.min(M.becken, M.vorrat + DT * (p.Q - nimmt));
+        if (M.vorrat <= 0) { M.leer = true; M.vorrat = 0; } else if (M.leer && M.vorrat > 0.6 * M.becken) M.leer = false;
+        M.oben += ab * DT; M.gefoerdert += qd * DT; M.verbraucht += nimmt * DT; M.t += DT;
+        M.fest = M.x <= 0 && M.v === 0 ? M.fest + DT : 0;
+        M.ruhe = M.x >= M.hub ? M.ruhe + DT : 0;
+        M.spitze = Math.max(hb, M.spitze);
+        if (M.t >= M.spurT) { M.spurT += 0.01; M.spur.push([M.t, M.v, M.spitze > 0 ? M.spitze : hb]); M.spitze = -99; if (M.spur.length > 500) M.spur.shift(); }
+      };
+      M.weiter = function (dt) {
+        const n = Math.min(500, Math.round(dt / DT));
+        M.reib = lambda(Math.max(0.02, M.u), p.dS, 0.01);
+        for (let i = 0; i < n; i++) M.schritt();
+        if (!isFinite(M.v + M.u + M.luft + M.x + M.vx)) M.neu();
+      };
+      // Mittelwerte aus den letzten Schlägen
+      M.werte = function () {
+        const s = M.schlaege, n = s.length, w = { n: 0, q: 0, Q: 0, eta: 0 };
+        if (n > 1 && M.t - s[n - 1].t < 6 + 3 * (s[n - 1].t - s[n - 2].t)) {
+          const dt = s[n - 1].t - s[0].t; w.n = 60 * (n - 1) / dt; w.q = (s[n - 1].g - s[0].g) / dt; w.Q = (s[n - 1].w - s[0].w) / dt;
+          w.eta = w.Q > 0 ? w.q * p.H / (w.Q * p.h) : 0;
+        }
+        return w;
+      };
+      M.zustand = function () {
+        const w = M.werte();
+        if (M.leer) return ['Quelle leer', 'Der Widder schluckt mehr, als zufließt. Er setzt aus, bis genug Wasser nachgelaufen ist.', ROT];
+        if (M.fest > 0.4) return ['Steht: Stoßventil bleibt zu', 'Der Rückprall ist zu schwach, um das Ventil gegen den Wasserdruck zu öffnen. Mehr Gewicht oder von Hand anstoßen.', ROT];
+        if (M.ruhe > Math.max(2.5, 5 * p.L * p.vs / (G * p.h))) return ['Steht: Stoßventil bleibt offen', 'Die Strömung ist zu schwach für dieses Gewicht. Das Wasser läuft nur durch.', ROT];
+        if (w.n > 0 && w.q <= 1e-9) return ['Schlägt, fördert aber nicht', 'Der Druckstoß erreicht den Druck im Windkessel nicht.', ORANGE];
+        if (w.n <= 0) return ['Läuft an', 'Das Wasser wird schneller, bis der Stau das Stoßventil zuschlägt.', BLAU];
+        return ['Läuft', M.x <= 0 && M.v > 0 ? 'Druckventil offen, Wasser strömt in den Windkessel.' : 'Stoßventil offen, Wasser wird schneller.', GRUEN];
+      };
+      M.neu();
+      return M;
+    }
+    // ---------- Ende Simulation ----------
     function l(w) { return zz(w, w < 10 ? 2 : w < 100 ? 1 : 0); }
 
     const seite = R.seite({
@@ -299,17 +402,18 @@
         ['Länge der Triebleitung', 'L \\ge 5h, \\quad 150 \\le \\frac{L}{D} \\le 1000', 'Richtwerte'],
         ['Luftpolster im Windkessel', 'V_\\text{L} = 20 \\ldots 50 \\cdot \\frac{q}{n}', 'q/n ist die Fördermenge je Schlag']
       ],
-      quellen: 'Fördermenge, Planungswert 60 %, Mindestfallhöhe rund 1 m, Triebleitung mindestens 5 · h und Takt 20 bis 100 je Minute nach der Beratungsschrift „Hydraulic Ram Pumps“ der NC State Extension. L/D = 150 bis 1000 und Luftpolster 20- bis 50-fach sind verbreitete Erfahrungswerte (Clemson University, Universität Warwick). Takt und Schließgeschwindigkeit stammen aus einem vereinfachten Modell der Wassersäule (Σζ = 4, Ventile schließen sofort, ohne Rückprallzeit); der echte Takt weicht je nach Ventilgewicht und Hub ab. Rohrreibung nach Darcy-Weisbach mit der Näherung von Swamee und Jain, Wasser 10 °C, Steigleitung mit 0,01 mm Rauheit. Druckstoß nach Joukowsky. Stromvergleich mit 40 % Pumpenwirkungsgrad. Wasserentnahme: §§ 8, 9, 25 und 26 WHG und Landesrecht. Das Ergebnis ist eine Vorauslegung; Sicherheit gibt erst eine Messung am gebauten Widder.',
-      bild: { titel: 'Animation', label: 'Hydraulischer Widder in Betrieb', animiert: true,
-        hoehe: function (B) { return B < 600 ? 430 : 400; },
+      quellen: 'Fördermenge, Planungswert 60 %, Mindestfallhöhe rund 1 m, Triebleitung mindestens 5 · h und Takt 20 bis 100 je Minute nach der Beratungsschrift „Hydraulic Ram Pumps“ der NC State Extension. L/D = 150 bis 1000 und Luftpolster 20- bis 50-fach sind verbreitete Erfahrungswerte (Clemson University, Universität Warwick). Takt und Schließgeschwindigkeit stammen aus einem vereinfachten Modell der Wassersäule (Σζ = 4, Ventile schließen sofort, ohne Rückprallzeit); der echte Takt weicht je nach Ventilgewicht und Hub ab. Die Simulation löst die Bewegung von Wassersäule, Stoßventil, Luftpolster und Steigleitung schrittweise; die Druckwelle selbst wird nur über ihre größte Höhe und den Rückprall berücksichtigt, Lecks und Ventilreibung fehlen. Rohrreibung nach Darcy-Weisbach mit der Näherung von Swamee und Jain, Wasser 10 °C, Steigleitung mit 0,01 mm Rauheit. Druckstoß nach Joukowsky. Stromvergleich mit 40 % Pumpenwirkungsgrad. Wasserentnahme: §§ 8, 9, 25 und 26 WHG und Landesrecht. Das Ergebnis ist eine Vorauslegung; Sicherheit gibt erst eine Messung am gebauten Widder.',
+      bild: { titel: 'Animation und Simulation', label: 'Hydraulischer Widder in Betrieb', animiert: true,
+        hoehe: function (B) { return ansicht === 'simulation' ? (B < 600 ? 640 : 600) : B < 600 ? 430 : 400; },
         hinweis: function (r, e) {
           if (r.faellt) return 'Der Auslauf liegt nicht über der Quelle, ein Widder ist nicht nötig.';
+          if (ansicht === 'simulation') return 'Gerechnet wird mit deinen Werten in Schritten von 0,2 ms. Der Wirkungsgrad ergibt sich dabei von selbst und kann von der Annahme oben abweichen. Mehr Gewicht: langsamer Takt, mehr Wasser je Schlag. Das Tempo ¼× zeigt den Schlag in Zeitlupe.';
           if (ansicht === 'anlage') return 'Aus ' + l(r.Qn * 60000) + ' l/min, die ' + zz(e.h, 1) + ' m fallen, werden ' + l(r.lmin) + ' l/min in ' + zz(e.H, 1) + ' m Höhe. Kleine Fallhöhen sind zur besseren Lesbarkeit vergrößert.';
           if (ansicht === 'takt') return 'Ein Takt dauert ' + zz(60 / r.z.n, 2) + ' s: ' + zz(r.z.ta, 2) + ' s Anlaufen, ' + zz(r.z.td, 3) + ' s Fördern.';
           if (ansicht === 'hoehe') return 'Je höher der Auslauf, desto weniger kommt an. Der Punkt zeigt die eingegebene Anlage.';
           return 'Zeitlupe: In Wirklichkeit schlägt dieser Widder rund ' + zz(r.z.n, 0) + '-mal in der Minute.';
         },
-        zeichne: function (cx, B, H, t, r, e) { SIM.dt = takt(t); SIM.t += SIM.dt; ({ widder: zeigeWidder, anlage: zeigeAnlage, takt: zeigeTakt, hoehe: zeigeHoehe })[ansicht](cx, B, H, r, e); } }
+        zeichne: function (cx, B, H, t, r, e) { SIM.dt = takt(t); SIM.t += SIM.dt; ({ widder: zeigeWidder, simulation: zeigeSimulation, anlage: zeigeAnlage, takt: zeigeTakt, hoehe: zeigeHoehe })[ansicht](cx, B, H, r, e); } }
     });
 
     const T1 = 2.4, T2 = 1.1, T3 = 0.7;
@@ -336,8 +440,15 @@
     }
     const TITEL = [['1. Anlaufen', 'Stoßventil offen: Das Wasser wird schneller und läuft ab.', BLAU], ['2. Fördern', 'Stoßventil zu: Der Druckstoß drückt Wasser in den Windkessel.', ROT], ['3. Rückprall', 'Druckventil zu: Kurzer Unterdruck, das Stoßventil fällt wieder auf.', GRUEN]];
     function zeigeWidder(cx, B, H) {
-      const eng = B < 600, ph = phase(), t = TITEL[ph.nr];
+      const ph = phase(), nr = ph.nr, t = TITEL[nr];
       SIM.s += ph.v * SIM.dt * 90; SIM.auf = (SIM.auf || 0) + SIM.dt * 22;
+      schnitt(cx, B, H, { t: t, v: ph.v, druck: nr === 1, hub: nr === 1 ? Math.sin(Math.PI * Math.min(1, ph.f * 1.02)) : 0,
+        luft: 0.45 - (nr === 1 ? ph.f : nr === 2 ? 1 : 1 - ph.f) * 0.06,
+        offen: nr === 0 ? (ph.f > 0.92 ? 1 - (ph.f - 0.92) / 0.08 : 1) : nr === 2 ? Math.max(0, (ph.f - 0.4) / 0.6) : 0 });
+    }
+    // Schnittbild; z: Titel, Tempo v (−1 … 1), Druckphase, Hub Druckventil, Luftanteil, Öffnung Stoßventil
+    function schnitt(cx, B, H, z) {
+      const eng = B < 600, t = z.t;
       T(cx, t[0], 12, 18, 'left', 14, true, t[2]);
       TW(cx, t[1], 12, 38, B - 24, 12, false);
       const yb = H - 74, d = 30, xs = B * (eng ? 0.4 : 0.42), xk = B * (eng ? 0.68 : 0.64), kb = eng ? 66 : 92, kh = eng ? 150 : 165;
@@ -345,13 +456,13 @@
       // Boden
       strecke(cx, 0, yb + d / 2 + 12, B, yb + d / 2 + 12, F('--linie-stark'), 2);
       // Körper und Triebleitung
-      const druck = ph.nr === 1, farbe = druck ? WASSER2 : WASSER;
+      const druck = z.druck, farbe = druck ? WASSER2 : WASSER;
       const tp = [[-20, yb - H * 0.3], [B * 0.2, yb], [xe, yb]];
       rohr(cx, tp, d, farbe);
       strecke(cx, xe, yb - d / 2 - 2, xe, yb + d / 2 + 2, F('--text'), 4);
       tropfen(cx, [[-20, yb - H * 0.3], [B * 0.2, yb], [druck ? xk : xs, yb]], SIM.s, 24, 3, druck ? ROT : BLAU);
       // Windkessel
-      const luft = kh * 0.45 - (druck ? 10 * ph.f : ph.nr === 2 ? 10 : 10 * (1 - ph.f));
+      const luft = kh * z.luft;
       const x0 = xk - kb / 2, xr = xk + kb / 2;
       cx.fillStyle = F('--flaeche'); cx.fillRect(x0, ko, kb, kh);
       cx.fillStyle = 'rgba(242,165,65,.22)'; cx.fillRect(x0, ko, kb, luft);
@@ -360,7 +471,7 @@
       cx.fillStyle = F('--flaeche'); cx.fillRect(xk - 13, ku - 2, 26, 24); cx.fillStyle = farbe; cx.fillRect(xk - 13, ku, 26, 22);
       cx.strokeStyle = F('--text'); cx.lineWidth = 2.5; cx.beginPath();
       cx.moveTo(xk - 13, yb - d / 2 - 1); cx.lineTo(xk - 13, ku); cx.lineTo(x0, ku); cx.lineTo(x0, ko); cx.lineTo(xr, ko); cx.lineTo(xr, ku); cx.lineTo(xk + 13, ku); cx.lineTo(xk + 13, yb - d / 2 - 1); cx.stroke();
-      const hub = druck ? 12 * Math.sin(Math.PI * Math.min(1, ph.f * 1.02)) : 0;
+      const hub = 12 * z.hub;
       cx.fillStyle = GRUEN; cx.fillRect(xk - 19, ku - 7 - hub, 38, 6);
       if (hub > 2) { pfeil(cx, xk - 8, yb - 8, xk - 8, ku - 1, ROT, 2); pfeil(cx, xk + 8, yb - 8, xk + 8, ku - 1, ROT, 2); }
       T(cx, 'Luft', xk, ko + luft / 2, 'center', 12, true);
@@ -372,12 +483,12 @@
       cx.fillStyle = F('--flaeche'); cx.fillRect(xs - 15, st, 30, 34); cx.fillStyle = farbe; cx.fillRect(xs - 15, st, 30, 34);
       strecke(cx, xs - 16, yb - d / 2, xs - 16, st, F('--text'), 2.5); strecke(cx, xs + 16, yb - d / 2, xs + 16, st, F('--text'), 2.5);
       strecke(cx, xs - 22, st, xs - 9, st, F('--text'), 4); strecke(cx, xs + 9, st, xs + 22, st, F('--text'), 4);
-      const offen = ph.nr === 0 ? (ph.f > 0.92 ? 1 - (ph.f - 0.92) / 0.08 : 1) : ph.nr === 2 ? Math.max(0, (ph.f - 0.4) / 0.6) : 0, yv = st + 5 + 15 * offen;
+      const offen = z.offen, yv = st + 5 + 15 * offen;
       strecke(cx, xs, yv, xs, yv - 34, F('--text'), 3); cx.fillStyle = ROT; cx.fillRect(xs - 13, yv - 3, 26, 6); cx.fillStyle = GRAU; cx.fillRect(xs - 9, yv - 42, 18, 9);
-      if (ph.nr === 0 && offen > 0.3) {
+      if (z.v > 0.05 && offen > 0.3) {
         for (let i = 0; i < 14; i++) {
-          const g = ((SIM.t * 1.5 + i / 14) % 1), s = i % 2 ? 1 : -1, w = (14 + (i % 5) * 5) * (0.4 + ph.v);
-          kreis(cx, xs + s * (8 + w * g * 1.5), st - 50 * ph.v * g * (1 - g) * 2.4 + g * g * 44, 2.4, 'rgba(43,123,185,.75)');
+          const g = ((SIM.t * 1.5 + i / 14) % 1), s = i % 2 ? 1 : -1, w = (14 + (i % 5) * 5) * (0.4 + z.v);
+          kreis(cx, xs + s * (8 + w * g * 1.5), st - 50 * z.v * g * (1 - g) * 2.4 + g * g * 44, 2.4, 'rgba(43,123,185,.75)');
         }
       }
       // Beschriftung
@@ -388,7 +499,61 @@
       T(cx, 'Steigleitung', xa - 12, 78, 'right', 11, true);
       // Geschwindigkeit
       const by = yb + d / 2 + 44, bw = B - 24 - 118; T(cx, 'Tempo im Triebrohr', 12, by + 5, 'left', 11, false);
-      cx.fillStyle = F('--linie'); cx.fillRect(126, by, bw, 9); cx.fillStyle = t[2]; cx.fillRect(126, by, bw * Math.max(0, ph.v), 9);
+      cx.fillStyle = F('--linie'); cx.fillRect(126, by, bw, 9); cx.fillStyle = t[2]; cx.fillRect(126, by, bw * Math.max(0, Math.min(1, z.v)), 9);
+    }
+    // Simulation: Regler, Modell und Anzeige
+    const REGLER = { gewicht: 1, hub: 0.2, luft: 35 };
+    let MOD = null, modSchl = '', reglerNeu = null;
+    function modellHolen(r, e) {
+      const k = JSON.stringify([e.Q, e.h, e.H, e.L, e.D, e.s, e.mat, e.LS, e.dS]);
+      if (MOD && k === modSchl) return MOD;
+      const D = e.D / 1000, m = ROHR[e.mat] || ROHR.stahl;
+      modSchl = k;
+      MOD = modell({ h: e.h, H: e.H, L: e.L, D: D, a: r.a, LS: e.LS, dS: e.dS / 1000, Q: r.Qz, lam: lambda(Math.max(0.05, r.z.vs), D, m[2]), vs: Math.max(0.02, r.z.vs), schlag: Math.max(1e-7, 0.6 * r.Qz * e.h / e.H / r.z.n * 60) }, REGLER);
+      if (reglerNeu) reglerNeu();
+      return MOD;
+    }
+    function zeigeSimulation(cx, B, H, r, e) {
+      if (r.faellt) { TW(cx, 'Der Auslauf liegt nicht über der Quelle. Für die Simulation muss H größer als h sein.', 12, 24, B - 24, 13, true, ROT); return; }
+      const M = modellHolen(r, e); M.weiter(SIM.dt);
+      const z = M.zustand(), w = M.werte(), vb = M.p.vs * 1.3, druck = M.qd > 0, hu = B < 600 ? 410 : 380;
+      SIM.s += M.v / vb * SIM.dt * 90; SIM.auf = (SIM.auf || 0) + Math.min(80, M.u * 80) * SIM.dt;
+      const f = Math.max(0.03, Math.min(0.9, 0.45 * M.luft / (M.luft0 * 10.33 / (10.33 + M.p.H))));
+      schnitt(cx, B, hu, { t: z, v: M.v / vb, druck: druck, hub: druck ? 1 : 0, luft: f, offen: M.hub > 0 ? M.x / M.hub : 0 });
+      // Messwerte
+      const sp = [[w.n > 0 ? zz(w.n, 0) + ' /min' : '–', 'Takt', ORANGE], [w.n > 0 ? l(w.q * 60000) + ' l/min' : '–', 'Förderung', BLAU], [w.n > 0 ? l(w.Q * 60000) + ' l/min' : '–', 'Verbrauch', GRAU], [w.n > 0 ? zz(w.eta * 100, 0) + ' %' : '–', B < 340 ? 'Wirkung' : 'Wirkungsgrad', GRUEN]];
+      const bs = (B - 16) / 4;
+      sp.forEach(function (q, i) { cx.fillStyle = q[2]; cx.fillRect(8 + i * bs, hu + 4, 3, 30); T(cx, q[0], 15 + i * bs, hu + 12, 'left', B < 340 ? 10 : 12, true); T(cx, q[1], 15 + i * bs, hu + 28, 'left', 10, false); });
+      T(cx, 'Kesseldruck ' + zz(M.Hk * RHO * G / 1e5, 2) + ' bar, oben angekommen ' + l(M.oben * 1000) + ' l', 8, hu + 48, 'left', 11, false);
+      // Verlauf der letzten Sekunden
+      const y0 = hu + 60, S = M.spur, t1 = Math.max(4, M.t), t0 = t1 - 4, a = S.filter(function (q) { return q[0] >= t0; });
+      const hm = Math.max(M.Hk, e.h) * 1.15, bild = diagramm(cx, 4, y0, B - 8, H - y0 - 4, [
+        { name: 'Tempo Triebrohr', farbe: BLAU, punkte: a.map(function (q) { return [q[0] - t1, q[1] / vb]; }) },
+        { name: 'Druck im Widder', farbe: ROT, punkte: a.map(function (q) { return [q[0] - t1, Math.max(-0.2, Math.min(1.1, q[2] / hm))]; }), breite: 1.5 }
+      ], { titel: 'Letzte 4 Sekunden (relativ)', xl: 'Zeit in s', xr: [-4, 0], yr: [-0.25, 1.25] });
+      return bild;
+    }
+    function reglerBauen() {
+      const ziel = seite.bildZusatz, kasten = document.createElement('div'); kasten.className = 'widder-regler'; kasten.hidden = ansicht !== 'simulation';
+      const zeilen = [
+        ['gewicht', 'Gewicht am Stoßventil', 10, 250, 100, function (v) { return v / 100; }, function () { return MOD ? (MOD.masse >= 1 ? zz(MOD.masse, 2) + ' kg' : zz(MOD.masse * 1000, 0) + ' g') : ''; }],
+        ['hub', 'Hub des Stoßventils', 4, 40, 20, function (v) { return v / 100; }, function () { return MOD ? zz(MOD.hub * 1000, 1) + ' mm' : ''; }],
+        ['luft', 'Luft im Windkessel', 1, 100, 35, function (v) { return v; }, function () { return MOD ? l(MOD.luft0 * 10.33 / (10.33 + MOD.p.H) * 1000) + ' l' : ''; }]
+      ].map(function (z) {
+        const lab = document.createElement('label'), kopf = document.createElement('span'), wert = document.createElement('b'), ein = document.createElement('input');
+        kopf.textContent = z[1]; ein.type = 'range'; ein.min = z[2]; ein.max = z[3]; ein.value = z[4]; ein.setAttribute('data-nicht-merken', '');
+        ein.addEventListener('input', function () { REGLER[z[0]] = z[5](Number(ein.value)); if (MOD) MOD.stelle(REGLER); reglerNeu(); });
+        kopf.append(' ', wert); lab.append(kopf, ein); kasten.append(lab);
+        return { zeige: function () { wert.textContent = z[6](); ein.setAttribute('aria-valuetext', wert.textContent); }, zurueck: function () { ein.value = z[4]; REGLER[z[0]] = z[5](z[4]); } };
+      });
+      reglerNeu = function () { zeilen.forEach(function (z) { z.zeige(); }); };
+      const leiste = document.createElement('div'); leiste.className = 'widder-knoepfe';
+      [['Von Hand anstoßen', function () { if (MOD) MOD.anstossen(); }], ['Neu starten', function () { if (MOD) MOD.neu(); }], ['Regler zurücksetzen', function () { zeilen.forEach(function (z) { z.zurueck(); }); if (MOD) { MOD.stelle(REGLER); MOD.neu(); } reglerNeu(); }]].forEach(function (k) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'knopf'; b.textContent = k[0]; b.setAttribute('data-nicht-merken', '');
+        b.addEventListener('click', function () { k[1](); seite.ansagen(); }); leiste.append(b);
+      });
+      kasten.append(leiste); ziel.append(kasten); reglerNeu();
+      return kasten;
     }
     function zeigeAnlage(cx, B, H, r, e) {
       const eng = B < 600, y0 = H - 52, oben = 62, ph = phase();
@@ -436,7 +601,8 @@
       const reihen = [{ name: 'Fördermenge', farbe: BLAU, punkte: p, punkt: r.faellt ? null : [e.H, r.lmin] }, { name: 'Bedarf', farbe: ORANGE, punkte: [[0, e.bedarf / 1440], [bis, e.bedarf / 1440]], strich: [5, 4], breite: 1.5 }];
       diagramm(cx, 4, 4, B - 8, H - 8, reihen, { titel: 'Fördermenge in l/min', xl: 'Förderhöhe über dem Widder in m', xr: [0, bis], yr: BK.runde([0, Math.max(p[0][1], r.lmin, 1e-6) * 1.05], 4) });
     }
-    ansicht = (BK.ansichten(seite, [['widder', 'Widder im Schnitt'], ['anlage', 'Ganze Anlage'], ['takt', 'Ein Takt'], ['hoehe', 'Menge und Höhe']], 'widder', function (a) { ansicht = a; SIM.t = 0; SIM.s = 0; }))();
+    ansicht = (BK.ansichten(seite, [['widder', 'Widder im Schnitt'], ['simulation', 'Simulation'], ['anlage', 'Ganze Anlage'], ['takt', 'Ein Takt'], ['hoehe', 'Menge und Höhe']], 'widder', function (a) { ansicht = a; SIM.t = 0; SIM.s = 0; regler.hidden = a !== 'simulation'; }))();
+    const regler = reglerBauen();
     const main = document.querySelector('main'); main.insertBefore(document.getElementById('wissen'), main.querySelector('.seo-info'));
   })();
   </script>
