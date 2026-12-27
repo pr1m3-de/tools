@@ -1,0 +1,16 @@
+{
+  "nr": 765,
+  "titel": "Hydraulischer Widder (Rammpumpe)",
+  "gruppe": "Wasserförderung",
+  "bereich": "Sanitärtechnik",
+  "auchIn": ["Physik"],
+  "themen": ["hydraulischer Widder", "Rammpumpe", "Widderpumpe", "Stoßheber", "Wasser ohne Strom pumpen", "Förderhöhe", "Fallhöhe", "Triebleitung", "Steigleitung", "Windkessel", "Druckstoß", "Joukowsky", "Eytelwein", "Quelle", "Bach"],
+  "text": "Hydraulischen Widder (Rammpumpe, Stoßheber) auslegen: Fördermenge aus Fallhöhe und Förderhöhe, Wirkungsgrad, Triebleitung, Takt, Druckstoß nach Joukowsky, Steigleitung und Windkessel – Wasser ohne Strom auf Höhe bringen, mit Animation.",
+  "tex": "q = \\eta \\cdot Q \\cdot \\frac{h}{H}",
+  "verwandt": ["physik/druck-auftrieb.html", "sanitaer/regenwasser.html"],
+  "fragen": [
+    ["Woher nimmt ein hydraulischer Widder die Energie zum Heben?", "aus dem Gefälle des Treibwassers", ["aus der Druckluft im Windkessel", "aus dem Stromnetz", "aus der Wärme des Wassers"], "Viel Wasser fällt ein kleines Stück, damit wenig Wasser ein großes Stück steigt."],
+    ["Was passiert, wenn das Stoßventil zuschlägt?", "Der Druck steigt stark an und öffnet das Druckventil.", ["Das Wasser fließt zur Quelle zurück.", "Der Druck fällt auf null.", "Die Luft entweicht aus dem Windkessel."], "Die bewegte Wassersäule wird schlagartig gebremst; daraus entsteht der Druckstoß Δp = ρ · a · Δv."],
+    ["Die Förderhöhe verdoppelt sich, Wirkungsgrad und Zulauf bleiben gleich. Was gilt für die Fördermenge?", "Sie halbiert sich.", ["Sie bleibt gleich.", "Sie verdoppelt sich.", "Sie sinkt auf ein Viertel."], "q = η · Q · h / H: Die Menge ist umgekehrt proportional zur Förderhöhe."]
+  ]
+}
