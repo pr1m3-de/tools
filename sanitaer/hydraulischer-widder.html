@@ -516,7 +516,7 @@
     function zeigeSimulation(cx, B, H, r, e) {
       if (r.faellt) { TW(cx, 'Der Auslauf liegt nicht über der Quelle. Für die Simulation muss H größer als h sein.', 12, 24, B - 24, 13, true, ROT); return; }
       const M = modellHolen(r, e); M.weiter(SIM.dt);
-      const z = M.zustand(), w = M.werte(), vb = M.p.vs * 1.3, druck = M.qd > 0, hu = B < 600 ? 410 : 380;
+      const z = M.zustand(), w = z[2] === ROT ? { n: 0 } : M.werte(), vb = M.p.vs * 1.3, druck = M.qd > 0, hu = B < 600 ? 410 : 380;
       SIM.s += M.v / vb * SIM.dt * 90; SIM.auf = (SIM.auf || 0) + Math.min(80, M.u * 80) * SIM.dt;
       const f = Math.max(0.03, Math.min(0.9, 0.45 * M.luft / (M.luft0 * 10.33 / (10.33 + M.p.H))));
       schnitt(cx, B, hu, { t: z, v: M.v / vb, druck: druck, hub: druck ? 1 : 0, luft: f, offen: M.hub > 0 ? M.x / M.hub : 0 });
