@@ -7,5 +7,10 @@
   "themen": ["Regenwasser", "Zisterne", "Speichergröße", "Versickerung", "Rigole", "Mulde", "DIN 1989", "DWA-A 138", "Regenspende", "Deckungsgrad"],
   "text": "Zisterne und Versickerung berechnen: Regenertrag vom Dach, Bedarf für WC, Waschmaschine und Garten, Speichergröße nach DIN 1989, Deckungsgrad aus einer Tagesbilanz, Ersparnis und Rigole oder Mulde nach DWA-A 138 – mit Simulation übers Jahr.",
   "tex": "E = A \\cdot h_\\text{N} \\cdot e \\cdot \\eta",
-  "projektmappe": {"nr": 860, "name": "Regenwassernutzung und Versickerung", "farbe": "#0E6B6A"}
+  "projektmappe": {"nr": 860, "name": "Regenwassernutzung und Versickerung", "farbe": "#0E6B6A"},
+  "fragen": [
+    ["Wie viel Wasser ist 1 mm Niederschlag auf 1 m²?", "1 Liter", ["0,1 Liter", "10 Liter", "100 Liter"], "1 m² · 0,001 m = 0,001 m³ = 1 Liter."],
+    ["Welche Fläche zählt für den Regenertrag eines Dachs?", "die Grundfläche in der Draufsicht", ["die geneigte Dachfläche", "die Wohnfläche", "die Fläche der Dachrinne"], "Ein steileres Dach fängt nicht mehr Regen auf."],
+    ["Wie darf Trinkwasser in eine Regenwasserzisterne nachgespeist werden?", "über einen freien Auslauf", ["über ein Absperrventil", "über einen Schlauch im Speicher", "über eine feste Verbindung mit Rückschlagventil"], "Trinkwasser und Regenwasser dürfen nie direkt verbunden sein; der freie Auslauf verhindert ein Rücksaugen."]
+  ]
 }
