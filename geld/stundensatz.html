@@ -26,7 +26,7 @@
         <details><summary>Warum kostet eine Handwerkerstunde das Drei- bis Vierfache des Stundenlohns?</summary><p>Weil der Betrieb das ganze Jahr Lohn zahlt, aber nur etwa 1 300 bis 1 500 Stunden verrechnen kann. Urlaub, Feiertage, Krankheit, Fahrten und Rüstzeiten werden bezahlt, aber nicht berechnet. Dazu kommen rund ein Viertel Lohnnebenkosten und die Gemeinkosten für Werkstatt, Fahrzeuge, Büro und Versicherungen.</p></details>
         <details><summary>Wie viele produktive Stunden hat ein Mitarbeiter im Jahr?</summary><p>Von etwa 261 bezahlten Tagen bleiben nach 30 Urlaubstagen, 10 Feiertagen und rund 15 Tagen Krankheit und Schulung etwa 205 Tage Anwesenheit. Bei 39 Wochenstunden sind das 1 600 Stunden, von denen 70 bis 85 % verrechenbar sind – also 1 100 bis 1 350 Stunden.</p></details>
         <details><summary>Was gehört zu den Gemeinkosten?</summary><p>Alles, was sich keinem einzelnen Auftrag zuordnen lässt: Miete, Energie, Fahrzeuge, Werkzeug, Büro, Software, Versicherungen, Beiträge, Steuerberatung, Abschreibungen, Zinsen und der Lohn für Meister, Büro und den Unternehmer selbst.</p></details>
-        <details><summary>Wie hoch sind die Lohnnebenkosten des Arbeitgebers 2026?</summary><p>Die Sozialabgaben des Arbeitgebers liegen bei etwa 21 % des Bruttolohns: Rente 9,3 %, Krankenkasse 7,3 % plus halber Zusatzbeitrag, Arbeitslosenversicherung 1,3 %, Pflege 1,8 %. Dazu kommen Berufsgenossenschaft und Umlagen, im Handwerk oft weitere 4 bis 8 %.</p></details>
+        <details><summary>Wie hoch sind die Lohnnebenkosten des Arbeitgebers 2027?</summary><p>Die Sozialabgaben des Arbeitgebers liegen bei etwa 21 % des Bruttolohns: Rente 9,3 %, Krankenkasse 7,3 % plus halber Zusatzbeitrag, Arbeitslosenversicherung 1,3 %, Pflege 1,8 %. Dazu kommen Berufsgenossenschaft und Umlagen, im Handwerk oft weitere 4 bis 8 %.</p></details>
         <details><summary>Was passiert, wenn die Auslastung sinkt?</summary><p>Die Kosten bleiben, verteilen sich aber auf weniger Stunden. Sinkt der verrechenbare Anteil von 80 auf 70 %, steigen die Selbstkosten je Stunde um ein Siebtel – ein knapp kalkulierter Satz liegt dann unter den Kosten.</p></details>
       </div>
     </section>
@@ -57,7 +57,7 @@
       teile.forEach(function (q) { const t = q[2] + ' ' + z(q[0], st || 0) + (einheit || ''); cx.font = '600 10px ' + (F('--technik') || 'sans-serif'); const w = cx.measureText(t).width + 16; if (lx + w > x + b + 2 && lx > x) { lx = x; ly += 15; } cx.fillStyle = q[1]; cx.fillRect(lx, ly - 5, 9, 9); T(cx, t, lx + 13, ly, 'left', 10, true, F('--text')); lx += w + 8; });
       return ly + 12;
     };
-    const WOCHEN = 365 / 7, MINDESTLOHN = 13.9;
+    const WOCHEN = 365 / 7, MINDESTLOHN = 14.6;
     function satz(e, prod) {
       const r = {};
       r.tageBezahlt = WOCHEN * 5; r.stdTag = e.woche / 5; r.stdBezahlt = r.tageBezahlt * r.stdTag;
@@ -78,7 +78,7 @@
         { titel: 'Lohn', farbe: GOLD, felder: [
           { k: 'lohn', tex: 'l', name: 'Bruttostundenlohn', e: '€/h', min: 1, max: 200 },
           { k: 'sonder', name: 'Urlaubs- und Weihnachtsgeld', e: '% vom Jahreslohn', min: 0, max: 30 },
-          { k: 'agsv', name: 'Sozialabgaben des Arbeitgebers', e: '%', min: 0, max: 40, hilfe: '2026 etwa 21,2 %: Rente 9,3, Krankenkasse 7,3 + halber Zusatzbeitrag 1,45, Arbeitslosigkeit 1,3, Pflege 1,8.' },
+          { k: 'agsv', name: 'Sozialabgaben des Arbeitgebers', e: '%', min: 0, max: 40, hilfe: '2027 etwa 21,2 %: Rente 9,3, Krankenkasse 7,3 + halber Zusatzbeitrag 1,45, Arbeitslosigkeit 1,3, Pflege 1,8.' },
           { k: 'umlage', name: 'Berufsgenossenschaft, Umlagen, Sonstiges', e: '%', min: 0, max: 40, hilfe: 'Unfallversicherung (im Handwerk oft 2 bis 6 %), Umlagen U1, U2 und Insolvenzgeld, Sozialkasse, Altersvorsorge, Arbeitskleidung.' }
         ] },
         { titel: 'Zeit im Jahr', farbe: BLAU, felder: [
@@ -105,7 +105,7 @@
       },
       ergebnis: function (r, e, H) {
         if (!r.ok) { H.meldung('Es bleiben keine verrechenbaren Stunden übrig – Urlaub, Krankheit und sonstige Tage sind zusammen mehr als die bezahlten Tage.', true); H.urteil(false, 'keine Stunden'); return; }
-        if (e.lohn < MINDESTLOHN) H.meldung('Der Stundenlohn liegt unter dem gesetzlichen Mindestlohn von ' + z(MINDESTLOHN, 2) + ' € (2026; ab 2027: 14,60 €).', true);
+        if (e.lohn < MINDESTLOHN) H.meldung('Der Stundenlohn liegt unter dem gesetzlichen Mindestlohn von ' + z(MINDESTLOHN, 2) + ' € (2027).', true);
         if (e.prod > 90) H.meldung('Mehr als 90 % verrechenbare Zeit erreicht kaum ein Betrieb. Wer zu optimistisch rechnet, verkauft jede Stunde unter Kosten.');
         if (e.gewinn < 3) H.meldung('Ohne Zuschlag für Wagnis und Gewinn deckt der Satz nur die Kosten – jede Reklamation und jede Stunde Leerlauf geht dann vom Unternehmerlohn ab.');
         H.meldung('Der Satz ist das ' + z(r.faktor, 2) + '-Fache des Bruttostundenlohns. Von ' + z(r.tageBezahlt, 0) + ' bezahlten Tagen sind nur ' + z(r.stdProd / r.stdTag, 0) + ' Tage (' + z(r.stdProd, 0) + ' Stunden) verrechenbar.');
@@ -170,7 +170,7 @@
         ['Stundensatz', 'S = k_\\text{L} \\cdot (1 + z_\\text{G}) \\cdot (1 + g)', 'g = Wagnis und Gewinn; dazu die Umsatzsteuer'],
         ['Kostendeckung', 't_\\text{min} = \\frac{K_\\text{P} + G/n}{S}', 'so viele Stunden je Mitarbeiter müssen verkauft werden, bis alle Kosten gedeckt sind']
       ],
-      quellen: 'Zuschlagskalkulation im Handwerk nach den Kalkulationshilfen der Handwerkskammern und Fachverbände. Beitragssätze der Sozialversicherung 2026 (Rente 18,6 %, Arbeitslosigkeit 2,6 %, Krankenkasse 14,6 % + durchschnittlich 2,9 % Zusatzbeitrag, Pflege 3,6 %, je zur Hälfte), gesetzlicher Mindestlohn 13,90 € (2026). Die Beiträge zur Berufsgenossenschaft und tarifliche Leistungen unterscheiden sich je Gewerk – die eigenen Zahlen aus der Buchhaltung einsetzen.',
+      quellen: 'Zuschlagskalkulation im Handwerk nach den Kalkulationshilfen der Handwerkskammern und Fachverbände. Beitragssätze der Sozialversicherung 2027 (Rente 18,6 %, Arbeitslosigkeit 2,6 %, Krankenkasse 14,6 % + durchschnittlich 2,9 % Zusatzbeitrag, Pflege 3,6 %, je zur Hälfte), gesetzlicher Mindestlohn 14,60 € (2027). Die Beiträge zur Berufsgenossenschaft und tarifliche Leistungen unterscheiden sich je Gewerk – die eigenen Zahlen aus der Buchhaltung einsetzen.',
       bild: { titel: 'Simulation', label: 'Das Jahr eines Mitarbeiters in Tagen und der Stundensatz in seinen Bestandteilen', animiert: !bewegungAus, hoehe: function (B) { return B < 520 ? 262 : 206; },
         hinweis: function () { return 'Oben das Jahr: bezahlt werden alle Tage außer den Wochenenden, verrechnet wird nur der grüne Teil. Unten, was in einer Stunde steckt.'; },
         zeichne: function (cx, B, H, t, r, e) {
