@@ -58,7 +58,7 @@
       return ly + 12;
     };
     // Stand 1. Januar 2027: Sozialversicherung und Mindestlohn 2027; Steuertarif 2026 gilt vorerst weiter (Reform 2027 nicht beschlossen)
-    const BBG_KV = 76500, BBG_RV = 106200, MINI = 633, MIDI = 2000, MINDEST = 14.6, MINI_AG = 34.5, KINDERLOS = 0.9, SOLI_FREI = 20350;
+    const BBG_KV = 76500, BBG_RV = 106200, MINI = 633, MIDI = 2000, MINDEST = 14.6, MINI_AG = 34.5, KINDERLOS = 0.9, FAKTOR = 0.7683, SOLI_FREI = 20350;
     function tarif(x) {   // § 32a EStG, Fassung 2026, gilt 2027 vorerst weiter
       x = Math.floor(x);
       if (x <= 12348) return 0;
@@ -68,12 +68,23 @@
       return Math.floor(0.45 * x - 19470.38);
     }
     function lohn(e, J) {
-      const r = { J: J }, kvB = Math.min(J, BBG_KV), rvB = Math.min(J, BBG_RV), sachsen = e.sachsen === 1;
-      r.mini = J / 12 <= MINI + 1e-9;
+      const r = { J: J }, kvB = Math.min(J, BBG_KV), rvB = Math.min(J, BBG_RV), sachsen = e.sachsen === 1, m = J / 12;
+      r.mini = m <= MINI + 1e-9; r.midi = !r.mini && m <= MIDI;
       if (r.mini) { r.kv = r.pv = r.rv = r.av = r.lst = r.soli = r.kist = 0; r.sv = 0; r.steuer = 0; r.netto = J; r.agsv = J * MINI_AG / 100; r.ag = J + r.agsv; r.zve = 0; r.vsp = 0; return r; }
       r.pvSatz = (sachsen ? 2.3 : 1.8) + (e.kinder === 0 ? KINDERLOS : 0) - 0.25 * Math.min(4, Math.max(0, e.kinder - 1));
-      r.kv = kvB * (7.3 + e.zusatz / 2) / 100; r.pv = kvB * r.pvSatz / 100; r.rv = rvB * 0.093; r.av = rvB * 0.013; r.sv = r.kv + r.pv + r.rv + r.av;
-      r.vsp = r.rv + kvB * (7.0 + e.zusatz / 2) / 100 + r.pv;   // Vorsorgepauschale (Näherung)
+      // Beitragspflichtige Einnahmen: g für den Gesamtbeitrag, a für den Anteil des Beschäftigten (Übergangsbereich, § 20 Abs. 2a SGB IV)
+      const midi = r.midi, q = MIDI / (MIDI - MINI);
+      r.beG = midi ? FAKTOR * MINI + (q - MINI / (MIDI - MINI) * FAKTOR) * (m - MINI) : m; r.beA = midi ? q * (m - MINI) : m;
+      const teil = function (voll, an, ag) {   // -> [Beschäftigter, Arbeitgeber] im Jahr; der Arbeitgeber zahlt den Rest des Gesamtbeitrags
+        if (!midi) return [voll * an / 100, voll * ag / 100];
+        const x = 12 * r.beA * an / 100; return [x, 12 * r.beG * (an + ag) / 100 - x];
+      };
+      const kk = 7.3 + e.zusatz / 2, kv = teil(kvB, kk, kk), pv = teil(kvB, sachsen ? 2.3 : 1.8, sachsen ? 1.3 : 1.8), rv = teil(rvB, 9.3, 9.3), av = teil(rvB, 1.3, 1.3);
+      // Pflege: Zuschlag ohne Kinder auf die Einnahme für den Gesamtbeitrag, Abschläge für Kinder auf die des Beschäftigten
+      const zuschlag = e.kinder === 0 ? (midi ? 12 * r.beG : kvB) * KINDERLOS / 100 : 0, abschlag = (midi ? 12 * r.beA : kvB) * 0.25 * Math.min(4, Math.max(0, e.kinder - 1)) / 100;
+      r.kv = kv[0]; r.pv = pv[0] + zuschlag - abschlag; r.rv = rv[0]; r.av = av[0]; r.sv = r.kv + r.pv + r.rv + r.av;
+      r.kvAg = kv[1]; r.pvAg = pv[1]; r.rvAg = rv[1]; r.avAg = av[1];
+      r.vsp = rvB * 0.093 + kvB * (7.0 + e.zusatz / 2 + r.pvSatz) / 100;   // Vorsorgepauschale (Näherung), immer vom vollen Lohn
       r.entlastung = e.klasse === 2 ? 4260 + 240 * Math.max(0, e.kinder - 1) : 0;
       r.zve = Math.max(0, J - 1230 - 36 - r.vsp - r.entlastung);
       r.lst = e.klasse === 3 ? 2 * tarif(r.zve / 2) : tarif(r.zve);
@@ -81,7 +92,7 @@
       r.soli = r.lst > frei ? Math.min(0.055 * r.lst, 0.119 * (r.lst - frei)) : 0;
       r.kist = r.lst * e.kirche / 100; r.steuer = r.lst + r.soli + r.kist;
       r.netto = J - r.sv - r.steuer;
-      r.agsv = kvB * (7.3 + e.zusatz / 2 + (sachsen ? 1.3 : 1.8)) / 100 + rvB * 0.106; r.ag = J + r.agsv;
+      r.agsv = r.kvAg + r.pvAg + r.rvAg + r.avAg; r.ag = J + r.agsv;
       return r;
     }
     R.seite({
@@ -108,13 +119,13 @@
         const J = e.brutto * 12 + e.sonder, r = lohn(e, J);
         r.monat = r.netto / 12; r.quote = (1 - r.netto / J) * 100; r.std = e.brutto * 3 / (13 * e.woche); r.stdNetto = r.std * r.netto / J;
         const mehr = lohn(e, J + 1200); r.grenz = (1 - (mehr.netto - r.netto) / 1200) * 100; r.von100 = (mehr.netto - r.netto) / 12;
-        r.keil = (1 - r.netto / r.ag) * 100; r.midi = !r.mini && e.brutto <= MIDI;
+        r.keil = (1 - r.netto / r.ag) * 100;
         return r;
       },
       ergebnis: function (r, e, H) {
         if (r.std < MINDEST - 0.005) H.meldung('Der Stundenlohn liegt mit ' + z(r.std, 2) + ' € unter dem gesetzlichen Mindestlohn von ' + z(MINDEST, 2) + ' € (2027).', true);
         if (r.mini) H.meldung('Minijob (bis ' + MINI + ' € im Monat): Der Arbeitgeber zahlt pauschal 34,5 % für Rente, Krankenkasse und Steuer. Für den Beschäftigten bleibt das Brutto – außer 3,6 % Eigenanteil zur Rente, von dem man sich befreien lassen kann.');
-        if (r.midi) H.meldung('Übergangsbereich (bis ' + z(MIDI, 0) + ' € im Monat): Die Beiträge des Beschäftigten sind hier gleitend ermäßigt. Das Netto ist deshalb etwas höher als berechnet.');
+        if (r.midi) H.meldung('Übergangsbereich (bis ' + z(MIDI, 0) + ' € im Monat): Der Beschäftigte zahlt ermäßigte Beiträge, hier auf ' + z(r.beA, 2) + ' € statt auf ' + z(r.J / 12, 2) + ' €. Der Arbeitgeber trägt den Rest des Gesamtbeitrags. Die Rente wird trotzdem vom vollen Lohn berechnet.');
         if (e.brutto * 12 + e.sonder > BBG_KV) H.meldung('Der Lohn liegt über der Beitragsbemessungsgrenze der Kranken- und Pflegeversicherung (' + z(BBG_KV / 12, 2) + ' € im Monat)' + (r.J > BBG_RV ? ' und der Renten- und Arbeitslosenversicherung (' + z(BBG_RV / 12, 0) + ' €)' : '') + ': Darüber fallen diese Beiträge nicht mehr an.');
         if (e.klasse === 3) H.meldung('Steuerklasse III senkt nur die monatliche Lohnsteuer. Der Partner in Klasse V zahlt entsprechend mehr; abgerechnet wird mit der Steuererklärung.');
         if (!r.mini) H.meldung('Von 100 € mehr Brutto im Monat bleiben ' + z(r.von100, 2) + ' € netto: Die nächste Lohnerhöhung wird mit ' + z(r.grenz, 0) + ' % belastet, der ganze Lohn im Schnitt mit ' + z(r.quote, 1) + ' %.');
@@ -126,26 +137,26 @@
           [z(r.ag / 12, 2) + ' €', 'kostet die Stelle den Arbeitgeber im Monat', '#0E6B6A']
         ]);
         const zeile = function (n, an, ag, satz) { return [n, satz, z(an / 12, 2) + ' €', ag === null ? '–' : z(ag / 12, 2) + ' €']; };
-        const kvB = Math.min(r.J, BBG_KV), rvB = Math.min(r.J, BBG_RV);
         H.tabelle('Abrechnung im Monat', ['', 'Satz', 'Beschäftigter', 'Arbeitgeber'], r.mini ? [['Bruttolohn', '', z(r.J / 12, 2) + ' €', z(r.J / 12, 2) + ' €'], ['Pauschalabgaben', '34,5 %', '0,00 €', z(r.agsv / 12, 2) + ' €'], ['Netto / Gesamtkosten', '', z(r.monat, 2) + ' €', z(r.ag / 12, 2) + ' €']] : [
           ['Bruttolohn', '', z(r.J / 12, 2) + ' €', z(r.J / 12, 2) + ' €'],
           zeile('Lohnsteuer', r.lst, null, 'Tarif 2026'), zeile('Solidaritätszuschlag', r.soli, null, r.soli ? '5,5 % der Steuer' : 'unter der Freigrenze'), zeile('Kirchensteuer', r.kist, null, e.kirche + ' % der Steuer'),
-          zeile('Krankenversicherung', r.kv, r.kv, z(7.3 + e.zusatz / 2, 2) + ' %'), zeile('Pflegeversicherung', r.pv, kvB * (e.sachsen === 1 ? 1.3 : 1.8) / 100, z(r.pvSatz, 2) + ' %'),
-          zeile('Rentenversicherung', r.rv, rvB * 0.093, '9,30 %'), zeile('Arbeitslosenversicherung', r.av, rvB * 0.013, '1,30 %'),
+          zeile('Krankenversicherung', r.kv, r.kvAg, z(7.3 + e.zusatz / 2, 2) + ' %'), zeile('Pflegeversicherung', r.pv, r.pvAg, z(r.pvSatz, 2) + ' %'),
+          zeile('Rentenversicherung', r.rv, r.rvAg, '9,30 %'), zeile('Arbeitslosenversicherung', r.av, r.avAg, '1,30 %'),
           ['Netto / Gesamtkosten', '', z(r.monat, 2) + ' €', z(r.ag / 12, 2) + ' €']
-        ], { zahl: [2, 3], fuss: 'Beim Arbeitgeber kommen Umlagen (U1, U2, Insolvenzgeld) und die Berufsgenossenschaft dazu. Vom Geld, das die Stelle kostet, kommen ' + z(100 - r.keil, 0) + ' % als Netto an.' });
+        ], { zahl: [2, 3], fuss: (r.midi ? 'Im Übergangsbereich gelten die Sätze für die ermäßigte beitragspflichtige Einnahme. ' : '') + 'Beim Arbeitgeber kommen Umlagen (U1, U2, Insolvenzgeld) und die Berufsgenossenschaft dazu. Vom Geld, das die Stelle kostet, kommen ' + z(100 - r.keil, 0) + ' % als Netto an.' });
         H.tabelle('Andere Bruttolöhne', ['Brutto im Monat', 'Netto im Monat', 'Abzüge', 'Steuern', 'Sozialversicherung', 'von 100 € mehr bleiben'], [-1000, -500, -200, 0, 200, 500, 1000, 2000].map(function (d) { const b = e.brutto + d; if (b <= 0) return null; const q = lohn(e, b * 12 + e.sonder), q2 = lohn(e, b * 12 + e.sonder + 1200); return [z(b, 0) + ' €' + (d === 0 ? ' ◄' : ''), z(q.netto / 12, 2) + ' €', z((1 - q.netto / q.J) * 100, 1) + ' %', z(q.steuer / 12, 0) + ' €', z(q.sv / 12, 0) + ' €', z((q2.netto - q.netto) / 12, 0) + ' €']; }).filter(function (q) { return q; }), { zahl: [1, 2, 3, 4, 5] });
       },
       weg: function (r, e) {
         if (r.mini) return [['Minijob', 'N = B = ' + E(eu(r.monat))]];
         return [
           ['Jahresbrutto', 'J = 12 \\cdot ' + tz(e.brutto, 2) + ' + ' + tz(e.sonder, 0) + ' = ' + E(eu(r.J, 0))],
+        ].concat(r.midi ? [['Beitragspflichtig (Übergangsbereich)', 'BE = \\frac{2000}{2000 - ' + MINI + '} \\cdot (' + tz(r.J / 12, 2) + ' - ' + MINI + ') = ' + E(eu(r.beA))]] : [], [
           ['Sozialversicherung', 'SV = ' + tz(r.kv, 0) + ' + ' + tz(r.pv, 0) + ' + ' + tz(r.rv, 0) + ' + ' + tz(r.av, 0) + ' = ' + E(eu(r.sv, 0))],
           ['Zu versteuern', 'zvE = J - 1230 - 36 - V' + (r.entlastung ? ' - ' + tz(r.entlastung, 0) : '') + ' = ' + tz(r.J, 0) + ' - 1266 - ' + tz(r.vsp, 0) + (r.entlastung ? ' - ' + tz(r.entlastung, 0) : '') + ' = ' + E(eu(r.zve, 0))],
           ['Lohnsteuer im Jahr', (e.klasse === 3 ? 'ESt = 2 \\cdot T(zvE / 2) = ' : 'ESt = T(zvE) = ') + E(eu(r.lst, 0))],
           ['Netto im Jahr', 'N = J - SV - ESt - Soli - KiSt = ' + tz(r.J, 0) + ' - ' + tz(r.sv, 0) + ' - ' + tz(r.lst, 0) + ' - ' + tz(r.soli, 0) + ' - ' + tz(r.kist, 0) + ' = ' + E(eu(r.netto, 0))],
           ['Netto im Monat', '\\frac{N}{12} = ' + E(eu(r.monat))]
-        ];
+        ]);
       },
       loeser: {
         titel: 'Stundenlohn, Monatslohn, Jahreslohn – in jede Richtung', hilfe: 'Ein Monat hat im Mittel 4,333 Wochen (13 Wochen in drei Monaten). Zum Beispiel: Welcher Monatslohn entspricht 22 € je Stunde bei 39 Wochenstunden?',
@@ -165,11 +176,13 @@
         ['Netto', 'N = B - ESt - Soli - KiSt - SV', 'Brutto minus Steuern und Arbeitnehmeranteile'],
         ['Steuertarif (Fassung 2026), mittlere Zone', 'ESt = (173{,}10\\, z + 2397)\\, z + 1034{,}87 \\qquad z = \\frac{zvE - 17\\,799}{10\\,000}', 'gilt von 17 800 bis 69 878 €; darunter frei bis 12 348 €, darüber 42 %'],
         ['Sozialversicherung des Beschäftigten', 'SV \\approx B \\cdot (9{,}3 + 1{,}3 + 7{,}3 + \\tfrac{z_\\text{KK}}{2} + 1{,}8)\\,\\%', 'Rente, Arbeitslosigkeit, Krankenkasse mit halbem Zusatzbeitrag, Pflege (kinderlos +0,9)'],
+        ['Übergangsbereich, Anteil des Beschäftigten', 'BE = \\frac{2000}{2000 - G} \\cdot (B - G) \\qquad G = 633', 'von 633,01 bis 2 000 € im Monat: Beiträge nur auf BE statt auf den ganzen Lohn'],
+        ['Übergangsbereich, Gesamtbeitrag', 'BE = F \\cdot G + \\left(\\frac{2000}{2000 - G} - \\frac{G}{2000 - G} \\cdot F\\right) \\cdot (B - G)', 'mit Faktor F = 0,7683 und G = 633 €; der Arbeitgeber zahlt den Gesamtbeitrag abzüglich des Anteils des Beschäftigten'],
         ['Solidaritätszuschlag', 'Soli = \\min(5{,}5\\,\\% \\cdot ESt;\\ 11{,}9\\,\\% \\cdot (ESt - 20\\,350))', 'nur, wenn die Jahressteuer über 20 350 € liegt'],
         ['Belastung der nächsten Erhöhung', 'g = 1 - \\frac{\\Delta N}{\\Delta B}', 'entscheidend bei Überstunden und Lohnerhöhungen'],
         ['Stundenlohn', 'l = \\frac{3 \\cdot M}{13 \\cdot w}', 'Monatslohn auf die Stunde umgerechnet']
       ],
-      quellen: 'Einkommensteuertarif 2026 nach § 32a EStG (Grundfreibetrag 12 348 €); er gilt 2027 vorerst weiter, der Lohnsteuerabzug läuft laut Schreiben des Bundesfinanzministeriums vom 4. Dezember 2026 zunächst nach den Werten von 2026. Das Einkommensteuerreformgesetz 2027 ist nicht beschlossen (Stand 1. Januar 2027), Arbeitnehmer-Pauschbetrag 1 230 €, Sonderausgaben-Pauschbetrag 36 €, Entlastungsbetrag für Alleinerziehende 4 260 € (§ 24b EStG), Solidaritätszuschlag mit Freigrenze 20 350 €. Sozialversicherung 2027: Rente 18,6 %, Arbeitslosigkeit 2,6 %, Krankenkasse 14,6 % + Zusatzbeitrag (Durchschnitt 2,9 %), Pflege 3,6 % (+0,9 % ohne Kinder, −0,25 % je Kind ab dem zweiten); Beitragsbemessungsgrenzen 6 375 € und 8 850 € im Monat; Minijob bis 633 € mit 34,5 % Pauschalabgaben (Krankenkasse 17,5 %, Rente 15 %, Steuer 2 %), Übergangsbereich bis 2 000 €. Die Vorsorgepauschale ist vereinfacht, Steuerklassen V und VI, Kinderfreibeträge bei Soli und Kirchensteuer, die Gleitzone und private Krankenversicherung sind nicht abgebildet. Verbindlich ist die Lohnabrechnung.',
+      quellen: 'Einkommensteuertarif 2026 nach § 32a EStG (Grundfreibetrag 12 348 €); er gilt 2027 vorerst weiter, der Lohnsteuerabzug läuft laut Schreiben des Bundesfinanzministeriums vom 4. Dezember 2026 zunächst nach den Werten von 2026. Das Einkommensteuerreformgesetz 2027 ist nicht beschlossen (Stand 1. Januar 2027), Arbeitnehmer-Pauschbetrag 1 230 €, Sonderausgaben-Pauschbetrag 36 €, Entlastungsbetrag für Alleinerziehende 4 260 € (§ 24b EStG), Solidaritätszuschlag mit Freigrenze 20 350 €. Sozialversicherung 2027: Rente 18,6 %, Arbeitslosigkeit 2,6 %, Krankenkasse 14,6 % + Zusatzbeitrag (Durchschnitt 2,9 %), Pflege 3,6 % (+0,9 % ohne Kinder, −0,25 % je Kind ab dem zweiten); Beitragsbemessungsgrenzen 6 375 € und 8 850 € im Monat; Minijob bis 633 € mit 34,5 % Pauschalabgaben (Krankenkasse 17,5 %, Rente 15 %, Steuer 2 %), Übergangsbereich bis 2 000 € nach § 20 Abs. 2a SGB IV mit Faktor F = 0,7683. Die Vorsorgepauschale ist vereinfacht, Steuerklassen V und VI, Kinderfreibeträge bei Soli und Kirchensteuer und private Krankenversicherung sind nicht abgebildet. Verbindlich ist die Lohnabrechnung.',
       bild: { titel: 'Simulation', label: 'Aufteilung der Arbeitgeberkosten in Netto, Steuern und Beiträge und Verlauf der Abzüge über dem Bruttolohn', animiert: !bewegungAus, hoehe: function (B) { return B < 520 ? 350 : 310; },
         hinweis: function () { return 'Oben: wohin das Geld geht, das die Stelle kostet. Unten: durchschnittliche Abzüge (durchgezogen) und die Belastung des nächsten Euros (gestrichelt) je nach Bruttolohn.'; },
         zeichne: function (cx, B, H, t, r, e) {
