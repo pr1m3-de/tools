@@ -57,7 +57,7 @@
       teile.forEach(function (q) { const t = q[2] + ' ' + z(q[0], st || 0) + (einheit || ''); cx.font = '600 10px ' + (F('--technik') || 'sans-serif'); const w = cx.measureText(t).width + 16; if (lx + w > x + b + 2 && lx > x) { lx = x; ly += 15; } cx.fillStyle = q[1]; cx.fillRect(lx, ly - 5, 9, 9); T(cx, t, lx + 13, ly, 'left', 10, true, F('--text')); lx += w + 8; });
       return ly + 12;
     };
-    const MINDEST = 13.9, WM = 13 / 3;   // Wochen je Monat
+    const MINDEST = 14.6, WM = 13 / 3;   // Wochen je Monat
     const FREI = { nacht: 25, sonntag: 50, feiertag: 125 };   // steuerfreie Höchstsätze nach § 3b EStG
     R.seite({
       titel: 'Überstunden, Zuschläge und Urlaub',
@@ -94,7 +94,7 @@
         return r;
       },
       ergebnis: function (r, e, H) {
-        if (!r.lohnOk) H.meldung('Der Stundenlohn liegt mit ' + z(r.std, 2) + ' € unter dem gesetzlichen Mindestlohn von ' + z(MINDEST, 2) + ' € (2026).', true);
+        if (!r.lohnOk) H.meldung('Der Stundenlohn liegt mit ' + z(r.std, 2) + ' € unter dem gesetzlichen Mindestlohn von ' + z(MINDEST, 2) + ' € (2027).', true);
         if (!r.urlaubOk) H.meldung('Der Urlaub liegt unter dem gesetzlichen Minimum: Bei ' + e.tage + ' Arbeitstagen je Woche sind es mindestens ' + r.gesetz + ' Tage (vier Wochen).', true);
         if (!r.zeitOk) H.meldung('Mit den Überstunden sind es im Schnitt ' + z(r.wocheIst, 1) + ' Stunden je Woche. Das Arbeitszeitgesetz erlaubt im Mittel von sechs Monaten höchstens 48 Stunden und nie mehr als 10 Stunden am Tag.', true);
         else if (r.tagIst > 8) H.meldung('Im Schnitt ' + z(r.tagIst, 1) + ' Stunden je Arbeitstag: Über 8 Stunden sind nur erlaubt, wenn der Durchschnitt von sechs Monaten bei 8 Stunden bleibt; die Obergrenze sind 10 Stunden.');
@@ -152,7 +152,7 @@
         ['Anteiliger Urlaub', 'U_\\text{m} = U \\cdot \\frac{m}{12}', 'je vollem Monat ein Zwölftel; ab 0,5 aufrunden'],
         ['Urlaubsentgelt', 'e = \\frac{\\text{Verdienst der letzten 13 Wochen}}{13 \\cdot d}', 'ohne Überstundenvergütung']
       ],
-      quellen: 'Bundesurlaubsgesetz: § 3 (24 Werktage Mindesturlaub), § 4 (Wartezeit sechs Monate), § 5 (Teilurlaub, Aufrundung), § 7 Abs. 4 (Abgeltung), § 11 (Urlaubsentgelt nach den letzten 13 Wochen). Arbeitszeitgesetz: § 3 (8 Stunden, höchstens 10 bei Ausgleich), § 6 Abs. 5 (Ausgleich für Nachtarbeit). Einkommensteuergesetz § 3b (steuerfreie Zuschläge, Grundlohn höchstens 50 € je Stunde), § 1 SvEV (beitragsfrei bis 25 € Grundlohn). Mindestlohn 13,90 € (2026). Tarifverträge und Arbeitsverträge regeln Zuschläge und Urlaub oft günstiger – sie gehen vor.',
+      quellen: 'Bundesurlaubsgesetz: § 3 (24 Werktage Mindesturlaub), § 4 (Wartezeit sechs Monate), § 5 (Teilurlaub, Aufrundung), § 7 Abs. 4 (Abgeltung), § 11 (Urlaubsentgelt nach den letzten 13 Wochen). Arbeitszeitgesetz: § 3 (8 Stunden, höchstens 10 bei Ausgleich), § 6 Abs. 5 (Ausgleich für Nachtarbeit). Einkommensteuergesetz § 3b (steuerfreie Zuschläge, Grundlohn höchstens 50 € je Stunde), § 1 SvEV (beitragsfrei bis 25 € Grundlohn). Mindestlohn 14,60 € (2027). Tarifverträge und Arbeitsverträge regeln Zuschläge und Urlaub oft günstiger – sie gehen vor.',
       bild: { titel: 'Simulation', label: 'Der Monatslohn in Schichten und das Jahr in zwölf Monaten mit dem wachsenden Urlaubsanspruch', animiert: !bewegungAus, hoehe: function (B) { return B < 520 ? 250 : 186; },
         hinweis: function () { return 'Oben der Lohn des Monats: Grundlohn, Überstunden und Zuschläge. Unten wächst der Urlaubsanspruch mit jedem vollen Monat um ein Zwölftel.'; },
         zeichne: function (cx, B, H, t, r, e) {
